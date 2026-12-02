@@ -73,6 +73,16 @@ describe('storageMigration', () => {
     expect(migrateStorage({ mapEditSubTool: stored }, 4).mapEditSubTool).toBe(restored);
   });
 
+  it.each([
+    [undefined, 0.1],
+    [0.25, 0.25],
+    [-1, 0],
+    [99, 10],
+    ['wide', 0.1],
+  ])('restores the width of the next line %s as %s m', (stored, restored) => {
+    expect(migrateStorage({ mapEditLineWidth: stored }, 4).mapEditLineWidth).toBe(restored);
+  });
+
   it('keeps the blend preview cache on unless the stored setting is explicitly off', () => {
     expect(migrateStorage({}, 0).enableBlendCache).toBe(true);
     expect(migrateStorage({}, 3).enableBlendCache).toBe(true);

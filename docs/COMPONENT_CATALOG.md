@@ -49,6 +49,7 @@
 - **`MapEditValueControls`** / **`useMapEditTarget`** ([`src/components/ui/overlays/MapEditValueControls.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/MapEditValueControls.tsx), [`useMapEditTarget.ts`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/useMapEditTarget.ts))
   - **概要**: 手描きレイヤーの塗りの値（0〜255）の欄。黒・白のプリセット、プロジェクトのパレット 2 枠（空きはクリックで今の値を登録、登録済みはクリックで適用、右クリックで上書き・クリア。メニューは `ContextMenu`）、スライダー、数値入力（確定時に 0〜255 の整数へ丸める）。`MapEditOverlay` と `ManualLayerTools` で共用。対象は `useMapEditTarget` が 1 か所で決める：図形を選んでいれば（選択ツール）その図形、そうでなければブラシ（次に描く図形の値）。両方を同時には変えない。見出しと `aria-label`（「塗りの値（選択中の図形）」／「塗りの値（ブラシ）」）で対象を示す。
   - **主要Props**: `variant`（`banner` | `panel`）, `compact`
+  - 同じファイルの **`MapEditLineWidthControl`** は線の幅（m。0 = 最細の 2 px）の欄。対象は同じく `useMapEditTarget`（選んだ線、なければ線のツールで次に描く線）で、どちらでもないときは何も描かない。
 - **`Modal`** ([`src/components/ui/common/Modal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/Modal.tsx))
   - **概要**: 汎用モーダルダイアログコンテナ（アニメーション背景・ヘッダー・フッター標準化）。開いている `Modal` は内部のスタック（モジュール変数）で積み順を管理し、Escape は**最前面の 1 つだけ**が `onClose` する（設定画面の上にインポート画面を重ねても、1 回の Escape で両方が閉じない）。
   - **主要Props**: `isOpen`, `onClose`, `title`, `children`, `footer`

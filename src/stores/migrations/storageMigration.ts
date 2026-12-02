@@ -2,7 +2,12 @@ import { DEFAULT_EXPORT_FORMATS, DEFAULT_MAP_OPACITY } from './projectMigration'
 import { DefaultExportFormat, PluginSetting } from '../../types/store';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
 import type { DockLayout } from '../../types/ui';
-import { DEFAULT_MAP_EDIT_SUB_TOOL, isMapEditSubTool } from '../../utils/mapEditTools';
+import {
+  clampLineWidth,
+  DEFAULT_MAP_EDIT_LINE_WIDTH,
+  DEFAULT_MAP_EDIT_SUB_TOOL,
+  isMapEditSubTool,
+} from '../../utils/mapEditTools';
 import { createDefaultDockLayout, dockLayoutFromLegacy, normalizeDockLayout } from '../../utils/dockLayout';
 
 export const STORAGE_VERSION = 4;
@@ -41,6 +46,7 @@ export interface PersistedStorageState {
   showProperties?: boolean;
   mapEditFillValue?: number;
   mapEditBrushSize?: number;
+  mapEditLineWidth?: number;
   mapEditSubTool?: string;
   dockLayout?: DockLayout;
   autoFocusInspector?: boolean;
@@ -70,6 +76,7 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   showProperties: true,
   mapEditFillValue: 0,
   mapEditBrushSize: 10,
+  mapEditLineWidth: DEFAULT_MAP_EDIT_LINE_WIDTH,
   mapEditSubTool: DEFAULT_MAP_EDIT_SUB_TOOL,
   dockLayout: createDefaultDockLayout(),
   autoFocusInspector: true,
@@ -145,6 +152,10 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
     dockLayout,
     autoFocusInspector: state.autoFocusInspector !== false,
     mapEditSubTool: isMapEditSubTool(state.mapEditSubTool) ? state.mapEditSubTool : DEFAULT_MAP_EDIT_SUB_TOOL,
+    mapEditLineWidth:
+      typeof state.mapEditLineWidth === 'number' && Number.isFinite(state.mapEditLineWidth)
+        ? clampLineWidth(state.mapEditLineWidth)
+        : DEFAULT_MAP_EDIT_LINE_WIDTH,
     // 参照型や特定型の確実なガード
     recentProjects: Array.isArray(state.recentProjects) ? state.recentProjects : DEFAULT_STORAGE_STATE.recentProjects,
     exportTemplates: Array.isArray(state.exportTemplates)

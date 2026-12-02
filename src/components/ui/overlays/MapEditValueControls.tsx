@@ -8,6 +8,7 @@ import { Slider } from '../common/Slider';
 import { NumericInput } from '../common/NumericInput';
 import { cn } from '../../../utils/cn';
 import { useMapEditTarget } from './useMapEditTarget';
+import { MAX_MAP_EDIT_LINE_WIDTH } from '../../../utils/mapEditTools';
 
 interface MapEditValueControlsProps {
   /** `banner`: one compact row for the edit banner over the canvas. `panel`: the Inspector, with room for labels. */
@@ -154,6 +155,54 @@ function MapEditPaletteSlots({ fillValue, onPick }: { fillValue: number; onPick:
           )}
         </ContextMenu>
       )}
+    </div>
+  );
+}
+
+/**
+ * Width of a line in metres (0 = the thinnest line, 2 px on the map): of the picked line, or of the next line
+ * drawn with a line tool. Renders nothing when neither applies.
+ */
+export function MapEditLineWidthControl({ variant, compact = false }: MapEditValueControlsProps) {
+  const { kind, lineWidth, setLineWidth } = useMapEditTarget();
+  if (lineWidth === null) return null;
+  const isBanner = variant === 'banner';
+  const targetLabel = kind === 'object' ? '選択中の線' : '次に描く線';
+
+  return (
+    <div
+      className={cn('flex items-center gap-1 flex-shrink-0', !isBanner && 'gap-2')}
+      role="group"
+      aria-label={`線の幅（${targetLabel}）`}
+    >
+      {!(isBanner && compact) && (
+        <span className="text-[11px] font-semibold text-text-muted whitespace-nowrap">
+          {isBanner ? '幅:' : 'Line Width (m)'}
+        </span>
+      )}
+      <div className={isBanner ? 'w-14 sm:w-16' : 'flex-1 min-w-[6rem]'}>
+        <Slider
+          min="0"
+          max="1"
+          step="0.01"
+          value={Math.min(1, lineWidth)}
+          aria-label="線の幅スライダー"
+          {...historyEditHandlers}
+          onChange={(e) => setLineWidth(parseFloat(e.target.value))}
+        />
+      </div>
+      <NumericInput
+        aria-label="線の幅 (m)"
+        value={lineWidth}
+        min={0}
+        max={MAX_MAP_EDIT_LINE_WIDTH}
+        step={0.01}
+        precision={3}
+        {...historyEditHandlers}
+        onChange={setLineWidth}
+        className="h-6 w-14 text-[11px] font-mono px-1 text-right"
+      />
+      {isBanner && !compact && <span className="text-[11px] text-text-muted">m</span>}
     </div>
   );
 }

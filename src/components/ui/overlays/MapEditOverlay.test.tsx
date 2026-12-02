@@ -4,6 +4,7 @@ import { MapEditOverlay } from './MapEditOverlay';
 import { dragSlider, renderWithStore, typeInto } from '../../../test/render';
 import { getAppState, getEditObjects, PAST_WELCOME } from '../../../test/store';
 import { layerStackState, makeManualCustomLayer } from '../../../test/fixtures';
+import type { AppState } from '../../../stores/appStore';
 
 const shape = { id: 's', type: 'rect', cx: 0, cy: 0, width: 1, height: 1, angle: 0, fillValue: 10 } as const;
 
@@ -173,6 +174,60 @@ describe('MapEditOverlay', () => {
       expect(getAppState().mapEditPalette).toEqual([null, null]);
       act(() => getAppState().redo());
       expect(getAppState().mapEditPalette).toEqual([42, null]);
+    });
+  });
+
+  describe('line width', () => {
+    const line = { id: 'l', type: 'line', x1: 0, y1: 0, x2: 5, y2: 0, fillValue: 0 } as const;
+    const renderWith = (state: Partial<AppState>) =>
+      renderWithStore(<MapEditOverlay />, {
+        ...PAST_WELCOME,
+        ...layerStackState(makeManualCustomLayer('wall', { editObjects: [shape, line] })),
+        isMapEditMode: true,
+        activeCustomLayerId: 'wall',
+        mapEditLineWidth: 0.1,
+        selection: { type: 'layers', ids: ['wall'], selectedObjectId: null },
+        selectedEditObjectId: null,
+        ...state,
+      });
+    const widthField = () => screen.getByRole('textbox', { name: '線の幅 (m)' });
+
+    it('sets the width of the next line while the line tool is on, leaving drawn lines alone', () => {
+      renderWith({ mapEditSubTool: 'line' });
+      expect(screen.getByRole('group', { name: '線の幅（次に描く線）' })).toBeInTheDocument();
+
+      typeInto(widthField(), '0.3');
+
+      expect(getAppState().mapEditLineWidth).toBe(0.3);
+      expect(shapes()).toEqual([shape, line]);
+    });
+
+    it('is not offered for tools and shapes without a line', () => {
+      renderWith({ mapEditSubTool: 'rect' });
+      expect(screen.queryByRole('textbox', { name: '線の幅 (m)' })).not.toBeInTheDocument();
+
+      act(() => {
+        getAppState().setMapEditSubTool('select');
+        getAppState().setSelectedEditObjectId('s');
+      });
+      expect(screen.queryByRole('textbox', { name: '線の幅 (m)' })).not.toBeInTheDocument();
+    });
+
+    it('changes the width of the picked line in one undo step, showing a line saved without one as 0', () => {
+      renderWith({
+        mapEditSubTool: 'select',
+        selection: { type: 'layers', ids: ['wall'], selectedObjectId: 'l' },
+        selectedEditObjectId: 'l',
+      });
+      expect(widthField()).toHaveValue('0');
+
+      typeInto(widthField(), '0.', '0.5');
+
+      expect(shapes()[1]).toMatchObject({ lineWidth: 0.5 });
+      expect(getAppState().mapEditLineWidth).toBe(0.1);
+      expect(getAppState().historyPast).toHaveLength(1);
+      act(() => getAppState().undo());
+      expect(shapes()[1]).toEqual(line);
     });
   });
 });

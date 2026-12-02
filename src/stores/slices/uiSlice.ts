@@ -14,6 +14,7 @@ import {
 import { applyDockOperation } from '../dockAccess';
 import type { DockGroupIndex, DockLayout, DockSide, ElementCopyState } from '../../types/ui';
 import type { MapEditSubTool } from '../../types/layer';
+import { clampLineWidth, DEFAULT_MAP_EDIT_LINE_WIDTH } from '../../utils/mapEditTools';
 import type { ImportCategory } from '../../types/modal';
 
 export interface TreeRevealTarget {
@@ -117,6 +118,8 @@ export type UISlice = {
   mapEditSubTool: MapEditSubTool;
   mapEditFillValue: number;
   mapEditBrushSize: number;
+  /** Width in metres of the next line drawn; 0 draws the thinnest line (2 px on the map). */
+  mapEditLineWidth: number;
   activeEditLayerId: string | null;
   activeMapLayerId: string | null;
   selectedEditObjectId: string | null;
@@ -126,6 +129,7 @@ export type UISlice = {
   setMapEditSubTool: (tool: MapEditSubTool) => void;
   setMapEditFillValue: (value: number) => void;
   setMapEditBrushSize: (size: number) => void;
+  setMapEditLineWidth: (width: number) => void;
   setActiveEditLayerId: (id: string | null) => void;
   setActiveMapLayerId: (id: string | null) => void;
   setSelectedEditObjectId: (id: string | null) => void;
@@ -335,6 +339,7 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
   mapEditSubTool: 'rect',
   mapEditFillValue: 0,
   mapEditBrushSize: 10,
+  mapEditLineWidth: DEFAULT_MAP_EDIT_LINE_WIDTH,
   activeEditLayerId: null,
   activeMapLayerId: null,
   selectedEditObjectId: null,
@@ -370,6 +375,7 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
   },
   setMapEditFillValue: (value) => set({ mapEditFillValue: value }),
   setMapEditBrushSize: (size) => set({ mapEditBrushSize: size }),
+  setMapEditLineWidth: (width) => set({ mapEditLineWidth: clampLineWidth(width) }),
   setActiveEditLayerId: (id) => set({ activeEditLayerId: id }),
   setActiveMapLayerId: (id) => set({ activeMapLayerId: id }),
   setSelectedEditObjectId: (id) => {

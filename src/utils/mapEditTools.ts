@@ -1,4 +1,4 @@
-import type { MapEditPalette, MapEditSubTool } from '../types/layer';
+import type { EditObject, MapEditPalette, MapEditSubTool } from '../types/layer';
 
 /** Every tool of the hand-drawn layer editor, in the order the toolbars show them. */
 export const MAP_EDIT_SUB_TOOLS: readonly MapEditSubTool[] = ['select', 'line', 'rect', 'circle', 'freehand'];
@@ -19,3 +19,18 @@ export function normalizeMapEditPalette(raw: unknown): MapEditPalette {
   const slot = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? clampFillValue(value) : null);
   return Array.isArray(raw) ? [slot(raw[0]), slot(raw[1])] : [...EMPTY_MAP_EDIT_PALETTE];
 }
+
+/** Width of a new line until the user picks another, in metres. */
+export const DEFAULT_MAP_EDIT_LINE_WIDTH = 0.1;
+/** Widest line the width field accepts, in metres. */
+export const MAX_MAP_EDIT_LINE_WIDTH = 10;
+
+/** A line width as stored, in metres: 0 (the thinnest line, 2 px on the map) up to {@link MAX_MAP_EDIT_LINE_WIDTH}. */
+export const clampLineWidth = (width: number) => Math.min(MAX_MAP_EDIT_LINE_WIDTH, Math.max(0, width));
+
+/** The tools that draw shapes with a line width. */
+export const isLineTool = (tool: MapEditSubTool) => tool === 'line';
+
+/** The shapes that have a line width. */
+export const hasLineWidth = (object: EditObject): object is Extract<EditObject, { lineWidth?: number }> =>
+  object.type === 'line';

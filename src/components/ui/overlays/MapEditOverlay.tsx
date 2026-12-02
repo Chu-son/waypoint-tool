@@ -5,7 +5,8 @@ import { Slider } from '../common/Slider';
 import { Pencil, Square, Circle, Slash, Check, Trash2, MousePointer2 } from 'lucide-react';
 import type { MapEditSubTool } from '../../../types/layer';
 import { useResponsiveContainer } from '../../../hooks/useResponsiveContainer';
-import { MapEditValueControls } from './MapEditValueControls';
+import { MapEditLineWidthControl, MapEditValueControls } from './MapEditValueControls';
+import { useMapEditTarget } from './useMapEditTarget';
 
 export function MapEditOverlay() {
   const isMapEditMode = useAppStore((state) => state.isMapEditMode);
@@ -25,6 +26,8 @@ export function MapEditOverlay() {
     compact: 780,
     normal: 1020,
   });
+
+  const hasLineWidth = useMapEditTarget().lineWidth !== null;
 
   if (!isMapEditMode || !activeCustomLayerId) return null;
 
@@ -80,6 +83,13 @@ export function MapEditOverlay() {
           <div className="border-l border-border-base/30 pl-1.5 sm:pl-2 flex-shrink-0">
             <MapEditValueControls variant="banner" compact={isCompact} />
           </div>
+
+          {/* Line width: of the picked line, or of the next one drawn */}
+          {hasLineWidth && (
+            <div className="border-l border-border-base/30 pl-1.5 flex-shrink-0">
+              <MapEditLineWidthControl variant="banner" compact={isCompact} />
+            </div>
+          )}
 
           {/* Brush Size (Freehand mode only) */}
           {mapEditSubTool === 'freehand' && (

@@ -7,7 +7,7 @@ import { Button } from '../common/Button';
 import { Slider } from '../common/Slider';
 import { FieldLabel } from '../common/FieldLabel';
 import { cn } from '../../../utils/cn';
-import { MapEditValueControls } from '../overlays/MapEditValueControls';
+import { MapEditLineWidthControl, MapEditValueControls } from '../overlays/MapEditValueControls';
 
 const DRAW_TOOLS: { tool: MapEditSubTool; label: string; Icon: LucideIcon }[] = [
   { tool: 'select', label: 'Select', Icon: MousePointer2 },
@@ -59,6 +59,7 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
       </div>
 
       <MapEditValueControls variant="panel" />
+      <MapEditLineWidthControl variant="panel" />
 
       {mapEditSubTool === 'freehand' && (
         <div className="space-y-1">
