@@ -1064,5 +1064,21 @@ describe('MapCanvas tools', () => {
       expect(getAppState().selectedEditObjectId).toBe('w');
       expect(getAppState().activeCustomLayerId).toBe('wall');
     });
+
+    it('resizes a rectangle from a corner, leaving the opposite corner where it was', () => {
+      const { pointer, container } = renderCanvas({
+        ...editingWallNextToOther(),
+        selection: { type: 'layers', ids: ['wall'], selectedObjectId: 'w' },
+        selectedEditObjectId: 'w',
+      });
+      // The rectangle spans world (20, 30)..(40, 50); its handle at local (10, 10) is the corner (40, 50).
+      const corner = container.querySelector('pixicontainer[x="30"][y="40"] > pixigraphics[x="10"][y="10"]')!;
+
+      fireEvent.pointerDown(corner, { button: 0, pointerId: 1, ...toScreen(40, 50) });
+      pointer.move(60, 70);
+      pointer.up(60, 70);
+
+      expect(getEditObjects('wall')[0]).toMatchObject({ cx: 40, cy: 50, width: 40, height: 40 });
+    });
   });
 });

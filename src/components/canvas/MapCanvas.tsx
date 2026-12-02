@@ -36,7 +36,7 @@ import { useMapEditLine } from './hooks/useMapEditLine';
 import { useAnnotationEdit } from './hooks/useAnnotationEdit';
 import { useBlendedPreview } from './hooks/useBlendedPreview';
 import { useCanvasTheme } from './hooks/useCanvasTheme';
-import { computePointsBoundingBox } from '../../utils/geometry';
+import { isCornerHandle, resizeFreehandFromCorner, resizeRectFromCorner } from '../../utils/editObjectResize';
 import { getPrecedingManualWaypoint, findNodeParentId, getFlattenedNodeIds } from '../../utils/treeUtils';
 import {
   contentBounds,
@@ -1311,21 +1311,9 @@ function MapCanvasView() {
         const curWorldPos = { x: worldX, y: worldY };
 
         if (initialObject.type === 'rect') {
-          const dx = curWorldPos.x - initialObject.cx;
-          const dy = curWorldPos.y - initialObject.cy;
-
-          const cos = Math.cos(-initialObject.angle);
-          const sin = Math.sin(-initialObject.angle);
-          const localDx = dx * cos - dy * sin;
-          const localDy = dx * sin + dy * cos;
-
-          const newWidth = Math.max(0.05, Math.abs(localDx) * 2);
-          const newHeight = Math.max(0.05, Math.abs(localDy) * 2);
-
-          updateEditObject(layerId, objId, {
-            width: newWidth,
-            height: newHeight,
-          });
+          if (isCornerHandle(handle)) {
+            updateEditObject(layerId, objId, resizeRectFromCorner(initialObject, handle, curWorldPos));
+          }
         } else if (initialObject.type === 'circle') {
           const dx = curWorldPos.x - initialObject.cx;
           const dy = curWorldPos.y - initialObject.cy;
@@ -1356,25 +1344,11 @@ function MapCanvasView() {
             });
           }
         } else if (initialObject.type === 'freehand') {
-          const bbox = computePointsBoundingBox(initialObject.points);
-          const initialWidth = Math.max(0.01, bbox.width);
-          const initialHeight = Math.max(0.01, bbox.height);
-          const centerWorldX = bbox.cx;
-          const centerWorldY = bbox.cy;
-
-          const curDx = Math.abs(curWorldPos.x - centerWorldX);
-          const curDy = Math.abs(curWorldPos.y - centerWorldY);
-          const scaleX = Math.max(0.1, (curDx * 2) / initialWidth);
-          const scaleY = Math.max(0.1, (curDy * 2) / initialHeight);
-
-          const scaledPoints = initialObject.points.map((p: { x: number; y: number }) => ({
-            x: centerWorldX + (p.x - centerWorldX) * scaleX,
-            y: centerWorldY + (p.y - centerWorldY) * scaleY,
-          }));
-
-          updateEditObject(layerId, objId, {
-            points: scaledPoints,
-          });
+          if (isCornerHandle(handle)) {
+            updateEditObject(layerId, objId, {
+              points: resizeFreehandFromCorner(initialObject, handle, curWorldPos),
+            });
+          }
         }
         return;
       }
