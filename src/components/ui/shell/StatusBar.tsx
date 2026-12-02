@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { Slider } from '../common/Slider';
 import { Kbd } from '../common/Kbd';
-import { getPrecedingManualWaypoint, getFlattenedWaypointIds } from '../../../utils/treeUtils';
+import { getPrecedingManualWaypoint, getFlattenedWaypointIds, getActiveWaypointIds } from '../../../utils/treeUtils';
 import { quaternionToYaw } from '../../../utils/transformUtils';
 import {
   computeStatusInteraction,
@@ -153,6 +153,7 @@ export const StatusBar: React.FC = () => {
   // 統計情報
   const allWaypointIds = getFlattenedWaypointIds(rootNodeIds, nodes);
   const totalWaypointsCount = allWaypointIds.length;
+  const suppressedWaypointsCount = totalWaypointsCount - getActiveWaypointIds(rootNodeIds, nodes).length;
   const totalDistance = computeTotalPathDistance(rootNodeIds, nodes);
 
   // マップ解像度
@@ -273,7 +274,13 @@ export const StatusBar: React.FC = () => {
         {/* Node Count & Path Distance */}
         {totalWaypointsCount > 0 && (
           <div className="hidden lg:flex items-center gap-2 text-text-muted shrink-0">
-            <span title="選択ノード数 / 全ウェイポイント数">
+            <span
+              title={
+                suppressedWaypointsCount > 0
+                  ? `選択ノード数 / 全ウェイポイント数（うち ${suppressedWaypointsCount} 件は抑制中で経路に含まれない）`
+                  : '選択ノード数 / 全ウェイポイント数'
+              }
+            >
               {selection.type === 'nodes' && selection.ids.length > 0 ? (
                 <span className="text-primary-base font-medium">{selection.ids.length}</span>
               ) : (
@@ -281,9 +288,12 @@ export const StatusBar: React.FC = () => {
               )}
               <span className="text-text-muted/60"> / </span>
               <span>{totalWaypointsCount} WP</span>
+              {suppressedWaypointsCount > 0 && (
+                <span className="text-status-warning"> ({suppressedWaypointsCount} 抑制)</span>
+              )}
             </span>
             {totalDistance > 0 && (
-              <span className="text-text-muted/80 font-mono" title="マニュアルウェイポイント全経路長">
+              <span className="text-text-muted/80 font-mono" title="経路長（抑制したウェイポイントを除く）">
                 ({totalDistance.toFixed(1)}m)
               </span>
             )}

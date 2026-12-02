@@ -1,33 +1,20 @@
-import { useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { historyEditHandlers } from '../../../stores/history/historyEditHandlers';
 import { WaypointNode } from '../../../types/store';
 import { quaternionToYaw } from '../../../utils/transformUtils';
-import { getFlattenedWaypointIds } from '../../../utils/treeUtils';
 import { TransformField } from './TransformField';
 import { PropertySectionHeader } from './PropertySectionHeader';
 
 interface RelativeTransformGroupProps {
   node: WaypointNode;
-  nodeIndex: number;
   handleUpdate: (id: string, updates: any) => void;
-  prevNode?: WaypointNode;
+  /** The waypoint before `node` on the route; the relative pose is measured from it. */
+  prevNode: WaypointNode;
 }
 
-export function RelativeTransformGroup({
-  node,
-  nodeIndex,
-  handleUpdate,
-  prevNode: propPrevNode,
-}: RelativeTransformGroupProps) {
-  const rootNodeIds = useAppStore((state) => state.rootNodeIds);
-  const nodes = useAppStore((state) => state.nodes);
+export function RelativeTransformGroup({ node, handleUpdate, prevNode }: RelativeTransformGroupProps) {
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
 
-  const flatWaypointIds = useMemo(() => getFlattenedWaypointIds(rootNodeIds, nodes), [rootNodeIds, nodes]);
-
-  const prevNodeId = flatWaypointIds[nodeIndex - 1];
-  const prevNode = propPrevNode || (prevNodeId ? nodes[prevNodeId] : undefined);
   if (!prevNode || !prevNode.transform || !node.transform) return null;
 
   const px = prevNode.transform.x ?? 0;

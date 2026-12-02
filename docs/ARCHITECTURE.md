@@ -203,6 +203,8 @@ graph TD
 
 ### 5.2 経路走査の正準 DFS 規約 (Canonical Traversal Standard)
 - ウェイポイントの走査順序（番号順）を扱うすべての機能（`PathLayer`, `PathRouter`, `ExportModal`, 経路長計算等）は、独自走査ループの実装を禁止し、共通関数 `getFlattenedWaypointIds`（`src/utils/treeUtils.ts`）による深さ優先探索（DFS）を単一の真実（Single Source of Truth）とする。
+- ルートとして扱う機能（経路の線 `PathLayer`、経路計算、エクスポート、番号、経路長、フットプリント、「直前のウェイポイント」）は、抑制したウェイポイント（自身または上のグループ・ジェネレーターが `suppressed`）を除いた `getActiveWaypointIds` を使う。順番は `getFlattenedWaypointIds` と同じで、抑制の判定を呼び出し側で書き足さない。抑制・非表示の継承を含めた判定は `src/utils/waypointFlags.ts` に集約する。
+- ツリーの操作（範囲選択・移動・挿入・全体表示）は、抑制に関係なく全ノードを `getFlattenedNodeIds` で扱う。
 
 ### 5.3 マップ原点の 2D 剛体変換規約 (Rigid 2D Map Origin Transform)
 - ROS のマップ原点 `origin: [x, y, yaw]` に対し、世界座標 $(x_w, y_w)$ とピクセル座標 $(c, r)$ の相互変換は、必ず $Yaw$ 回転行列 $R(\theta)$ を含む 2D 剛体変換式を一貫適用する。

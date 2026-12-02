@@ -1,6 +1,6 @@
 import type { WaypointNode, OptionsSchema, OptionValue } from '../types/store';
 import type { FieldDef, TypeSpec } from '../types/options';
-import { getFlattenedWaypointIds } from './treeUtils';
+import { getActiveWaypointIds } from './treeUtils';
 import type { GeoMapSettings } from '../types/geo';
 import { quaternionToYaw } from './transformUtils';
 import { mapOriginGeo } from './geo/geoTransform';
@@ -102,7 +102,7 @@ export function extractWaypointsForExport(
   optionsSchema: OptionsSchema | null,
   indexStartIndex: number = 0,
 ): ExportedWaypointItem[] {
-  const flatIds = getFlattenedWaypointIds(rootNodeIds, nodes);
+  const flatIds = getActiveWaypointIds(rootNodeIds, nodes);
 
   return flatIds
     .map((id, index) => {
@@ -163,7 +163,7 @@ export function countWaypointsWithInvalidOptions(
   const fields = optionsSchema?.options ?? [];
   if (fields.length === 0) return 0;
 
-  const flatIds = getFlattenedWaypointIds(rootNodeIds, nodes);
+  const flatIds = getActiveWaypointIds(rootNodeIds, nodes);
   return flatIds.filter((id) => {
     const node = nodes[id];
     if (!node) return false;

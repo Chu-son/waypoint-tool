@@ -20,6 +20,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { WaypointNode } from '../../../types/store';
 import {
   getFlattenedWaypointIds,
+  getActiveWaypointIds,
   getVisibleTreeNodes,
   computeDragDropPosition,
   findNodeParentId,
@@ -94,13 +95,13 @@ export function WaypointTree() {
     setExpandedNodes(next);
   };
 
-  // マニュアルウェイポイントのインデックスマップ
+  // ルート上の番号（抑制したウェイポイントは番号を持たない）
   const waypointIndexMap = useMemo(() => {
     const map = new Map<string, number>();
-    const flatWpIds = getFlattenedWaypointIds(rootNodeIds, nodes);
-    flatWpIds.forEach((id, idx) => map.set(id, idx));
+    getActiveWaypointIds(rootNodeIds, nodes).forEach((id, idx) => map.set(id, idx));
     return map;
   }, [rootNodeIds, nodes]);
+  const totalWaypointsCount = useMemo(() => getFlattenedWaypointIds(rootNodeIds, nodes).length, [rootNodeIds, nodes]);
 
   // 画面上に展開されている全ノードを深さ優先順で取得
   const visibleNodes = useMemo(() => {
@@ -363,7 +364,6 @@ export function WaypointTree() {
     moveNodesInTree(movingIds, overId, position);
   };
 
-  const totalWaypointsCount = waypointIndexMap.size;
   const activeDragNode = activeDragId ? nodes[activeDragId] : null;
 
   return (

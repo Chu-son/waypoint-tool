@@ -41,6 +41,14 @@ describe('path calculator', () => {
     expect(context.properties).toEqual({ margin: 0.2 });
   });
 
+  it('leaves suppressed waypoints out of the route it sends', async () => {
+    getAppState().setNodesSuppressed(['g'], true);
+    await getAppState().recalculatePath({ immediate: true });
+
+    const context = runPlugin.mock.calls.at(-1)![1] as { waypoints: Array<{ x: number }> };
+    expect(context.waypoints.map((w) => w.x)).toEqual([0, 2]);
+  });
+
   it('stores the calculated segments', async () => {
     await getAppState().recalculatePath({ immediate: true });
 
