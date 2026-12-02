@@ -201,8 +201,16 @@ describe('pluginSlice - generators that consume a waypoint range (needs: waypoin
     await runFirst();
 
     expect(sentRange(0)).toEqual([
-      { id: 'a', name: 'Start', transform: t(0), options: { stop: true }, group_path: [] },
-      { id: 'b', name: 'End', transform: t(2), options: undefined, group_path: [] },
+      {
+        id: 'a',
+        name: 'Start',
+        transform: t(0),
+        options: { stop: true },
+        group_path: [],
+        suppressed: false,
+        hidden: false,
+      },
+      { id: 'b', name: 'End', transform: t(2), options: undefined, group_path: [], suppressed: false, hidden: false },
     ]);
     expect(range()).toEqual(sentRange(0));
     expect(useAppStore.getState().nodes['a']).toBeUndefined();

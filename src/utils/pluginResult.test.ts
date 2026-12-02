@@ -130,8 +130,24 @@ describe('captureSourceSnapshot / flattenSourceSnapshot', () => {
     const range = flattenSourceSnapshot(captureSourceSnapshot(['b', 'a'], nodes));
 
     expect(range).toEqual([
-      { id: 'b', name: undefined, transform: t(3), options: undefined, group_path: [] },
-      { id: 'a', name: 'A', transform: t(0), options: { stop: true }, group_path: [] },
+      {
+        id: 'b',
+        name: undefined,
+        transform: t(3),
+        options: undefined,
+        group_path: [],
+        suppressed: false,
+        hidden: false,
+      },
+      {
+        id: 'a',
+        name: 'A',
+        transform: t(0),
+        options: { stop: true },
+        group_path: [],
+        suppressed: false,
+        hidden: false,
+      },
     ]);
   });
 
@@ -144,6 +160,24 @@ describe('captureSourceSnapshot / flattenSourceSnapshot', () => {
       ['i1', ['g', 'inner']],
       ['b', []],
     ]);
+  });
+
+  it('tells the plugin which waypoints are suppressed or hidden, counting the groups above them in the range', () => {
+    const nodes = makeNodes();
+    nodes.g.suppressed = true;
+    nodes.i1.hidden = true;
+    nodes.b.suppressed = true;
+
+    const range = flattenSourceSnapshot(captureSourceSnapshot(['a', 'g', 'b'], nodes));
+
+    expect(range.map((w) => [w.id, w.suppressed, w.hidden])).toEqual([
+      ['a', false, false],
+      ['g1', true, false],
+      ['i1', true, true],
+      ['b', true, false],
+    ]);
+    // The snapshot keeps the flags, so "restore" brings them back.
+    expect(captureSourceSnapshot(['g'], nodes).nodes.g.suppressed).toBe(true);
   });
 
   it('keeps the whole subtree, empty groups included, for restoring', () => {
