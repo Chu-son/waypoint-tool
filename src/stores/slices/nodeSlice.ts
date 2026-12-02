@@ -25,6 +25,7 @@ import {
 import { WaypointClipboardPayload } from '../../utils/mapElementClipboard';
 import type { RigidTransform } from '../../utils/rigidTransform';
 import { commitClearBasePose, commitGroupMove, type GroupMoveOptions } from '../groupMove';
+import { waypointCanvasSelectableTest } from '../../utils/waypointFlags';
 
 /**
  * Replaces `targetId` with `replacementIds` at the same position in its parent's children (or in
@@ -642,7 +643,11 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
   },
 
   selectAllNodes: () => {
-    get().setSelection({ type: 'nodes', ids: Object.keys(get().nodes) });
+    // Only what the canvas could pick: hidden waypoints (unless highlighted) and, when the View menu says
+    // so, suppressed ones are left out.
+    const selectable = waypointCanvasSelectableTest(get());
+    const ids = Object.keys(get().nodes).filter(selectable);
+    get().setSelection(ids.length > 0 ? { type: 'nodes', ids } : { type: 'none' });
   },
 
   deselectAllNodes: () => {

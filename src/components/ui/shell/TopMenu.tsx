@@ -189,6 +189,10 @@ export function TopMenu() {
   const showGrid = useAppStore((state) => state.showGrid);
   const showFootprints = useAppStore((state) => state.showFootprints);
   const enableSnapping = useAppStore((state) => state.enableSnapping);
+  const highlightExcludedWaypoints = useAppStore((state) => state.highlightExcludedWaypoints);
+  const setHighlightExcludedWaypoints = useAppStore((state) => state.setHighlightExcludedWaypoints);
+  const allowSelectingSuppressed = useAppStore((state) => state.allowSelectingSuppressed);
+  const setAllowSelectingSuppressed = useAppStore((state) => state.setAllowSelectingSuppressed);
 
   const showOccupancyHighlight = useAppStore((state) => state.showOccupancyHighlight);
   const setShowOccupancyHighlight = useAppStore((state) => state.setShowOccupancyHighlight);
@@ -435,6 +439,18 @@ export function TopMenu() {
             label: 'Snap to Previous Waypoint',
             checked: enableSnapping,
             action: () => setEnableSnapping(!enableSnapping),
+          },
+          {
+            id: 'view_highlight_excluded_waypoints',
+            label: 'Highlight Suppressed / Hidden Waypoints',
+            checked: highlightExcludedWaypoints,
+            action: () => setHighlightExcludedWaypoints(!highlightExcludedWaypoints),
+          },
+          {
+            id: 'view_allow_selecting_suppressed',
+            label: 'Allow Selecting Suppressed Waypoints',
+            checked: allowSelectingSuppressed,
+            action: () => setAllowSelectingSuppressed(!allowSelectingSuppressed),
           },
           { id: 'view_fit_to_map', label: 'Fit to Map', action: triggerFitToMaps, shortcut: 'Mid D-Click' },
           { divider: true, label: '' },

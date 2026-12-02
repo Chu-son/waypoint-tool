@@ -29,6 +29,8 @@ export interface PersistedStorageState {
   showPaths?: boolean;
   showGrid?: boolean;
   showFootprints?: boolean;
+  highlightExcludedWaypoints?: boolean;
+  allowSelectingSuppressed?: boolean;
   pluginSettings?: PluginSetting[];
   globalPythonPath?: string | null;
   decimalPrecision?: number;
@@ -56,6 +58,8 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   showPaths: true,
   showGrid: true,
   showFootprints: true,
+  highlightExcludedWaypoints: false,
+  allowSelectingSuppressed: true,
   pluginSettings: [],
   globalPythonPath: null,
   decimalPrecision: 6,

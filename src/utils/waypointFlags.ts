@@ -66,3 +66,28 @@ export function isWaypointDrawn(flags: EffectiveWaypointFlags, view: Pick<Waypoi
 export function isWaypointCanvasSelectable(flags: EffectiveWaypointFlags, view: WaypointViewOptions): boolean {
   return isWaypointDrawn(flags, view) && (!flags.suppressed || view.allowSelectingSuppressed);
 }
+
+type WaypointTreeState = { rootNodeIds: string[]; nodes: Record<string, WaypointNode> };
+type WaypointViewState = { highlightExcludedWaypoints: boolean; allowSelectingSuppressed: boolean };
+
+/** The View-menu options as `WaypointViewOptions`, read from the store's field names. */
+export function waypointViewOf(state: WaypointViewState): WaypointViewOptions {
+  return {
+    highlightExcluded: state.highlightExcludedWaypoints,
+    allowSelectingSuppressed: state.allowSelectingSuppressed,
+  };
+}
+
+/** A test for "drawn on the canvas" over the current tree, for loops over many ids (snapping, measure snap). */
+export function waypointDrawnTest(state: WaypointTreeState & WaypointViewState): (id: string) => boolean {
+  const flags = effectiveWaypointFlags(state.rootNodeIds, state.nodes);
+  const view = waypointViewOf(state);
+  return (id) => isWaypointDrawn(flagsOf(flags, id), view);
+}
+
+/** A test for "can be picked on the canvas" over the current tree (marquee, select all). */
+export function waypointCanvasSelectableTest(state: WaypointTreeState & WaypointViewState): (id: string) => boolean {
+  const flags = effectiveWaypointFlags(state.rootNodeIds, state.nodes);
+  const view = waypointViewOf(state);
+  return (id) => isWaypointCanvasSelectable(flagsOf(flags, id), view);
+}

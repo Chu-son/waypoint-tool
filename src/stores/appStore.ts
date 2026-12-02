@@ -75,6 +75,8 @@ export const useAppStore = create<AppState>()(
         showPaths: state.showPaths,
         showGrid: state.showGrid,
         showFootprints: state.showFootprints,
+        highlightExcludedWaypoints: state.highlightExcludedWaypoints,
+        allowSelectingSuppressed: state.allowSelectingSuppressed,
         pluginSettings: state.pluginSettings,
         globalPythonPath: state.globalPythonPath,
         decimalPrecision: state.decimalPrecision,

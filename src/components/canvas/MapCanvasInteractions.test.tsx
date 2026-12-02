@@ -389,6 +389,51 @@ describe('MapCanvas tools', () => {
     });
   });
 
+  describe('suppressed and hidden waypoints', () => {
+    const tree = () =>
+      waypointTree([
+        makeWaypoint('plain', { transform: makeTransform(10, 10) }),
+        makeWaypoint('suppressed', { transform: makeTransform(50, 50), suppressed: true }),
+        makeWaypoint('hidden', { transform: makeTransform(90, 90), hidden: true }),
+      ]);
+    const pickable = (container: HTMLElement, x: number, y: number) =>
+      container.querySelector(`pixicontainer[x="${x}"][y="${y}"] > pixigraphics[eventmode="dynamic"]`) !== null;
+    const drawn = (container: HTMLElement, x: number, y: number) =>
+      container.querySelector(`pixicontainer[x="${x}"][y="${y}"]`) !== null;
+    const marquee = (pointer: ReturnType<typeof renderCanvas>['pointer']) => {
+      pointer.down(0, 100, { shiftKey: true });
+      pointer.move(100, 0, { shiftKey: true });
+      pointer.up(100, 0, { shiftKey: true });
+    };
+
+    it('draws and picks a suppressed waypoint, but not a hidden one', () => {
+      const { pointer, container } = renderCanvas(tree());
+
+      expect(pickable(container, 50, 50)).toBe(true);
+      expect(drawn(container, 90, 90)).toBe(false);
+      marquee(pointer);
+      expect(getAppState().selectedNodeIds.sort()).toEqual(['plain', 'suppressed']);
+    });
+
+    it('does not pick suppressed waypoints when the View menu disallows it', () => {
+      const { pointer, container } = renderCanvas({ ...tree(), allowSelectingSuppressed: false });
+
+      expect(pickable(container, 50, 50)).toBe(false);
+      marquee(pointer);
+      expect(getAppState().selectedNodeIds).toEqual(['plain']);
+      act(() => getAppState().selectAllNodes());
+      expect(getAppState().selectedNodeIds.sort()).toEqual(['plain']);
+    });
+
+    it('draws and picks hidden waypoints while they are highlighted', () => {
+      const { pointer, container } = renderCanvas({ ...tree(), highlightExcludedWaypoints: true });
+
+      expect(pickable(container, 90, 90)).toBe(true);
+      marquee(pointer);
+      expect(getAppState().selectedNodeIds.sort()).toEqual(['hidden', 'plain', 'suppressed']);
+    });
+  });
+
   describe('dragging waypoints', () => {
     const twoWaypoints = () =>
       waypointTree([

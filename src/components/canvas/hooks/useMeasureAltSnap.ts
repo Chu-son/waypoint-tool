@@ -1,6 +1,7 @@
 import { useEffect, useState, type MutableRefObject } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { findNearestObjectCenter } from '../utils/hitTest';
+import { waypointDrawnTest } from '../../../utils/waypointFlags';
 
 export interface SnappedMeasureTarget {
   x: number;
@@ -39,6 +40,7 @@ export function useMeasureAltSnap({ lastWorldPosRef, scaleRef, abortRef }: UseMe
           state.annotationObjects || {},
           scaleRef.current,
           state.annotationGroups,
+          waypointDrawnTest(state),
         );
         setSnappedMeasureTarget(nearest ? { x: nearest.x, y: nearest.y, objectName: nearest.objectName } : null);
         if (state.measureStartPoint && !state.measureEndPoint && nearest) {

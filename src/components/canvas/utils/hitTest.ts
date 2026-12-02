@@ -84,12 +84,14 @@ export function findNearestObjectCenter(
   annotations: Record<string, AnnotationObject>,
   scale: number,
   annotationGroups: Record<string, AnnotationGroup> = {},
+  /** Whether a waypoint is drawn; waypoints that are not are never snapped to. Default: all are. */
+  isNodeDrawn: (id: string) => boolean = () => true,
 ): SnapTarget | null {
   let closestDist = SNAP_RADIUS_PX / Math.max(scale, 0.001);
   let result: SnapTarget | null = null;
 
   for (const node of Object.values(nodes)) {
-    if (!node?.transform) continue;
+    if (!node?.transform || !isNodeDrawn(node.id)) continue;
     const dist = Math.hypot(node.transform.x - worldX, node.transform.y - worldY);
     if (dist < closestDist) {
       closestDist = dist;
