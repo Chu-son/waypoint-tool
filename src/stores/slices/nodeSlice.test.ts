@@ -950,3 +950,56 @@ describe('NodeSlice - restoreGeneratorSource', () => {
     expect(state().rootNodeIds).toEqual(['gen']);
   });
 });
+
+describe('NodeSlice - suppress and hide', () => {
+  const state = () => useAppStore.getState();
+  beforeEach(() => {
+    useAppStore.setState({
+      nodes: {
+        a: { id: 'a', type: 'manual' },
+        b: { id: 'b', type: 'manual', suppressed: true },
+        g: { id: 'g', type: 'group', children_ids: ['c'] },
+        c: { id: 'c', type: 'manual' },
+      },
+      rootNodeIds: ['a', 'b', 'g'],
+      historyPast: [],
+      historyFuture: [],
+    });
+  });
+
+  it('suppresses several nodes in one undo step and stores only true', () => {
+    state().setNodesSuppressed(['a', 'g'], true);
+    expect(state().nodes.a.suppressed).toBe(true);
+    expect(state().nodes.g.suppressed).toBe(true);
+
+    state().setNodesSuppressed(['b'], false);
+    expect('suppressed' in state().nodes.b).toBe(false);
+
+    state().undo();
+    expect(state().nodes.b.suppressed).toBe(true);
+    state().undo();
+    expect(state().nodes.a.suppressed).toBeUndefined();
+    expect(state().nodes.g.suppressed).toBeUndefined();
+  });
+
+  it('records nothing when no node changes', () => {
+    state().setNodesSuppressed(['b', 'missing'], true);
+    state().setNodesHidden(['a'], false);
+    expect(state().historyPast).toHaveLength(0);
+  });
+
+  it('hides and shows nodes without touching their suppression', () => {
+    state().setNodesHidden(['b', 'c'], true);
+    expect(state().nodes.b).toMatchObject({ hidden: true, suppressed: true });
+    expect(state().nodes.c.hidden).toBe(true);
+
+    state().setNodesHidden(['c'], false);
+    expect(state().nodes.c.hidden).toBeUndefined();
+  });
+
+  it('keeps the selection when the selected nodes are suppressed', () => {
+    state().selectNodes(['a']);
+    state().setNodesSuppressed(['a'], true);
+    expect(state().selectedNodeIds).toEqual(['a']);
+  });
+});

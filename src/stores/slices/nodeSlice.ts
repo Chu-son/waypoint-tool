@@ -75,6 +75,13 @@ export type NodeSlice = {
   updateNode: (id: string, updates: Partial<WaypointNode>, options?: { skipRecalculate?: boolean }) => void;
   updateNodes: (updates: Record<string, Partial<WaypointNode>>, options?: { skipRecalculate?: boolean }) => void;
   renameNode: (id: string, name: string) => void;
+  /**
+   * Suppresses (true) or un-suppresses the nodes: leaves them out of the route, or puts them back. One undo
+   * step; nothing is recorded when no node changes. The selection is left as it is.
+   */
+  setNodesSuppressed: (ids: string[], suppressed: boolean) => void;
+  /** Hides (true) or shows the nodes on the canvas. One undo step; nothing is recorded when no node changes. */
+  setNodesHidden: (ids: string[], hidden: boolean) => void;
   groupNodes: (selectedIds: string[]) => string | null;
   ungroupNode: (groupId: string) => void;
   moveNodesInTree: (movingIds: string[], targetId: string, position: 'before' | 'after' | 'inside') => void;
@@ -98,6 +105,30 @@ export type NodeSlice = {
   /** Puts the reference pose of a group or generator back on the centre of its contents (contents stay). */
   clearNodeBasePose: (id: string) => void;
 };
+
+/**
+ * Sets `flag` on the nodes that do not have it yet (or clears it), storing only `true`. Records one undo
+ * step and returns true when anything changed.
+ */
+function setNodeFlag(
+  get: () => AppState,
+  set: (partial: Partial<AppState>) => void,
+  ids: string[],
+  flag: 'suppressed' | 'hidden',
+  value: boolean,
+): boolean {
+  const { nodes } = get();
+  const changing = [...new Set(ids)].filter((id) => nodes[id] && (nodes[id][flag] === true) !== value);
+  if (changing.length === 0) return false;
+  get().pushHistorySnapshot();
+  const nextNodes = { ...nodes };
+  for (const id of changing) {
+    const { [flag]: _previous, ...rest } = nextNodes[id];
+    nextNodes[id] = value ? { ...rest, [flag]: true } : rest;
+  }
+  set({ nodes: nextNodes, isDirty: true });
+  return true;
+}
 
 export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, get) => ({
   nodes: {},
@@ -222,6 +253,18 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
 
   renameNode: (id: string, name: string) => {
     get().updateNode(id, { name });
+  },
+
+  setNodesSuppressed: (ids, suppressed) => {
+    if (!setNodeFlag(get, set, ids, 'suppressed', suppressed)) return;
+    // The route changed, so a calculated path is out of date.
+    if (get().autoRecalculatePath && get().activePathCalculatorPluginId) {
+      get().debouncedRecalculatePath(200);
+    }
+  },
+
+  setNodesHidden: (ids, hidden) => {
+    setNodeFlag(get, set, ids, 'hidden', hidden);
   },
 
   updateNodes: (updates: Record<string, Partial<WaypointNode>>, options?: { skipRecalculate?: boolean }) => {
