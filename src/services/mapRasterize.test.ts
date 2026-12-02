@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { prepareLayersForExport, getEditLayerBoundingBox, createRasterCache } from './mapRasterize';
+import {
+  prepareLayersForExport,
+  prepareCustomLayerPayload,
+  getEditLayerBoundingBox,
+  createRasterCache,
+} from './mapRasterize';
 import { layerStackState, makeLayerGroup, makeManualCustomLayer, makeMap } from '../test/fixtures';
 import type { PluginCustomLayer } from '../types/store';
+import type { PolylineEditObject } from '../types/layer';
 
 const pluginLayer = (id: string, overrides: Partial<PluginCustomLayer> = {}): PluginCustomLayer => ({
   id,
@@ -113,6 +119,54 @@ describe('getEditLayerBoundingBox', () => {
     expect(bbox.maxX).toBeGreaterThanOrEqual(8.0);
     expect(bbox.minY).toBeLessThanOrEqual(3.0);
     expect(bbox.maxY).toBeGreaterThanOrEqual(7.0);
+  });
+});
+
+describe('a polyline on a hand-drawn layer', () => {
+  const polyline: PolylineEditObject = {
+    id: 'pl',
+    type: 'polyline',
+    fillValue: 0,
+    lineWidth: 0.3,
+    points: [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 4, y: 3 },
+    ],
+  };
+
+  it('fits in the bounding box with half its width around every vertex', () => {
+    const bbox = getEditLayerBoundingBox(makeManualCustomLayer('m', { editObjects: [polyline] }));
+
+    expect(bbox.minX).toBeLessThanOrEqual(-0.15);
+    expect(bbox.maxX).toBeGreaterThanOrEqual(4.15);
+    expect(bbox.minY).toBeLessThanOrEqual(-0.15);
+    expect(bbox.maxY).toBeGreaterThanOrEqual(3.15);
+  });
+
+  it('is painted as one stroke through every vertex, as wide as its width on the map', async () => {
+    const calls: string[] = [];
+    let lineWidthPx = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      new Proxy(
+        {},
+        {
+          get: (_, key) => () => calls.push(String(key)),
+          set: (_, key, value) => {
+            if (key === 'lineWidth') lineWidthPx = value;
+            return true;
+          },
+        },
+      ) as never,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,x');
+
+    await prepareCustomLayerPayload(makeManualCustomLayer('m', { editObjects: [polyline] }), 0.05);
+
+    expect(calls.filter((c) => c === 'moveTo')).toHaveLength(1);
+    expect(calls.filter((c) => c === 'lineTo')).toHaveLength(2);
+    expect(calls).toContain('stroke');
+    expect(lineWidthPx).toBeCloseTo(6);
   });
 });
 

@@ -7,6 +7,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { MapCanvas } from './MapCanvas';
+import { ShortcutManager } from '../common/ShortcutManager';
 import { renderWithStore } from '../../test/render';
 import { getAppState, getEditObjects, PAST_WELCOME } from '../../test/store';
 import {
@@ -23,19 +24,28 @@ import {
   waypointTree,
 } from '../../test/fixtures';
 import { useAppStore } from '../../stores/appStore';
+import { DialogAPI } from '../../api';
 import { DEFAULT_GEO_MAP } from '../../stores/migrations/geoMapNormalization';
 import { quaternionToYaw } from '../../utils/transformUtils';
 import { detectGeneratorModifications } from '../../utils/generatorStashUtils';
 import { CLIP_HANDLES } from '../../utils/mapClip';
 import type { AppState } from '../../stores/appStore';
+import type { PolylineEditObject } from '../../types/layer';
 
 vi.mock('@pixi/react', () => import('../../test/mocks/pixi').then((m) => m.pixiReactMock));
 vi.mock('pixi.js', () => import('../../test/mocks/pixi').then((m) => m.pixiJsMock));
 
 const toScreen = (x: number, y: number) => ({ clientX: 400 + x, clientY: 400 - y });
 
-function renderCanvas(state: Partial<AppState> = {}) {
-  const utils = renderWithStore(<MapCanvas />, { ...PAST_WELCOME, ...state });
+/** `withShortcuts` also mounts the global keyboard shortcuts, to check what a key reaches. */
+function renderCanvas(state: Partial<AppState> = {}, { withShortcuts = false } = {}) {
+  const utils = renderWithStore(
+    <>
+      <MapCanvas />
+      {withShortcuts && <ShortcutManager />}
+    </>,
+    { ...PAST_WELCOME, ...state },
+  );
   const viewport = screen.getByTestId('pixi-app').parentElement!;
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({
     left: 0,
@@ -1080,6 +1090,109 @@ describe('MapCanvas tools', () => {
       });
     });
 
+    describe('with the polyline tool', () => {
+      const polylines = () => getEditObjects('wall').filter((o) => o.type === 'polyline');
+      const click = (pointer: ReturnType<typeof renderCanvas>['pointer'], x: number, y: number) => {
+        pointer.down(x, y);
+        pointer.up(x, y);
+      };
+      const doubleClickAt = (
+        { pointer, viewport }: Pick<ReturnType<typeof renderCanvas>, 'pointer' | 'viewport'>,
+        x: number,
+        y: number,
+      ) => {
+        click(pointer, x, y);
+        click(pointer, x, y);
+        fireEvent.doubleClick(viewport, { button: 0, ...toScreen(x, y) });
+      };
+
+      it('joins the clicked points, finishing on a double-click without repeating the last one', () => {
+        const canvas = renderCanvas({ ...editingWallNextToOther('polyline'), mapEditLineWidth: 0.2 });
+
+        click(canvas.pointer, 0, 0);
+        click(canvas.pointer, 100, 0);
+        doubleClickAt(canvas, 100, 100);
+
+        expect(polylines()).toHaveLength(1);
+        expect(polylines()[0]).toMatchObject({
+          fillValue: 0,
+          lineWidth: 0.2,
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 100 },
+          ],
+        });
+        expect(getAppState().selectedEditObjectId).toBeNull();
+      });
+
+      it('takes the whole polyline back with one undo', () => {
+        const canvas = renderCanvas(editingWallNextToOther('polyline'));
+
+        click(canvas.pointer, 0, 0);
+        click(canvas.pointer, 100, 0);
+        doubleClickAt(canvas, 100, 100);
+        expect(getAppState().historyPast).toHaveLength(1);
+        act(() => getAppState().undo());
+
+        expect(polylines()).toEqual([]);
+      });
+
+      it('finishes on Enter, and Backspace takes back the last point without deleting anything else', () => {
+        const { pointer } = renderCanvas(editingWallNextToOther('polyline'), { withShortcuts: true });
+        // Were Backspace to reach the global shortcut, it would offer to delete the selected layer.
+        const askToDelete = vi.spyOn(DialogAPI, 'ask').mockResolvedValue(true);
+
+        click(pointer, 0, 0);
+        click(pointer, 100, 0);
+        click(pointer, 100, 100);
+        fireEvent.keyDown(window, { key: 'Backspace' });
+        fireEvent.keyDown(window, { key: 'Enter' });
+
+        expect(polylines()[0].type === 'polyline' && polylines()[0].points).toEqual([
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ]);
+        expect(getEditObjects('wall')).toHaveLength(2);
+        expect(askToDelete).not.toHaveBeenCalled();
+        expect(getAppState().customLayers.map((l) => l.id)).toEqual(['wall', 'other']);
+      });
+
+      it.each([
+        ['Escape', () => escape()],
+        ['switching to another tool', () => act(() => getAppState().setMapEditSubTool('rect'))],
+        ['leaving the editor', () => act(() => getAppState().setMapEditMode(false))],
+        ['undo', () => act(() => getAppState().undo())],
+      ])('throws away a polyline still being drawn on %s, leaving nothing behind', (_, discard) => {
+        const { pointer } = renderCanvas(editingWallNextToOther('polyline'));
+        click(pointer, 0, 0);
+        click(pointer, 100, 0);
+
+        discard();
+
+        expect(polylines()).toEqual([]);
+        expect(getAppState().historyPast).toEqual([]);
+      });
+
+      it('keeps the points placed so far while the map is panned with the middle button', () => {
+        const canvas = renderCanvas(editingWallNextToOther('polyline'));
+        // As in a browser: a pointer captured during a press is let go when the button is released.
+        let captured = false;
+        vi.spyOn(canvas.viewport, 'setPointerCapture').mockImplementation(() => void (captured = true));
+        click(canvas.pointer, 0, 0);
+
+        canvas.pointer.down(0, 0, { button: 1 });
+        canvas.pointer.move(50, 50, { button: 1, buttons: 4 });
+        canvas.pointer.up(50, 50, { button: 1 });
+        if (captured) fireEvent.lostPointerCapture(canvas.viewport, { pointerId: 1 });
+        // The view moved by (50, 50) on screen: screen (150, 50) is now world (100, 0).
+        doubleClickAt(canvas, 150, 50);
+
+        expect(polylines()).toHaveLength(1);
+        expect(polylines()[0].type === 'polyline' && polylines()[0].points).toHaveLength(2);
+      });
+    });
+
     describe('with the select tool', () => {
       it('picks and moves a shape of the layer being edited', () => {
         const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
@@ -1141,6 +1254,38 @@ describe('MapCanvas tools', () => {
 
         escape();
         expect(getAppState().isMapEditMode).toBe(false);
+      });
+
+      it('moves one vertex of a polyline by its handle', () => {
+        const polyline: PolylineEditObject = {
+          id: 'p',
+          type: 'polyline',
+          fillValue: 0,
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 100 },
+          ],
+        };
+        const { pointer, container } = renderCanvas({
+          ...editingWallNextToOther('select'),
+          ...layerStackState(makeManualCustomLayer('wall', { editObjects: [polyline] })),
+          selection: { type: 'layers', ids: ['wall'], selectedObjectId: 'p' },
+          selectedEditObjectId: 'p',
+        });
+        const vertex = container.querySelector('pixigraphics[x="100"][y="0"][cursor="crosshair"]')!;
+
+        fireEvent.pointerDown(vertex, { button: 0, pointerId: 1, ...toScreen(100, 0) });
+        pointer.move(150, -20);
+        pointer.up(150, -20);
+
+        expect(getEditObjects('wall')[0]).toMatchObject({
+          points: [
+            { x: 0, y: 0 },
+            { x: 150, y: -20 },
+            { x: 100, y: 100 },
+          ],
+        });
       });
 
       it('resizes a rectangle from a corner, leaving the opposite corner where it was', () => {

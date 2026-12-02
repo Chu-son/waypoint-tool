@@ -1,7 +1,14 @@
 import type { EditObject, MapEditPalette, MapEditSubTool } from '../types/layer';
 
 /** Every tool of the hand-drawn layer editor, in the order the toolbars show them. */
-export const MAP_EDIT_SUB_TOOLS: readonly MapEditSubTool[] = ['select', 'line', 'rect', 'circle', 'freehand'];
+export const MAP_EDIT_SUB_TOOLS: readonly MapEditSubTool[] = [
+  'select',
+  'line',
+  'polyline',
+  'rect',
+  'circle',
+  'freehand',
+];
 
 export const isMapEditSubTool = (value: unknown): value is MapEditSubTool =>
   typeof value === 'string' && (MAP_EDIT_SUB_TOOLS as readonly string[]).includes(value);
@@ -29,8 +36,8 @@ export const MAX_MAP_EDIT_LINE_WIDTH = 10;
 export const clampLineWidth = (width: number) => Math.min(MAX_MAP_EDIT_LINE_WIDTH, Math.max(0, width));
 
 /** The tools that draw shapes with a line width. */
-export const isLineTool = (tool: MapEditSubTool) => tool === 'line';
+export const isLineTool = (tool: MapEditSubTool) => tool === 'line' || tool === 'polyline';
 
 /** The shapes that have a line width. */
 export const hasLineWidth = (object: EditObject): object is Extract<EditObject, { lineWidth?: number }> =>
-  object.type === 'line';
+  object.type === 'line' || object.type === 'polyline';

@@ -98,6 +98,20 @@ function drawEditObjectToCanvas(
     ctx.lineTo(p2.px, p2.py);
     ctx.stroke();
     ctx.restore();
+  } else if (obj.type === 'polyline') {
+    if (obj.points.length < 2) return;
+    ctx.save();
+    ctx.lineWidth = obj.lineWidth ? obj.lineWidth / resolution : 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    obj.points.forEach((p, i) => {
+      const { px, py } = worldToPixel(p.x, p.y, info);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -145,6 +159,14 @@ export function getEditLayerBoundingBox(
       maxX = Math.max(maxX, obj.x1 + padding, obj.x2 + padding);
       minY = Math.min(minY, obj.y1 - padding, obj.y2 - padding);
       maxY = Math.max(maxY, obj.y1 + padding, obj.y2 + padding);
+    } else if (obj.type === 'polyline') {
+      const padding = (obj.lineWidth || 0.1) / 2;
+      for (const p of obj.points) {
+        minX = Math.min(minX, p.x - padding);
+        maxX = Math.max(maxX, p.x + padding);
+        minY = Math.min(minY, p.y - padding);
+        maxY = Math.max(maxY, p.y + padding);
+      }
     }
   }
 

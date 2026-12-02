@@ -1,4 +1,4 @@
-import { Slash, Square, Circle, Pencil, Trash2, MousePointer2 } from 'lucide-react';
+import { Slash, Square, Circle, Pencil, Trash2, MousePointer2, Spline } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
 import type { ManualCustomLayer } from '../../../types/store';
@@ -12,12 +12,13 @@ import { MapEditLineWidthControl, MapEditValueControls } from '../overlays/MapEd
 const DRAW_TOOLS: { tool: MapEditSubTool; label: string; Icon: LucideIcon }[] = [
   { tool: 'select', label: 'Select', Icon: MousePointer2 },
   { tool: 'line', label: 'Line', Icon: Slash },
+  { tool: 'polyline', label: 'Polyline', Icon: Spline },
   { tool: 'rect', label: 'Rectangle', Icon: Square },
   { tool: 'circle', label: 'Circle', Icon: Circle },
   { tool: 'freehand', label: 'Brush', Icon: Pencil },
 ];
 
-const OBJECT_ICONS: Record<string, LucideIcon> = { line: Slash, rect: Square, circle: Circle };
+const OBJECT_ICONS: Record<string, LucideIcon> = { line: Slash, polyline: Spline, rect: Square, circle: Circle };
 
 /** Drawing tools, fill type, brush size and the drawn-object list of a manual (vector) map layer. */
 export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
@@ -35,7 +36,7 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
     <div className="space-y-4">
       <div className="space-y-2">
         <FieldLabel className="text-[10px]">Vector Drawing Tools</FieldLabel>
-        <div className="grid grid-cols-5 gap-1.5 bg-surface-base/60 p-1 rounded-xl border border-border-base/40">
+        <div className="grid grid-cols-3 gap-1.5 bg-surface-base/60 p-1 rounded-xl border border-border-base/40">
           {DRAW_TOOLS.map(({ tool, label, Icon }) => (
             <button
               key={tool}

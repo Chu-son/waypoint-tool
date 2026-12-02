@@ -52,6 +52,7 @@ export function transformEditObject(object: EditObject, t: RigidTransform): Edit
     case 'line':
       return transformLineLike(object, t);
     case 'freehand':
+    case 'polyline':
       return { ...object, points: object.points.map((p) => transformPoint(p, t)) };
   }
 }
@@ -64,14 +65,16 @@ const editObjectBounds = (object: EditObject): WorldBounds => {
       return circleLikeBounds(object);
     case 'line':
       return lineLikeBounds(object, (object.lineWidth ?? 0) / 2);
-    case 'freehand': {
+    case 'freehand':
+    case 'polyline': {
+      const pad = object.type === 'freehand' ? object.brushRadius : (object.lineWidth ?? 0) / 2;
       const xs = object.points.map((p) => p.x);
       const ys = object.points.map((p) => p.y);
       return {
-        minX: Math.min(...xs) - object.brushRadius,
-        minY: Math.min(...ys) - object.brushRadius,
-        maxX: Math.max(...xs) + object.brushRadius,
-        maxY: Math.max(...ys) + object.brushRadius,
+        minX: Math.min(...xs) - pad,
+        minY: Math.min(...ys) - pad,
+        maxX: Math.max(...xs) + pad,
+        maxY: Math.max(...ys) + pad,
       };
     }
   }

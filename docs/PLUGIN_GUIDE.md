@@ -40,6 +40,7 @@ my_plugin/
     - `object_type`: 受け付けたいアノテーションの種類（`"point"`, `"oriented_point"`, `"line"`, `"rect"`, `"circle"`, `"any"`。デフォルト `"any"`）。
     - `multiple`: 複数選択を許可するか（`true` の場合は配列、`false` の場合は単一オブジェクト）。
   - `type: "custom_layer"`: プロジェクト内のカスタムレイヤー（手動描画またはプラグイン生成レイヤー）を選択。
+    手動描画レイヤーは、ラスタライズした画像（`image_base64` / `info`）に加えて、描いた図形を `edit_objects` としてそのまま渡します。各図形の `type` は `line`（`x1`/`y1`/`x2`/`y2`、`lineWidth`）、`polyline`（`points`、`lineWidth`）、`rect`、`circle`、`freehand` のいずれかで、どれも `fillValue`（0〜255）を持ちます。種類は今後も増えうるので、知らない `type` は無視してください（Additive Only の原則）。
     - `multiple`: 複数選択を許可するか（`true` の場合はプルダウン選択＋追加リストUI、`false` の場合は単一選択プルダウン）。
   - **生成物をまとめて動かしたとき**: ユーザーがジェネレーター（またはその出力を含むグループ）を基準位置ごと動かすと、本体は保存済みの入力のうち座標の入力（`point` / `points` / `point_list` / `rectangle`。`rectangle` は `center` と `origin` を動かし `yaw` を回す。点の向きは四元数を回し、`points` / `point_list` は `allow_yaw: true` のときだけ向きも回す）を同じだけ動かします。再生成すると、プラグインには移動後の座標が渡ります。参照の入力（`waypoint` / `annotation` / `custom_layer`）は変わりません。`context` の形も変わりません（変わるのは座標の値だけ）。
     - 本体は manifest から、再生成が移動に付いてくるかを判定し、ユーザーに知らせます。付いてくる: 位置を決める入力がすべて座標の入力か、`waypoint_range`（固定の範囲も一緒に動く）。一部だけ: 加えて参照の入力・`occupancy_grid*`・`selected_points` を使う（地図や他のオブジェクトは動かないため、結果の形が変わりうる）。付いてこない: 動かせる入力が無い（再生成すると元の位置に作られる）。

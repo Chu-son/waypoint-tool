@@ -340,6 +340,80 @@ function renderSingleEditObject({
         )}
       </pixiContainer>
     );
+  } else if (obj.type === 'polyline') {
+    if (obj.points.length === 0) return null;
+    const pts = obj.points;
+    const lineStrokeWidth = Math.max(2 / safeScale, obj.lineWidth || 0);
+    const tracePath = (g: import('pixi.js').Graphics) => {
+      g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+    };
+
+    return (
+      <pixiContainer key={obj.id}>
+        <pixiGraphics
+          eventMode={bodyEventMode}
+          cursor="pointer"
+          onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
+          draw={(g) => {
+            g.clear();
+            // Invisible broad stroke for easy hit test
+            g.strokeStyle = { width: 14 / safeScale, color: CANVAS_HIT_AREA_COLOR, alpha: 0.001, join: 'round' };
+            tracePath(g);
+            g.stroke();
+
+            if (isSelected) {
+              g.strokeStyle = {
+                width: lineStrokeWidth + 4 / safeScale,
+                color: CANVAS_ACCENT_COLOR,
+                alpha: 0.6,
+                join: 'round',
+              };
+              tracePath(g);
+              g.stroke();
+            }
+
+            if (!isEffectiveExportPreview || isPreview) {
+              g.strokeStyle = {
+                width: lineStrokeWidth,
+                color: strokeColor,
+                alpha: opacity,
+                cap: 'round',
+                join: 'round',
+              };
+              tracePath(g);
+              g.stroke();
+
+              // Vertices
+              g.fillStyle = { color: isPreview ? CANVAS_PREVIEW_COLOR : colorHex, alpha: opacity };
+              for (const p of pts) g.circle(p.x, p.y, 3 / safeScale);
+              g.fill();
+            } else if (isSelected) {
+              g.strokeStyle = { width: lineStrokeWidth, color: CANVAS_ACCENT_COLOR, alpha: 1.0, join: 'round' };
+              tracePath(g);
+              g.stroke();
+            }
+          }}
+        />
+
+        {/* A handle on every vertex when selected */}
+        {isSelected &&
+          pts.map((p, i) => (
+            <CanvasHandle
+              key={i}
+              x={p.x}
+              y={p.y}
+              scale={scale}
+              type="square"
+              colorHex={CANVAS_ACCENT_COLOR}
+              cursor="crosshair"
+              onPointerDown={(e: FederatedPointerEvent) =>
+                onObjectResizeHandlePointerDown?.(e, layerId, obj.id, `v${i}`)
+              }
+            />
+          ))}
+      </pixiContainer>
+    );
   }
   return null;
 }

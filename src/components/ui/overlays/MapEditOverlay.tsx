@@ -2,7 +2,7 @@ import { useAppStore } from '../../../stores/appStore';
 import { FloatingActionBanner } from '../common/FloatingActionBanner';
 import { Button } from '../common/Button';
 import { Slider } from '../common/Slider';
-import { Pencil, Square, Circle, Slash, Check, Trash2, MousePointer2 } from 'lucide-react';
+import { Pencil, Square, Circle, Slash, Check, Trash2, MousePointer2, Spline } from 'lucide-react';
 import type { MapEditSubTool } from '../../../types/layer';
 import { useResponsiveContainer } from '../../../hooks/useResponsiveContainer';
 import { MapEditLineWidthControl, MapEditValueControls } from './MapEditValueControls';
@@ -45,6 +45,7 @@ export function MapEditOverlay() {
   const subtools: { type: MapEditSubTool; label: string; icon: React.ReactNode }[] = [
     { type: 'select', label: '選択', icon: <MousePointer2 size={14} /> },
     { type: 'line', label: '直線', icon: <Slash size={14} /> },
+    { type: 'polyline', label: '折れ線', icon: <Spline size={14} /> },
     { type: 'rect', label: '矩形', icon: <Square size={14} /> },
     { type: 'circle', label: '円形', icon: <Circle size={14} /> },
     { type: 'freehand', label: 'フリー', icon: <Pencil size={14} /> },
@@ -70,7 +71,9 @@ export function MapEditOverlay() {
                 title={
                   st.type === 'select'
                     ? '図形を選んで移動・変形する'
-                    : `${st.label}ツールで描く（図形の上でも描画になる）`
+                    : st.type === 'polyline'
+                      ? '折れ線ツール：クリックで点を追加、ダブルクリックか Enter で確定、Backspace で 1 点戻す、Esc で破棄'
+                      : `${st.label}ツールで描く（図形の上でも描画になる）`
                 }
               >
                 {st.icon}

@@ -33,6 +33,7 @@ import { useMapEditRect } from './hooks/useMapEditRect';
 import { useMapEditCircle } from './hooks/useMapEditCircle';
 import { useMapEditFreehand } from './hooks/useMapEditFreehand';
 import { useMapEditLine } from './hooks/useMapEditLine';
+import { useMapEditPolyline } from './hooks/useMapEditPolyline';
 import { useAnnotationEdit } from './hooks/useAnnotationEdit';
 import { useBlendedPreview } from './hooks/useBlendedPreview';
 import { useCanvasTheme } from './hooks/useCanvasTheme';
@@ -55,6 +56,9 @@ import { getFallbackGridColors } from './utils/canvasTheme';
 import { findNearestObjectCenter, hitTestRectHandles } from './utils/hitTest';
 import { waypointCanvasSelectableTest, waypointDrawnTest } from '../../utils/waypointFlags';
 import { CANVAS_ACCENT_COLOR } from './canvasConstants';
+
+/** Screen distance within which the second press of a double-click adds no polyline vertex of its own. */
+const POLYLINE_DOUBLE_CLICK_SLOP_PX = 4;
 
 extend({
   Container,
@@ -456,6 +460,8 @@ function MapCanvasView() {
   } = useMapEditFreehand();
 
   const { linePreview, handleLineDrawStart, handleLineDrawMove, handleLineDrawEnd } = useMapEditLine();
+  const { polylinePreview, isPolylineDrawing, addPolylinePoint, movePolylineCursor, finishPolyline } =
+    useMapEditPolyline();
 
   // Annotation Edit hooks & state
   const isAnnotationEditMode = useAppStore((state) => state.isAnnotationEditMode);
@@ -664,7 +670,7 @@ function MapCanvasView() {
         objId,
         startWorldPos: worldPos,
         initialCenterOrPoints: structuredClone(
-          targetObj.type === 'freehand'
+          targetObj.type === 'freehand' || targetObj.type === 'polyline'
             ? targetObj.points
             : targetObj.type === 'line'
               ? { x1: targetObj.x1, y1: targetObj.y1, x2: targetObj.x2, y2: targetObj.y2 }
@@ -833,7 +839,9 @@ function MapCanvasView() {
         // Middle click = Pan map
         interactionMode.current = 'pan_map';
         lastMousePos.current = { x: e.clientX, y: e.clientY };
-        e.currentTarget.setPointerCapture(e.pointerId);
+        // A polyline being drawn is a gesture spanning many clicks, and losing a pointer capture aborts the
+        // canvas gestures: panning in the middle of one must not capture the pointer.
+        if (!isPolylineDrawing) e.currentTarget.setPointerCapture(e.pointerId);
         return;
       }
       if (e.button === 0 && interactionMode.current === 'none') {
@@ -847,6 +855,12 @@ function MapCanvasView() {
         }
         const worldPos = eventToWorld(e);
 
+        if (mapEditSubTool === 'polyline') {
+          // Each click adds a vertex (a double-click finishes, see onDoubleClick). The pointer is not captured:
+          // the polyline spans many clicks, and losing a capture would abort it.
+          addPolylinePoint(worldPos, POLYLINE_DOUBLE_CLICK_SLOP_PX / scaleRef.current);
+          return;
+        }
         if (mapEditSubTool === 'rect') {
           handleRectDrawStart(worldPos);
           interactionMode.current = 'edit_map_draw_rect' as any;
@@ -1264,6 +1278,7 @@ function MapCanvasView() {
 
     if (isMapEditMode) {
       setBrushPreviewPos({ x: worldX, y: worldY });
+      movePolylineCursor({ x: worldX, y: worldY });
       if (interactionMode.current === 'pan_map') {
         const dx = e.clientX - lastMousePos.current.x;
         const dy = e.clientY - lastMousePos.current.y;
@@ -1350,6 +1365,13 @@ function MapCanvasView() {
               x2: initialObject.x2 + dx,
               y2: initialObject.y2 + dy,
             });
+          }
+        } else if (initialObject.type === 'polyline') {
+          // Handle `v<i>` is the i-th vertex.
+          const index = Number(handle.slice(1));
+          if (handle.startsWith('v') && Number.isInteger(index) && index < initialObject.points.length) {
+            const points = initialObject.points.map((p, i) => (i === index ? curWorldPos : p));
+            updateEditObject(layerId, objId, { points });
           }
         } else if (initialObject.type === 'freehand') {
           if (isCornerHandle(handle)) {
@@ -2097,6 +2119,9 @@ function MapCanvasView() {
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onDoubleClick={(e) => {
+        if (e.button === 0 && isMapEditMode && mapEditSubTool === 'polyline') finishPolyline();
+      }}
       onPointerCancel={(e) => {
         try {
           e.currentTarget.releasePointerCapture(e.pointerId);
@@ -2160,7 +2185,7 @@ function MapCanvasView() {
             {/* Transient editing tool previews and brush cursor overlay */}
             <MapEditToolOverlay
               scale={scale}
-              previewObject={rectPreview || circlePreview || freehandPreview || linePreview}
+              previewObject={rectPreview || circlePreview || freehandPreview || linePreview || polylinePreview}
               brushPreviewPos={isMapEditMode && mapEditSubTool === 'freehand' ? brushPreviewPos : null}
               brushPreviewRadius={brushRadiusWorld}
               isExportPreview={shouldShowBlendedPreview}
