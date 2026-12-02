@@ -122,7 +122,6 @@ function MapCanvasView() {
   const mapEditSubTool = useAppStore((state) => state.mapEditSubTool);
   const selectedEditObjectId = useAppStore((state) => state.selectedEditObjectId);
   const setSelectedEditObjectId = useAppStore((state) => state.setSelectedEditObjectId);
-  const setActiveCustomLayerId = useAppStore((state) => state.setActiveCustomLayerId);
   const updateEditObject = useAppStore((state) => state.updateEditObject);
   const commitMeasurePoint = useAppStore((state) => state.commitMeasurePoint);
   const setMeasureHoverPoint = useAppStore((state) => state.setMeasureHoverPoint);
@@ -637,12 +636,17 @@ function MapCanvasView() {
     startWorldPos: { x: number; y: number };
   } | null>(null);
 
+  /** Only the layer being edited reacts to the pointer; shapes on other hand-drawn layers are left alone. */
+  const isEditTargetLayer = (layerId: string) => {
+    const { isMapEditMode, activeCustomLayerId } = useAppStore.getState();
+    return isMapEditMode && layerId === activeCustomLayerId;
+  };
+
   const handleEditObjectPointerDown = useStableCallback(
     (e: import('pixi.js').FederatedPointerEvent, layerId: string, objId: string) => {
-      if (!useAppStore.getState().isMapEditMode) return;
+      if (!isEditTargetLayer(layerId)) return;
       e.stopPropagation();
       setSelectedEditObjectId(objId);
-      setActiveCustomLayerId(layerId);
 
       const targetLayer = useAppStore.getState().customLayers.find((l) => l.id === layerId && l.type === 'manual') as
         ManualCustomLayer | undefined;
@@ -678,7 +682,7 @@ function MapCanvasView() {
 
   const handleEditObjectHandlePointerDown = useStableCallback(
     (e: import('pixi.js').FederatedPointerEvent, layerId: string, objId: string) => {
-      if (!useAppStore.getState().isMapEditMode) return;
+      if (!isEditTargetLayer(layerId)) return;
       e.stopPropagation();
       const targetLayer = useAppStore.getState().customLayers.find((l) => l.id === layerId && l.type === 'manual') as
         ManualCustomLayer | undefined;
@@ -695,7 +699,7 @@ function MapCanvasView() {
 
   const handleEditObjectResizeHandlePointerDown = useStableCallback(
     (e: import('pixi.js').FederatedPointerEvent, layerId: string, objId: string, handle: string) => {
-      if (!useAppStore.getState().isMapEditMode) return;
+      if (!isEditTargetLayer(layerId)) return;
       e.stopPropagation();
       const targetLayer = useAppStore.getState().customLayers.find((l) => l.id === layerId && l.type === 'manual') as
         ManualCustomLayer | undefined;

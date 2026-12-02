@@ -1022,4 +1022,47 @@ describe('MapCanvas tools', () => {
       });
     });
   });
+
+  describe('editing a hand-drawn layer', () => {
+    const rect = (id: string, cx: number, cy: number) =>
+      ({ id, type: 'rect', cx, cy, width: 20, height: 20, angle: 0, fillValue: 0 }) as const;
+    const editingWallNextToOther = () => ({
+      ...layerStackState(
+        makeManualCustomLayer('wall', { editObjects: [rect('w', 30, 40)] }),
+        makeManualCustomLayer('other', { editObjects: [rect('o', 100, 0)] }),
+      ),
+      activeCustomLayerId: 'wall',
+      isMapEditMode: true,
+      mapEditSubTool: 'rect' as const,
+    });
+    const shapeDrawnAt = (container: HTMLElement, x: number, y: number) => {
+      const el = container.querySelector(`pixicontainer[x="${x}"][y="${y}"] > pixigraphics`);
+      if (!el) throw new Error(`No shape drawn at (${x}, ${y})`);
+      return el;
+    };
+
+    it('leaves the shapes of another hand-drawn layer alone and draws over them instead', () => {
+      const { pointer, container } = renderCanvas(editingWallNextToOther());
+      const other = shapeDrawnAt(container, 100, 0);
+      expect(other).toHaveAttribute('eventmode', 'none');
+
+      fireEvent.pointerDown(other, { button: 0, pointerId: 1, ...toScreen(100, 0) });
+      pointer.move(150, 50);
+      pointer.up(150, 50);
+
+      expect(getAppState().activeCustomLayerId).toBe('wall');
+      expect(getAppState().selectedEditObjectId).not.toBe('o');
+      expect(getEditObjects('other')).toEqual([rect('o', 100, 0)]);
+      expect(getEditObjects('wall')).toHaveLength(2);
+    });
+
+    it('still picks the shapes of the layer being edited', () => {
+      const { container } = renderCanvas(editingWallNextToOther());
+
+      fireEvent.pointerDown(shapeDrawnAt(container, 30, 40), { button: 0, pointerId: 1, ...toScreen(30, 40) });
+
+      expect(getAppState().selectedEditObjectId).toBe('w');
+      expect(getAppState().activeCustomLayerId).toBe('wall');
+    });
+  });
 });

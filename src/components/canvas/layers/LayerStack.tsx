@@ -49,6 +49,8 @@ export function LayerStack({
   const rootLayerIds = useAppStore((state) => state.rootLayerIds);
   const layerGroups = useAppStore((state) => state.layerGroups);
   const resolvedMapLayers = useResolvedMapLayers();
+  // While editing, only the target hand-drawn layer reacts to the pointer; the others are just drawn.
+  const editTargetLayerId = useAppStore((state) => (state.isMapEditMode ? state.activeCustomLayerId : null));
 
   const bottomFirst = useMemo(
     () => stackEntries({ mapLayers, customLayers, rootLayerIds, layerGroups }).reverse(),
@@ -72,6 +74,7 @@ export function LayerStack({
         scale={scale}
         layer={layer}
         isExportPreview={isExportPreview}
+        interactive={layer.id === editTargetLayerId}
         {...editHandlers}
       />
     );
