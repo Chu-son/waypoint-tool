@@ -118,4 +118,61 @@ describe('MapEditOverlay', () => {
       expect(fillField()).toHaveValue('10');
     });
   });
+
+  describe('palette', () => {
+    it('stores the current value in an empty slot, then uses it on the picked shape', () => {
+      renderOverlayWhileDrawing();
+      typeInto(fillField(), '90');
+
+      fireEvent.click(screen.getByRole('button', { name: 'パレット 1（空き）に現在の値を登録' }));
+      expect(getAppState().mapEditPalette).toEqual([90, null]);
+      expect(getAppState().isDirty).toBe(true);
+
+      act(() => {
+        getAppState().setMapEditSubTool('select');
+        getAppState().setSelectedEditObjectId('s');
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'パレット 1 の値 90 を使う' }));
+
+      expect(shapes()[0].fillValue).toBe(90);
+    });
+
+    it('sets the brush from a slot while drawing', () => {
+      renderOverlayWhileDrawing();
+      act(() => getAppState().setMapEditPaletteSlot(1, 42));
+
+      fireEvent.click(screen.getByRole('button', { name: 'パレット 2 の値 42 を使う' }));
+
+      expect(getAppState().mapEditFillValue).toBe(42);
+      expect(shapes()).toEqual([shape]);
+    });
+
+    it('stores over a set slot and empties it from the right-click menu', () => {
+      renderOverlayWhileDrawing();
+      act(() => getAppState().setMapEditPaletteSlot(0, 42));
+      typeInto(fillField(), '200');
+
+      fireEvent.contextMenu(screen.getByRole('button', { name: 'パレット 1 の値 42 を使う' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /現在の値 \(200\) を登録/ }));
+      expect(getAppState().mapEditPalette).toEqual([200, null]);
+
+      fireEvent.contextMenu(screen.getByRole('button', { name: 'パレット 1 の値 200 を使う' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /クリア/ }));
+      expect(getAppState().mapEditPalette).toEqual([null, null]);
+    });
+
+    it('undoes storing a value in one step, and records nothing when the slot already holds it', () => {
+      renderOverlayWhileDrawing();
+      act(() => getAppState().setMapEditPaletteSlot(0, 42));
+      expect(getAppState().historyPast).toHaveLength(1);
+
+      act(() => getAppState().setMapEditPaletteSlot(0, 42));
+      expect(getAppState().historyPast).toHaveLength(1);
+
+      act(() => getAppState().undo());
+      expect(getAppState().mapEditPalette).toEqual([null, null]);
+      act(() => getAppState().redo());
+      expect(getAppState().mapEditPalette).toEqual([42, null]);
+    });
+  });
 });

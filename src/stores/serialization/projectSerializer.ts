@@ -35,6 +35,7 @@ export function buildProjectData(state: AppState): StrictProjectData {
     layer_root_ids: state.rootLayerIds,
     layer_groups: state.layerGroups,
     custom_layers: state.customLayers,
+    map_edit_palette: state.mapEditPalette,
     annotation_objects: annotationObjectsToSave,
     annotation_groups: state.annotationGroups || {},
     root_annotation_ids: state.rootAnnotationIds || [],

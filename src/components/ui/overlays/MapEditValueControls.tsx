@@ -1,5 +1,9 @@
+import { useState } from 'react';
+import { Plus, Eraser, Pipette } from 'lucide-react';
+import { useAppStore } from '../../../stores/appStore';
 import { historyEditHandlers } from '../../../stores/history/historyEditHandlers';
 import { Button } from '../common/Button';
+import { ContextMenu, ContextMenuItem } from '../common/ContextMenu';
 import { Slider } from '../common/Slider';
 import { NumericInput } from '../common/NumericInput';
 import { cn } from '../../../utils/cn';
@@ -14,7 +18,7 @@ interface MapEditValueControlsProps {
 
 /**
  * The fill value (0 = black / obstacle, 255 = white / free space) of the hand-drawn layer editor: black and white
- * presets, a slider and a number field. They edit the picked shape when there is one, otherwise the brush
+ * presets, the project's two palette slots, a slider and a number field. They edit the picked shape when there is one, otherwise the brush
  * (see `useMapEditTarget`), and say which.
  */
 export function MapEditValueControls({ variant, compact = false }: MapEditValueControlsProps) {
@@ -64,6 +68,7 @@ export function MapEditValueControls({ variant, compact = false }: MapEditValueC
           </Button>
         ))}
       </div>
+      <MapEditPaletteSlots fillValue={fillValue} onPick={setFillValue} />
       <div className={isBanner ? 'w-14 sm:w-20 ml-0.5' : 'flex-1 min-w-[6rem]'}>
         <Slider
           min="0"
@@ -86,6 +91,69 @@ export function MapEditValueControls({ variant, compact = false }: MapEditValueC
         onChange={setFillValue}
         className="h-6 w-12 text-[11px] font-mono px-1 text-right"
       />
+    </div>
+  );
+}
+
+const SLOTS = [0, 1] as const;
+
+/**
+ * The project's two palette slots. Clicking a set slot uses its value; clicking an empty one stores the current
+ * value. Right-click a slot to store the current value over it or to empty it.
+ */
+function MapEditPaletteSlots({ fillValue, onPick }: { fillValue: number; onPick: (value: number) => void }) {
+  const palette = useAppStore((state) => state.mapEditPalette);
+  const setSlot = useAppStore((state) => state.setMapEditPaletteSlot);
+  const [menu, setMenu] = useState<{ index: 0 | 1; x: number; y: number } | null>(null);
+
+  return (
+    <div className="flex items-center gap-0.5">
+      {SLOTS.map((index) => {
+        const value = palette[index];
+        const isEmpty = value === null;
+        return (
+          <button
+            key={index}
+            type="button"
+            aria-label={
+              isEmpty ? `パレット ${index + 1}（空き）に現在の値を登録` : `パレット ${index + 1} の値 ${value} を使う`
+            }
+            title={
+              isEmpty
+                ? `空き。クリックで現在の値 (${fillValue}) を登録`
+                : `${value}（クリックで使う、右クリックで登録・クリア）`
+            }
+            onClick={() => (isEmpty ? setSlot(index, fillValue) : onPick(value))}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setMenu({ index, x: e.clientX, y: e.clientY });
+            }}
+            className={cn(
+              'h-6 w-6 rounded-md border flex items-center justify-center text-[9px] font-mono shrink-0 transition-all',
+              isEmpty
+                ? 'border-dashed border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover/50'
+                : 'border-border-base shadow-sm',
+              !isEmpty && value === fillValue && 'ring-2 ring-primary-base',
+            )}
+            // The swatch is the stored grey itself, so it is drawn from the value rather than a theme colour.
+            style={isEmpty ? undefined : { backgroundColor: `rgb(${value}, ${value}, ${value})` }}
+          >
+            {isEmpty && <Plus size={11} />}
+          </button>
+        );
+      })}
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
+          <ContextMenuItem icon={<Pipette size={13} />} onSelect={() => setSlot(menu.index, fillValue)}>
+            現在の値 ({fillValue}) を登録
+          </ContextMenuItem>
+          {palette[menu.index] !== null && (
+            <ContextMenuItem icon={<Eraser size={13} />} tone="danger" onSelect={() => setSlot(menu.index, null)}>
+              クリア
+            </ContextMenuItem>
+          )}
+        </ContextMenu>
+      )}
     </div>
   );
 }

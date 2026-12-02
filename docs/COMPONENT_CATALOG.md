@@ -47,7 +47,7 @@
   - **概要**: マップ編集モード時にキャンバス上部に表示されるフローティングアクションバナー（選択・直線・矩形・円形・ブラシのサブツール切り替え、塗りつぶし値設定、ブラシサイズ、削除、完了）。
   - **主要Props**: なし
 - **`MapEditValueControls`** / **`useMapEditTarget`** ([`src/components/ui/overlays/MapEditValueControls.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/MapEditValueControls.tsx), [`useMapEditTarget.ts`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/useMapEditTarget.ts))
-  - **概要**: 手描きレイヤーの塗りの値（0〜255）の欄。黒・白のプリセット、スライダー、数値入力（確定時に 0〜255 の整数へ丸める）。`MapEditOverlay` と `ManualLayerTools` で共用。対象は `useMapEditTarget` が 1 か所で決める：図形を選んでいれば（選択ツール）その図形、そうでなければブラシ（次に描く図形の値）。両方を同時には変えない。見出しと `aria-label`（「塗りの値（選択中の図形）」／「塗りの値（ブラシ）」）で対象を示す。
+  - **概要**: 手描きレイヤーの塗りの値（0〜255）の欄。黒・白のプリセット、プロジェクトのパレット 2 枠（空きはクリックで今の値を登録、登録済みはクリックで適用、右クリックで上書き・クリア。メニューは `ContextMenu`）、スライダー、数値入力（確定時に 0〜255 の整数へ丸める）。`MapEditOverlay` と `ManualLayerTools` で共用。対象は `useMapEditTarget` が 1 か所で決める：図形を選んでいれば（選択ツール）その図形、そうでなければブラシ（次に描く図形の値）。両方を同時には変えない。見出しと `aria-label`（「塗りの値（選択中の図形）」／「塗りの値（ブラシ）」）で対象を示す。
   - **主要Props**: `variant`（`banner` | `panel`）, `compact`
 - **`Modal`** ([`src/components/ui/common/Modal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/Modal.tsx))
   - **概要**: 汎用モーダルダイアログコンテナ（アニメーション背景・ヘッダー・フッター標準化）。開いている `Modal` は内部のスタック（モジュール変数）で積み順を管理し、Escape は**最前面の 1 つだけ**が `onClose` する（設定画面の上にインポート画面を重ねても、1 回の Escape で両方が閉じない）。

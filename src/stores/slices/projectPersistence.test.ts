@@ -118,6 +118,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       active_layer_visibility_set_id: 'vis-2',
       waypoint_suppression_sets: [{ id: 'sup-1', name: 'Short route', suppressed: { 'node-1': true } }],
       active_waypoint_suppression_set_id: 'sup-1',
+      map_edit_palette: [128, null],
       options_schema: {
         options: [],
         globals: [],
@@ -218,6 +219,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       'layer_root_ids',
       'layer_groups',
       'custom_layers',
+      'map_edit_palette',
       'annotation_objects',
       'annotation_groups',
       'root_annotation_ids',
@@ -269,6 +271,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
     expect(saved.active_layer_visibility_set_id).toBe('vis-2');
     expect(saved.waypoint_suppression_sets).toEqual(fullProjectData.waypoint_suppression_sets);
     expect(saved.active_waypoint_suppression_set_id).toBe('sup-1');
+    expect(saved.map_edit_palette).toEqual([128, null]);
     expect(saved.options_schema).toEqual(fullProjectData.options_schema);
     expect(saved.export_templates).toEqual(fullProjectData.export_templates);
     expect(saved.default_export_formats).toEqual(fullProjectData.default_export_formats);
@@ -454,6 +457,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       active_layer_visibility_set_id: null,
       waypoint_suppression_sets: [],
       active_waypoint_suppression_set_id: null,
+      map_edit_palette: [null, null],
       options_schema: null,
       export_templates: [],
       default_export_formats: DEFAULT_EXPORT_FORMATS,

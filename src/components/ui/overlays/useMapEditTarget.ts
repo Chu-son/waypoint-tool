@@ -1,8 +1,6 @@
 import { useAppStore } from '../../../stores/appStore';
 import type { EditObject } from '../../../types/layer';
-
-/** A fill value as stored: a whole number from 0 (black, obstacle) to 255 (white, free space). */
-export const clampFillValue = (value: number) => Math.min(255, Math.max(0, Math.round(value)));
+import { clampFillValue } from '../../../utils/mapEditTools';
 
 /**
  * What the fill controls of the hand-drawn layer editor change.

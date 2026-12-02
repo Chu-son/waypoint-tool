@@ -16,6 +16,9 @@ export interface CustomLayerBase {
 
 export type EditObjectType = 'rect' | 'circle' | 'freehand' | 'line';
 
+/** The two user-defined fill values (0..255) kept with the project; `null` is a slot not yet set. */
+export type MapEditPalette = [number | null, number | null];
+
 /** A tool of the hand-drawn layer editor: one that draws a kind of shape, or `select` to pick and edit shapes. */
 export type MapEditSubTool = EditObjectType | 'select';
 

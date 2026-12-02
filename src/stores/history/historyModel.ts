@@ -32,6 +32,7 @@ export const HISTORY_FIELDS = {
   annotationGroups: 'replace',
   rootAnnotationIds: 'replace',
   customLayers: 'replace',
+  mapEditPalette: 'replace',
   rootLayerIds: 'replace',
   layerGroups: 'replace',
   mapLayers: 'mergeById',
