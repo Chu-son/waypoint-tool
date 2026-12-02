@@ -91,6 +91,18 @@ export type WaypointNode = {
   hidden?: boolean;
 };
 
+/**
+ * A named suppression state of the waypoint tree ("route variant"), switched like a layer visibility set.
+ * It decides only for the nodes it lists; nodes added later keep their flag when it is applied, and keys
+ * of deleted nodes are ignored. Generator children are never listed, since regeneration gives them new ids.
+ */
+export interface WaypointSuppressionSet {
+  id: string;
+  name: string;
+  /** Own `suppressed` flag by node id. */
+  suppressed: Record<string, boolean>;
+}
+
 export interface InsertionTarget {
   parentId: string | null;
   index: number;

@@ -11,6 +11,7 @@ import {
   ExportProfile,
   LayerVisibilitySet,
   OptionsSchema,
+  WaypointSuppressionSet,
 } from '../../types/store';
 import { DEFAULT_PATH_COLOR } from '../../utils/colorPresets';
 import { normalizeGeoMap } from './geoMapNormalization';
@@ -18,6 +19,7 @@ import { normalizeMapStack } from './mapStackNormalization';
 import { normalizeLayerTreeData } from './layerTreeNormalization';
 import { normalizeBasePoses } from '../../utils/basePoseNormalization';
 import { layerOrderOf } from '../../utils/layerTree';
+import { suppressionSetTargetIds } from '../../utils/waypointSuppressionSets';
 import { normalizeOptionsSchema } from '../../utils/optionSchema';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -519,6 +521,29 @@ export function normalizeV1(raw: any): StrictProjectData {
     ? rawActiveVisibilitySetId
     : null;
 
+  // ウェイポイントの抑制セット。存在しないノードやジェネレーターの子のエントリは、ここで取り除く。
+  const suppressionTargets = new Set(suppressionSetTargetIds({ rootNodeIds, nodes }));
+  const rawSuppressionSets = data.waypoint_suppression_sets ?? data.waypointSuppressionSets;
+  const waypointSuppressionSets: WaypointSuppressionSet[] = Array.isArray(rawSuppressionSets)
+    ? rawSuppressionSets
+        .filter((s: any) => s && typeof s === 'object')
+        .map((s: any) => ({
+          id: typeof s.id === 'string' ? s.id : uuidv4(),
+          name: typeof s.name === 'string' && s.name.trim() ? s.name : 'Route Variant',
+          suppressed: Object.fromEntries(
+            Object.entries(s.suppressed && typeof s.suppressed === 'object' ? s.suppressed : {}).filter(
+              ([nodeId, value]) => typeof value === 'boolean' && suppressionTargets.has(nodeId),
+            ),
+          ) as Record<string, boolean>,
+        }))
+    : [];
+  const rawActiveSuppressionSetId = data.active_waypoint_suppression_set_id ?? data.activeWaypointSuppressionSetId;
+  const activeWaypointSuppressionSetId: string | null = waypointSuppressionSets.some(
+    (s) => s.id === rawActiveSuppressionSetId,
+  )
+    ? rawActiveSuppressionSetId
+    : null;
+
   return {
     version: 1,
     root_node_ids: rootNodeIds,
@@ -555,6 +580,8 @@ export function normalizeV1(raw: any): StrictProjectData {
     active_export_profile_id: activeExportProfileId,
     layer_visibility_sets: layerVisibilitySets,
     active_layer_visibility_set_id: activeLayerVisibilitySetId,
+    waypoint_suppression_sets: waypointSuppressionSets,
+    active_waypoint_suppression_set_id: activeWaypointSuppressionSetId,
     geo_map: normalizeGeoMap(data.geo_map),
     custom_ui_data: customUiData,
   };

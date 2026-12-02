@@ -1,5 +1,5 @@
 import type { OptionsSchema } from './options';
-import type { WaypointNode } from './waypoint';
+import type { WaypointNode, WaypointSuppressionSet } from './waypoint';
 import type { AnnotationGroup, AnnotationObject } from './annotation';
 import type {
   CustomLayer,
@@ -50,6 +50,9 @@ export interface ProjectData {
   /** Files saved before layer visibility sets existed have neither field. */
   layer_visibility_sets?: unknown;
   active_layer_visibility_set_id?: unknown;
+  /** Files saved before waypoint suppression sets existed have neither field. */
+  waypoint_suppression_sets?: unknown;
+  active_waypoint_suppression_set_id?: unknown;
   robot_footprint?: RobotFootprint;
   occupancy_settings?: OccupancySettings;
   default_map_opacity?: number;
@@ -96,6 +99,8 @@ export interface StrictProjectData {
   export_regions: ExportRegion[];
   layer_visibility_sets: LayerVisibilitySet[];
   active_layer_visibility_set_id: string | null;
+  waypoint_suppression_sets: WaypointSuppressionSet[];
+  active_waypoint_suppression_set_id: string | null;
   options_schema: OptionsSchema | null;
   export_templates: ExportTemplate[];
   default_export_formats: DefaultExportFormat[];

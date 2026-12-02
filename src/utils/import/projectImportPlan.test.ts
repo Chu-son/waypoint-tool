@@ -119,6 +119,29 @@ describe('buildProjectImportPlan: data gets fresh ids', () => {
     expect(plan.data.nodes[group.children_ids![0]]).toBeDefined();
   });
 
+  it('brings the waypoint suppression sets along, keyed by the new node ids', () => {
+    const incoming = project({
+      nodes: sharedTree.nodes,
+      root_node_ids: sharedTree.rootNodeIds,
+      waypoint_suppression_sets: [{ id: 'set-1', name: 'Short', suppressed: { g: true, w2: false } }],
+    });
+
+    const plan = buildProjectImportPlan(ctx(project()), incoming, select(['waypoints']));
+
+    const [set] = plan.data.waypointSuppressionSets;
+    expect(set.name).toBe('Short');
+    expect(set.id).not.toBe('set-1');
+    const group = Object.values(plan.data.nodes).find((n) => n.type === 'manual_group')!;
+    const w2 = plan.data.rootNodeIds.find((id) => id !== group.id)!;
+    expect(set.suppressed).toEqual({ [group.id]: true, [w2]: false });
+  });
+
+  it('leaves the suppression sets behind when waypoints are not imported', () => {
+    const incoming = project({ waypoint_suppression_sets: [{ id: 'set-1', name: 'Short', suppressed: {} }] });
+    const plan = buildProjectImportPlan(ctx(project()), incoming, select(['annotations']));
+    expect(plan.data.waypointSuppressionSets).toEqual([]);
+  });
+
   it('moves a generation id consistently across waypoints and annotations', () => {
     const incoming = project({
       nodes: {

@@ -15,6 +15,7 @@ import { InteractionSlice, createInteractionSlice } from './slices/interactionSl
 import { MeasureSlice, createMeasureSlice } from './slices/measureSlice';
 import { GeoMapSlice, createGeoMapSlice } from './slices/geoMapSlice';
 import { LayerVisibilitySlice, createLayerVisibilitySlice } from './slices/layerVisibilitySlice';
+import { WaypointSuppressionSlice, createWaypointSuppressionSlice } from './slices/waypointSuppressionSlice';
 import { ImportSlice, createImportSlice } from './slices/importSlice';
 import { STORAGE_VERSION, migrateStorage } from './migrations/storageMigration';
 import { settingsStorage } from './persistence/settingsStorage';
@@ -34,6 +35,7 @@ export type AppState = NodeSlice &
   MeasureSlice &
   GeoMapSlice &
   LayerVisibilitySlice &
+  WaypointSuppressionSlice &
   ImportSlice;
 
 export const useAppStore = create<AppState>()(
@@ -53,6 +55,7 @@ export const useAppStore = create<AppState>()(
       ...createMeasureSlice(set, get, api),
       ...createGeoMapSlice(set, get, api),
       ...createLayerVisibilitySlice(set, get, api),
+      ...createWaypointSuppressionSlice(set, get, api),
       ...createImportSlice(set, get, api),
     })),
     {

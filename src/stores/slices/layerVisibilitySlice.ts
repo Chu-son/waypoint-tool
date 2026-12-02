@@ -2,7 +2,8 @@ import { StateCreator } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
 import type { AppState } from '../appStore';
 import type { LayerVisibilitySet } from '../../types/layer';
-import { currentLayerVisibility, resolveSetVisibility, uniqueSetName } from '../../utils/layerVisibilitySets';
+import { currentLayerVisibility, resolveSetVisibility } from '../../utils/layerVisibilitySets';
+import { uniqueSetName } from '../../utils/uniqueSetName';
 import { changesAny, shallowEqual, updateById } from '../../utils/shallowChanges';
 
 const DEFAULT_SET_NAME = 'Layer Set';

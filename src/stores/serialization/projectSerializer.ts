@@ -41,6 +41,8 @@ export function buildProjectData(state: AppState): StrictProjectData {
     export_regions: state.exportRegions,
     layer_visibility_sets: state.layerVisibilitySets,
     active_layer_visibility_set_id: state.activeLayerVisibilitySetId,
+    waypoint_suppression_sets: state.waypointSuppressionSets,
+    active_waypoint_suppression_set_id: state.activeWaypointSuppressionSetId,
     options_schema: state.optionsSchema,
     export_templates: state.exportTemplates.filter((t: ExportTemplate) => t.scope === 'local'),
     default_export_formats: state.defaultExportFormats,

@@ -116,6 +116,8 @@ describe('projectPersistence roundtrip & strict validation', () => {
         { id: 'vis-2', name: 'Navigation', visibility: { 'map-1': true, 'cust-1': true } },
       ],
       active_layer_visibility_set_id: 'vis-2',
+      waypoint_suppression_sets: [{ id: 'sup-1', name: 'Short route', suppressed: { 'node-1': true } }],
+      active_waypoint_suppression_set_id: 'sup-1',
       options_schema: {
         options: [],
         globals: [],
@@ -222,6 +224,8 @@ describe('projectPersistence roundtrip & strict validation', () => {
       'export_regions',
       'layer_visibility_sets',
       'active_layer_visibility_set_id',
+      'waypoint_suppression_sets',
+      'active_waypoint_suppression_set_id',
       'options_schema',
       'export_templates',
       'default_export_formats',
@@ -263,6 +267,8 @@ describe('projectPersistence roundtrip & strict validation', () => {
     expect(saved.export_regions).toEqual(fullProjectData.export_regions);
     expect(saved.layer_visibility_sets).toEqual(fullProjectData.layer_visibility_sets);
     expect(saved.active_layer_visibility_set_id).toBe('vis-2');
+    expect(saved.waypoint_suppression_sets).toEqual(fullProjectData.waypoint_suppression_sets);
+    expect(saved.active_waypoint_suppression_set_id).toBe('sup-1');
     expect(saved.options_schema).toEqual(fullProjectData.options_schema);
     expect(saved.export_templates).toEqual(fullProjectData.export_templates);
     expect(saved.default_export_formats).toEqual(fullProjectData.default_export_formats);
@@ -446,6 +452,8 @@ describe('projectPersistence roundtrip & strict validation', () => {
       export_regions: [],
       layer_visibility_sets: [],
       active_layer_visibility_set_id: null,
+      waypoint_suppression_sets: [],
+      active_waypoint_suppression_set_id: null,
       options_schema: null,
       export_templates: [],
       default_export_formats: DEFAULT_EXPORT_FORMATS,

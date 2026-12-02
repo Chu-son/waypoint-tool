@@ -9,7 +9,7 @@ import type {
   ProjectMapLayer,
 } from '../../types/layer';
 import type { PipelineMetadata } from '../../types/pipeline';
-import type { WaypointNode } from '../../types/waypoint';
+import type { WaypointNode, WaypointSuppressionSet } from '../../types/waypoint';
 import { remapHierarchicalIds } from '../mapElementTreeUtils';
 import { normalizeLayerTree, type LayerTree } from '../layerTree';
 
@@ -56,13 +56,17 @@ function remapExecutionFields<T extends { source_execution_id?: string; pipeline
 export interface RemappedNodes {
   nodes: Record<string, WaypointNode>;
   rootNodeIds: string[];
+  waypointSuppressionSets: WaypointSuppressionSet[];
+  /** 旧抑制セット ID → 新 ID。エクスポートプロファイルの参照付け替えに使う。 */
+  suppressionSetIdMap: Map<string, string>;
 }
 
-/** ルートから辿れるノードだけを、新しい ID で複製する。 */
+/** ルートから辿れるノードだけを新しい ID で複製し、抑制セットのキーも付け替える。 */
 export function remapNodes(
   rootNodeIds: readonly string[],
   nodes: Record<string, WaypointNode>,
   remapExec: ExecutionIdRemapper,
+  suppressionSets: readonly WaypointSuppressionSet[] = [],
 ): RemappedNodes {
   const result = remapHierarchicalIds([...rootNodeIds], nodes, {
     onCloneItem: (cloned) => {
@@ -71,7 +75,23 @@ export function remapNodes(
         cloned.pipeline_metadata = remapPipelineMetadata(cloned.pipeline_metadata, remapExec);
     },
   });
-  return { nodes: result.newItems, rootNodeIds: result.newTopLevelIds };
+  const suppressionSetIdMap = new Map<string, string>();
+  const waypointSuppressionSets = suppressionSets.map((set) => {
+    const id = uuidv4();
+    suppressionSetIdMap.set(set.id, id);
+    const suppressed: Record<string, boolean> = {};
+    Object.entries(set.suppressed).forEach(([nodeId, value]) => {
+      const mapped = result.idMap.get(nodeId);
+      if (mapped) suppressed[mapped] = value;
+    });
+    return { ...set, id, suppressed };
+  });
+  return {
+    nodes: result.newItems,
+    rootNodeIds: result.newTopLevelIds,
+    waypointSuppressionSets,
+    suppressionSetIdMap,
+  };
 }
 
 export interface RemappedAnnotations {
