@@ -815,4 +815,39 @@ describe('ExportModal UI', () => {
       );
     });
   });
+
+  describe('output root folder', () => {
+    const exportedRoot = async () => {
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+      await waitFor(() => expect(BackendAPI.executeExportPackage).toHaveBeenCalled());
+      return vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0].root_dir;
+    };
+
+    it('sets the output root to the folder holding the project file', async () => {
+      useAppStore.setState({ currentProjectPath: '/home/me/projects/site.wptroj' });
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'プロジェクトの場所' }));
+
+      expect(screen.getByDisplayValue('/home/me/projects')).toBeInTheDocument();
+      expect(await exportedRoot()).toBe('/home/me/projects');
+    });
+
+    it('cannot use the project folder before the project has been saved', () => {
+      useAppStore.setState({ currentProjectPath: null });
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      expect(screen.getByRole('button', { name: 'プロジェクトの場所' })).toBeDisabled();
+    });
+
+    it('opens the folder dialog at the path already entered', async () => {
+      const open = vi.spyOn(DialogAPI, 'open').mockResolvedValue('/picked/dir');
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
+
+      await waitFor(() => expect(screen.getByDisplayValue('/picked/dir')).toBeInTheDocument());
+      expect(open).toHaveBeenCalledWith(expect.objectContaining({ directory: true, defaultPath: '/mock/export/dir' }));
+    });
+  });
 });

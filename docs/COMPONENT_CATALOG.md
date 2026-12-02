@@ -71,7 +71,7 @@
   - **主要Props**: `checked`, `onChange`, `title`, `description`, `children`
 - **`BrowseInput`** ([`src/components/ui/common/BrowseInput.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/BrowseInput.tsx))
   - **概要**: ファイルやフォルダのパス入力欄と Browse ボタンを一体化した共通コンポーネント（デスクトップ高密度 `h-8` / `h-7`）。
-  - **主要Props**: `value`, `onChange`, `placeholder`, `dialogOptions`, `size`
+  - **主要Props**: `value`, `onChange`, `placeholder`, `dialogOptions`, `size`, `defaultPath`（ダイアログを開く場所。省略時は今の `value` から開く）
 - **`AlertBox`** ([`src/components/ui/common/AlertBox.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/AlertBox.tsx))
   - **概要**: パネルやモーダルで警告やエラーメッセージを表示するためのバナー部品。
   - **主要Props**: `title`, `variant`, `icon`, `children`

@@ -12,6 +12,7 @@ import {
   Folder,
   Image as ImageIcon,
   RefreshCw,
+  FolderInput,
 } from 'lucide-react';
 import { Modal, ModalHeader, ModalContent, ModalFooter } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -59,6 +60,8 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
     handleInsertVariable,
     handlePatternSelect,
     handleRootDirChange,
+    handleUseProjectDirAsRoot,
+    projectDir,
     handleSaveAndExport,
     handleSaveOnly,
     handleToggleItemEnabled,
@@ -157,6 +160,21 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
                 size="sm"
               />
             </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleUseProjectDirAsRoot}
+              disabled={!projectDir}
+              title={
+                projectDir
+                  ? `プロジェクトファイルのあるフォルダを出力ルートにする (${projectDir})`
+                  : 'プロジェクトを保存すると使えます'
+              }
+              className="h-7 px-2.5 text-xs flex items-center gap-1 shrink-0"
+            >
+              <FolderInput size={14} />
+              プロジェクトの場所
+            </Button>
           </div>
         </div>
 
