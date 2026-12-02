@@ -597,7 +597,14 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
       }
 
       // Tier 5: Mutually Exclusive Selection
-      if (state.selection.type !== 'none') {
+      // While a hand-drawn layer is edited, its selection is the edit target: Escape lets go of the picked
+      // shape only, and otherwise leaves the layer selected for Tier 6 to end the mode.
+      if (state.appMode.mode === 'custom_layer_edit') {
+        if (state.selectedEditObjectId) {
+          get().setSelectedEditObjectId(null);
+          return true;
+        }
+      } else if (state.selection.type !== 'none') {
         get().setSelection({ type: 'none' });
         return true;
       }

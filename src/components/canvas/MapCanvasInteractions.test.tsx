@@ -887,6 +887,7 @@ describe('MapCanvas tools', () => {
         ...layerStackState(makeManualCustomLayer('wall', { editObjects: [shape] })),
         activeCustomLayerId: 'wall',
         isMapEditMode: true,
+        mapEditSubTool: 'select' as const,
       });
 
       it('puts a moved shape back on Escape', () => {
@@ -1026,59 +1027,135 @@ describe('MapCanvas tools', () => {
   describe('editing a hand-drawn layer', () => {
     const rect = (id: string, cx: number, cy: number) =>
       ({ id, type: 'rect', cx, cy, width: 20, height: 20, angle: 0, fillValue: 0 }) as const;
-    const editingWallNextToOther = () => ({
-      ...layerStackState(
-        makeManualCustomLayer('wall', { editObjects: [rect('w', 30, 40)] }),
-        makeManualCustomLayer('other', { editObjects: [rect('o', 100, 0)] }),
-      ),
-      activeCustomLayerId: 'wall',
-      isMapEditMode: true,
-      mapEditSubTool: 'rect' as const,
-    });
+    const editingWallNextToOther = (mapEditSubTool: AppState['mapEditSubTool'] = 'rect') =>
+      ({
+        ...layerStackState(
+          makeManualCustomLayer('wall', { editObjects: [rect('w', 30, 40)] }),
+          makeManualCustomLayer('other', { editObjects: [rect('o', 100, 0)] }),
+        ),
+        appMode: {
+          mode: 'custom_layer_edit',
+          targetLayerId: 'wall',
+          subTool: mapEditSubTool,
+          fillValue: 0,
+          brushSize: 10,
+        },
+        selection: { type: 'layers', ids: ['wall'], selectedObjectId: null },
+        activeCustomLayerId: 'wall',
+        isMapEditMode: true,
+        mapEditSubTool,
+      }) satisfies Partial<AppState>;
     const shapeDrawnAt = (container: HTMLElement, x: number, y: number) => {
       const el = container.querySelector(`pixicontainer[x="${x}"][y="${y}"] > pixigraphics`);
       if (!el) throw new Error(`No shape drawn at (${x}, ${y})`);
       return el;
     };
+    const pressShape = (container: HTMLElement, x: number, y: number) =>
+      fireEvent.pointerDown(shapeDrawnAt(container, x, y), { button: 0, pointerId: 1, ...toScreen(x, y) });
 
-    it('leaves the shapes of another hand-drawn layer alone and draws over them instead', () => {
-      const { pointer, container } = renderCanvas(editingWallNextToOther());
-      const other = shapeDrawnAt(container, 100, 0);
-      expect(other).toHaveAttribute('eventmode', 'none');
+    describe('with a drawing tool', () => {
+      it('draws a new shape even when the press lands on an existing one, and leaves it unselected', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('rect'));
+        expect(shapeDrawnAt(container, 30, 40)).toHaveAttribute('eventmode', 'none');
 
-      fireEvent.pointerDown(other, { button: 0, pointerId: 1, ...toScreen(100, 0) });
-      pointer.move(150, 50);
-      pointer.up(150, 50);
+        pressShape(container, 30, 40);
+        pointer.move(80, 90);
+        pointer.up(80, 90);
 
-      expect(getAppState().activeCustomLayerId).toBe('wall');
-      expect(getAppState().selectedEditObjectId).not.toBe('o');
-      expect(getEditObjects('other')).toEqual([rect('o', 100, 0)]);
-      expect(getEditObjects('wall')).toHaveLength(2);
-    });
-
-    it('still picks the shapes of the layer being edited', () => {
-      const { container } = renderCanvas(editingWallNextToOther());
-
-      fireEvent.pointerDown(shapeDrawnAt(container, 30, 40), { button: 0, pointerId: 1, ...toScreen(30, 40) });
-
-      expect(getAppState().selectedEditObjectId).toBe('w');
-      expect(getAppState().activeCustomLayerId).toBe('wall');
-    });
-
-    it('resizes a rectangle from a corner, leaving the opposite corner where it was', () => {
-      const { pointer, container } = renderCanvas({
-        ...editingWallNextToOther(),
-        selection: { type: 'layers', ids: ['wall'], selectedObjectId: 'w' },
-        selectedEditObjectId: 'w',
+        expect(getEditObjects('wall')).toHaveLength(2);
+        expect(getEditObjects('wall')[0]).toEqual(rect('w', 30, 40));
+        expect(getAppState().selectedEditObjectId).toBeNull();
       });
-      // The rectangle spans world (20, 30)..(40, 50); its handle at local (10, 10) is the corner (40, 50).
-      const corner = container.querySelector('pixicontainer[x="30"][y="40"] > pixigraphics[x="10"][y="10"]')!;
 
-      fireEvent.pointerDown(corner, { button: 0, pointerId: 1, ...toScreen(40, 50) });
-      pointer.move(60, 70);
-      pointer.up(60, 70);
+      it('leaves the shapes of another hand-drawn layer alone and draws on the layer being edited', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('rect'));
 
-      expect(getEditObjects('wall')[0]).toMatchObject({ cx: 40, cy: 50, width: 40, height: 40 });
+        pressShape(container, 100, 0);
+        pointer.move(150, 50);
+        pointer.up(150, 50);
+
+        expect(getAppState().activeCustomLayerId).toBe('wall');
+        expect(getEditObjects('other')).toEqual([rect('o', 100, 0)]);
+        expect(getEditObjects('wall')).toHaveLength(2);
+      });
+    });
+
+    describe('with the select tool', () => {
+      it('picks and moves a shape of the layer being edited', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+
+        pressShape(container, 30, 40);
+        pointer.move(50, 60);
+        pointer.up(50, 60);
+
+        expect(getAppState().selectedEditObjectId).toBe('w');
+        expect(getEditObjects('wall')[0]).toMatchObject({ cx: 50, cy: 60 });
+      });
+
+      it('does not pick the shapes of another hand-drawn layer', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        expect(shapeDrawnAt(container, 100, 0)).toHaveAttribute('eventmode', 'none');
+
+        pressShape(container, 100, 0);
+        pointer.move(150, 50);
+        pointer.up(150, 50);
+
+        expect(getAppState().activeCustomLayerId).toBe('wall');
+        expect(getAppState().selectedEditObjectId).toBeNull();
+        expect(getEditObjects('other')).toEqual([rect('o', 100, 0)]);
+        expect(getEditObjects('wall')).toEqual([rect('w', 30, 40)]);
+      });
+
+      it('lets go of the picked shape when empty space is clicked, keeping the layer being edited', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+
+        pointer.down(-200, -200);
+        pointer.up(-200, -200);
+
+        expect(getAppState().selectedEditObjectId).toBeNull();
+        expect(getAppState().activeCustomLayerId).toBe('wall');
+        expect(getEditObjects('wall')).toEqual([rect('w', 30, 40)]);
+      });
+
+      it('lets go of the picked shape when a drawing tool is chosen', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+
+        act(() => getAppState().setMapEditSubTool('circle'));
+
+        expect(getAppState().selectedEditObjectId).toBeNull();
+      });
+
+      it('lets go of the picked shape on Escape, and ends editing on the next one', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+
+        escape();
+        expect(getAppState().selectedEditObjectId).toBeNull();
+        expect(getAppState().isMapEditMode).toBe(true);
+        expect(getAppState().activeCustomLayerId).toBe('wall');
+
+        escape();
+        expect(getAppState().isMapEditMode).toBe(false);
+      });
+
+      it('resizes a rectangle from a corner, leaving the opposite corner where it was', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+        // The rectangle spans world (20, 30)..(40, 50); its handle at local (10, 10) is the corner (40, 50).
+        const corner = container.querySelector('pixicontainer[x="30"][y="40"] > pixigraphics[x="10"][y="10"]')!;
+
+        fireEvent.pointerDown(corner, { button: 0, pointerId: 1, ...toScreen(40, 50) });
+        pointer.move(60, 70);
+        pointer.up(60, 70);
+
+        expect(getEditObjects('wall')[0]).toMatchObject({ cx: 40, cy: 50, width: 40, height: 40 });
+      });
     });
   });
 });

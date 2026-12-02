@@ -49,8 +49,11 @@ export function LayerStack({
   const rootLayerIds = useAppStore((state) => state.rootLayerIds);
   const layerGroups = useAppStore((state) => state.layerGroups);
   const resolvedMapLayers = useResolvedMapLayers();
-  // While editing, only the target hand-drawn layer reacts to the pointer; the others are just drawn.
-  const editTargetLayerId = useAppStore((state) => (state.isMapEditMode ? state.activeCustomLayerId : null));
+  // Shapes react to the pointer only while the select tool of the editor is on, and only on the layer being
+  // edited; the other layers are just drawn, and the drawing tools draw over every shape.
+  const editTargetLayerId = useAppStore((state) =>
+    state.isMapEditMode && state.mapEditSubTool === 'select' ? state.activeCustomLayerId : null,
+  );
 
   const bottomFirst = useMemo(
     () => stackEntries({ mapLayers, customLayers, rootLayerIds, layerGroups }).reverse(),

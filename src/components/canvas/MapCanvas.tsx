@@ -837,6 +837,14 @@ function MapCanvasView() {
         return;
       }
       if (e.button === 0 && interactionMode.current === 'none') {
+        if (mapEditSubTool === 'select') {
+          // Nothing picked under the pointer: let go of the selected shape and pan.
+          setSelectedEditObjectId(null);
+          interactionMode.current = 'pan_map';
+          lastMousePos.current = { x: e.clientX, y: e.clientY };
+          e.currentTarget.setPointerCapture(e.pointerId);
+          return;
+        }
         const worldPos = eventToWorld(e);
 
         if (mapEditSubTool === 'rect') {
@@ -2080,7 +2088,9 @@ function MapCanvasView() {
       className={`absolute inset-0 w-full h-full ${
         appMode?.mode === 'geo_map_align'
           ? 'cursor-move'
-          : (isAnnotationEditMode && activeAnnotationSubTool !== 'select') || isMapEditMode || activeTool !== 'select'
+          : (isAnnotationEditMode && activeAnnotationSubTool !== 'select') ||
+              (isMapEditMode && mapEditSubTool !== 'select') ||
+              activeTool !== 'select'
             ? 'cursor-crosshair'
             : 'cursor-grab active:cursor-grabbing'
       }`}

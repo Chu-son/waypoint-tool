@@ -6,8 +6,8 @@ import { useHistoryGesture } from './useHistoryGesture';
 /**
  * Drawing one shape on a hand-drawn layer as one undo step, shared by the drawing tools.
  *
- * `begin` picks the layer to draw on, creating one if there is none. `finish` adds the shape; given nothing
- * (the stroke was too small), it takes everything back, the layer it created included.
+ * `begin` picks the layer to draw on, creating one if there is none. `finish` adds the shape, leaving it
+ * unselected; given nothing (the stroke was too small), it takes everything back, the layer it created included.
  */
 export function useMapEditDrawGesture() {
   const gesture = useHistoryGesture();
@@ -33,8 +33,8 @@ export function useMapEditDrawGesture() {
           return;
         }
         const state = useAppStore.getState();
+        // The new shape is not picked: shapes are picked only with the select tool.
         state.addEditObject(targetLayerId.current, shape);
-        state.setSelectedEditObjectId(shape.id);
         gesture.end();
       },
     }),

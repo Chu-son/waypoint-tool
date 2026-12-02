@@ -1,16 +1,16 @@
-import { Slash, Square, Circle, Pencil, Trash2 } from 'lucide-react';
+import { Slash, Square, Circle, Pencil, Trash2, MousePointer2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
 import type { ManualCustomLayer } from '../../../types/store';
+import type { MapEditSubTool } from '../../../types/layer';
 import { Button } from '../common/Button';
 import { Label } from '../common/Label';
 import { Slider } from '../common/Slider';
 import { FieldLabel } from '../common/FieldLabel';
 import { cn } from '../../../utils/cn';
 
-type SubTool = 'line' | 'rect' | 'circle' | 'freehand';
-
-const DRAW_TOOLS: { tool: SubTool; label: string; Icon: LucideIcon }[] = [
+const DRAW_TOOLS: { tool: MapEditSubTool; label: string; Icon: LucideIcon }[] = [
+  { tool: 'select', label: 'Select', Icon: MousePointer2 },
   { tool: 'line', label: 'Line', Icon: Slash },
   { tool: 'rect', label: 'Rectangle', Icon: Square },
   { tool: 'circle', label: 'Circle', Icon: Circle },
@@ -37,7 +37,7 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
     <div className="space-y-4">
       <div className="space-y-2">
         <FieldLabel className="text-[10px]">Vector Drawing Tools</FieldLabel>
-        <div className="grid grid-cols-4 gap-1.5 bg-surface-base/60 p-1 rounded-xl border border-border-base/40">
+        <div className="grid grid-cols-5 gap-1.5 bg-surface-base/60 p-1 rounded-xl border border-border-base/40">
           {DRAW_TOOLS.map(({ tool, label, Icon }) => (
             <button
               key={tool}
@@ -124,7 +124,11 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
               return (
                 <div
                   key={obj.id}
-                  onClick={() => setSelectedEditObjectId(obj.id)}
+                  onClick={() => {
+                    // A shape is picked with the select tool, so picking one from the list switches to it.
+                    if (isMapEditMode) setMapEditSubTool('select');
+                    setSelectedEditObjectId(obj.id);
+                  }}
                   className={cn(
                     'p-2 rounded-xl border text-xs flex items-center justify-between cursor-pointer transition-all',
                     selectedEditObjectId === obj.id

@@ -63,6 +63,16 @@ describe('storageMigration', () => {
     expect(migrateStorage({ exportIntegersAsFloat: 'nope' }, 3).exportIntegersAsFloat).toBe(true);
   });
 
+  it.each([
+    [undefined, 'rect'],
+    ['brush', 'rect'], // the old default, which no tool ever had
+    ['nope', 'rect'],
+    ['select', 'select'],
+    ['freehand', 'freehand'],
+  ])('restores the hand-drawn layer tool %s as %s', (stored, restored) => {
+    expect(migrateStorage({ mapEditSubTool: stored }, 4).mapEditSubTool).toBe(restored);
+  });
+
   it('keeps the blend preview cache on unless the stored setting is explicitly off', () => {
     expect(migrateStorage({}, 0).enableBlendCache).toBe(true);
     expect(migrateStorage({}, 3).enableBlendCache).toBe(true);

@@ -12,6 +12,7 @@ const renderOverlay = () =>
     ...PAST_WELCOME,
     ...layerStackState(makeManualCustomLayer('wall', { editObjects: [shape] })),
     isMapEditMode: true,
+    mapEditSubTool: 'select',
     activeCustomLayerId: 'wall',
     selection: { type: 'layers', ids: ['wall'], selectedObjectId: 's' },
     selectedEditObjectId: 's',

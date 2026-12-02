@@ -3,8 +3,8 @@ import { historyEditHandlers } from '../../../stores/history/historyEditHandlers
 import { FloatingActionBanner } from '../common/FloatingActionBanner';
 import { Button } from '../common/Button';
 import { Slider } from '../common/Slider';
-import { Pencil, Square, Circle, Slash, Check, Trash2 } from 'lucide-react';
-import { EditObjectType } from '../../../types/store';
+import { Pencil, Square, Circle, Slash, Check, Trash2, MousePointer2 } from 'lucide-react';
+import type { MapEditSubTool } from '../../../types/layer';
 import { useResponsiveContainer } from '../../../hooks/useResponsiveContainer';
 
 export function MapEditOverlay() {
@@ -51,7 +51,8 @@ export function MapEditOverlay() {
     }
   };
 
-  const subtools: { type: EditObjectType; label: string; icon: React.ReactNode }[] = [
+  const subtools: { type: MapEditSubTool; label: string; icon: React.ReactNode }[] = [
+    { type: 'select', label: '選択', icon: <MousePointer2 size={14} /> },
     { type: 'line', label: '直線', icon: <Slash size={14} /> },
     { type: 'rect', label: '矩形', icon: <Square size={14} /> },
     { type: 'circle', label: '円形', icon: <Circle size={14} /> },
@@ -75,7 +76,11 @@ export function MapEditOverlay() {
                 size="sm"
                 onClick={() => setMapEditSubTool(st.type)}
                 className={`h-7 text-xs ${isCompact ? 'w-7 p-0 justify-center' : 'px-2 gap-1'}`}
-                title={`${st.label}ツールを選択`}
+                title={
+                  st.type === 'select'
+                    ? '図形を選んで移動・変形する'
+                    : `${st.label}ツールで描く（図形の上でも描画になる）`
+                }
               >
                 {st.icon}
                 {!isCompact && <span>{st.label}</span>}

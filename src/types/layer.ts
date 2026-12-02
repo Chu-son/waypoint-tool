@@ -16,6 +16,9 @@ export interface CustomLayerBase {
 
 export type EditObjectType = 'rect' | 'circle' | 'freehand' | 'line';
 
+/** A tool of the hand-drawn layer editor: one that draws a kind of shape, or `select` to pick and edit shapes. */
+export type MapEditSubTool = EditObjectType | 'select';
+
 interface EditObjectBase {
   id: string;
   type: EditObjectType;
