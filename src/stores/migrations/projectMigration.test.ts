@@ -787,6 +787,21 @@ describe('projectMigration', () => {
       expect(normalized.waypoint_suppression_sets[0].suppressed).toEqual({ wp: true });
       expect(normalized.active_waypoint_suppression_set_id).toBeNull();
     });
+
+    it('keeps the suppression set an export item names', () => {
+      const normalized = migrateAndNormalizeProjectData({
+        version: 1,
+        export_profiles: [
+          {
+            id: 'p',
+            name: 'P',
+            items: [{ id: 'i', type: 'waypoint_default', sourceId: '__default_yaml__', suppressionSetId: 's1' }],
+          },
+        ],
+      });
+
+      expect(normalized.export_profiles[0].items[0].suppressionSetId).toBe('s1');
+    });
   });
 
   describe('export item map list', () => {

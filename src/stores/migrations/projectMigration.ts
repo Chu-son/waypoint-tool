@@ -484,6 +484,9 @@ export function normalizeV1(raw: any): StrictProjectData {
                 ...(typeof (item.visibilitySetId ?? item.visibility_set_id) === 'string'
                   ? { visibilitySetId: item.visibilitySetId ?? item.visibility_set_id }
                   : {}),
+                ...(typeof (item.suppressionSetId ?? item.suppression_set_id) === 'string'
+                  ? { suppressionSetId: item.suppressionSetId ?? item.suppression_set_id }
+                  : {}),
                 ...normalizeMapList(item.mapList ?? item.map_list),
                 enabled: item.enabled !== false,
               }))

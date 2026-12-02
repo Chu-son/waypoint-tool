@@ -4,7 +4,7 @@ use crate::templating::{self, TemplateEngine};
 use base64::{engine::general_purpose, Engine as _};
 use image::{codecs::pnm, ExtendedColorType, ImageEncoder};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -27,9 +27,13 @@ pub struct ExportPackageOptions {
     pub integer_keys: Vec<String>,
     // 大きなデータは 1 回だけ受け取り、各アイテムから共有する（アイテムごとに持つとリクエストが
     // レイヤー画像 × リージョン数に膨らみ、IPC の直列化とデコードがその分だけ重くなる）。
-    /// すべての waypoint アイテムが出力する waypoint。
+    /// `waypoint_variant` を持たない waypoint アイテムが出力する waypoint。
     #[serde(default)]
     pub waypoints: Vec<serde_json::Value>,
+    /// 抑制セットごとの waypoint（セットを当てたルート）。アイテムは `waypoint_variant` の添字で選ぶ。
+    /// 同じセットを使うアイテムは同じ一覧を共有する。
+    #[serde(default)]
+    pub waypoint_variants: Vec<Vec<serde_json::Value>>,
     /// `include_map_image` の waypoint アイテムに添付するキャンバスのスクリーンショット（base64 PNG）。
     #[serde(default)]
     pub map_image_b64: Option<String>,
@@ -61,6 +65,9 @@ pub struct PackageWaypointItem {
     /// true の場合、`map_image_b64` を同名の `.png` として添付する。
     #[serde(default)]
     pub include_map_image: bool,
+    /// 出力する waypoint を `waypoint_variants` から選ぶ添字。省略時は `waypoints`。
+    #[serde(default)]
+    pub waypoint_variant: Option<usize>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -193,11 +200,15 @@ pub fn execute_export_package(options: ExportPackageOptions) -> Result<ExportRes
     }
 
     let mut waypoints = options.waypoints;
+    let mut waypoint_variants = options.waypoint_variants;
     if options.float_numbers {
-        waypoints.iter_mut().for_each(|wp| floatify_waypoint(wp, &integer_keys));
+        waypoints
+            .iter_mut()
+            .chain(waypoint_variants.iter_mut().flatten())
+            .for_each(|wp| floatify_waypoint(wp, &integer_keys));
     }
-    // テンプレートを使わない既定出力用。最初に必要になったときに 1 回だけ作る。
-    let mut plain_waypoints: Option<Vec<serde_json::Value>> = None;
+    // テンプレートを使わない既定出力用。一覧ごとに、最初に必要になったときに 1 回だけ作る。
+    let mut plain_waypoints: HashMap<Option<usize>, Vec<serde_json::Value>> = HashMap::new();
     // スクリーンショットのデコード結果。最初に添付するアイテムで 1 回だけデコードする（失敗時のエラーもそのアイテムで出す）。
     let mut map_image_png: Option<Vec<u8>> = None;
 
@@ -215,16 +226,25 @@ pub fn execute_export_package(options: ExportPackageOptions) -> Result<ExportRes
             backup_file_if_exists(&wp_item.path, &options.session_timestamp, &mut backed_up_files)?;
         }
 
+        let item_waypoints = match wp_item.waypoint_variant {
+            Some(i) => waypoint_variants
+                .get(i)
+                .ok_or_else(|| format!("Unknown waypoint variant {} for {}", i, wp_item.path))?,
+            None => &waypoints,
+        };
+
         // Handlebars/Jinja テンプレート、またはテンプレート未指定時は YAML/JSON への素の直列化。
         let content = if let Some(tmpl) = wp_item.template {
             templating::render(
                 wp_item.engine,
                 &tmpl,
-                &serde_json::json!({ "waypoints": waypoints, "globals": globals, "geo": geo }),
+                &serde_json::json!({ "waypoints": item_waypoints, "globals": globals, "geo": geo }),
             )
             .map_err(|e| format!("Template render error for {}: {}", wp_item.path, e))?
         } else {
-            let plain = plain_waypoints.get_or_insert_with(|| waypoints.iter().map(strip_raw_options).collect());
+            let plain = plain_waypoints
+                .entry(wp_item.waypoint_variant)
+                .or_insert_with(|| item_waypoints.iter().map(strip_raw_options).collect());
             if wp_item.path.to_lowercase().ends_with(".yaml") || wp_item.path.to_lowercase().ends_with(".yml") {
                 serde_yaml::to_string(plain)
                     .map_err(|e| format!("YAML serialization error for {}: {}", wp_item.path, e))?
@@ -437,9 +457,11 @@ mod tests {
                 template: None,
                 engine: TemplateEngine::Handlebars,
                 include_map_image: false,
+                waypoint_variant: None,
             }],
             map_items: vec![],
             map_lists: vec![],
+            waypoint_variants: vec![],
         };
 
         let result = execute_export_package(options).unwrap();
@@ -481,9 +503,11 @@ mod tests {
                 ),
                 engine: TemplateEngine::Handlebars,
                 include_map_image: false,
+                waypoint_variant: None,
             }],
             map_items: vec![],
             map_lists: vec![],
+            waypoint_variants: vec![],
         };
 
         execute_export_package(options).unwrap();
@@ -514,9 +538,11 @@ mod tests {
                 template: None,
                 engine: TemplateEngine::Handlebars,
                 include_map_image: false,
+                waypoint_variant: None,
             }],
             map_items: vec![],
             map_lists: vec![],
+            waypoint_variants: vec![],
         };
 
         execute_export_package(options).unwrap();
@@ -556,9 +582,11 @@ mod tests {
                 ),
                 engine: TemplateEngine::Handlebars,
                 include_map_image: false,
+                waypoint_variant: None,
             }],
             map_items: vec![],
             map_lists: vec![],
+            waypoint_variants: vec![],
         };
 
         execute_export_package(options).unwrap();
@@ -617,9 +645,11 @@ mod tests {
                 ),
                 engine: TemplateEngine::Jinja,
                 include_map_image: false,
+                waypoint_variant: None,
             }],
             map_items: vec![],
             map_lists: vec![],
+            waypoint_variants: vec![],
         };
 
         execute_export_package(options).unwrap();
@@ -664,6 +694,53 @@ mod tests {
         let options: ExportPackageOptions = serde_json::from_value(options).unwrap();
         execute_export_package(options).unwrap();
         fs::read_to_string(&wp_path).unwrap()
+    }
+
+    #[test]
+    fn test_waypoint_items_write_the_variant_they_name() {
+        // 抑制セットを指定したアイテムはその一覧を、指定しないアイテムは waypoints を出力する。
+        let tmp = TempDir::new().unwrap();
+        let path = |name: &str| tmp.path().join(name).to_string_lossy().to_string();
+        let options: ExportPackageOptions = serde_json::from_value(serde_json::json!({
+            "root_dir": tmp.path().to_string_lossy(),
+            "conflict_resolution": "overwrite",
+            "session_timestamp": "20260912_110000",
+            "float_numbers": false,
+            "waypoints": [{ "name": "current_a" }, { "name": "current_b" }],
+            "waypoint_variants": [[{ "name": "short_a" }], [{ "name": "long_a" }, { "name": "long_b" }]],
+            "waypoint_items": [
+                { "path": path("current.json") },
+                { "path": path("short.json"), "waypoint_variant": 0 },
+                { "path": path("long.txt"), "waypoint_variant": 1,
+                  "template": "{{#each waypoints}}{{name}};{{/each}}" },
+            ],
+            "map_items": [],
+        }))
+        .unwrap();
+
+        execute_export_package(options).unwrap();
+
+        let read = |name: &str| fs::read_to_string(tmp.path().join(name)).unwrap();
+        assert!(read("current.json").contains("current_b"));
+        let short = read("short.json");
+        assert!(short.contains("short_a") && !short.contains("current"), "{short}");
+        assert_eq!(read("long.txt"), "long_a;long_b;");
+    }
+
+    #[test]
+    fn test_waypoint_item_with_unknown_variant_fails() {
+        let tmp = TempDir::new().unwrap();
+        let options: ExportPackageOptions = serde_json::from_value(serde_json::json!({
+            "root_dir": tmp.path().to_string_lossy(),
+            "conflict_resolution": "overwrite",
+            "session_timestamp": "20260912_110000",
+            "waypoint_items": [{ "path": tmp.path().join("wp.json").to_string_lossy(), "waypoint_variant": 3 }],
+            "map_items": [],
+        }))
+        .unwrap();
+
+        let err = execute_export_package(options).unwrap_err();
+        assert!(err.contains("Unknown waypoint variant 3"), "{err}");
     }
 
     #[test]

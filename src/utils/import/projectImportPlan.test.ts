@@ -386,6 +386,47 @@ describe('buildProjectImportPlan: export profiles', () => {
     expect(plan.warnings).toHaveLength(1);
   });
 
+  it('points a waypoint item at the suppression set imported with the waypoints', () => {
+    const incoming = project({
+      nodes: { w: makeWaypoint('w') },
+      root_node_ids: ['w'],
+      waypoint_suppression_sets: [{ id: 'sup', name: 'Short', suppressed: { w: true } }],
+      export_profiles: [profile('p1', 'Profile', [item({ type: 'waypoint_default', suppressionSetId: 'sup' })])],
+    });
+
+    const plan = buildProjectImportPlan(
+      ctx(project()),
+      incoming,
+      select(['waypoints', 'exportProfiles'], { acceptedProfileIds: new Set(['p1']) }),
+    );
+
+    expect(plan.exportProfiles.add[0].items[0].suppressionSetId).toBe(plan.data.waypointSuppressionSets[0].id);
+  });
+
+  it('points a waypoint item at a same-name suppression set of this project, or falls back to the current state', () => {
+    const current = project({ waypoint_suppression_sets: [{ id: 'mine', name: 'Short', suppressed: {} }] });
+    const incoming = project({
+      waypoint_suppression_sets: [{ id: 'sup', name: 'Short', suppressed: {} }],
+      export_profiles: [
+        profile('p1', 'Profile', [
+          item({ type: 'waypoint_default', suppressionSetId: 'sup' }),
+          item({ type: 'waypoint_default', suppressionSetId: 'gone' }),
+        ]),
+      ],
+    });
+
+    const plan = buildProjectImportPlan(
+      ctx(current),
+      incoming,
+      select(['exportProfiles'], { acceptedProfileIds: new Set(['p1']) }),
+    );
+
+    const [kept, dropped] = plan.exportProfiles.add[0].items;
+    expect(kept.suppressionSetId).toBe('mine');
+    expect(dropped.suppressionSetId).toBeUndefined();
+    expect(plan.warnings).toHaveLength(1);
+  });
+
   it('updates a same-name profile in place and ignores profiles that were not accepted', () => {
     const current = project({ export_profiles: [profile('cur', 'Profile'), profile('cur2', 'Other')] });
     const incoming = project({

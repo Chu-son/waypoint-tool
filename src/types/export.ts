@@ -48,6 +48,11 @@ export interface ExportTargetItem {
   includeMapImage?: boolean;
   /** Map items only: the layer visibility set that decides which layers are drawn. Absent means the current display. */
   visibilitySetId?: string;
+  /**
+   * Waypoint items only: the waypoint suppression set that decides which waypoints the file contains.
+   * Absent means the current suppression.
+   */
+  suppressionSetId?: string;
   /** Map items only: also list the output maps in a text file in the same directory. Absent means no list. */
   mapList?: ExportMapList;
   enabled: boolean;

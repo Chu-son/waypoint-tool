@@ -380,11 +380,18 @@ export function buildProjectImportPlan(
   });
 
   // 4. データ（ID を振り直して追加する）
+  const suppressionSetIdMap = new Map<string, string>();
   if (has('waypoints')) {
     const remapped = remapNodes(incoming.root_node_ids, incoming.nodes, remapExec, incoming.waypoint_suppression_sets);
     plan.data.nodes = remapped.nodes;
     plan.data.rootNodeIds = remapped.rootNodeIds;
     plan.data.waypointSuppressionSets = remapped.waypointSuppressionSets;
+    remapped.suppressionSetIdMap.forEach((v, k) => suppressionSetIdMap.set(k, v));
+  } else {
+    incoming.waypoint_suppression_sets.forEach((s) => {
+      const match = current.waypoint_suppression_sets.find((c) => c.name === s.name);
+      if (match) suppressionSetIdMap.set(s.id, match.id);
+    });
   }
   if (has('annotations')) {
     const remapped = remapAnnotations(
@@ -460,6 +467,16 @@ export function buildProjectImportPlan(
           delete next.visibilitySetId;
           warnings.push(
             `プロファイル「${profileName}」のレイヤー表示セットが見つからないため、現在の表示を使うようにしました。`,
+          );
+        }
+      }
+      if (item.suppressionSetId) {
+        const mapped = suppressionSetIdMap.get(item.suppressionSetId);
+        if (mapped) next.suppressionSetId = mapped;
+        else {
+          delete next.suppressionSetId;
+          warnings.push(
+            `プロファイル「${profileName}」の抑制セットが見つからないため、現在の抑制状態を使うようにしました。`,
           );
         }
       }
