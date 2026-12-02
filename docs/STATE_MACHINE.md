@@ -556,6 +556,13 @@ stateDiagram-v2
 - **定義**: 右ペインの Inspector 表示権および主たる選択対象（`selection: ActiveSelection`）は、ノード、アノテーション、レイヤーのうち常に1つのドメインのみに属さなければならない。
 - **強制手法**: `setSelection` 呼出による他ドメイン選択IDの自動クリア。複数ドメインのオブジェクトを同時に選択状態にすることはアーキテクチャ違反。
 
+### 7.2.1 抑制・非表示のウェイポイントの選択可否 (Suppressed / Hidden Pickability)
+- **定義**: キャンバスで選べるかどうか（クリック・Shift+ドラッグの矩形選択・`Ctrl+A` の全選択）は `isWaypointCanvasSelectable`（`src/utils/waypointFlags.ts`）だけで決める。
+  - 非表示のウェイポイントは描かないので選べない。`View > Highlight Suppressed / Hidden Waypoints` がオンのあいだだけ、描いて選べる。
+  - 抑制したウェイポイントは、`View > Allow Selecting Suppressed Waypoints` がオンのときだけ選べる。オフにした時点で、選択中の抑制済みのノードを選択から外す。
+  - ツリーではいつでも選べる（プロパティの編集や抑制の解除のため）。抑制・非表示を切り替える操作そのものは選択を変えない。
+- **強制手法**: 選べないマーカーは `eventMode="none"` で描き、ポインタは下の背景に届く。矩形選択と全選択は `waypointCanvasSelectableTest` で絞る。
+
 ### 7.3 過渡ジェスチャーの原子的ロールバックとポインタ喪失保護不変条件 (Gesture Atomicity & Pointer Loss Protection Invariant)
 - **定義**: ポインタ押下から離脱までの物理的ジェスチャー（ドラッグ、回転、描画等）は、離脱（PointerUp）の瞬間まで未確定（Uncommitted）とし、中断（Escape等）やポインタ喪失（`pointercancel`, `lostpointercapture`, ウィンドウフォーカス喪失 `blur`）が発生した場合は必ず操作直前の状態へ完全ロールバックしなければならない（`useHistoryGesture` が `cancelHistoryTransaction` で行う）。
 - **強制手法**: `registerCanvasAbortHandler` へのアボート処理登録義務、キャンバスコンテナにおける `pointercancel` / `lostpointercapture` / `window.blur` リスナーの常時監視、および中断時の履歴ドラフト破棄。

@@ -3,7 +3,8 @@ import type { Graphics } from 'pixi.js';
 import { useAppStore } from '../../../stores/appStore';
 import { RobotFootprint } from '../../../types/store';
 import { quaternionToYaw } from '../../../utils/transformUtils';
-import { getFlattenedWaypointIds } from '../../../utils/treeUtils';
+import { getActiveWaypointIds } from '../../../utils/treeUtils';
+import { effectiveWaypointFlags, flagsOf } from '../../../utils/waypointFlags';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
 import { CANVAS_FOOTPRINT_SELECTED_COLOR, CANVAS_MUTED_COLOR } from '../canvasConstants';
 import {
@@ -27,29 +28,28 @@ export const FootprintLayer = memo(function FootprintLayer({ scale }: FootprintL
   const conditionalStyles = useAppStore((state) => state.conditionalStyles);
   const conditionalStylesEnabled = useAppStore((state) => state.conditionalStylesEnabled);
 
-  // Collect all renderable nodes (same logic as WaypointLayer)
-  const renderableNodes = useMemo(
-    () =>
-      getFlattenedWaypointIds(rootNodeIds, nodes)
-        .map((id) => nodes[id])
-        .filter((node) => node && node.transform)
-        .map((node) => ({ node })),
-    [rootNodeIds, nodes],
-  );
+  // Footprints belong to the route: suppressed waypoints have none, and hidden ones are not drawn. `index` is
+  // the position in the route, the same number the waypoint is shown and exported with.
+  const renderableNodes = useMemo(() => {
+    const flags = effectiveWaypointFlags(rootNodeIds, nodes);
+    return getActiveWaypointIds(rootNodeIds, nodes)
+      .map((id, index) => ({ node: nodes[id], index }))
+      .filter(({ node }) => node && node.transform && !flagsOf(flags, node.id).hidden);
+  }, [rootNodeIds, nodes]);
 
   // 条件付き書式のメモ化キャッシュ
   const resolvedFpMap = useMemo(() => {
     const map = new Map<string, ResolvedFootprintStyle>();
     if (!robotFootprint || !conditionalStylesEnabled || !conditionalStyles || conditionalStyles.length === 0)
       return map;
-    renderableNodes.forEach(({ node }, idx) => {
+    renderableNodes.forEach(({ node, index }) => {
       const style = resolveFootprintConditionalStyle(
         node,
         robotFootprint,
         conditionalStyles,
         conditionalStylesEnabled,
         optionsSchema,
-        { index: idx },
+        { index },
       );
       if (style) map.set(node.id, style);
     });

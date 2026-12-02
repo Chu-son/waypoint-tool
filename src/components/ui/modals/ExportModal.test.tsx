@@ -139,6 +139,7 @@ describe('ExportModal UI', () => {
       float_numbers: true,
       integer_keys: [],
       waypoints: [expect.objectContaining({ id: 'wp1', x: 1, y: 2 })],
+      waypoint_variants: [],
       map_image_b64: undefined,
       layers: [],
       waypoint_items: [
@@ -412,6 +413,105 @@ describe('ExportModal UI', () => {
       render(<ExportModal isOpen={true} onClose={vi.fn()} />);
 
       expect(screen.queryByRole('combobox', { name: 'レイヤー表示セット' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('waypoint suppression sets', () => {
+    const waypointItem = (id: string, suppressionSetId: string | undefined, pattern = 'wp/{{set}}.yaml') => ({
+      id,
+      type: 'waypoint_default' as const,
+      sourceId: '__default_yaml__',
+      relativePathPattern: pattern,
+      ...(suppressionSetId ? { suppressionSetId } : {}),
+      enabled: true,
+    });
+    const pose = { x: 0, y: 0, qx: 0, qy: 0, qz: 0, qw: 1 };
+    const setUp = (items: ReturnType<typeof waypointItem>[]) =>
+      useAppStore.setState({
+        nodes: {
+          a: { id: 'a', type: 'manual', transform: pose },
+          detour: { id: 'detour', type: 'manual', transform: pose },
+          b: { id: 'b', type: 'manual', transform: pose },
+        },
+        rootNodeIds: ['a', 'detour', 'b'],
+        waypointSuppressionSets: [
+          { id: 'direct', name: 'Direct', suppressed: { a: false, detour: true, b: false } },
+          { id: 'full', name: 'Full', suppressed: { a: false, detour: false, b: false } },
+        ],
+        exportProfiles: [
+          { id: 'test_prof', name: 'P', conflictResolution: 'backup_file', outputRootDir: '/out', items },
+        ],
+      });
+    const exportNow = async () => {
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+      return onClose;
+    };
+
+    it('writes the same profile under two sets to separate files, each without the waypoints its set suppresses', async () => {
+      setUp([waypointItem('w1', 'direct'), waypointItem('w2', 'full'), waypointItem('w3', undefined)]);
+      useAppStore.getState().setNodesSuppressed(['b'], true);
+
+      const onClose = await exportNow();
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      const request = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
+      const idsOf = (list: Record<string, any>[]) => list.map((w) => [w.id, w.index]);
+      expect(request.waypoint_items.map((i) => [i.path, i.waypoint_variant])).toEqual([
+        ['/out/wp/Direct.yaml', 0],
+        ['/out/wp/Full.yaml', 1],
+        ['/out/wp/current.yaml', undefined],
+      ]);
+      // Numbers are compacted over each variant's own route.
+      expect(idsOf(request.waypoint_variants![0])).toEqual([
+        ['a', 0],
+        ['b', 1],
+      ]);
+      expect(idsOf(request.waypoint_variants![1])).toEqual([
+        ['a', 0],
+        ['detour', 1],
+        ['b', 2],
+      ]);
+      expect(idsOf(request.waypoints)).toEqual([
+        ['a', 0],
+        ['detour', 1],
+      ]);
+      // Exporting does not change the tree.
+      expect(useAppStore.getState().nodes['b'].suppressed).toBe(true);
+      expect(useAppStore.getState().nodes['detour'].suppressed).toBeUndefined();
+    });
+
+    it('refuses to export when the suppression set an item uses has been deleted', async () => {
+      setUp([waypointItem('w1', 'gone')]);
+
+      await exportNow();
+
+      await waitFor(() =>
+        expect(DialogAPI.message).toHaveBeenCalledWith(expect.stringContaining('抑制セットが削除'), undefined),
+      );
+      expect(BackendAPI.executeExportPackage).not.toHaveBeenCalled();
+    });
+
+    it('refuses to export when two waypoint files would be written to the same path', async () => {
+      setUp([waypointItem('w1', 'direct', 'wp/route.yaml'), waypointItem('w2', 'full', 'wp/route.yaml')]);
+
+      await exportNow();
+
+      await waitFor(() =>
+        expect(DialogAPI.message).toHaveBeenCalledWith(expect.stringContaining('/out/wp/route.yaml'), undefined),
+      );
+      expect(BackendAPI.executeExportPackage).not.toHaveBeenCalled();
+    });
+
+    it('lets a waypoint item be assigned to a suppression set, and keeps it once saved', () => {
+      setUp([waypointItem('w1', undefined)]);
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      fireEvent.change(screen.getByRole('combobox', { name: '抑制セット' }), { target: { value: 'direct' } });
+      fireEvent.click(screen.getByRole('button', { name: '保存のみ' }));
+
+      expect(useAppStore.getState().exportProfiles[0].items[0].suppressionSetId).toBe('direct');
     });
   });
 

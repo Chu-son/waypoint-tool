@@ -110,6 +110,8 @@ export type PackageExportWaypointItem = {
   engine?: TemplateEngine;
   /** true: also write the package's `map_image_b64` next to the file (same name, `.png`). */
   include_map_image: boolean;
+  /** Index into the package's `waypoint_variants`; absent writes the package's `waypoints`. */
+  waypoint_variant?: number;
 };
 
 export type PackageExportLayer = {
@@ -157,8 +159,10 @@ export type ExecuteExportPackageOptions = {
   integer_keys: string[];
   // Large data is sent once and shared by the items: an item repeating it would multiply the request
   // (every layer image per map region) that the IPC has to serialize and the backend to decode.
-  /** Waypoints every waypoint item writes. */
+  /** Waypoints a waypoint item writes unless it names a variant. */
   waypoints: Record<string, any>[];
+  /** Waypoints with a suppression set applied, one list per set that items name (shared by those items). */
+  waypoint_variants?: ExecuteExportPackageOptions['waypoints'][];
   /** Canvas screenshot (base64 PNG) for waypoint items with `include_map_image`. */
   map_image_b64?: string;
   /** Every layer a map item might draw, hidden ones included; each item picks its own with its visibility. */

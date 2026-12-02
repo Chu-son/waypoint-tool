@@ -251,6 +251,8 @@ describe('projectMigration', () => {
       'export_regions',
       'layer_visibility_sets',
       'active_layer_visibility_set_id',
+      'waypoint_suppression_sets',
+      'active_waypoint_suppression_set_id',
       'options_schema',
       'export_templates',
       'default_export_formats',
@@ -396,6 +398,22 @@ describe('projectMigration', () => {
     expect(Array.isArray(normalized.export_regions)).toBe(true);
     expect(Array.isArray(normalized.export_templates)).toBe(true);
     expect(Array.isArray(normalized.default_export_formats)).toBe(true);
+  });
+
+  it('keeps the suppressed and hidden flags only when they are true', () => {
+    const normalized = migrateAndNormalizeProjectData({
+      version: 1,
+      root_node_ids: ['a', 'b', 'c'],
+      nodes: {
+        a: { id: 'a', type: 'manual', suppressed: true, hidden: false },
+        b: { id: 'b', type: 'manual', suppressed: 'yes', hidden: true },
+        c: { id: 'c', type: 'manual' },
+      },
+    });
+
+    expect(normalized.nodes.a).toEqual({ id: 'a', type: 'manual', suppressed: true });
+    expect(normalized.nodes.b).toEqual({ id: 'b', type: 'manual', hidden: true });
+    expect(normalized.nodes.c).toEqual({ id: 'c', type: 'manual' });
   });
 
   it('infers plugin_id for generator nodes from child options.generated_by if missing', () => {
@@ -722,6 +740,67 @@ describe('projectMigration', () => {
       expect(normalized.layer_visibility_sets[0].id).toEqual(expect.any(String));
       expect(normalized.layer_visibility_sets[0].name).not.toBe('');
       expect(normalized.active_layer_visibility_set_id).toBeNull();
+    });
+  });
+
+  describe('waypoint suppression sets', () => {
+    const tree = {
+      root_node_ids: ['wp', 'gen'],
+      nodes: {
+        wp: { id: 'wp', type: 'manual' },
+        gen: { id: 'gen', type: 'generator', children_ids: ['child'] },
+        child: { id: 'child', type: 'manual' },
+      },
+    };
+
+    it('gives a project saved before suppression sets existed none', () => {
+      const normalized = migrateAndNormalizeProjectData({ version: 1, ...tree });
+
+      expect(normalized.waypoint_suppression_sets).toEqual([]);
+      expect(normalized.active_waypoint_suppression_set_id).toBeNull();
+    });
+
+    it('keeps the sets of a current project', () => {
+      const sets = [{ id: 's1', name: 'Short', suppressed: { wp: true, gen: false } }];
+
+      const normalized = migrateAndNormalizeProjectData({
+        version: 1,
+        ...tree,
+        waypoint_suppression_sets: sets,
+        active_waypoint_suppression_set_id: 's1',
+      });
+
+      expect(normalized.waypoint_suppression_sets).toEqual(sets);
+      expect(normalized.active_waypoint_suppression_set_id).toBe('s1');
+    });
+
+    it('drops entries for missing nodes, generator children and values that are not on/off', () => {
+      const normalized = migrateAndNormalizeProjectData({
+        version: 1,
+        ...tree,
+        waypoint_suppression_sets: [
+          { id: 's1', name: 'Short', suppressed: { wp: true, gone: true, child: true, gen: 'yes' } },
+        ],
+        active_waypoint_suppression_set_id: 'missing',
+      });
+
+      expect(normalized.waypoint_suppression_sets[0].suppressed).toEqual({ wp: true });
+      expect(normalized.active_waypoint_suppression_set_id).toBeNull();
+    });
+
+    it('keeps the suppression set an export item names', () => {
+      const normalized = migrateAndNormalizeProjectData({
+        version: 1,
+        export_profiles: [
+          {
+            id: 'p',
+            name: 'P',
+            items: [{ id: 'i', type: 'waypoint_default', sourceId: '__default_yaml__', suppressionSetId: 's1' }],
+          },
+        ],
+      });
+
+      expect(normalized.export_profiles[0].items[0].suppressionSetId).toBe('s1');
     });
   });
 

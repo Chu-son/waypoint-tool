@@ -22,6 +22,46 @@ export function getFlattenedWaypointIds(rootIds: string[], nodes: Record<string,
 }
 
 /**
+ * ルートとして扱うウェイポイント（抑制されていないもの）の ID を、`getFlattenedWaypointIds` と同じ順で返す。
+ * 抑制されたグループ・ジェネレーターの中は丸ごと飛ばす。経路・経路計算・エクスポート・番号はこれを使う。
+ */
+export function getActiveWaypointIds(rootIds: string[], nodes: Record<string, WaypointNode>): string[] {
+  const result: string[] = [];
+
+  function traverse(id: string) {
+    const node = nodes[id];
+    if (!node || node.suppressed) return;
+
+    if (node.children_ids && node.children_ids.length > 0) {
+      node.children_ids.forEach(traverse);
+    } else if (node.type === 'manual') {
+      result.push(id);
+    }
+  }
+
+  rootIds.forEach(traverse);
+  return result;
+}
+
+/**
+ * ルート上で `id` の直前にあるウェイポイント（抑制されていないもの）の ID。`id` 自身が抑制されていても、
+ * ツリーの順でそれより前にある最後のルート上のウェイポイントを返す。無ければ null。
+ */
+export function getPreviousRouteWaypointId(
+  rootIds: string[],
+  nodes: Record<string, WaypointNode>,
+  id: string,
+): string | null {
+  const active = new Set(getActiveWaypointIds(rootIds, nodes));
+  let previous: string | null = null;
+  for (const waypointId of getFlattenedWaypointIds(rootIds, nodes)) {
+    if (waypointId === id) return previous;
+    if (active.has(waypointId)) previous = waypointId;
+  }
+  return null;
+}
+
+/**
  * ウェイポイントツリーを走査し、グループ・ジェネレーターを含むすべてのノードIDを深さ優先順で抽出する。
  */
 export function getFlattenedNodeIds(rootIds: string[], nodes: Record<string, WaypointNode>): string[] {
@@ -417,7 +457,7 @@ export function getNodesAfterInsertionTarget(
 }
 
 /**
- * 深さ優先探索 (DFS) 順で走査し、insertionTarget の直前にある有効なマニュアルウェイポイント（transform を保持）を返す。
+ * 深さ優先探索 (DFS) 順で走査し、insertionTarget の直前にある有効なマニュアルウェイポイント（transform を保持し、抑制されていないもの）を返す。
  * insertionTarget が null の場合は、ツリー全体の最後のマニュアルウェイポイントを返す。
  */
 export function getPrecedingManualWaypoint(
@@ -429,7 +469,9 @@ export function getPrecedingManualWaypoint(
   let targetFound = false;
   let result: WaypointNode | null = null;
 
-  function traverse(parentId: string | null, list: string[]) {
+  // Suppressed waypoints are not in the route, so they are never "the previous waypoint". Their groups are
+  // still walked, since the insertion point may lie inside one.
+  function traverse(parentId: string | null, list: string[], suppressed: boolean) {
     for (let i = 0; i < list.length; i++) {
       if (insertionTarget && !targetFound && insertionTarget.parentId === parentId && insertionTarget.index === i) {
         targetFound = true;
@@ -439,13 +481,14 @@ export function getPrecedingManualWaypoint(
       const id = list[i];
       const node = nodes[id];
       if (!node) continue;
+      const nodeSuppressed = suppressed || node.suppressed === true;
 
-      if (node.type === 'manual' && node.transform) {
+      if (node.type === 'manual' && node.transform && !nodeSuppressed) {
         lastManual = node;
       }
 
       if (node.children_ids && node.children_ids.length > 0) {
-        traverse(id, node.children_ids);
+        traverse(id, node.children_ids, nodeSuppressed);
         if (targetFound) return;
       }
     }
@@ -462,7 +505,7 @@ export function getPrecedingManualWaypoint(
     }
   }
 
-  traverse(null, rootNodeIds);
+  traverse(null, rootNodeIds, false);
   return insertionTarget ? (targetFound ? result : lastManual) : lastManual;
 }
 

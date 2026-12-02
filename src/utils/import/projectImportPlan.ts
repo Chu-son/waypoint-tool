@@ -11,7 +11,7 @@ import type {
 } from '../../types/layer';
 import type { OptionsSchema, OptionValue, WaypointOptions } from '../../types/options';
 import type { StrictProjectData } from '../../types/project';
-import type { WaypointNode } from '../../types/waypoint';
+import type { WaypointNode, WaypointSuppressionSet } from '../../types/waypoint';
 import { diffByKey, type ItemDiff } from '../diff/itemDiff';
 import { deepEqual } from '../optionValues';
 import { collectPresetScopes, inlineRemovedPresets } from '../optionPresets';
@@ -138,7 +138,7 @@ export const PROJECT_IMPORT_CATEGORIES: readonly ProjectImportCategory[] = [
   {
     id: 'waypoints',
     label: 'Waypoints',
-    description: 'ウェイポイントとグループ',
+    description: 'ウェイポイント、グループ、抑制セット',
     kind: 'data',
     mode: 'additive',
   },
@@ -293,6 +293,8 @@ export interface ProjectImportPlan {
   data: {
     nodes: Record<string, WaypointNode>;
     rootNodeIds: string[];
+    /** 取り込むウェイポイントの抑制セット（キーは取り込み後のノード ID）。 */
+    waypointSuppressionSets: WaypointSuppressionSet[];
     mapSources: MapSource[];
     mapLayers: ProjectMapLayer[];
     customLayers: CustomLayer[];
@@ -328,6 +330,7 @@ export function buildProjectImportPlan(
     data: {
       nodes: {},
       rootNodeIds: [],
+      waypointSuppressionSets: [],
       mapSources: [],
       mapLayers: [],
       customLayers: [],
@@ -377,10 +380,18 @@ export function buildProjectImportPlan(
   });
 
   // 4. データ（ID を振り直して追加する）
+  const suppressionSetIdMap = new Map<string, string>();
   if (has('waypoints')) {
-    const remapped = remapNodes(incoming.root_node_ids, incoming.nodes, remapExec);
+    const remapped = remapNodes(incoming.root_node_ids, incoming.nodes, remapExec, incoming.waypoint_suppression_sets);
     plan.data.nodes = remapped.nodes;
     plan.data.rootNodeIds = remapped.rootNodeIds;
+    plan.data.waypointSuppressionSets = remapped.waypointSuppressionSets;
+    remapped.suppressionSetIdMap.forEach((v, k) => suppressionSetIdMap.set(k, v));
+  } else {
+    incoming.waypoint_suppression_sets.forEach((s) => {
+      const match = current.waypoint_suppression_sets.find((c) => c.name === s.name);
+      if (match) suppressionSetIdMap.set(s.id, match.id);
+    });
   }
   if (has('annotations')) {
     const remapped = remapAnnotations(
@@ -456,6 +467,16 @@ export function buildProjectImportPlan(
           delete next.visibilitySetId;
           warnings.push(
             `プロファイル「${profileName}」のレイヤー表示セットが見つからないため、現在の表示を使うようにしました。`,
+          );
+        }
+      }
+      if (item.suppressionSetId) {
+        const mapped = suppressionSetIdMap.get(item.suppressionSetId);
+        if (mapped) next.suppressionSetId = mapped;
+        else {
+          delete next.suppressionSetId;
+          warnings.push(
+            `プロファイル「${profileName}」の抑制セットが見つからないため、現在の抑制状態を使うようにしました。`,
           );
         }
       }

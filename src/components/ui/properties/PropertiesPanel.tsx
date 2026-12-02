@@ -14,7 +14,7 @@ import { EmptyState } from '../common/EmptyState';
 import { InspectorFocusToggle } from './InspectorFocusToggle';
 import { Anchor } from 'lucide-react';
 import { quaternionToYaw, yawToQuaternion, calculateAnchorRelativeTransform } from '../../../utils/transformUtils';
-import { collectDescendantIds, getFlattenedWaypointIds } from '../../../utils/treeUtils';
+import { collectDescendantIds, getActiveWaypointIds, getPreviousRouteWaypointId } from '../../../utils/treeUtils';
 import { WaypointNode } from '../../../types/store';
 
 export function PropertiesPanel() {
@@ -139,8 +139,13 @@ export function PropertiesPanel() {
     return copyNode;
   }, [rawNode, elementCopyState, anchorNode]);
 
-  const flatWaypointIds = useMemo(() => getFlattenedWaypointIds(rootNodeIds, nodes), [rootNodeIds, nodes]);
-  const nodeIndex = node ? flatWaypointIds.indexOf(node.id) : -1;
+  // The number on the route; -1 for a suppressed waypoint, which has none.
+  const routeWaypointIds = useMemo(() => getActiveWaypointIds(rootNodeIds, nodes), [rootNodeIds, nodes]);
+  const nodeIndex = node ? routeWaypointIds.indexOf(node.id) : -1;
+  const prevRouteWaypointId = useMemo(
+    () => (node ? getPreviousRouteWaypointId(rootNodeIds, nodes, node.id) : null),
+    [rootNodeIds, nodes, node],
+  );
 
   useEffect(() => {
     if (isMultiSelection || node?.type !== 'generator') {
@@ -218,7 +223,7 @@ export function PropertiesPanel() {
         <h2 className="text-sm font-bold text-text-base mb-1">
           {isMultiSelection
             ? `Multiple Selected (${selectedNodeIds.length})`
-            : `Waypoint [${nodeIndex >= 0 ? nodeIndex + indexStartIndex : '?'}]`}
+            : `Waypoint [${nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—'}]`}
         </h2>
         {!isMultiSelection && (
           <p className="text-xs text-text-muted font-mono break-all flex items-center gap-1">
@@ -254,13 +259,8 @@ export function PropertiesPanel() {
           />
         )}
 
-        {!isMultiSelection && nodeIndex > 0 && node && (
-          <RelativeTransformGroup
-            node={node}
-            nodeIndex={nodeIndex}
-            prevNode={nodes[flatWaypointIds[nodeIndex - 1]]}
-            handleUpdate={handleUpdate}
-          />
+        {!isMultiSelection && node && prevRouteWaypointId && nodes[prevRouteWaypointId] && (
+          <RelativeTransformGroup node={node} prevNode={nodes[prevRouteWaypointId]} handleUpdate={handleUpdate} />
         )}
 
         <CustomOptionsGroup isMultiSelection={isMultiSelection} node={node} handleUpdate={handleUpdate} />

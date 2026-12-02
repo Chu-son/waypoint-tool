@@ -86,6 +86,8 @@ Tailwind CSSのクラス文字列を直接JSXに長く書くことは、可読�
 | 占有グリッド (Free) | `text-occupancy-free`, `bg-occupancy-free` | `#34d399` | `#059669` | `text-emerald-400` |
 | 占有グリッド (Obstacle) | `text-occupancy-obstacle`, `bg-occupancy-obstacle` | `#fb7185` | `#e11d48` | `text-rose-400` |
 | 占有グリッド (Unknown) | `text-occupancy-unknown`, `bg-occupancy-unknown` | `#c084fc` | `#7c3aed` | `text-purple-400` |
+| 抑制したウェイポイント | `text-exclusion-suppressed`, `border-exclusion-suppressed` | `#f43f5e` | `#f43f5e` | `text-rose-500` |
+| 非表示のウェイポイント | `text-exclusion-hidden`, `border-exclusion-hidden` | `#2dd4bf` | `#2dd4bf` | `text-teal-400` |
 
 ### Linear Light Theme 設計原則
 1. **ブランドカラーの共通化**: ダーク・ライト共通で `primaryBase: #5e6ad2` (Linear Indigo) を基軸とし、ツール全体の統一感を担保します。

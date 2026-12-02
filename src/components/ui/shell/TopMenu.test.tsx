@@ -87,6 +87,29 @@ describe('TopMenu', () => {
     expect(getAppState().showPaths).toBe(false);
   });
 
+  it('View menu turns on highlighting of suppressed and hidden waypoints', () => {
+    renderMenu();
+
+    openMenu('View');
+    fireEvent.click(screen.getByText('Highlight Suppressed / Hidden Waypoints'));
+
+    expect(getAppState().highlightExcludedWaypoints).toBe(true);
+  });
+
+  it('turning off selection of suppressed waypoints drops them from the selection', () => {
+    renderMenu({
+      ...waypointTree([makeWaypoint('a'), makeWaypoint('b', { suppressed: true })]),
+      selectedNodeIds: ['a', 'b'],
+      selection: { type: 'nodes', ids: ['a', 'b'] },
+    });
+
+    openMenu('View');
+    fireEvent.click(screen.getByText('Allow Selecting Suppressed Waypoints'));
+
+    expect(getAppState().allowSelectingSuppressed).toBe(false);
+    expect(getAppState().selectedNodeIds).toEqual(['a']);
+  });
+
   describe('Edit menu', () => {
     const threeWaypoints = () => waypointTree([makeWaypoint('n1'), makeWaypoint('n2'), makeWaypoint('n3')]);
 

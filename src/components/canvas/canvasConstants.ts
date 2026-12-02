@@ -57,6 +57,11 @@ export const CANVAS_PLUGIN_INPUT_LIGHT_COLOR = 0xf472b6;
 /** Interaction hints a plugin draws (e.g. sweep start corner). */
 export const CANVAS_PLUGIN_HINT_COLOR = 0xf97316;
 
+/** Ring around a suppressed waypoint (left out of the route) while View > Highlight is on. */
+export const CANVAS_SUPPRESSED_WAYPOINT_COLOR = 0xf43f5e;
+/** Ring around a hidden waypoint, drawn only while View > Highlight is on. */
+export const CANVAS_HIDDEN_WAYPOINT_COLOR = 0x2dd4bf;
+
 /** Waypoint marker stroke / fill by state. */
 export const WAYPOINT_COLORS = {
   manual: { stroke: 0xffa500, fill: 0xffd700 },

@@ -36,6 +36,10 @@ export interface WaypointRangeItem {
   options?: WaypointOptions;
   /** Ids of the groups / generators (outermost first) this waypoint sits in within the range. Empty if directly in the range. */
   group_path: string[];
+  /** Suppressed (left out of the route), by itself or by a group / generator above it within the range. */
+  suppressed: boolean;
+  /** Hidden on the canvas, by itself or by a group / generator above it within the range. */
+  hidden: boolean;
 }
 
 /**
@@ -59,9 +63,11 @@ export function captureSourceSnapshot(ids: string[], nodes: Record<string, Waypo
  */
 export function flattenSourceSnapshot(snapshot: SourceSnapshot): WaypointRangeItem[] {
   const items: WaypointRangeItem[] = [];
-  const visit = (id: string, path: string[]) => {
+  const visit = (id: string, path: string[], suppressedAbove: boolean, hiddenAbove: boolean) => {
     const node = snapshot.nodes[id];
     if (!node) return;
+    const suppressed = suppressedAbove || node.suppressed === true;
+    const hidden = hiddenAbove || node.hidden === true;
     if (node.type === 'manual') {
       if (!node.transform) return;
       items.push({
@@ -70,12 +76,14 @@ export function flattenSourceSnapshot(snapshot: SourceSnapshot): WaypointRangeIt
         transform: { ...node.transform },
         options: node.options ? { ...node.options } : undefined,
         group_path: path,
+        suppressed,
+        hidden,
       });
       return;
     }
-    (node.children_ids || []).forEach((childId) => visit(childId, [...path, id]));
+    (node.children_ids || []).forEach((childId) => visit(childId, [...path, id], suppressed, hidden));
   };
-  snapshot.topLevelIds.forEach((id) => visit(id, []));
+  snapshot.topLevelIds.forEach((id) => visit(id, [], false, false));
   return items;
 }
 

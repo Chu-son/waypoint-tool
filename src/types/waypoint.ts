@@ -36,6 +36,10 @@ export interface WaypointDiffItem {
   deltaYaw: number;
   modifiedOptions?: WaypointOptions;
   customName?: string;
+  /** Set when the user suppressed the generated waypoint; kept through regeneration. */
+  suppressed?: boolean;
+  /** Set when the user hid the generated waypoint; kept through regeneration. */
+  hidden?: boolean;
 }
 
 export type GeneratorStash = Record<string | number, WaypointDiffItem>;
@@ -78,7 +82,26 @@ export type WaypointNode = {
    * the first such move; until then the centre of the contents (heading 0) stands in for it.
    */
   base_pose?: Pose2D;
+  /**
+   * Left out of the route: the path, path calculation, export and numbering skip it (and, on a group or
+   * generator, everything inside). It stays in the tree and is drawn dimmed. Saved only when true.
+   */
+  suppressed?: boolean;
+  /** Not drawn on the canvas (nor, on a group or generator, anything inside). Still part of the route. Saved only when true. */
+  hidden?: boolean;
 };
+
+/**
+ * A named suppression state of the waypoint tree ("route variant"), switched like a layer visibility set.
+ * It decides only for the nodes it lists; nodes added later keep their flag when it is applied, and keys
+ * of deleted nodes are ignored. Generator children are never listed, since regeneration gives them new ids.
+ */
+export interface WaypointSuppressionSet {
+  id: string;
+  name: string;
+  /** Own `suppressed` flag by node id. */
+  suppressed: Record<string, boolean>;
+}
 
 export interface InsertionTarget {
   parentId: string | null;

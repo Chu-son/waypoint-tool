@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { ChevronRight, Eye, EyeOff, GripVertical } from 'lucide-react';
-import { Button } from '../../common/Button';
 import { InlineNameInput } from '../../common/InlineNameInput';
+import { TREE_TOGGLE_MUTED, TreeToggleButton } from './TreeToggleButton';
 import { cn } from '../../../../utils/cn';
 import type { DropPosition } from '../../../../utils/treeOps';
 
@@ -165,25 +165,16 @@ export function TreeRow({
         <div className="flex items-center gap-0.5 shrink-0 ml-1">
           {actions}
           {visible !== undefined && onToggleVisible && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleVisible();
-              }}
-              aria-label={visible ? `${name} を非表示にする` : `${name} を表示する`}
-              aria-pressed={visible}
+            <TreeToggleButton
+              pressed={visible}
+              toneClassName={visible && !hiddenByAncestor ? 'text-text-base' : TREE_TOGGLE_MUTED}
+              icon={visible ? <Eye size={11} /> : <EyeOff size={11} />}
+              label={visible ? `${name} を非表示にする` : `${name} を表示する`}
               title={
                 hiddenByAncestor ? '上のグループが非表示のため表示されていません' : visible ? '表示中' : '非表示中'
               }
-              className={cn(
-                'w-5 h-5 p-0 hover:bg-surface-hover',
-                visible && !hiddenByAncestor ? 'text-text-base' : 'text-text-muted/50 hover:text-text-muted',
-              )}
-            >
-              {visible ? <Eye size={11} /> : <EyeOff size={11} />}
-            </Button>
+              onToggle={onToggleVisible}
+            />
           )}
         </div>
       </div>

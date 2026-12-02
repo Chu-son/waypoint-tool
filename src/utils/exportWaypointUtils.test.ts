@@ -151,6 +151,22 @@ describe('exportWaypointUtils', () => {
     expect(result[1].raw_options).toEqual({});
   });
 
+  it('leaves suppressed waypoints out and numbers the rest without gaps; hidden ones stay', () => {
+    const t = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1 };
+    const nodes: Record<string, WaypointNode> = {
+      a: { id: 'a', type: 'manual', transform: t },
+      b: { id: 'b', type: 'manual', transform: t, suppressed: true },
+      c: { id: 'c', type: 'manual', transform: t, hidden: true },
+    };
+
+    const result = extractWaypointsForExport(['a', 'b', 'c'], nodes, null, 0);
+
+    expect(result.map((w) => [w.id, w.index])).toEqual([
+      ['a', 0],
+      ['c', 1],
+    ]);
+  });
+
   it('resolves defaults inside nested union fields for options, while raw_options keeps only explicit input', () => {
     const nodes: Record<string, WaypointNode> = {
       'node-1': {

@@ -119,6 +119,29 @@ describe('buildProjectImportPlan: data gets fresh ids', () => {
     expect(plan.data.nodes[group.children_ids![0]]).toBeDefined();
   });
 
+  it('brings the waypoint suppression sets along, keyed by the new node ids', () => {
+    const incoming = project({
+      nodes: sharedTree.nodes,
+      root_node_ids: sharedTree.rootNodeIds,
+      waypoint_suppression_sets: [{ id: 'set-1', name: 'Short', suppressed: { g: true, w2: false } }],
+    });
+
+    const plan = buildProjectImportPlan(ctx(project()), incoming, select(['waypoints']));
+
+    const [set] = plan.data.waypointSuppressionSets;
+    expect(set.name).toBe('Short');
+    expect(set.id).not.toBe('set-1');
+    const group = Object.values(plan.data.nodes).find((n) => n.type === 'manual_group')!;
+    const w2 = plan.data.rootNodeIds.find((id) => id !== group.id)!;
+    expect(set.suppressed).toEqual({ [group.id]: true, [w2]: false });
+  });
+
+  it('leaves the suppression sets behind when waypoints are not imported', () => {
+    const incoming = project({ waypoint_suppression_sets: [{ id: 'set-1', name: 'Short', suppressed: {} }] });
+    const plan = buildProjectImportPlan(ctx(project()), incoming, select(['annotations']));
+    expect(plan.data.waypointSuppressionSets).toEqual([]);
+  });
+
   it('moves a generation id consistently across waypoints and annotations', () => {
     const incoming = project({
       nodes: {
@@ -360,6 +383,47 @@ describe('buildProjectImportPlan: export profiles', () => {
     );
 
     expect(plan.exportProfiles.add[0].items[0].visibilitySetId).toBeUndefined();
+    expect(plan.warnings).toHaveLength(1);
+  });
+
+  it('points a waypoint item at the suppression set imported with the waypoints', () => {
+    const incoming = project({
+      nodes: { w: makeWaypoint('w') },
+      root_node_ids: ['w'],
+      waypoint_suppression_sets: [{ id: 'sup', name: 'Short', suppressed: { w: true } }],
+      export_profiles: [profile('p1', 'Profile', [item({ type: 'waypoint_default', suppressionSetId: 'sup' })])],
+    });
+
+    const plan = buildProjectImportPlan(
+      ctx(project()),
+      incoming,
+      select(['waypoints', 'exportProfiles'], { acceptedProfileIds: new Set(['p1']) }),
+    );
+
+    expect(plan.exportProfiles.add[0].items[0].suppressionSetId).toBe(plan.data.waypointSuppressionSets[0].id);
+  });
+
+  it('points a waypoint item at a same-name suppression set of this project, or falls back to the current state', () => {
+    const current = project({ waypoint_suppression_sets: [{ id: 'mine', name: 'Short', suppressed: {} }] });
+    const incoming = project({
+      waypoint_suppression_sets: [{ id: 'sup', name: 'Short', suppressed: {} }],
+      export_profiles: [
+        profile('p1', 'Profile', [
+          item({ type: 'waypoint_default', suppressionSetId: 'sup' }),
+          item({ type: 'waypoint_default', suppressionSetId: 'gone' }),
+        ]),
+      ],
+    });
+
+    const plan = buildProjectImportPlan(
+      ctx(current),
+      incoming,
+      select(['exportProfiles'], { acceptedProfileIds: new Set(['p1']) }),
+    );
+
+    const [kept, dropped] = plan.exportProfiles.add[0].items;
+    expect(kept.suppressionSetId).toBe('mine');
+    expect(dropped.suppressionSetId).toBeUndefined();
     expect(plan.warnings).toHaveLength(1);
   });
 

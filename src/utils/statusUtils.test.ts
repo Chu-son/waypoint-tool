@@ -217,5 +217,15 @@ describe('statusUtils', () => {
       const total = computeTotalPathDistance(rootNodeIds, nodes);
       expect(total).toBeCloseTo(9, 3);
     });
+
+    it('measures the route without the suppressed waypoints', () => {
+      const t = (x: number, y: number) => ({ x, y, qx: 0, qy: 0, qz: 0, qw: 1 });
+      const nodes: Record<string, WaypointNode> = {
+        wp1: { id: 'wp1', type: 'manual', transform: t(0, 0) },
+        wp2: { id: 'wp2', type: 'manual', transform: t(3, 4), suppressed: true },
+        wp3: { id: 'wp3', type: 'manual', transform: t(3, 0) },
+      };
+      expect(computeTotalPathDistance(['wp1', 'wp2', 'wp3'], nodes)).toBeCloseTo(3, 3);
+    });
   });
 });

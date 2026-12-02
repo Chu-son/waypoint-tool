@@ -889,6 +889,15 @@ describe('NodeSlice - restoreGeneratorSource', () => {
     expect(state().nodes[restored[0]].options).toEqual({ stop: true });
   });
 
+  it('keeps the restored nodes out of the route when the generator was suppressed', () => {
+    withGenerator();
+    state().setNodesSuppressed(['gen'], true);
+
+    const restored = state().restoreGeneratorSource('gen');
+
+    expect(restored.map((id) => state().nodes[id].suppressed)).toEqual([true, true, true]);
+  });
+
   it('removes the generator and its children', () => {
     withGenerator();
 
@@ -948,5 +957,101 @@ describe('NodeSlice - restoreGeneratorSource', () => {
 
     expect(state().restoreGeneratorSource('gen')).toEqual([]);
     expect(state().rootNodeIds).toEqual(['gen']);
+  });
+});
+
+describe('NodeSlice - suppress and hide', () => {
+  const state = () => useAppStore.getState();
+  beforeEach(() => {
+    useAppStore.setState({
+      nodes: {
+        a: { id: 'a', type: 'manual' },
+        b: { id: 'b', type: 'manual', suppressed: true },
+        g: { id: 'g', type: 'group', children_ids: ['c'] },
+        c: { id: 'c', type: 'manual' },
+      },
+      rootNodeIds: ['a', 'b', 'g'],
+      historyPast: [],
+      historyFuture: [],
+    });
+  });
+
+  it('suppresses several nodes in one undo step and stores only true', () => {
+    state().setNodesSuppressed(['a', 'g'], true);
+    expect(state().nodes.a.suppressed).toBe(true);
+    expect(state().nodes.g.suppressed).toBe(true);
+
+    state().setNodesSuppressed(['b'], false);
+    expect('suppressed' in state().nodes.b).toBe(false);
+
+    state().undo();
+    expect(state().nodes.b.suppressed).toBe(true);
+    state().undo();
+    expect(state().nodes.a.suppressed).toBeUndefined();
+    expect(state().nodes.g.suppressed).toBeUndefined();
+  });
+
+  it('records nothing when no node changes', () => {
+    state().setNodesSuppressed(['b', 'missing'], true);
+    state().setNodesHidden(['a'], false);
+    expect(state().historyPast).toHaveLength(0);
+  });
+
+  it('hides and shows nodes without touching their suppression', () => {
+    state().setNodesHidden(['b', 'c'], true);
+    expect(state().nodes.b).toMatchObject({ hidden: true, suppressed: true });
+    expect(state().nodes.c.hidden).toBe(true);
+
+    state().setNodesHidden(['c'], false);
+    expect(state().nodes.c.hidden).toBeUndefined();
+  });
+
+  it('keeps the selection when the selected nodes are suppressed', () => {
+    state().selectNodes(['a']);
+    state().setNodesSuppressed(['a'], true);
+    expect(state().selectedNodeIds).toEqual(['a']);
+  });
+
+  it('keeps what was inside a suppressed or hidden group out of the route and off the canvas after ungrouping', () => {
+    useAppStore.setState({
+      nodes: {
+        ...state().nodes,
+        g: { id: 'g', type: 'group', suppressed: true, hidden: true, children_ids: ['c', 'd'] },
+        d: { id: 'd', type: 'manual', hidden: true },
+      },
+      waypointSuppressionSets: [
+        { id: 'short', name: 'Short', suppressed: { a: false, g: true } },
+        { id: 'full', name: 'Full', suppressed: { a: false, g: false } },
+      ],
+    });
+
+    state().ungroupNode('g');
+
+    expect(state().rootNodeIds).toEqual(['a', 'b', 'c', 'd']);
+    expect(state().nodes.c).toMatchObject({ suppressed: true, hidden: true });
+    expect(state().nodes.d).toMatchObject({ suppressed: true, hidden: true });
+    // A set that suppressed the group now suppresses what it held; a set that did not is left alone.
+    expect(state().waypointSuppressionSets[0].suppressed).toMatchObject({ c: true, d: true });
+    expect(state().waypointSuppressionSets[1].suppressed).toEqual({ a: false, g: false });
+
+    state().undo();
+    expect(state().nodes.g.suppressed).toBe(true);
+    expect(state().nodes.c.suppressed).toBeUndefined();
+    expect(state().waypointSuppressionSets[0].suppressed).toEqual({ a: false, g: true });
+  });
+
+  it('keeps the children of a suppressed generator out of the route after exploding it', () => {
+    useAppStore.setState({
+      nodes: {
+        a: { id: 'a', type: 'manual' },
+        gen: { id: 'gen', type: 'generator', suppressed: true, children_ids: ['g1'] },
+        g1: { id: 'g1', type: 'manual' },
+      },
+      rootNodeIds: ['a', 'gen'],
+    });
+
+    state().explodeGenerator('gen');
+
+    expect(state().nodes.g1.suppressed).toBe(true);
   });
 });

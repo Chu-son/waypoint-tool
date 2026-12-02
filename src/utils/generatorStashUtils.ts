@@ -88,8 +88,10 @@ export function detectGeneratorModifications(
 
       const optionsEqual = areOptionsEqual(childNode.options, baseItem.options);
       const nameDiff = childNode.name !== undefined && baseItem.name !== undefined && childNode.name !== baseItem.name;
+      // Generated waypoints start neither suppressed nor hidden, so either flag is a user edit.
+      const flags = userFlagsOf(childNode);
 
-      if (hasTransformDiff || !optionsEqual || nameDiff) {
+      if (hasTransformDiff || !optionsEqual || nameDiff || flags.suppressed || flags.hidden) {
         diffs.push({
           index: i,
           hasTransformDiff,
@@ -99,6 +101,7 @@ export function detectGeneratorModifications(
           deltaYaw,
           modifiedOptions: !optionsEqual ? childNode.options : undefined,
           customName: nameDiff ? childNode.name : undefined,
+          ...flags,
         });
       }
     } else if (childNode && !baseItem) {
@@ -121,6 +124,7 @@ export function detectGeneratorModifications(
         deltaYaw: curYaw,
         modifiedOptions: childNode.options,
         customName: childNode.name,
+        ...userFlagsOf(childNode),
       });
     }
   }
@@ -260,5 +264,32 @@ function applyDiff(rawWp: any, diff: WaypointDiffItem): any {
     cloned.name = diff.customName;
   }
 
+  const flags = userFlagsOf(diff);
+  if (flags.suppressed || flags.hidden) {
+    cloned[STASHED_FLAGS_KEY] = flags;
+  }
+
   return cloned;
+}
+
+type UserFlags = Pick<WaypointNode, 'suppressed' | 'hidden'>;
+
+/**
+ * Where a re-applied diff leaves the suppressed / hidden flags on a generated waypoint. Kept apart from
+ * the plugin's own fields so that a plugin cannot suppress or hide what it outputs.
+ */
+const STASHED_FLAGS_KEY = '__stashed_user_flags';
+
+/** The flags that are set, and only those (so spreading the result adds no `false` fields). */
+function userFlagsOf(item: UserFlags): UserFlags {
+  return {
+    ...(item.suppressed ? { suppressed: true } : {}),
+    ...(item.hidden ? { hidden: true } : {}),
+  };
+}
+
+/** The suppressed / hidden flags a stash re-applied to a generated waypoint, to spread into its new node. */
+export function stashedUserFlags(generatedWaypoint: any): UserFlags {
+  const flags = generatedWaypoint?.[STASHED_FLAGS_KEY];
+  return flags && typeof flags === 'object' ? userFlagsOf(flags) : {};
 }

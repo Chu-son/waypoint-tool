@@ -4,10 +4,10 @@ export interface ExportVariableContext {
   now?: Date;
   projectName?: string;
   name?: string; // テンプレート名やマップ領域名
-  setName?: string; // マップ出力に使うレイヤー表示セット名
+  setName?: string; // マップ出力に使うレイヤー表示セット名、またはウェイポイント出力に使う抑制セット名
 }
 
-/** `{{set}}` が指すもの: 表示セットを指定しない項目（現在の表示で出力）の呼び名。 */
+/** `{{set}}` が指すもの: セットを指定しない項目（現在の表示・抑制で出力）の呼び名。 */
 export const CURRENT_DISPLAY_SET_NAME = 'current';
 
 /**
@@ -137,6 +137,8 @@ export function resolveExportFiles(
     availableRegions: { id: string; name: string }[];
     /** Layer visibility sets that map items can name; `{{set}}` in a map path becomes the item's set name. */
     availableVisibilitySets?: { id: string; name: string }[];
+    /** Waypoint suppression sets that waypoint items can name; `{{set}}` in a waypoint path becomes the set name. */
+    availableSuppressionSets?: { id: string; name: string }[];
     templates: { id: string; name: string; extension: string }[];
     defaultFormats: { id: string; name: string; extension: string }[];
   },
@@ -145,6 +147,8 @@ export function resolveExportFiles(
   const normalizedRoot = context.rootDir.replace(/\\/g, '/').replace(/\/+$/, '');
   const setNameOf = (item: ExportTargetItem) =>
     context.availableVisibilitySets?.find((s) => s.id === item.visibilitySetId)?.name;
+  const suppressionSetNameOf = (item: ExportTargetItem) =>
+    context.availableSuppressionSets?.find((s) => s.id === item.suppressionSetId)?.name;
 
   for (const item of items) {
     if (item.type === 'map_all_regions') {
@@ -262,6 +266,7 @@ export function resolveExportFiles(
         now: context.now,
         projectName: context.projectName,
         name: tmplName,
+        setName: suppressionSetNameOf(item),
       });
 
       // 拡張子が付いていない場合は自動付与

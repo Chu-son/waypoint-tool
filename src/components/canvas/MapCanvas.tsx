@@ -53,6 +53,7 @@ import { quaternionToYaw } from '../../utils/transformUtils';
 import { CanvasContextMenu, CanvasContextMenuTarget } from './CanvasContextMenu';
 import { getFallbackGridColors } from './utils/canvasTheme';
 import { findNearestObjectCenter, hitTestRectHandles } from './utils/hitTest';
+import { waypointCanvasSelectableTest, waypointDrawnTest } from '../../utils/waypointFlags';
 import { CANVAS_ACCENT_COLOR } from './canvasConstants';
 
 extend({
@@ -955,7 +956,15 @@ function MapCanvasView() {
       const { x: worldX, y: worldY } = eventToWorld(e);
 
       if (e.altKey || isAltPressed) {
-        const nearest = findNearestObjectCenter(worldX, worldY, nodes, annotationObjects, scale, annotationGroups);
+        const nearest = findNearestObjectCenter(
+          worldX,
+          worldY,
+          nodes,
+          annotationObjects,
+          scale,
+          annotationGroups,
+          waypointDrawnTest(useAppStore.getState()),
+        );
         if (nearest) {
           commitMeasurePoint(nearest);
           return;
@@ -1220,7 +1229,15 @@ function MapCanvasView() {
       const state = useAppStore.getState();
       const isAlt = e.altKey || isAltPressed;
       const nearest = isAlt
-        ? findNearestObjectCenter(worldX, worldY, nodes, annotationObjects, scale, annotationGroups)
+        ? findNearestObjectCenter(
+            worldX,
+            worldY,
+            nodes,
+            annotationObjects,
+            scale,
+            annotationGroups,
+            waypointDrawnTest(useAppStore.getState()),
+          )
         : null;
       setSnappedMeasureTarget(nearest ? { x: nearest.x, y: nearest.y, objectName: nearest.objectName } : null);
 
@@ -1804,9 +1821,10 @@ function MapCanvasView() {
         const maxY = Math.max(marqueeBox.y1, marqueeBox.y2);
 
         const allNodes = useAppStore.getState().nodes;
+        const selectable = waypointCanvasSelectableTest(useAppStore.getState());
         const hitNodeIds: string[] = [];
         Object.values(allNodes).forEach((node) => {
-          if (node.transform) {
+          if (node.transform && selectable(node.id)) {
             const nx = node.transform.x;
             const ny = node.transform.y;
             if (nx >= minX && nx <= maxX && ny >= minY && ny <= maxY) {

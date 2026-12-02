@@ -18,7 +18,9 @@ import {
 } from '../../../utils/exportWaypointUtils';
 import {
   buildExportPackageItems,
+  buildWaypointVariants,
   findMapVisibilityProblems,
+  findWaypointSuppressionProblems,
   formatSessionTimestamp,
 } from '../../../utils/exportPackage';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
@@ -86,6 +88,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   const defaultExportFormats = useAppStore((state) => state.defaultExportFormats) || [];
   const exportRegions = useAppStore((state) => state.exportRegions) || [];
   const layerVisibilitySets = useAppStore((state) => state.layerVisibilitySets);
+  const waypointSuppressionSets = useAppStore((state) => state.waypointSuppressionSets);
   const rootNodeIds = useAppStore((state) => state.rootNodeIds) || [];
   const nodes = useAppStore((state) => state.nodes) || {};
   const rawOptionsSchema = useAppStore((state) => state.optionsSchema);
@@ -151,6 +154,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       rootDir,
       availableRegions: exportRegions.map((r) => ({ id: r.id, name: r.name })),
       availableVisibilitySets: layerVisibilitySets,
+      availableSuppressionSets: waypointSuppressionSets,
       templates: exportTemplates.map((t) => ({
         id: t.id,
         name: t.name,
@@ -169,6 +173,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     rootDir,
     exportRegions,
     layerVisibilitySets,
+    waypointSuppressionSets,
     exportTemplates,
     defaultExportFormats,
   ]);
@@ -369,6 +374,26 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       return;
     }
 
+    const waypointTree = { rootNodeIds, nodes };
+    const suppressionProblems = findWaypointSuppressionProblems(enabledItems, waypointSuppressionSets, waypointTree);
+    if (suppressionProblems.missingSetPatterns.length > 0) {
+      void notify(
+        `ウェイポイント出力が参照する抑制セットが削除されています。出力項目の抑制セットを選び直してください。\n${suppressionProblems.missingSetPatterns.join('\n')}`,
+      );
+      return;
+    }
+
+    const waypointFiles = resolvedFiles.filter(
+      (f) => f.item.enabled && f.item.type.startsWith('waypoint') && !f.isPairSecondary,
+    );
+    const duplicateWaypointPaths = findDuplicateOutputPaths(waypointFiles);
+    if (duplicateWaypointPaths.length > 0) {
+      void notify(
+        `同じ出力先に複数のウェイポイントファイルが書き込まれます。出力パスパターンに {{set}} などを含めて、ファイル名が重ならないようにしてください。\n${duplicateWaypointPaths.join('\n')}`,
+      );
+      return;
+    }
+
     const mapFiles = resolvedFiles.filter((f) => f.item.enabled && f.item.type.startsWith('map'));
     const duplicatePaths = findDuplicateOutputPaths(mapFiles);
     if (duplicatePaths.length > 0) {
@@ -390,6 +415,14 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       const detail = mapProblems.undecided.map((u) => `「${u.setName}」: ${u.count} 件`).join('\n');
       const proceed = await confirmAction(
         `セットの保存後に追加されたレイヤーがあります。これらは現在の表示状態のまま出力されます。このままエクスポートを続けますか？\n${detail}`,
+      );
+      if (!proceed) return;
+    }
+
+    if (suppressionProblems.undecided.length > 0) {
+      const detail = suppressionProblems.undecided.map((u) => `「${u.setName}」: ${u.count} 件`).join('\n');
+      const proceed = await confirmAction(
+        `抑制セットの保存後に追加されたウェイポイントやグループがあります。これらは現在の抑制状態のまま出力されます。このままエクスポートを続けますか？\n${detail}`,
       );
       if (!proceed) return;
     }
@@ -431,6 +464,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
             rootDir,
             availableRegions: exportRegions.map((r) => ({ id: r.id, name: r.name })),
             availableVisibilitySets: layerVisibilitySets,
+            availableSuppressionSets: waypointSuppressionSets,
             templates: exportTemplates.map((t) => ({
               id: t.id,
               name: t.name,
@@ -443,6 +477,12 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
             })),
           });
 
+          const { variants: waypointVariants, variantOfSet } = buildWaypointVariants(
+            enabledItems,
+            waypointSuppressionSets,
+            waypointTree,
+            (variantNodes) => extractWaypointsForExport(rootNodeIds, variantNodes, optionsSchema, indexStartIndex),
+          );
           const { waypointItems, mapItems } = buildExportPackageItems({
             enabledItems,
             resolvedFiles: resolvedTargetFiles,
@@ -450,6 +490,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
             regions: exportRegions,
             visibilitySets: layerVisibilitySets,
             layerStack: useAppStore.getState(),
+            waypointVariantOfSet: variantOfSet,
           });
 
           // 4. Invoke Backend API
@@ -463,6 +504,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
             float_numbers: exportIntegersAsFloat,
             integer_keys: collectIntegerOptionKeys(optionsSchema),
             waypoints: extractWaypointsForExport(rootNodeIds, nodes, optionsSchema, indexStartIndex),
+            waypoint_variants: waypointVariants,
             map_image_b64: imageDataB64,
             layers: preparedLayers,
             waypoint_items: waypointItems,
@@ -492,6 +534,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     exportProfiles,
     exportRegions,
     layerVisibilitySets,
+    waypointSuppressionSets,
     handleAddItem,
     handleAddProfile,
     handleDeleteItem,

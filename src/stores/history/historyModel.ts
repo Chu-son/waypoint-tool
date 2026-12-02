@@ -39,6 +39,8 @@ export const HISTORY_FIELDS = {
   exportRegions: 'replace',
   layerVisibilitySets: 'replace',
   activeLayerVisibilitySetId: 'replace',
+  waypointSuppressionSets: 'replace',
+  activeWaypointSuppressionSetId: 'replace',
   geoMap: 'replace',
 } as const satisfies Partial<Record<keyof AppState, RestoreMode>>;
 

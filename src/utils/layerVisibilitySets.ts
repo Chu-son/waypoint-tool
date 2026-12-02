@@ -69,12 +69,3 @@ export function resolveSetVisibility(set: LayerVisibilitySet, stack: StackLayers
   const current = currentLayerVisibility(stack);
   return Object.fromEntries(Object.entries(current).map(([id, visible]) => [id, set.visibility[id] ?? visible]));
 }
-
-/** `base` made unique among `existingNames` by appending " (2)", " (3)", ... */
-export function uniqueSetName(base: string, existingNames: string[]): string {
-  const taken = new Set(existingNames);
-  if (!taken.has(base)) return base;
-  let n = 2;
-  while (taken.has(`${base} (${n})`)) n++;
-  return `${base} (${n})`;
-}

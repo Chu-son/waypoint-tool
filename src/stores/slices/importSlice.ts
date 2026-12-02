@@ -81,6 +81,7 @@ export const createImportSlice: StateCreator<AppState, [], [], ImportSlice> = (s
         data.customLayers.length > 0 ||
         data.exportRegions.length > 0 ||
         data.layerVisibilitySets.length > 0 ||
+        data.waypointSuppressionSets.length > 0 ||
         importedGeoMap !== undefined;
       if (hasUndoableData) {
         get().pushHistorySnapshot();
@@ -88,6 +89,7 @@ export const createImportSlice: StateCreator<AppState, [], [], ImportSlice> = (s
           ...(importedGeoMap !== undefined ? { geoMap: importedGeoMap } : {}),
           exportRegions: [...state.exportRegions, ...data.exportRegions],
           layerVisibilitySets: [...state.layerVisibilitySets, ...data.layerVisibilitySets],
+          waypointSuppressionSets: [...state.waypointSuppressionSets, ...data.waypointSuppressionSets],
           nodes: { ...state.nodes, ...data.nodes },
           rootNodeIds: [...state.rootNodeIds, ...data.rootNodeIds],
           annotationObjects: {

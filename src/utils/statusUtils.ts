@@ -1,5 +1,5 @@
 import type { AppState } from '../stores/appStore';
-import { getFlattenedWaypointIds } from './treeUtils';
+import { getActiveWaypointIds } from './treeUtils';
 import { WaypointNode } from '../types/store';
 
 export type StatusModeVariant = 'default' | 'primary' | 'reference' | 'obstacle' | 'anchor' | 'generator';
@@ -295,10 +295,10 @@ export function computeStatusInteraction(
 }
 
 /**
- * ウェイポイント順序リストから全経路長（メートル）を計算する。
+ * ウェイポイント順序リストから全経路長（メートル）を計算する。抑制したウェイポイントは経路に含めない。
  */
 export function computeTotalPathDistance(rootNodeIds: string[], nodes: Record<string, WaypointNode>): number {
-  const waypointIds = getFlattenedWaypointIds(rootNodeIds || [], nodes || {});
+  const waypointIds = getActiveWaypointIds(rootNodeIds || [], nodes || {});
   if (waypointIds.length < 2) return 0;
 
   let totalDistance = 0;

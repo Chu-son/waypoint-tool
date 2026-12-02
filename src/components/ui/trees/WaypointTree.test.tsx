@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, afterEach } from 'vitest';
 import { WaypointTree } from './WaypointTree';
 import { renderWithStore } from '../../../test/render';
@@ -279,5 +279,101 @@ describe('WaypointTree', () => {
     const pasted = getAppState().nodes[getAppState().rootNodeIds[0]];
     expect(pasted.name).toBe('Copied');
     expect(pasted.type).toBe('manual');
+  });
+
+  describe('suppress and hide', () => {
+    const tree = () =>
+      waypointTree([
+        makeWaypoint('wp-1'),
+        makeGroup('grp', ['in-1', 'in-2'], { name: 'Stops' }),
+        makeWaypoint('in-1'),
+        makeWaypoint('in-2'),
+        makeWaypoint('wp-2'),
+      ]);
+
+    it('suppresses a waypoint from its row and renumbers the ones after it', () => {
+      renderWithStore(<WaypointTree />, tree());
+      expect(screen.getByText('[3]')).toBeInTheDocument(); // wp-2 after wp-1 and the two inside the group
+
+      fireEvent.click(screen.getByRole('button', { name: 'Waypoint (wp-1) を抑制する' }));
+
+      expect(getAppState().nodes['wp-1'].suppressed).toBe(true);
+      expect(screen.getByText('[—]')).toBeInTheDocument();
+      expect(screen.getByText('[2]')).toBeInTheDocument();
+      expect(screen.queryByText('[3]')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Waypoint (wp-1) の抑制を解除する' }));
+      expect(getAppState().nodes['wp-1'].suppressed).toBeUndefined();
+      expect(screen.getByText('[3]')).toBeInTheDocument();
+    });
+
+    it('takes everything inside a suppressed group out of the numbering', () => {
+      renderWithStore(<WaypointTree />, tree());
+      expand();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Stops を抑制する' }));
+
+      expect(screen.getAllByText('[—]')).toHaveLength(2);
+      expect(screen.getByText('[1]')).toBeInTheDocument(); // wp-2 follows wp-1 directly
+      // The children keep their own flag: only the group was suppressed.
+      expect(getAppState().nodes['in-1'].suppressed).toBeUndefined();
+      expect(screen.getByRole('button', { name: 'Waypoint (in-1) を抑制する' })).toHaveAttribute(
+        'title',
+        expect.stringContaining('上のグループが抑制されている'),
+      );
+    });
+
+    it('hides a waypoint from its row without changing the numbering', () => {
+      renderWithStore(<WaypointTree />, tree());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Waypoint (wp-2) を非表示にする' }));
+
+      expect(getAppState().nodes['wp-2'].hidden).toBe(true);
+      expect(screen.getByText('[3]')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Waypoint (wp-2) を表示する' })).toBeInTheDocument();
+    });
+
+    it('suppresses every selected node from the context menu in one undo step', () => {
+      renderWithStore(<WaypointTree />, { ...tree(), selectedNodeIds: ['wp-1', 'wp-2'] });
+
+      fireEvent.contextMenu(screen.getByText('[0]'));
+      fireEvent.click(screen.getByText('抑制する (2)'));
+      expect(getAppState().nodes['wp-1'].suppressed).toBe(true);
+      expect(getAppState().nodes['wp-2'].suppressed).toBe(true);
+
+      act(() => getAppState().undo());
+      expect(getAppState().nodes['wp-1'].suppressed).toBeUndefined();
+      expect(getAppState().nodes['wp-2'].suppressed).toBeUndefined();
+    });
+
+    it('offers to release the suppression when every selected node is suppressed', () => {
+      const { nodes, ...rest } = tree();
+      renderWithStore(<WaypointTree />, {
+        ...rest,
+        nodes: {
+          ...nodes,
+          'wp-1': { ...nodes['wp-1'], suppressed: true },
+          'wp-2': { ...nodes['wp-2'], suppressed: true },
+        },
+        selectedNodeIds: ['wp-1', 'wp-2'],
+      });
+
+      fireEvent.contextMenu(screen.getAllByText('[—]')[0]);
+      fireEvent.click(screen.getByText('抑制を解除する (2)'));
+      expect(getAppState().nodes['wp-1'].suppressed).toBeUndefined();
+      expect(getAppState().nodes['wp-2'].suppressed).toBeUndefined();
+    });
+
+    it('hides the right-clicked node from the context menu', () => {
+      renderWithStore(<WaypointTree />, tree());
+
+      fireEvent.contextMenu(screen.getByText('[0]'));
+      fireEvent.click(screen.getByText('非表示にする'));
+      expect(getAppState().nodes['wp-1'].hidden).toBe(true);
+
+      fireEvent.contextMenu(screen.getByText('[0]'));
+      fireEvent.click(screen.getByText('表示する'));
+      expect(getAppState().nodes['wp-1'].hidden).toBeUndefined();
+    });
   });
 });

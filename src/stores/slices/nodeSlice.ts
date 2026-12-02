@@ -1,6 +1,6 @@
 import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
-import { WaypointNode, InsertionTarget } from '../../types/store';
+import { WaypointNode, InsertionTarget, WaypointSuppressionSet } from '../../types/store';
 import { v4 as uuidv4 } from 'uuid';
 import { detachFromTree, insertIntoTree } from '../../utils/treeOps';
 import {
@@ -25,6 +25,7 @@ import {
 import { WaypointClipboardPayload } from '../../utils/mapElementClipboard';
 import type { RigidTransform } from '../../utils/rigidTransform';
 import { commitClearBasePose, commitGroupMove, type GroupMoveOptions } from '../groupMove';
+import { waypointCanvasSelectableTest } from '../../utils/waypointFlags';
 
 /**
  * Replaces `targetId` with `replacementIds` at the same position in its parent's children (or in
@@ -75,6 +76,13 @@ export type NodeSlice = {
   updateNode: (id: string, updates: Partial<WaypointNode>, options?: { skipRecalculate?: boolean }) => void;
   updateNodes: (updates: Record<string, Partial<WaypointNode>>, options?: { skipRecalculate?: boolean }) => void;
   renameNode: (id: string, name: string) => void;
+  /**
+   * Suppresses (true) or un-suppresses the nodes: leaves them out of the route, or puts them back. One undo
+   * step; nothing is recorded when no node changes. The selection is left as it is.
+   */
+  setNodesSuppressed: (ids: string[], suppressed: boolean) => void;
+  /** Hides (true) or shows the nodes on the canvas. One undo step; nothing is recorded when no node changes. */
+  setNodesHidden: (ids: string[], hidden: boolean) => void;
   groupNodes: (selectedIds: string[]) => string | null;
   ungroupNode: (groupId: string) => void;
   moveNodesInTree: (movingIds: string[], targetId: string, position: 'before' | 'after' | 'inside') => void;
@@ -98,6 +106,62 @@ export type NodeSlice = {
   /** Puts the reference pose of a group or generator back on the centre of its contents (contents stay). */
   clearNodeBasePose: (id: string) => void;
 };
+
+/**
+ * Sets `flag` on the nodes that do not have it yet (or clears it), storing only `true`. Records one undo
+ * step and returns true when anything changed.
+ */
+function setNodeFlag(
+  get: () => AppState,
+  set: (partial: Partial<AppState>) => void,
+  ids: string[],
+  flag: 'suppressed' | 'hidden',
+  value: boolean,
+): boolean {
+  const { nodes } = get();
+  const changing = [...new Set(ids)].filter((id) => nodes[id] && (nodes[id][flag] === true) !== value);
+  if (changing.length === 0) return false;
+  get().pushHistorySnapshot();
+  const nextNodes = { ...nodes };
+  for (const id of changing) {
+    const { [flag]: _previous, ...rest } = nextNodes[id];
+    nextNodes[id] = value ? { ...rest, [flag]: true } : rest;
+  }
+  set({ nodes: nextNodes, isDirty: true });
+  return true;
+}
+
+/**
+ * When a group or generator is dissolved (ungroup, explode, restore), its own suppressed / hidden flag is
+ * pushed down onto the nodes that take its place, so that nothing in it changes route or visibility.
+ * Suppression sets that suppress the container suppress those nodes instead.
+ */
+function pushDownContainerFlags(
+  container: WaypointNode,
+  replacementIds: string[],
+  nodes: Record<string, WaypointNode>,
+  sets: WaypointSuppressionSet[],
+): { nodes: Record<string, WaypointNode>; sets: WaypointSuppressionSet[] } {
+  const inherited = {
+    ...(container.suppressed ? { suppressed: true as const } : {}),
+    ...(container.hidden ? { hidden: true as const } : {}),
+  };
+  let nextNodes = nodes;
+  if (Object.keys(inherited).length > 0) {
+    nextNodes = { ...nodes };
+    for (const id of replacementIds) {
+      if (nextNodes[id]) nextNodes[id] = { ...nextNodes[id], ...inherited };
+    }
+  }
+  const nextSets = sets.some((set) => set.suppressed[container.id] === true)
+    ? sets.map((set) =>
+        set.suppressed[container.id] === true
+          ? { ...set, suppressed: { ...set.suppressed, ...Object.fromEntries(replacementIds.map((id) => [id, true])) } }
+          : set,
+      )
+    : sets;
+  return { nodes: nextNodes, sets: nextSets };
+}
 
 export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, get) => ({
   nodes: {},
@@ -222,6 +286,18 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
 
   renameNode: (id: string, name: string) => {
     get().updateNode(id, { name });
+  },
+
+  setNodesSuppressed: (ids, suppressed) => {
+    if (!setNodeFlag(get, set, ids, 'suppressed', suppressed)) return;
+    // The route changed, so a calculated path is out of date.
+    if (get().autoRecalculatePath && get().activePathCalculatorPluginId) {
+      get().debouncedRecalculatePath(200);
+    }
+  },
+
+  setNodesHidden: (ids, hidden) => {
+    setNodeFlag(get, set, ids, 'hidden', hidden);
   },
 
   updateNodes: (updates: Record<string, Partial<WaypointNode>>, options?: { skipRecalculate?: boolean }) => {
@@ -356,11 +432,13 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
       const withoutGroup = { ...state.nodes };
       delete withoutGroup[groupId];
 
-      const { rootIds: newRootIds, nodes: newNodes } = replaceInTree(
-        state.rootNodeIds,
-        withoutGroup,
-        groupId,
+      const replaced = replaceInTree(state.rootNodeIds, withoutGroup, groupId, childIds);
+      const newRootIds = replaced.rootIds;
+      const { nodes: newNodes, sets: waypointSuppressionSets } = pushDownContainerFlags(
+        groupNode,
         childIds,
+        replaced.nodes,
+        state.waypointSuppressionSets,
       );
 
       const nextTarget = mapInsertionTarget(
@@ -375,6 +453,7 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
       return {
         nodes: newNodes,
         rootNodeIds: newRootIds,
+        waypointSuppressionSets,
         insertionTarget: nextTarget,
         selectedNodeIds: nextSelected,
         selection: nextSelected.length > 0 ? { type: 'nodes', ids: nextSelected } : { type: 'none' },
@@ -410,11 +489,13 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
       collectDescendantIds(id, state.nodes).forEach((childId) => delete withoutGenerator[childId]);
       delete withoutGenerator[id];
 
-      const { rootIds: newRootIds, nodes: newNodes } = replaceInTree(
-        state.rootNodeIds,
-        { ...withoutGenerator, ...remapped.newItems },
-        id,
+      const replaced = replaceInTree(state.rootNodeIds, { ...withoutGenerator, ...remapped.newItems }, id, restoredIds);
+      const newRootIds = replaced.rootIds;
+      const { nodes: newNodes, sets: waypointSuppressionSets } = pushDownContainerFlags(
+        state.nodes[id],
         restoredIds,
+        replaced.nodes,
+        state.waypointSuppressionSets,
       );
 
       const nextTarget = mapInsertionTarget(
@@ -429,6 +510,7 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
       return {
         nodes: newNodes,
         rootNodeIds: newRootIds,
+        waypointSuppressionSets,
         insertionTarget: nextTarget,
         selectedNodeIds: nextSelected,
         selection: nextSelected.length > 0 ? { type: 'nodes', ids: nextSelected } : { type: 'none' },
@@ -599,7 +681,11 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
   },
 
   selectAllNodes: () => {
-    get().setSelection({ type: 'nodes', ids: Object.keys(get().nodes) });
+    // Only what the canvas could pick: hidden waypoints (unless highlighted) and, when the View menu says
+    // so, suppressed ones are left out.
+    const selectable = waypointCanvasSelectableTest(get());
+    const ids = Object.keys(get().nodes).filter(selectable);
+    get().setSelection(ids.length > 0 ? { type: 'nodes', ids } : { type: 'none' });
   },
 
   deselectAllNodes: () => {

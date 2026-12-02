@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   getFlattenedWaypointIds,
+  getActiveWaypointIds,
   getFlattenedNodeIds,
   findNodeParentId,
   getNodeDepth,
@@ -11,6 +12,7 @@ import {
   getNextSequentialName,
   getNodesAfterInsertionTarget,
   getPrecedingManualWaypoint,
+  getPreviousRouteWaypointId,
   validateAndCorrectInsertionTarget,
   isInsertableContainer,
   expandSelectionWithDescendants,
@@ -41,6 +43,18 @@ describe('treeUtils', () => {
   it('getFlattenedWaypointIds flattens nested waypoints in depth-first order', () => {
     const result = getFlattenedWaypointIds(rootIds, nodes);
     expect(result).toEqual(['wp-1', 'wp-2', 'wp-3', 'wp-4', 'wp-5']);
+  });
+
+  it('getActiveWaypointIds skips suppressed waypoints and everything inside a suppressed group', () => {
+    const withSuppressed: Record<string, WaypointNode> = {
+      ...nodes,
+      'wp-2': { ...nodes['wp-2'], suppressed: true },
+      'subgroup-1': { ...nodes['subgroup-1'], suppressed: true },
+    };
+    expect(getActiveWaypointIds(rootIds, withSuppressed)).toEqual(['wp-1', 'wp-5']);
+    // Hiding does not take a waypoint out of the route.
+    const withHidden = { ...nodes, 'wp-2': { ...nodes['wp-2'], hidden: true } };
+    expect(getActiveWaypointIds(rootIds, withHidden)).toEqual(getFlattenedWaypointIds(rootIds, nodes));
   });
 
   it('getFlattenedNodeIds returns all nodes in depth-first order', () => {
@@ -291,6 +305,31 @@ describe('treeUtils', () => {
       // index 2 is after gen-1, before subgroup-1
       const res = getPrecedingManualWaypoint(testRootIds, testNodes, { parentId: 'group-1', index: 2 });
       expect(res?.id).toBe('wp-2');
+    });
+
+    it('never returns a suppressed waypoint, even when the insertion point is inside a suppressed group', () => {
+      const withSuppressed: Record<string, WaypointNode> = {
+        ...testNodes,
+        'wp-2': { ...testNodes['wp-2'], suppressed: true },
+        'subgroup-1': { ...testNodes['subgroup-1'], suppressed: true },
+      };
+      expect(getPrecedingManualWaypoint(testRootIds, withSuppressed, { parentId: 'group-1', index: 1 })?.id).toBe(
+        'wp-1',
+      );
+      expect(getPrecedingManualWaypoint(testRootIds, withSuppressed, { parentId: 'subgroup-1', index: 2 })?.id).toBe(
+        'wp-1',
+      );
+      expect(getPrecedingManualWaypoint(testRootIds, withSuppressed, null)?.id).toBe('wp-5');
+    });
+
+    it('getPreviousRouteWaypointId skips suppressed waypoints, also for a suppressed one', () => {
+      const withSuppressed: Record<string, WaypointNode> = {
+        ...testNodes,
+        'wp-3': { ...testNodes['wp-3'], suppressed: true },
+      };
+      expect(getPreviousRouteWaypointId(testRootIds, withSuppressed, 'wp-4')).toBe('wp-no-tf');
+      expect(getPreviousRouteWaypointId(testRootIds, withSuppressed, 'wp-3')).toBe('wp-2');
+      expect(getPreviousRouteWaypointId(testRootIds, withSuppressed, 'wp-1')).toBeNull();
     });
 
     it('resolves inside nested subgroup correctly', () => {

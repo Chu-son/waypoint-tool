@@ -33,6 +33,7 @@ import { getNextSequentialName } from '../../utils/treeUtils';
 import { moveClipWithPose } from '../../utils/mapClip';
 import { shallowEqual, updateById } from '../../utils/shallowChanges';
 import { setWithoutHistoryOf } from '../history/historyGuard';
+import { effectiveWaypointFlags, flagsOf } from '../../utils/waypointFlags';
 import {
   composeOffset,
   isIdentityTransform,
@@ -84,6 +85,13 @@ export type MapSlice = {
   isExportPreview: boolean;
   showOccupancyHighlight: boolean;
   occupancyHighlightAlpha: number;
+  /** View > Highlight Suppressed / Hidden Waypoints: hidden waypoints are drawn too, and both stand out. */
+  highlightExcludedWaypoints: boolean;
+  /** View > Allow Selecting Suppressed Waypoints: whether the canvas can pick suppressed waypoints. */
+  allowSelectingSuppressed: boolean;
+  setHighlightExcludedWaypoints: (enabled: boolean) => void;
+  /** Turning it off also drops suppressed waypoints from the selection, since they could no longer be picked. */
+  setAllowSelectingSuppressed: (allowed: boolean) => void;
 
   /** Adds a map on top of the stack, or with `atSelection` where the user is working (see `placementForNew`). */
   addMapLayer: (
@@ -276,6 +284,8 @@ export const createMapSlice: StateCreator<AppState, [], [], MapSlice> = (set, ge
     isExportPreview: false,
     showOccupancyHighlight: false,
     occupancyHighlightAlpha: 0.6,
+    highlightExcludedWaypoints: false,
+    allowSelectingSuppressed: true,
     exportRegions: [],
 
     setShowPaths: (show: boolean) => set({ showPaths: show }),
@@ -285,6 +295,17 @@ export const createMapSlice: StateCreator<AppState, [], [], MapSlice> = (set, ge
     setIsExportPreview: (enabled: boolean) => set({ isExportPreview: enabled }),
     setShowOccupancyHighlight: (show: boolean) => set({ showOccupancyHighlight: show }),
     setOccupancyHighlightAlpha: (alpha: number) => set({ occupancyHighlightAlpha: alpha }),
+    setHighlightExcludedWaypoints: (enabled: boolean) => set({ highlightExcludedWaypoints: enabled }),
+    setAllowSelectingSuppressed: (allowed: boolean) => {
+      set({ allowSelectingSuppressed: allowed });
+      if (allowed) return;
+      const state = get();
+      if (state.selectedNodeIds.length === 0) return;
+      const flags = effectiveWaypointFlags(state.rootNodeIds, state.nodes);
+      const kept = state.selectedNodeIds.filter((id) => !flagsOf(flags, id).suppressed);
+      if (kept.length === state.selectedNodeIds.length) return;
+      state.setSelection(kept.length > 0 ? { type: 'nodes', ids: kept } : { type: 'none' });
+    },
 
     addManualCustomLayer: (name, is_reference, options) => {
       const customLayers = get().customLayers;

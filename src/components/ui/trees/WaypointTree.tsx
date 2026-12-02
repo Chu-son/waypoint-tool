@@ -14,12 +14,16 @@ import {
   ArrowDownToLine,
   Scissors,
   ClipboardPaste,
+  Ban,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { DndContext, closestCenter, DragEndEvent, DragStartEvent, DragOverlay } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { WaypointNode } from '../../../types/store';
 import {
   getFlattenedWaypointIds,
+  getActiveWaypointIds,
   getVisibleTreeNodes,
   computeDragDropPosition,
   findNodeParentId,
@@ -37,6 +41,7 @@ import { useTreeInteractionState } from '../../../hooks/useTreeInteractionState'
 import { useTreeReveal } from '../../../hooks/useTreeReveal';
 import { INSERTION_BAR_ID, InsertionBarItem } from './InsertionBarItem';
 import { SortableTreeNodeItem } from './WaypointTreeRow';
+import { effectiveWaypointFlags, flagsOf } from '../../../utils/waypointFlags';
 
 export function WaypointTree() {
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
@@ -61,6 +66,9 @@ export function WaypointTree() {
   const copySelectedMapElements = useAppStore((state) => state.copySelectedMapElements);
   const cutSelectedMapElements = useAppStore((state) => state.cutSelectedMapElements);
   const pasteMapElements = useAppStore((state) => state.pasteMapElements);
+  const setNodesSuppressed = useAppStore((state) => state.setNodesSuppressed);
+  const setNodesHidden = useAppStore((state) => state.setNodesHidden);
+  const highlightExcluded = useAppStore((state) => state.highlightExcludedWaypoints);
 
   const {
     expanded: expandedNodes,
@@ -94,13 +102,14 @@ export function WaypointTree() {
     setExpandedNodes(next);
   };
 
-  // マニュアルウェイポイントのインデックスマップ
+  // ルート上の番号（抑制したウェイポイントは番号を持たない）
   const waypointIndexMap = useMemo(() => {
     const map = new Map<string, number>();
-    const flatWpIds = getFlattenedWaypointIds(rootNodeIds, nodes);
-    flatWpIds.forEach((id, idx) => map.set(id, idx));
+    getActiveWaypointIds(rootNodeIds, nodes).forEach((id, idx) => map.set(id, idx));
     return map;
   }, [rootNodeIds, nodes]);
+  const waypointFlags = useMemo(() => effectiveWaypointFlags(rootNodeIds, nodes), [rootNodeIds, nodes]);
+  const totalWaypointsCount = useMemo(() => getFlattenedWaypointIds(rootNodeIds, nodes).length, [rootNodeIds, nodes]);
 
   // 画面上に展開されている全ノードを深さ優先順で取得
   const visibleNodes = useMemo(() => {
@@ -363,7 +372,6 @@ export function WaypointTree() {
     moveNodesInTree(movingIds, overId, position);
   };
 
-  const totalWaypointsCount = waypointIndexMap.size;
   const activeDragNode = activeDragId ? nodes[activeDragId] : null;
 
   return (
@@ -432,6 +440,10 @@ export function WaypointTree() {
                     isAfterInsertion={isAfter}
                     globalIndex={globalIdx}
                     indexStartIndex={indexStartIndex}
+                    flags={flagsOf(waypointFlags, item.id)}
+                    highlightExcluded={highlightExcluded}
+                    onToggleSuppressed={() => setNodesSuppressed([item.id], node.suppressed !== true)}
+                    onToggleHidden={() => setNodesHidden([item.id], node.hidden !== true)}
                     onToggleExpand={() => toggleExpand(item.id)}
                     onClick={(e) => handleItemClick(item.id, e)}
                     onContextMenu={(e) => handleContextMenu(e, item.id)}
@@ -501,6 +513,10 @@ export function WaypointTree() {
               const isInsertable = isInsertableContainer(targetNode);
               const isMultiSelected = selectedNodeIds.length > 1 && selectedNodeIds.includes(contextNodeId);
               const targetIds = isMultiSelected ? selectedNodeIds : [contextNodeId];
+              // 対象がすべて抑制済み（非表示）なら解除、そうでなければまとめて抑制（非表示に）する
+              const allSuppressed = targetIds.every((id) => nodes[id]?.suppressed === true);
+              const allHidden = targetIds.every((id) => nodes[id]?.hidden === true);
+              const countSuffix = targetIds.length > 1 ? ` (${targetIds.length})` : '';
 
               return (
                 <>
@@ -552,6 +568,27 @@ export function WaypointTree() {
                       グループ内の先頭に挿入を設定
                     </ContextMenuItem>
                   )}
+
+                  <ContextMenuSeparator />
+
+                  <ContextMenuItem
+                    icon={<Ban size={13} className="text-exclusion-suppressed" />}
+                    onSelect={() => setNodesSuppressed(targetIds, !allSuppressed)}
+                  >
+                    {(allSuppressed ? '抑制を解除する' : '抑制する') + countSuffix}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    icon={
+                      allHidden ? (
+                        <Eye size={13} className="text-exclusion-hidden" />
+                      ) : (
+                        <EyeOff size={13} className="text-exclusion-hidden" />
+                      )
+                    }
+                    onSelect={() => setNodesHidden(targetIds, !allHidden)}
+                  >
+                    {(allHidden ? '表示する' : '非表示にする') + countSuffix}
+                  </ContextMenuItem>
 
                   <ContextMenuSeparator />
 

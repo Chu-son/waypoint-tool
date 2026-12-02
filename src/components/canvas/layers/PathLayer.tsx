@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import * as PIXI from 'pixi.js';
-import { getFlattenedWaypointIds, getNodesAfterInsertionTarget } from '../../../utils/treeUtils';
+import { getActiveWaypointIds, getNodesAfterInsertionTarget } from '../../../utils/treeUtils';
 import { DEFAULT_PATH_COLOR } from '../../../utils/colorPresets';
 import { getFootprintWidth } from '../../../utils/footprint';
 import { resolvePathConditionalStyle, parseColorSafe, drawDashedLine } from '../../../utils/conditionalStyles';
@@ -72,7 +72,8 @@ export const PathLayer = memo(function PathLayer({ scale }: { scale: number }) {
       return segs;
     }
 
-    const flatWaypointIds = getFlattenedWaypointIds(rootNodeIds, nodes);
+    // Suppressed waypoints are not part of the route, so the line runs straight past them.
+    const flatWaypointIds = getActiveWaypointIds(rootNodeIds, nodes);
     const validWaypoints: { id: string; p: { x: number; y: number } }[] = [];
     flatWaypointIds.forEach((id) => {
       const transform = nodes[id]?.transform;

@@ -22,7 +22,7 @@ import { BrowseInput } from '../common/BrowseInput';
 import { cn } from '../../../utils/cn';
 import { TreeDirectoryNode, TreeFileNode } from '../../../utils/exportTemplateEngine';
 import { formatSessionTimestamp } from '../../../utils/exportPackage';
-import { ExportVisibilitySetField } from './ExportVisibilitySetField';
+import { ExportSetField } from './ExportSetField';
 import { ExportMapListField } from './ExportMapListField';
 
 interface ExportModalProps {
@@ -50,6 +50,7 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
     exportProfiles,
     exportRegions,
     layerVisibilitySets,
+    waypointSuppressionSets,
     handleAddItem,
     handleAddProfile,
     handleDeleteItem,
@@ -378,7 +379,7 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
                         { var: '{{ss}}', label: '秒' },
                         { var: '{{project_name}}', label: 'プロジェクト' },
                         { var: '{{name}}', label: '名称' },
-                        { var: '{{set}}', label: '表示セット' },
+                        { var: '{{set}}', label: 'セット名' },
                       ].map((chip) => (
                         <button
                           key={chip.var}
@@ -396,7 +397,16 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
                 </div>
 
                 {selectedItem.type.startsWith('map') && (
-                  <ExportVisibilitySetField
+                  <ExportSetField
+                    label="レイヤー表示セット"
+                    currentOptionLabel="現在の表示状態で出力"
+                    missingMessage="選択していた表示セットは削除されました。選び直さないとエクスポートできません。"
+                    help={
+                      <>
+                        セットを選ぶと、そのセットで表示するレイヤーだけを重ねて出力します。同じ領域を別のセットで出すときは、パスに{' '}
+                        {'{{set}}'} を含めてください。
+                      </>
+                    }
                     value={selectedItem.visibilitySetId}
                     sets={layerVisibilitySets}
                     onChange={(visibilitySetId) => handleUpdateItem(selectedItem.id, { visibilitySetId })}
@@ -444,6 +454,23 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
                   <ExportMapListField
                     value={selectedItem.mapList}
                     onChange={(mapList) => handleUpdateItem(selectedItem.id, { mapList })}
+                  />
+                )}
+
+                {!selectedItem.type.startsWith('map') && (
+                  <ExportSetField
+                    label="抑制セット"
+                    currentOptionLabel="現在の抑制状態で出力"
+                    missingMessage="選択していた抑制セットは削除されました。選び直さないとエクスポートできません。"
+                    help={
+                      <>
+                        セットを選ぶと、そのセットで抑制したウェイポイントを除いて出力します（ツリーの状態は変えません）。同じテンプレートを別のセットで出すときは、パスに{' '}
+                        {'{{set}}'} を含めてください。
+                      </>
+                    }
+                    value={selectedItem.suppressionSetId}
+                    sets={waypointSuppressionSets}
+                    onChange={(suppressionSetId) => handleUpdateItem(selectedItem.id, { suppressionSetId })}
                   />
                 )}
 
