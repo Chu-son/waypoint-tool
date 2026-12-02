@@ -1063,6 +1063,22 @@ describe('MapCanvas tools', () => {
     const pressShape = (container: HTMLElement, x: number, y: number) =>
       fireEvent.pointerDown(shapeDrawnAt(container, x, y), { button: 0, pointerId: 1, ...toScreen(x, y) });
 
+    it('starts editing with no shape picked, even one picked from the object list beforehand', () => {
+      renderCanvas({
+        ...layerStackState(makeManualCustomLayer('wall', { editObjects: [rect('w', 30, 40)] })),
+        selection: { type: 'layers', ids: ['wall'], selectedObjectId: 'w' },
+        activeCustomLayerId: 'wall',
+        selectedEditObjectId: 'w',
+        mapEditSubTool: 'rect',
+      });
+
+      act(() => getAppState().setMapEditMode(true));
+
+      expect(getAppState().isMapEditMode).toBe(true);
+      expect(getAppState().selectedEditObjectId).toBeNull();
+      expect(getAppState().activeCustomLayerId).toBe('wall');
+    });
+
     describe('with a drawing tool', () => {
       it('draws a new shape even when the press lands on an existing one, and leaves it unselected', () => {
         const { pointer, container } = renderCanvas(editingWallNextToOther('rect'));
@@ -1172,6 +1188,24 @@ describe('MapCanvas tools', () => {
 
         expect(polylines()).toEqual([]);
         expect(getAppState().historyPast).toEqual([]);
+      });
+
+      it('stops panning once the middle button is found released, even if it was let go outside the canvas', () => {
+        const canvas = renderCanvas(editingWallNextToOther('polyline'));
+        click(canvas.pointer, 0, 0);
+
+        canvas.pointer.down(0, 0, { button: 1 });
+        canvas.pointer.move(50, 50, { button: 1, buttons: 4 });
+        // Released over a side panel: the canvas never sees the pointerup, only later moves with no button.
+        canvas.pointer.move(250, 250, { buttons: 0 });
+        canvas.pointer.move(300, 300, { buttons: 0 });
+        // The view moved by (50, 50) only: screen (150, 50) is world (100, 0).
+        doubleClickAt(canvas, 150, 50);
+
+        expect(polylines()[0].type === 'polyline' && polylines()[0].points).toEqual([
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ]);
       });
 
       it('keeps the points placed so far while the map is panned with the middle button', () => {

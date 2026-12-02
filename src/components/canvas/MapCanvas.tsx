@@ -1280,6 +1280,12 @@ function MapCanvasView() {
       setBrushPreviewPos({ x: worldX, y: worldY });
       movePolylineCursor({ x: worldX, y: worldY });
       if (interactionMode.current === 'pan_map') {
+        // A pan without pointer capture (while a polyline is drawn) never sees a button let go outside the
+        // canvas: the first move with no button down ends it.
+        if (e.buttons === 0) {
+          interactionMode.current = 'none';
+          return;
+        }
         const dx = e.clientX - lastMousePos.current.x;
         const dy = e.clientY - lastMousePos.current.y;
         panBy(dx, dy);

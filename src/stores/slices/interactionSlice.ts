@@ -245,6 +245,8 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
               ids: [normalizedMode.targetLayerId],
               selectedObjectId: null,
             };
+            // Editing starts with no shape picked: shapes are picked with the select tool, once in the editor.
+            updates.selectedEditObjectId = null;
             updates.selectedNodeIds = [];
             updates.selectedAnnotationIds = [];
             updates.mapEditFillValue = normalizedMode.fillValue;
