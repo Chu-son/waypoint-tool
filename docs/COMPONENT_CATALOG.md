@@ -191,9 +191,11 @@
   - **概要**: 背景地図の表示中に、選択中のベースマップの帰属表示（例: © OpenStreetMap contributors）をキャンバス右下へ表示する。
   - **主要Props**: なし
 - **ツリー部品** (`ui/trees/`): `WaypointTree` 本体と行 `WaypointTreeRow`、挿入位置バー `InsertionBarItem`（ウェイポイントは挿入位置を持つため独自実装。理由は ARCHITECTURE.md）。`AnnotationTree` は共通部品の上に作る。
+  - `WaypointTreeRow` の右端には、抑制（`Ban`）と非表示（目）の切り替えボタンを置く。どちらも、自分のフラグが立っているときだけ常に見え、それ以外は行にホバーしたときに出る。上のグループから受け継いだ抑制・非表示はボタンを薄くし、ツールチップで伝える。抑制した行は薄くして名前に取り消し線を引き、番号を `[—]` にする。表示メニューの強調表示がオンのときは、抑制・非表示の行の左端に色の帯（`border-l-exclusion-suppressed` / `border-l-exclusion-hidden`）を付ける。右クリックメニューの「抑制する／抑制を解除する」「非表示にする／表示する」は、選択中のノードをまとめて切り替える（対象がすべて立っていれば解除）。
 - **共通ツリー** (`ui/trees/core/`、純関数は `utils/treeCore.ts`):
   - `TreeView`（`treeId`、`model: TreeModel`、`selectedIds` / `onSelectionChange`、`renderRow(row)`、`onToggleVisible`、`onRename`、`editingId` / `onEditingChange`、`canDrop` / `onDrop`、`onItemContextMenu` / `onBackgroundContextMenu`、`flashingId`、`emptyState`）。行の一覧化・DnD（`computeDropTarget`）・閉じたグループの自動展開・F2・Alt+↑↓・選択項目の祖先の自動展開を担う。
   - `TreeRow`（行の枠：ドラッグハンドル、開閉の矢印、アイコン、名前（インライン編集は `InlineNameInput`）、バッジ、操作ボタン、ドロップ位置の表示）。インデントは `TREE_INDENT_PX`。
+  - `TreeToggleButton`（行の右端の小さな切り替えボタン。`pressed`・`icon`・`label`・`title`・`toneClassName`（通常は `TREE_TOGGLE_MUTED`）・`revealOnHover`。`TreeRow` の目と、`WaypointTreeRow` の抑制・非表示が使う）。
   - `TreeModel`（`rootIds` と `childrenOf(id)`）、`visibleTreeRows`、`treeParentIndex`、`treeAncestorIds`、`computeDropTarget`。
 - **プラグイン入力フォーム** (`ui/plugins/`): `PluginInputEditor` が入力種別ごとに `PointInputForm` / `PointsListInputForm` / `RectangleInputForm` / `WaypointSelectInputForm` / `AnnotationSelectInputForm` / `CustomLayerSelectInputForm` を切り替える
 - **条件付き書式** (`ui/settings/`): `ConditionalStylesTab` が `ConditionEditor`（ネスト可能な条件グループと、list / map の各要素に対する要素条件 `ConditionCollectionEditor`。プロパティ候補は `ConditionScope`（ルートは実効スキーマ、要素条件の中は要素型）から導出する）と `StyleOverrideEditor`（要素別スタイル上書き）を組み合わせる

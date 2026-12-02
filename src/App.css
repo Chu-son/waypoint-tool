@@ -33,6 +33,8 @@
   --color-occupancy-free: #34d399; /* 占有グリッド Free領域 */
   --color-occupancy-obstacle: #fb7185; /* 占有グリッド Obstacle領域 */
   --color-occupancy-unknown: #c084fc; /* 占有グリッド Unknown領域 */
+  --color-exclusion-suppressed: #f43f5e; /* 抑制したウェイポイント (キャンバスの強調表示と同じ色) */
+  --color-exclusion-hidden: #2dd4bf; /* 非表示のウェイポイント (キャンバスの強調表示と同じ色) */
 }
 
 :root {

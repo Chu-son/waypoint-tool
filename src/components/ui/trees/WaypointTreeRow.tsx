@@ -1,11 +1,13 @@
 import React from 'react';
 import { useAppStore } from '../../../stores/appStore';
-import { ChevronRight, Layers, GripVertical, Anchor, Folder, Target } from 'lucide-react';
+import { ChevronRight, Layers, GripVertical, Anchor, Folder, Target, Ban, Eye, EyeOff } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { WaypointNode } from '../../../types/store';
 import { InlineNameInput } from '../common/InlineNameInput';
+import { TREE_TOGGLE_MUTED, TreeToggleButton } from './core/TreeToggleButton';
+import type { EffectiveWaypointFlags } from '../../../utils/waypointFlags';
 
 interface TreeItemRowProps {
   id: string;
@@ -18,8 +20,15 @@ interface TreeItemRowProps {
   isExpanded?: boolean;
   isEditing?: boolean;
   isAfterInsertion?: boolean;
+  /** Route number; none for a suppressed waypoint. */
   globalIndex?: number;
   indexStartIndex: number;
+  /** Suppressed / hidden, including what the groups above pass down. */
+  flags: EffectiveWaypointFlags;
+  /** View > Highlight Suppressed / Hidden Waypoints: mark excluded rows with a colour band. */
+  highlightExcluded: boolean;
+  onToggleSuppressed: () => void;
+  onToggleHidden: () => void;
   onToggleExpand?: () => void;
   onClick: (e: React.MouseEvent) => void;
   onContextMenu: (e: React.MouseEvent) => void;
@@ -40,6 +49,10 @@ export function SortableTreeNodeItem({
   isAfterInsertion,
   globalIndex,
   indexStartIndex,
+  flags,
+  highlightExcluded,
+  onToggleSuppressed,
+  onToggleHidden,
   onToggleExpand,
   onClick,
   onContextMenu,
@@ -73,6 +86,16 @@ export function SortableTreeNodeItem({
         : 'Waypoint';
 
   const childCount = node.children_ids?.length || 0;
+  const rowName = isContainer ? node.name || defaultDisplayName : defaultDisplayName;
+  const ownSuppressed = node.suppressed === true;
+  const ownHidden = node.hidden === true;
+  const excludedBand = !highlightExcluded
+    ? null
+    : flags.suppressed
+      ? 'border-l-2 border-l-exclusion-suppressed'
+      : flags.hidden
+        ? 'border-l-2 border-l-exclusion-hidden'
+        : null;
 
   return (
     <li ref={setNodeRef} style={style} data-tree-item-id={id} className="space-y-1 select-none">
@@ -93,7 +116,10 @@ export function SortableTreeNodeItem({
               : 'bg-surface-panel/40 hover:bg-surface-hover border-border-base/40 text-text-muted hover:text-text-base',
           isFlashing && 'ring-2 ring-primary-base ring-offset-1 shadow-lg bg-primary-base/25 animate-pulse',
           isAnchor && 'border-accent-anchor/60 bg-accent-anchor/20',
+          flags.hidden && 'opacity-70',
+          flags.suppressed && 'opacity-50',
           isAfterInsertion && 'opacity-40 grayscale-[35%] hover:opacity-75',
+          excludedBand,
         )}
       >
         <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
@@ -142,11 +168,19 @@ export function SortableTreeNodeItem({
             <InlineNameInput name={node.name || ''} onRename={onRename} onCancel={onCancelRename} />
           ) : (
             <div className="flex items-center gap-1 min-w-0 flex-1 truncate">
-              {!isContainer && globalIndex !== undefined && (
-                <span className="opacity-60 font-mono text-[11px] shrink-0">[{globalIndex + indexStartIndex}]</span>
+              {!isContainer && (
+                <span
+                  className="opacity-60 font-mono text-[11px] shrink-0"
+                  title={globalIndex === undefined ? '抑制中のため番号はありません' : undefined}
+                >
+                  [{globalIndex === undefined ? '—' : globalIndex + indexStartIndex}]
+                </span>
               )}
-              <span className="truncate font-medium text-text-base" title={defaultDisplayName}>
-                {isContainer ? node.name || defaultDisplayName : defaultDisplayName}
+              <span
+                className={cn('truncate font-medium text-text-base', flags.suppressed && 'line-through')}
+                title={defaultDisplayName}
+              >
+                {rowName}
               </span>
               {isAnchor && (
                 <span title="Anchor Point" className="shrink-0 flex items-center">
@@ -173,6 +207,41 @@ export function SortableTreeNodeItem({
               {childCount}
             </span>
           )}
+        </div>
+
+        <div className="flex items-center gap-0.5 shrink-0 ml-1">
+          <TreeToggleButton
+            pressed={ownSuppressed}
+            icon={<Ban size={11} />}
+            label={ownSuppressed ? `${rowName} の抑制を解除する` : `${rowName} を抑制する`}
+            title={
+              flags.suppressedByAncestor
+                ? '上のグループが抑制されているため、経路・エクスポートから外れています'
+                : ownSuppressed
+                  ? '抑制中：経路・エクスポート・番号から外れています（クリックで解除）'
+                  : '抑制する：経路・エクスポート・番号から外す'
+            }
+            toneClassName={
+              ownSuppressed && !flags.suppressedByAncestor ? 'text-exclusion-suppressed' : TREE_TOGGLE_MUTED
+            }
+            revealOnHover={!flags.suppressed}
+            onToggle={onToggleSuppressed}
+          />
+          <TreeToggleButton
+            pressed={ownHidden}
+            icon={flags.hidden ? <EyeOff size={11} /> : <Eye size={11} />}
+            label={ownHidden ? `${rowName} を表示する` : `${rowName} を非表示にする`}
+            title={
+              flags.hiddenByAncestor
+                ? '上のグループが非表示のため、キャンバスに描かれていません'
+                : ownHidden
+                  ? '非表示中：キャンバスに描きません（経路・エクスポートには残ります）'
+                  : '非表示にする：キャンバスに描かない（経路・エクスポートには残る）'
+            }
+            toneClassName={ownHidden && !flags.hiddenByAncestor ? 'text-exclusion-hidden' : TREE_TOGGLE_MUTED}
+            revealOnHover={!flags.hidden}
+            onToggle={onToggleHidden}
+          />
         </div>
       </div>
     </li>
