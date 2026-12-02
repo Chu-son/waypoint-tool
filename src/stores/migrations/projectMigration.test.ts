@@ -398,6 +398,22 @@ describe('projectMigration', () => {
     expect(Array.isArray(normalized.default_export_formats)).toBe(true);
   });
 
+  it('keeps the suppressed and hidden flags only when they are true', () => {
+    const normalized = migrateAndNormalizeProjectData({
+      version: 1,
+      root_node_ids: ['a', 'b', 'c'],
+      nodes: {
+        a: { id: 'a', type: 'manual', suppressed: true, hidden: false },
+        b: { id: 'b', type: 'manual', suppressed: 'yes', hidden: true },
+        c: { id: 'c', type: 'manual' },
+      },
+    });
+
+    expect(normalized.nodes.a).toEqual({ id: 'a', type: 'manual', suppressed: true });
+    expect(normalized.nodes.b).toEqual({ id: 'b', type: 'manual', hidden: true });
+    expect(normalized.nodes.c).toEqual({ id: 'c', type: 'manual' });
+  });
+
   it('infers plugin_id for generator nodes from child options.generated_by if missing', () => {
     const rawData = {
       root_node_ids: ['gen-1'],

@@ -300,6 +300,50 @@ describe('pluginSlice - generators that consume a waypoint range (needs: waypoin
     expect(restored[1].options).toEqual({ speed: 0.3 });
   });
 
+  it('keeps suppressed and hidden generated waypoints when regenerating with the edits', async () => {
+    const res = await runFirst();
+    const genId = res.parentWaypointId!;
+    const state = () => useAppStore.getState();
+    const [, midId, endId] = state().nodes[genId].children_ids!;
+    state().updateNode(midId, { suppressed: true });
+    state().updateNode(endId, { hidden: true });
+    const { computeGeneratorStash } = await import('../../utils/generatorStashUtils');
+    const stash = computeGeneratorStash(state().nodes[genId], state().nodes);
+
+    (BackendAPI.runPlugin as any).mockResolvedValueOnce({
+      waypoints: [out(0, 'orig:0'), out(1, 'seg:0:1/2'), out(2, 'orig:1')],
+    });
+    await state().executeGeneratorPlugin({
+      plugin: subdivider,
+      properties: {},
+      existingExecutionId: state().nodes[genId].source_execution_id,
+      targetParentWaypointId: genId,
+      stashToApply: stash,
+    });
+
+    const children = state().nodes[genId].children_ids!.map((id) => state().nodes[id]);
+    expect(children.map((n) => [n.suppressed ?? false, n.hidden ?? false])).toEqual([
+      [false, false],
+      [true, false],
+      [false, true],
+    ]);
+  });
+
+  it('does not let a plugin suppress or hide the waypoints it outputs', async () => {
+    (BackendAPI.runPlugin as any).mockResolvedValueOnce({
+      waypoints: [out(0, 'orig:0', { suppressed: true, hidden: true }), out(2, 'orig:1')],
+    });
+    const res = await useAppStore.getState().executeGeneratorPlugin({
+      plugin: subdivider,
+      properties: {},
+      placement: { type: 'replace_ids', ids: ['a', 'b'] },
+    });
+
+    const first = useAppStore.getState().nodes[useAppStore.getState().nodes[res.parentWaypointId!].children_ids![0]];
+    expect(first.suppressed).toBeUndefined();
+    expect(first.hidden).toBeUndefined();
+  });
+
   it('tells the user when an edit has no matching point after regeneration', async () => {
     const message = vi.spyOn(DialogAPI, 'message').mockResolvedValue(undefined);
     const res = await runFirst();

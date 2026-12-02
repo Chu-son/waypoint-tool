@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   getFlattenedWaypointIds,
+  getActiveWaypointIds,
   getFlattenedNodeIds,
   findNodeParentId,
   getNodeDepth,
@@ -41,6 +42,18 @@ describe('treeUtils', () => {
   it('getFlattenedWaypointIds flattens nested waypoints in depth-first order', () => {
     const result = getFlattenedWaypointIds(rootIds, nodes);
     expect(result).toEqual(['wp-1', 'wp-2', 'wp-3', 'wp-4', 'wp-5']);
+  });
+
+  it('getActiveWaypointIds skips suppressed waypoints and everything inside a suppressed group', () => {
+    const withSuppressed: Record<string, WaypointNode> = {
+      ...nodes,
+      'wp-2': { ...nodes['wp-2'], suppressed: true },
+      'subgroup-1': { ...nodes['subgroup-1'], suppressed: true },
+    };
+    expect(getActiveWaypointIds(rootIds, withSuppressed)).toEqual(['wp-1', 'wp-5']);
+    // Hiding does not take a waypoint out of the route.
+    const withHidden = { ...nodes, 'wp-2': { ...nodes['wp-2'], hidden: true } };
+    expect(getActiveWaypointIds(rootIds, withHidden)).toEqual(getFlattenedWaypointIds(rootIds, nodes));
   });
 
   it('getFlattenedNodeIds returns all nodes in depth-first order', () => {

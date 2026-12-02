@@ -36,6 +36,10 @@ export interface WaypointDiffItem {
   deltaYaw: number;
   modifiedOptions?: WaypointOptions;
   customName?: string;
+  /** Set when the user suppressed the generated waypoint; kept through regeneration. */
+  suppressed?: boolean;
+  /** Set when the user hid the generated waypoint; kept through regeneration. */
+  hidden?: boolean;
 }
 
 export type GeneratorStash = Record<string | number, WaypointDiffItem>;
@@ -78,6 +82,13 @@ export type WaypointNode = {
    * the first such move; until then the centre of the contents (heading 0) stands in for it.
    */
   base_pose?: Pose2D;
+  /**
+   * Left out of the route: the path, path calculation, export and numbering skip it (and, on a group or
+   * generator, everything inside). It stays in the tree and is drawn dimmed. Saved only when true.
+   */
+  suppressed?: boolean;
+  /** Not drawn on the canvas (nor, on a group or generator, anything inside). Still part of the route. Saved only when true. */
+  hidden?: boolean;
 };
 
 export interface InsertionTarget {

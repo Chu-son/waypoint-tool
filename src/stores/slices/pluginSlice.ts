@@ -13,7 +13,12 @@ import {
 } from '../../types/store';
 import { BackendAPI } from '../../api';
 import { prepareLayersForExport, enrichInteractionDataWithCustomLayers } from '../../services/mapRasterize';
-import { applyGeneratorStash, computeGeneratorStash, resolveGeneratorStash } from '../../utils/generatorStashUtils';
+import {
+  applyGeneratorStash,
+  computeGeneratorStash,
+  resolveGeneratorStash,
+  stashedUserFlags,
+} from '../../utils/generatorStashUtils';
 import { notify } from '../../services/notify';
 import { DEFAULT_ANNOTATION_COLOR } from '../../utils/colorPresets';
 import { findNodeParentId } from '../../utils/treeUtils';
@@ -376,6 +381,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
           name: wp.name,
           transform: pluginWaypointTransform(wp),
           options: wp.options || {},
+          ...stashedUserFlags(wp),
         }));
 
         if (childNodes.length > 0) {
@@ -1042,6 +1048,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
               transform: pluginWaypointTransform(wp),
               options: wp.options || {},
               pipeline_metadata: pipelineMetadata,
+              ...stashedUserFlags(wp),
             }));
             if (childNodes.length > 0) {
               store.addNodes(childNodes, parentId);

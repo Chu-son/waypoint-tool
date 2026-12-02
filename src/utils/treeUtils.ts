@@ -22,6 +22,28 @@ export function getFlattenedWaypointIds(rootIds: string[], nodes: Record<string,
 }
 
 /**
+ * ルートとして扱うウェイポイント（抑制されていないもの）の ID を、`getFlattenedWaypointIds` と同じ順で返す。
+ * 抑制されたグループ・ジェネレーターの中は丸ごと飛ばす。経路・経路計算・エクスポート・番号はこれを使う。
+ */
+export function getActiveWaypointIds(rootIds: string[], nodes: Record<string, WaypointNode>): string[] {
+  const result: string[] = [];
+
+  function traverse(id: string) {
+    const node = nodes[id];
+    if (!node || node.suppressed) return;
+
+    if (node.children_ids && node.children_ids.length > 0) {
+      node.children_ids.forEach(traverse);
+    } else if (node.type === 'manual') {
+      result.push(id);
+    }
+  }
+
+  rootIds.forEach(traverse);
+  return result;
+}
+
+/**
  * ウェイポイントツリーを走査し、グループ・ジェネレーターを含むすべてのノードIDを深さ優先順で抽出する。
  */
 export function getFlattenedNodeIds(rootIds: string[], nodes: Record<string, WaypointNode>): string[] {

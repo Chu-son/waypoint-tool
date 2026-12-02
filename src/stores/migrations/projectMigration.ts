@@ -185,6 +185,12 @@ export function normalizeV1(raw: any): StrictProjectData {
   const nodes: Record<string, any> = { ...rawNodes };
 
   Object.keys(nodes).forEach((id) => {
+    // 抑制・非表示は true のときだけ持つ（false や不正な値は「設定なし」に揃える）。
+    const flagged = nodes[id];
+    if (flagged && typeof flagged === 'object' && ('suppressed' in flagged || 'hidden' in flagged)) {
+      const { suppressed, hidden, ...rest } = flagged;
+      nodes[id] = { ...rest, ...(suppressed === true ? { suppressed } : {}), ...(hidden === true ? { hidden } : {}) };
+    }
     const node = nodes[id];
     if (node && node.type === 'generator') {
       let pluginId = node.plugin_id;
