@@ -889,6 +889,15 @@ describe('NodeSlice - restoreGeneratorSource', () => {
     expect(state().nodes[restored[0]].options).toEqual({ stop: true });
   });
 
+  it('keeps the restored nodes out of the route when the generator was suppressed', () => {
+    withGenerator();
+    state().setNodesSuppressed(['gen'], true);
+
+    const restored = state().restoreGeneratorSource('gen');
+
+    expect(restored.map((id) => state().nodes[id].suppressed)).toEqual([true, true, true]);
+  });
+
   it('removes the generator and its children', () => {
     withGenerator();
 
@@ -1001,5 +1010,48 @@ describe('NodeSlice - suppress and hide', () => {
     state().selectNodes(['a']);
     state().setNodesSuppressed(['a'], true);
     expect(state().selectedNodeIds).toEqual(['a']);
+  });
+
+  it('keeps what was inside a suppressed or hidden group out of the route and off the canvas after ungrouping', () => {
+    useAppStore.setState({
+      nodes: {
+        ...state().nodes,
+        g: { id: 'g', type: 'group', suppressed: true, hidden: true, children_ids: ['c', 'd'] },
+        d: { id: 'd', type: 'manual', hidden: true },
+      },
+      waypointSuppressionSets: [
+        { id: 'short', name: 'Short', suppressed: { a: false, g: true } },
+        { id: 'full', name: 'Full', suppressed: { a: false, g: false } },
+      ],
+    });
+
+    state().ungroupNode('g');
+
+    expect(state().rootNodeIds).toEqual(['a', 'b', 'c', 'd']);
+    expect(state().nodes.c).toMatchObject({ suppressed: true, hidden: true });
+    expect(state().nodes.d).toMatchObject({ suppressed: true, hidden: true });
+    // A set that suppressed the group now suppresses what it held; a set that did not is left alone.
+    expect(state().waypointSuppressionSets[0].suppressed).toMatchObject({ c: true, d: true });
+    expect(state().waypointSuppressionSets[1].suppressed).toEqual({ a: false, g: false });
+
+    state().undo();
+    expect(state().nodes.g.suppressed).toBe(true);
+    expect(state().nodes.c.suppressed).toBeUndefined();
+    expect(state().waypointSuppressionSets[0].suppressed).toEqual({ a: false, g: true });
+  });
+
+  it('keeps the children of a suppressed generator out of the route after exploding it', () => {
+    useAppStore.setState({
+      nodes: {
+        a: { id: 'a', type: 'manual' },
+        gen: { id: 'gen', type: 'generator', suppressed: true, children_ids: ['g1'] },
+        g1: { id: 'g1', type: 'manual' },
+      },
+      rootNodeIds: ['a', 'gen'],
+    });
+
+    state().explodeGenerator('gen');
+
+    expect(state().nodes.g1.suppressed).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
-import { WaypointNode, InsertionTarget } from '../../types/store';
+import { WaypointNode, InsertionTarget, WaypointSuppressionSet } from '../../types/store';
 import { v4 as uuidv4 } from 'uuid';
 import { detachFromTree, insertIntoTree } from '../../utils/treeOps';
 import {
@@ -129,6 +129,38 @@ function setNodeFlag(
   }
   set({ nodes: nextNodes, isDirty: true });
   return true;
+}
+
+/**
+ * When a group or generator is dissolved (ungroup, explode, restore), its own suppressed / hidden flag is
+ * pushed down onto the nodes that take its place, so that nothing in it changes route or visibility.
+ * Suppression sets that suppress the container suppress those nodes instead.
+ */
+function pushDownContainerFlags(
+  container: WaypointNode,
+  replacementIds: string[],
+  nodes: Record<string, WaypointNode>,
+  sets: WaypointSuppressionSet[],
+): { nodes: Record<string, WaypointNode>; sets: WaypointSuppressionSet[] } {
+  const inherited = {
+    ...(container.suppressed ? { suppressed: true as const } : {}),
+    ...(container.hidden ? { hidden: true as const } : {}),
+  };
+  let nextNodes = nodes;
+  if (Object.keys(inherited).length > 0) {
+    nextNodes = { ...nodes };
+    for (const id of replacementIds) {
+      if (nextNodes[id]) nextNodes[id] = { ...nextNodes[id], ...inherited };
+    }
+  }
+  const nextSets = sets.some((set) => set.suppressed[container.id] === true)
+    ? sets.map((set) =>
+        set.suppressed[container.id] === true
+          ? { ...set, suppressed: { ...set.suppressed, ...Object.fromEntries(replacementIds.map((id) => [id, true])) } }
+          : set,
+      )
+    : sets;
+  return { nodes: nextNodes, sets: nextSets };
 }
 
 export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, get) => ({
@@ -400,11 +432,13 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
       const withoutGroup = { ...state.nodes };
       delete withoutGroup[groupId];
 
-      const { rootIds: newRootIds, nodes: newNodes } = replaceInTree(
-        state.rootNodeIds,
-        withoutGroup,
-        groupId,
+      const replaced = replaceInTree(state.rootNodeIds, withoutGroup, groupId, childIds);
+      const newRootIds = replaced.rootIds;
+      const { nodes: newNodes, sets: waypointSuppressionSets } = pushDownContainerFlags(
+        groupNode,
         childIds,
+        replaced.nodes,
+        state.waypointSuppressionSets,
       );
 
       const nextTarget = mapInsertionTarget(
@@ -419,6 +453,7 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
       return {
         nodes: newNodes,
         rootNodeIds: newRootIds,
+        waypointSuppressionSets,
         insertionTarget: nextTarget,
         selectedNodeIds: nextSelected,
         selection: nextSelected.length > 0 ? { type: 'nodes', ids: nextSelected } : { type: 'none' },
@@ -454,11 +489,13 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
       collectDescendantIds(id, state.nodes).forEach((childId) => delete withoutGenerator[childId]);
       delete withoutGenerator[id];
 
-      const { rootIds: newRootIds, nodes: newNodes } = replaceInTree(
-        state.rootNodeIds,
-        { ...withoutGenerator, ...remapped.newItems },
-        id,
+      const replaced = replaceInTree(state.rootNodeIds, { ...withoutGenerator, ...remapped.newItems }, id, restoredIds);
+      const newRootIds = replaced.rootIds;
+      const { nodes: newNodes, sets: waypointSuppressionSets } = pushDownContainerFlags(
+        state.nodes[id],
         restoredIds,
+        replaced.nodes,
+        state.waypointSuppressionSets,
       );
 
       const nextTarget = mapInsertionTarget(
@@ -473,6 +510,7 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
       return {
         nodes: newNodes,
         rootNodeIds: newRootIds,
+        waypointSuppressionSets,
         insertionTarget: nextTarget,
         selectedNodeIds: nextSelected,
         selection: nextSelected.length > 0 ? { type: 'nodes', ids: nextSelected } : { type: 'none' },
