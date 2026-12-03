@@ -1272,6 +1272,24 @@ describe('MapCanvas tools', () => {
       });
     });
 
+    describe('with the freehand tool', () => {
+      it('shows the brush under the pointer, following it, and hides it with another tool', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('freehand'));
+        const brushAt = (x: number, y: number) =>
+          container.querySelector(`pixigraphics[x="${x}"][y="${y}"][eventmode="none"]`);
+
+        pointer.move(10, 20, { buttons: 0 });
+        expect(brushAt(10, 20)).not.toBeNull();
+
+        pointer.move(-30, 5, { buttons: 0 });
+        expect(brushAt(10, 20)).toBeNull();
+        expect(brushAt(-30, 5)).not.toBeNull();
+
+        act(() => getAppState().setMapEditSubTool('rect'));
+        expect(brushAt(-30, 5)).toBeNull();
+      });
+    });
+
     describe('with the select tool', () => {
       it('picks and moves a shape of the layer being edited', () => {
         const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
@@ -1296,6 +1314,25 @@ describe('MapCanvas tools', () => {
         expect(getAppState().selectedEditObjectId).toBeNull();
         expect(getEditObjects('other')).toEqual([rect('o', 100, 0)]);
         expect(getEditObjects('wall')).toEqual([rect('w', 30, 40)]);
+      });
+
+      it('shows the handles on the picked shape only, and moves them to the next shape picked', () => {
+        const { pointer, container } = renderCanvas({
+          ...editingWallNextToOther('select'),
+          ...layerStackState(makeManualCustomLayer('wall', { editObjects: [rect('w', 30, 40), rect('v', -60, 0)] })),
+        });
+        // The shape itself, then its handles, are drawn in its container.
+        const handlesOf = (x: number, y: number) =>
+          container.querySelectorAll(`pixicontainer[x="${x}"][y="${y}"] > pixigraphics`).length - 1;
+        expect([handlesOf(30, 40), handlesOf(-60, 0)]).toEqual([0, 0]);
+
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+        expect([handlesOf(30, 40), handlesOf(-60, 0)]).toEqual([5, 0]);
+
+        pressShape(container, -60, 0);
+        pointer.up(-60, 0);
+        expect([handlesOf(30, 40), handlesOf(-60, 0)]).toEqual([0, 5]);
       });
 
       it('lets go of the picked shape when empty space is clicked, keeping the layer being edited', () => {

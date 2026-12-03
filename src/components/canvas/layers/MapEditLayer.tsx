@@ -1,5 +1,5 @@
-import { memo } from 'react';
-import { FederatedPointerEvent } from 'pixi.js';
+import { memo, useCallback, useMemo } from 'react';
+import { FederatedPointerEvent, type Graphics } from 'pixi.js';
 import { ManualCustomLayer, EditObject } from '../../../types/store';
 import { CanvasHandle } from '../common/CanvasHandle';
 import { computePointsBoundingBox } from '../../../utils/geometry';
@@ -20,12 +20,169 @@ export interface SingleLayerProps {
 type ObjectPointerHandler = (e: FederatedPointerEvent, layerId: string, objId: string) => void;
 type ObjectResizeHandler = (e: FederatedPointerEvent, layerId: string, objId: string, handle: string) => void;
 
-interface RenderEditObjectOptions {
+type BoundingBox = ReturnType<typeof computePointsBoundingBox>;
+
+/** How a shape is drawn, apart from its geometry. */
+interface ShapeLook {
+  opacity: number;
+  /** The view scale, clamped above zero. */
+  safeScale: number;
+  isSelected: boolean;
+  /** In the export preview, a non-reference shape is part of the blended image and only its outline is drawn. */
+  isEffectiveExportPreview: boolean;
+  /** The shape being drawn: drawn in the preview colour. */
+  isPreview: boolean;
+}
+
+/** Draws the body of a shape (its handles are separate display objects). */
+function drawEditObject(g: Graphics, obj: EditObject, look: ShapeLook, bbox: BoundingBox | null) {
+  const { opacity, safeScale, isSelected, isEffectiveExportPreview, isPreview } = look;
+  const fillVal = Math.min(255, Math.max(0, Math.round(obj.fillValue)));
+  const colorHex = (fillVal << 16) | (fillVal << 8) | fillVal;
+  const strokeColor = isSelected ? CANVAS_ACCENT_COLOR : isPreview ? CANVAS_PREVIEW_COLOR : colorHex;
+
+  g.clear();
+  if (obj.type === 'rect' || obj.type === 'circle') {
+    if (!isEffectiveExportPreview || isPreview) {
+      g.fillStyle = { color: colorHex, alpha: opacity };
+    }
+    if (!isEffectiveExportPreview || isSelected || isPreview) {
+      g.strokeStyle = {
+        width: isSelected ? 2 / safeScale : 1 / safeScale,
+        color: strokeColor,
+        alpha: isSelected ? 1.0 : opacity,
+      };
+    }
+    if (obj.type === 'rect') g.rect(-obj.width / 2, -obj.height / 2, obj.width, obj.height);
+    else g.circle(0, 0, obj.radius);
+    if (!isEffectiveExportPreview || isPreview) {
+      g.fill();
+    }
+    if (!isEffectiveExportPreview || isSelected || isPreview) {
+      g.stroke();
+    }
+  } else if (obj.type === 'freehand') {
+    if (!isEffectiveExportPreview || isPreview) {
+      g.strokeStyle = {
+        width: obj.brushRadius * 2,
+        color: strokeColor,
+        alpha: opacity,
+        cap: 'round',
+        join: 'round',
+      };
+      g.fillStyle = { color: colorHex, alpha: opacity };
+
+      const pts = obj.points;
+      g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        g.lineTo(pts[i].x, pts[i].y);
+      }
+      if (pts.length === 1) {
+        g.circle(pts[0].x, pts[0].y, obj.brushRadius);
+        g.fill();
+      } else {
+        g.stroke();
+      }
+    }
+
+    if (isSelected && bbox) {
+      g.strokeStyle = { width: 1 / safeScale, color: CANVAS_ACCENT_COLOR, alpha: 0.8 };
+      g.rect(bbox.minX, bbox.minY, bbox.width, bbox.height);
+      g.stroke();
+    }
+  } else if (obj.type === 'line') {
+    const lineStrokeWidth = Math.max(2 / safeScale, obj.lineWidth || 0);
+    // Invisible broad stroke for easy hit test
+    g.strokeStyle = { width: 14 / safeScale, color: CANVAS_HIT_AREA_COLOR, alpha: 0.001 };
+    g.moveTo(obj.x1, obj.y1);
+    g.lineTo(obj.x2, obj.y2);
+    g.stroke();
+
+    // Selection glow outline
+    if (isSelected) {
+      g.strokeStyle = { width: lineStrokeWidth + 4 / safeScale, color: CANVAS_ACCENT_COLOR, alpha: 0.6 };
+      g.moveTo(obj.x1, obj.y1);
+      g.lineTo(obj.x2, obj.y2);
+      g.stroke();
+    }
+
+    // Visible line stroke
+    if (!isEffectiveExportPreview || isPreview) {
+      g.strokeStyle = {
+        width: lineStrokeWidth,
+        color: strokeColor,
+        alpha: opacity,
+        cap: 'round',
+      };
+      g.moveTo(obj.x1, obj.y1);
+      g.lineTo(obj.x2, obj.y2);
+      g.stroke();
+
+      // Endpoints
+      g.fillStyle = { color: colorHex, alpha: opacity };
+      g.circle(obj.x1, obj.y1, 3 / safeScale);
+      g.circle(obj.x2, obj.y2, 3 / safeScale);
+      g.fill();
+    } else if (isSelected) {
+      g.strokeStyle = { width: lineStrokeWidth, color: CANVAS_ACCENT_COLOR, alpha: 1.0 };
+      g.moveTo(obj.x1, obj.y1);
+      g.lineTo(obj.x2, obj.y2);
+      g.stroke();
+    }
+  } else if (obj.type === 'polyline') {
+    const pts = obj.points;
+    const lineStrokeWidth = Math.max(2 / safeScale, obj.lineWidth || 0);
+    const tracePath = () => {
+      g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+    };
+
+    // Invisible broad stroke for easy hit test
+    g.strokeStyle = { width: 14 / safeScale, color: CANVAS_HIT_AREA_COLOR, alpha: 0.001, join: 'round' };
+    tracePath();
+    g.stroke();
+
+    if (isSelected) {
+      g.strokeStyle = {
+        width: lineStrokeWidth + 4 / safeScale,
+        color: CANVAS_ACCENT_COLOR,
+        alpha: 0.6,
+        join: 'round',
+      };
+      tracePath();
+      g.stroke();
+    }
+
+    if (!isEffectiveExportPreview || isPreview) {
+      g.strokeStyle = {
+        width: lineStrokeWidth,
+        color: strokeColor,
+        alpha: opacity,
+        cap: 'round',
+        join: 'round',
+      };
+      tracePath();
+      g.stroke();
+
+      // Vertices
+      g.fillStyle = { color: isPreview ? CANVAS_PREVIEW_COLOR : colorHex, alpha: opacity };
+      for (const p of pts) g.circle(p.x, p.y, 3 / safeScale);
+      g.fill();
+    } else if (isSelected) {
+      g.strokeStyle = { width: lineStrokeWidth, color: CANVAS_ACCENT_COLOR, alpha: 1.0, join: 'round' };
+      tracePath();
+      g.stroke();
+    }
+  }
+}
+
+interface EditObjectShapeProps {
   layerId: string;
   obj: EditObject;
   opacity: number;
   scale: number;
-  selectedEditObjectId: string | null;
+  /** Whether this is the picked shape of the layer being edited. */
+  selected: boolean;
   isExportPreview: boolean;
   /** The shape being drawn: never picked, drawn in the preview colour. */
   isPreview?: boolean;
@@ -38,14 +195,18 @@ interface RenderEditObjectOptions {
 }
 
 /**
- * Renders an EditObject for a ManualCustomLayer.
+ * One shape of a ManualCustomLayer, with its handles while picked.
+ *
+ * Memoized, with a `draw` that changes only with what it draws (docs/PERFORMANCE.md): a layer can hold many
+ * shapes, freehand strokes with many points among them, and redrawing them all on each pointer move of a
+ * drag or of the brush made editing slow.
  */
-function renderSingleEditObject({
+const EditObjectShape = memo(function EditObjectShape({
   layerId,
   obj,
   opacity,
   scale,
-  selectedEditObjectId,
+  selected,
   isExportPreview,
   isPreview = false,
   isReference = false,
@@ -53,14 +214,31 @@ function renderSingleEditObject({
   onObjectPointerDown,
   onObjectHandlePointerDown,
   onObjectResizeHandlePointerDown,
-}: RenderEditObjectOptions) {
+}: EditObjectShapeProps) {
   const safeScale = Math.max(scale, 0.001);
   const isEffectiveExportPreview = isExportPreview && !isReference;
-  const isSelected = !isEffectiveExportPreview && !isPreview && selectedEditObjectId === obj.id;
-  const fillVal = Math.min(255, Math.max(0, Math.round(obj.fillValue)));
-  const colorHex = (fillVal << 16) | (fillVal << 8) | fillVal;
-  const strokeColor = isSelected ? CANVAS_ACCENT_COLOR : isPreview ? CANVAS_PREVIEW_COLOR : colorHex;
+  const isSelected = !isEffectiveExportPreview && !isPreview && selected;
   const bodyEventMode = interactive && !isEffectiveExportPreview && !isPreview ? 'dynamic' : 'none';
+
+  const bbox = useMemo(
+    () => (obj.type === 'freehand' && obj.points.length ? computePointsBoundingBox(obj.points) : null),
+    [obj],
+  );
+  // A freehand stroke uses the scale only for its selection outline, so zooming leaves an unpicked one as drawn.
+  const drawScale = obj.type === 'freehand' && !isSelected ? 1 : safeScale;
+  const draw = useCallback(
+    (g: Graphics) =>
+      drawEditObject(g, obj, { opacity, safeScale: drawScale, isSelected, isEffectiveExportPreview, isPreview }, bbox),
+    [obj, opacity, drawScale, isSelected, isEffectiveExportPreview, isPreview, bbox],
+  );
+  const onBodyPointerDown = useCallback(
+    (e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id),
+    [onObjectPointerDown, layerId, obj.id],
+  );
+
+  const body = (
+    <pixiGraphics eventMode={bodyEventMode} cursor="pointer" onPointerDown={onBodyPointerDown} draw={draw} />
+  );
 
   if (obj.type === 'rect') {
     const handleOffset = obj.width / 2 + 20 / safeScale;
@@ -72,33 +250,9 @@ function renderSingleEditObject({
     ];
 
     return (
-      <pixiContainer key={obj.id} x={obj.cx} y={obj.cy} rotation={obj.angle}>
+      <pixiContainer x={obj.cx} y={obj.cy} rotation={obj.angle}>
         {/* Main rectangle graphics */}
-        <pixiGraphics
-          eventMode={bodyEventMode}
-          cursor="pointer"
-          onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
-          draw={(g) => {
-            g.clear();
-            if (!isEffectiveExportPreview || isPreview) {
-              g.fillStyle = { color: colorHex, alpha: opacity };
-            }
-            if (!isEffectiveExportPreview || isSelected || isPreview) {
-              g.strokeStyle = {
-                width: isSelected ? 2 / safeScale : 1 / safeScale,
-                color: strokeColor,
-                alpha: isSelected ? 1.0 : opacity,
-              };
-            }
-            g.rect(-obj.width / 2, -obj.height / 2, obj.width, obj.height);
-            if (!isEffectiveExportPreview || isPreview) {
-              g.fill();
-            }
-            if (!isEffectiveExportPreview || isSelected || isPreview) {
-              g.stroke();
-            }
-          }}
-        />
+        {body}
 
         {/* Corner resize handles (when selected) */}
         {isSelected &&
@@ -140,32 +294,8 @@ function renderSingleEditObject({
     ];
 
     return (
-      <pixiContainer key={obj.id} x={obj.cx} y={obj.cy}>
-        <pixiGraphics
-          eventMode={bodyEventMode}
-          cursor="pointer"
-          onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
-          draw={(g) => {
-            g.clear();
-            if (!isEffectiveExportPreview || isPreview) {
-              g.fillStyle = { color: colorHex, alpha: opacity };
-            }
-            if (!isEffectiveExportPreview || isSelected || isPreview) {
-              g.strokeStyle = {
-                width: isSelected ? 2 / safeScale : 1 / safeScale,
-                color: strokeColor,
-                alpha: isSelected ? 1.0 : opacity,
-              };
-            }
-            g.circle(0, 0, obj.radius);
-            if (!isEffectiveExportPreview || isPreview) {
-              g.fill();
-            }
-            if (!isEffectiveExportPreview || isSelected || isPreview) {
-              g.stroke();
-            }
-          }}
-        />
+      <pixiContainer x={obj.cx} y={obj.cy}>
+        {body}
         {isSelected &&
           quadHandles.map((qh) => (
             <CanvasHandle
@@ -184,9 +314,8 @@ function renderSingleEditObject({
       </pixiContainer>
     );
   } else if (obj.type === 'freehand') {
-    if (!obj.points.length) return null;
+    if (!bbox) return null;
 
-    const bbox = computePointsBoundingBox(obj.points);
     const freehandCorners = [
       { name: 'nw', x: bbox.minX, y: bbox.minY },
       { name: 'ne', x: bbox.maxX, y: bbox.minY },
@@ -195,43 +324,8 @@ function renderSingleEditObject({
     ];
 
     return (
-      <pixiContainer key={obj.id}>
-        <pixiGraphics
-          eventMode={bodyEventMode}
-          cursor="pointer"
-          onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
-          draw={(g) => {
-            g.clear();
-            if (!isEffectiveExportPreview || isPreview) {
-              g.strokeStyle = {
-                width: obj.brushRadius * 2,
-                color: strokeColor,
-                alpha: opacity,
-                cap: 'round',
-                join: 'round',
-              };
-              g.fillStyle = { color: colorHex, alpha: opacity };
-
-              const pts = obj.points;
-              g.moveTo(pts[0].x, pts[0].y);
-              for (let i = 1; i < pts.length; i++) {
-                g.lineTo(pts[i].x, pts[i].y);
-              }
-              if (pts.length === 1) {
-                g.circle(pts[0].x, pts[0].y, obj.brushRadius);
-                g.fill();
-              } else {
-                g.stroke();
-              }
-            }
-
-            if (isSelected) {
-              g.strokeStyle = { width: 1 / safeScale, color: CANVAS_ACCENT_COLOR, alpha: 0.8 };
-              g.rect(bbox.minX, bbox.minY, bbox.width, bbox.height);
-              g.stroke();
-            }
-          }}
-        />
+      <pixiContainer>
+        {body}
         {isSelected &&
           freehandCorners.map((fc) => (
             <CanvasHandle
@@ -252,55 +346,10 @@ function renderSingleEditObject({
   } else if (obj.type === 'line') {
     const midX = (obj.x1 + obj.x2) / 2;
     const midY = (obj.y1 + obj.y2) / 2;
-    const lineStrokeWidth = Math.max(2 / safeScale, obj.lineWidth || 0);
 
     return (
-      <pixiContainer key={obj.id}>
-        <pixiGraphics
-          eventMode={bodyEventMode}
-          cursor="pointer"
-          onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
-          draw={(g) => {
-            g.clear();
-            // Invisible broad stroke for easy hit test
-            g.strokeStyle = { width: 14 / safeScale, color: CANVAS_HIT_AREA_COLOR, alpha: 0.001 };
-            g.moveTo(obj.x1, obj.y1);
-            g.lineTo(obj.x2, obj.y2);
-            g.stroke();
-
-            // Selection glow outline
-            if (isSelected) {
-              g.strokeStyle = { width: lineStrokeWidth + 4 / safeScale, color: CANVAS_ACCENT_COLOR, alpha: 0.6 };
-              g.moveTo(obj.x1, obj.y1);
-              g.lineTo(obj.x2, obj.y2);
-              g.stroke();
-            }
-
-            // Visible line stroke
-            if (!isEffectiveExportPreview || isPreview) {
-              g.strokeStyle = {
-                width: lineStrokeWidth,
-                color: strokeColor,
-                alpha: opacity,
-                cap: 'round',
-              };
-              g.moveTo(obj.x1, obj.y1);
-              g.lineTo(obj.x2, obj.y2);
-              g.stroke();
-
-              // Endpoints
-              g.fillStyle = { color: colorHex, alpha: opacity };
-              g.circle(obj.x1, obj.y1, 3 / safeScale);
-              g.circle(obj.x2, obj.y2, 3 / safeScale);
-              g.fill();
-            } else if (isSelected) {
-              g.strokeStyle = { width: lineStrokeWidth, color: CANVAS_ACCENT_COLOR, alpha: 1.0 };
-              g.moveTo(obj.x1, obj.y1);
-              g.lineTo(obj.x2, obj.y2);
-              g.stroke();
-            }
-          }}
-        />
+      <pixiContainer>
+        {body}
 
         {/* Handles when selected */}
         {isSelected && (
@@ -342,63 +391,14 @@ function renderSingleEditObject({
     );
   } else if (obj.type === 'polyline') {
     if (obj.points.length === 0) return null;
-    const pts = obj.points;
-    const lineStrokeWidth = Math.max(2 / safeScale, obj.lineWidth || 0);
-    const tracePath = (g: import('pixi.js').Graphics) => {
-      g.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
-    };
 
     return (
-      <pixiContainer key={obj.id}>
-        <pixiGraphics
-          eventMode={bodyEventMode}
-          cursor="pointer"
-          onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
-          draw={(g) => {
-            g.clear();
-            // Invisible broad stroke for easy hit test
-            g.strokeStyle = { width: 14 / safeScale, color: CANVAS_HIT_AREA_COLOR, alpha: 0.001, join: 'round' };
-            tracePath(g);
-            g.stroke();
-
-            if (isSelected) {
-              g.strokeStyle = {
-                width: lineStrokeWidth + 4 / safeScale,
-                color: CANVAS_ACCENT_COLOR,
-                alpha: 0.6,
-                join: 'round',
-              };
-              tracePath(g);
-              g.stroke();
-            }
-
-            if (!isEffectiveExportPreview || isPreview) {
-              g.strokeStyle = {
-                width: lineStrokeWidth,
-                color: strokeColor,
-                alpha: opacity,
-                cap: 'round',
-                join: 'round',
-              };
-              tracePath(g);
-              g.stroke();
-
-              // Vertices
-              g.fillStyle = { color: isPreview ? CANVAS_PREVIEW_COLOR : colorHex, alpha: opacity };
-              for (const p of pts) g.circle(p.x, p.y, 3 / safeScale);
-              g.fill();
-            } else if (isSelected) {
-              g.strokeStyle = { width: lineStrokeWidth, color: CANVAS_ACCENT_COLOR, alpha: 1.0, join: 'round' };
-              tracePath(g);
-              g.stroke();
-            }
-          }}
-        />
+      <pixiContainer>
+        {body}
 
         {/* A handle on every vertex when selected */}
         {isSelected &&
-          pts.map((p, i) => (
+          obj.points.map((p, i) => (
             <CanvasHandle
               key={i}
               x={p.x}
@@ -416,12 +416,12 @@ function renderSingleEditObject({
     );
   }
   return null;
-}
+});
 
 /**
  * Renders a single manual custom layer with its vector edit objects.
  */
-export function MapEditSingleLayer({
+export const MapEditSingleLayer = memo(function MapEditSingleLayer({
   scale,
   layer,
   selectedEditObjectId,
@@ -433,25 +433,31 @@ export function MapEditSingleLayer({
 }: SingleLayerProps) {
   if (!layer.visible) return null;
 
+  // Only the layer being edited reacts to the pointer.
+  const handlers = interactive
+    ? { onObjectPointerDown, onObjectHandlePointerDown, onObjectResizeHandlePointerDown }
+    : {};
+
   return (
     <pixiContainer key={layer.id}>
-      {layer.editObjects.map((obj) =>
-        renderSingleEditObject({
-          layerId: layer.id,
-          obj,
-          opacity: layer.opacity,
-          scale,
+      {layer.editObjects.map((obj) => (
+        <EditObjectShape
+          key={obj.id}
+          layerId={layer.id}
+          obj={obj}
+          opacity={layer.opacity}
+          scale={scale}
           // Another layer's shapes are never shown as selected, even if one shares the selected id.
-          selectedEditObjectId: interactive ? selectedEditObjectId : null,
-          isExportPreview,
-          isReference: !!layer.is_reference,
-          interactive,
-          ...(interactive && { onObjectPointerDown, onObjectHandlePointerDown, onObjectResizeHandlePointerDown }),
-        }),
-      )}
+          selected={interactive && selectedEditObjectId === obj.id}
+          isExportPreview={isExportPreview}
+          isReference={!!layer.is_reference}
+          interactive={interactive}
+          {...handlers}
+        />
+      ))}
     </pixiContainer>
   );
-}
+});
 
 interface ToolOverlayProps {
   scale: number;
@@ -472,36 +478,36 @@ export const MapEditToolOverlay = memo(function MapEditToolOverlay({
   isExportPreview,
 }: ToolOverlayProps) {
   const safeScale = Math.max(scale, 0.001);
+  const drawBrush = useCallback(
+    (g: Graphics) => {
+      g.clear();
+      g.strokeStyle = { width: 1.5 / safeScale, color: CANVAS_ACCENT_COLOR, alpha: 0.8 };
+      g.fillStyle = { color: CANVAS_ACCENT_COLOR, alpha: 0.15 };
+      g.circle(0, 0, brushPreviewRadius);
+      g.fill();
+      g.stroke();
+    },
+    [safeScale, brushPreviewRadius],
+  );
 
   return (
     <>
       {/* Preview object being created */}
-      {previewObject &&
-        renderSingleEditObject({
-          layerId: 'preview',
-          obj: previewObject,
-          opacity: 0.7,
-          scale,
-          selectedEditObjectId: null,
-          isExportPreview,
-          isPreview: true,
-        })}
+      {previewObject && (
+        <EditObjectShape
+          layerId="preview"
+          obj={previewObject}
+          opacity={0.7}
+          scale={scale}
+          selected={false}
+          isExportPreview={isExportPreview}
+          isPreview
+        />
+      )}
 
       {/* Brush cursor preview for freehand tool */}
       {!isExportPreview && brushPreviewPos && brushPreviewRadius > 0 && (
-        <pixiGraphics
-          x={brushPreviewPos.x}
-          y={brushPreviewPos.y}
-          eventMode="none"
-          draw={(g) => {
-            g.clear();
-            g.strokeStyle = { width: 1.5 / safeScale, color: CANVAS_ACCENT_COLOR, alpha: 0.8 };
-            g.fillStyle = { color: CANVAS_ACCENT_COLOR, alpha: 0.15 };
-            g.circle(0, 0, brushPreviewRadius);
-            g.fill();
-            g.stroke();
-          }}
-        />
+        <pixiGraphics x={brushPreviewPos.x} y={brushPreviewPos.y} eventMode="none" draw={drawBrush} />
       )}
     </>
   );

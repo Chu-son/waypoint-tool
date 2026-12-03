@@ -1911,6 +1911,33 @@ function MapCanvasView() {
     applyViewport(zoomAt(viewport, e.clientX - rect.left, e.clientY - rect.top, zoomFactor));
   };
 
+  // Stable while the preview is unchanged, so the memoized preview sprite is not re-rendered by each drag move.
+  const blendedPreviewLayer = useMemo(
+    () => ({
+      id: '__blended_preview__',
+      name: isExportPreview ? 'Export Preview' : 'Occupancy Highlight Preview',
+      visible: true,
+      opacity: 1,
+      image_base64: '',
+      info: {
+        ...previewInfo,
+        occupied_thresh: occupancySettings.defaultOccupiedThresh,
+        free_thresh: occupancySettings.defaultFreeThresh,
+        negate: occupancySettings.defaultNegate,
+      },
+      width: previewTexture?.width ?? 0,
+      height: previewTexture?.height ?? 0,
+    }),
+    [
+      isExportPreview,
+      previewInfo,
+      occupancySettings.defaultOccupiedThresh,
+      occupancySettings.defaultFreeThresh,
+      occupancySettings.defaultNegate,
+      previewTexture,
+    ],
+  );
+
   const textStyle = useMemo(
     () =>
       new TextStyle({
@@ -2160,25 +2187,7 @@ function MapCanvasView() {
             fallbackTexture={fallbackTexture}
             blendedPreview={
               shouldShowBlendedPreview
-                ? {
-                    texture: previewTexture,
-                    error: previewError,
-                    layer: {
-                      id: '__blended_preview__',
-                      name: isExportPreview ? 'Export Preview' : 'Occupancy Highlight Preview',
-                      visible: true,
-                      opacity: 1,
-                      image_base64: '',
-                      info: {
-                        ...previewInfo,
-                        occupied_thresh: occupancySettings.defaultOccupiedThresh,
-                        free_thresh: occupancySettings.defaultFreeThresh,
-                        negate: occupancySettings.defaultNegate,
-                      },
-                      width: previewTexture?.width ?? 0,
-                      height: previewTexture?.height ?? 0,
-                    },
-                  }
+                ? { texture: previewTexture, error: previewError, layer: blendedPreviewLayer }
                 : null
             }
             editHandlers={{

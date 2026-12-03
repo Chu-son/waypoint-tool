@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Graphics, Texture, TextStyle } from 'pixi.js';
 import { useAppStore } from '../../stores/appStore';
 import { ResolvedMapLayer, PluginCustomLayer } from '../../types/store';
@@ -7,8 +7,11 @@ import { hexStringToVec3 } from '../../utils/colorUtils';
 import { OccupancyHighlightFilter } from './filters/OccupancyHighlightFilter';
 import { drawClipMask } from './utils/clipMask';
 
-/** Draws one occupancy-grid image (ROS map or plugin layer) at its ROS origin, with its name label. */
-export function MapLayerSprite({
+/**
+ * Draws one occupancy-grid image (ROS map or plugin layer) at its ROS origin, with its name label.
+ * Memoized: the canvas re-renders on each pointer move of a drag, which leaves the maps as they are.
+ */
+export const MapLayerSprite = memo(function MapLayerSprite({
   layer,
   scale,
   textStyle,
@@ -197,4 +200,4 @@ export function MapLayerSprite({
       </pixiContainer>
     </pixiContainer>
   );
-}
+});
