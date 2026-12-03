@@ -1,7 +1,9 @@
-import { memo } from 'react';
+import { memo, useRef, useState } from 'react';
+import { useClickOutside } from '../../../hooks/useClickOutside';
 import {
   AlertTriangle,
   FileText,
+  FolderInput,
   FolderOpen,
   Folder,
   Image as ImageIcon,
@@ -30,6 +32,9 @@ interface ExportTreePaneProps {
   onToggleAllEnabled: () => void;
   onRefreshSessionDate: () => void;
   onAddItem: (type: ExportTargetType) => void;
+  hasSelectedItem: boolean;
+  /** Puts the selected item's file in the folder written by the given unexpanded pattern. */
+  onSetSelectedItemFolder: (directoryPattern: string) => void;
 }
 
 /** The left pane of the export dialog: the files the profile writes, as a folder tree, and the add buttons. */
@@ -46,6 +51,8 @@ export const ExportTreePane = memo(function ExportTreePane({
   onToggleAllEnabled,
   onRefreshSessionDate,
   onAddItem,
+  hasSelectedItem,
+  onSetSelectedItemFolder,
 }: ExportTreePaneProps) {
   return (
     <div className="w-1/2 border-r border-border-base/40 flex flex-col bg-surface-base/20">
@@ -89,8 +96,10 @@ export const ExportTreePane = memo(function ExportTreePane({
             selectedItemId={selectedItemId}
             conflictFiles={conflictFiles}
             itemAlerts={itemAlerts}
+            hasSelectedItem={hasSelectedItem}
             onSelectItem={onSelectItem}
             onToggleItemEnabled={onToggleItemEnabled}
+            onSetSelectedItemFolder={onSetSelectedItemFolder}
           />
         )}
       </div>
@@ -123,8 +132,89 @@ interface TreeNodesProps {
   selectedItemId: string | null;
   conflictFiles: Set<string>;
   itemAlerts: Map<string, ExportItemAlert>;
+  hasSelectedItem: boolean;
   onSelectItem: (id: string) => void;
   onToggleItemEnabled: (id: string, enabled: boolean) => void;
+  onSetSelectedItemFolder: (directoryPattern: string) => void;
+}
+
+interface FolderRowProps {
+  depth: number;
+  name: string;
+  directoryPatterns: string[];
+  canSet: boolean;
+  onSetSelectedItemFolder: (directoryPattern: string) => void;
+}
+
+/**
+ * A folder of the tree, with a button that makes it the selected item's folder: the item gets the folder's
+ * pattern with its variables (`{{YYYYMMDD}}`), not the name it expands to today. When different patterns
+ * expand to this folder, the button lists them to choose from.
+ */
+function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFolder }: FolderRowProps) {
+  const [choosing, setChoosing] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useClickOutside(menuRef, () => setChoosing(false), choosing);
+
+  const apply = (pattern: string) => {
+    setChoosing(false);
+    onSetSelectedItemFolder(pattern);
+  };
+
+  return (
+    <div
+      className="group relative flex items-center gap-1.5 py-1 px-2 rounded hover:bg-surface-panel/50 text-text-muted select-none"
+      style={{ paddingLeft: `${depth * 16 + 8}px` }}
+    >
+      <Folder size={14} className="text-primary-base/80" />
+      <span className="font-semibold text-text-base">{name}/</span>
+      {directoryPatterns.length > 0 && (
+        <div ref={menuRef} className="ml-auto">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="h-5 w-5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            aria-label={`フォルダ「${name}」を選択中の項目の出力先にする`}
+            title={
+              canSet
+                ? `選択中の項目の出力先にする (${directoryPatterns.join(' / ')})`
+                : '項目を選ぶと、その出力先にできます'
+            }
+            disabled={!canSet}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (directoryPatterns.length === 1) apply(directoryPatterns[0]);
+              else setChoosing((open) => !open);
+            }}
+          >
+            <FolderInput size={12} />
+          </Button>
+          {choosing && (
+            <div
+              role="menu"
+              aria-label={`フォルダ「${name}」のパターン`}
+              className="absolute right-0 top-full z-10 mt-1 min-w-48 rounded-md border border-border-base bg-surface-panel py-1 shadow-lg"
+            >
+              {directoryPatterns.map((pattern) => (
+                <button
+                  key={pattern}
+                  type="button"
+                  role="menuitem"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    apply(pattern);
+                  }}
+                  className="block w-full px-3 py-1 text-left font-mono text-[11px] text-text-base hover:bg-primary-base/15"
+                >
+                  {pattern}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -139,13 +229,13 @@ function TreeNodes({ nodes, depth, ...rowProps }: TreeNodesProps) {
   return nodes.map((node) =>
     node.type === 'directory' ? (
       <div key={`dir:${node.relativePath}`} className="space-y-0.5">
-        <div
-          className="flex items-center gap-1.5 py-1 px-2 rounded hover:bg-surface-panel/50 text-text-muted select-none"
-          style={{ paddingLeft: `${depth * 16 + 8}px` }}
-        >
-          <Folder size={14} className="text-primary-base/80" />
-          <span className="font-semibold text-text-base">{node.name}/</span>
-        </div>
+        <FolderRow
+          depth={depth}
+          name={node.name}
+          directoryPatterns={node.directoryPatterns}
+          canSet={rowProps.hasSelectedItem}
+          onSetSelectedItemFolder={rowProps.onSetSelectedItemFolder}
+        />
         <div>
           <TreeNodes nodes={node.children} depth={depth + 1} {...rowProps} />
         </div>

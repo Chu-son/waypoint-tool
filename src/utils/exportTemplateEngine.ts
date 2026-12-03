@@ -114,6 +114,11 @@ export interface TreeDirectoryNode {
   type: 'directory';
   name: string;
   relativePath: string;
+  /**
+   * The unexpanded folder patterns that write this folder (e.g. `waypoints/{{YYYYMMDD}}` for
+   * `waypoints/20261203`), in the order first met. Several when different patterns expand to the same name.
+   */
+  directoryPatterns: string[];
   children: (TreeDirectoryNode | TreeFileNode)[];
 }
 
@@ -357,6 +362,10 @@ export function resolveMapListFiles(files: ResolvedExportFile[]): ResolvedMapLis
 /**
  * ResolvedExportFile 一覧からディレクトリツリーを構築
  */
+/** A folder pattern's segments, dropped the same way `normalizeRelativePath` drops them from a written path. */
+const directoryPatternSegments = (pattern: string) =>
+  pattern.split(/[\\/]/).filter((seg) => seg && seg !== '.' && seg !== '..');
+
 export function buildExportTreePreview(files: ResolvedExportFile[]): (TreeDirectoryNode | TreeFileNode)[] {
   const rootNodes: (TreeDirectoryNode | TreeFileNode)[] = [];
 
@@ -377,6 +386,10 @@ export function buildExportTreePreview(files: ResolvedExportFile[]): (TreeDirect
 
     let currentChildren = rootNodes;
     let currentRelPath = '';
+    // The unexpanded segments of the file's folder, when they line up one to one with the written ones (a
+    // variable that expands to nothing drops a segment; such a file names no pattern for its folders).
+    const patternSegments = directoryPatternSegments(file.directoryPattern);
+    const alignedPatterns = patternSegments.length === parts.length - 1 ? patternSegments : null;
 
     for (let i = 0; i < parts.length - 1; i++) {
       const part = parts[i];
@@ -389,9 +402,14 @@ export function buildExportTreePreview(files: ResolvedExportFile[]): (TreeDirect
           type: 'directory',
           name: part,
           relativePath: currentRelPath,
+          directoryPatterns: [],
           children: [],
         };
         currentChildren.push(dirNode);
+      }
+      if (alignedPatterns) {
+        const pattern = alignedPatterns.slice(0, i + 1).join('/');
+        if (!dirNode.directoryPatterns.includes(pattern)) dirNode.directoryPatterns.push(pattern);
       }
 
       currentChildren = dirNode.children;

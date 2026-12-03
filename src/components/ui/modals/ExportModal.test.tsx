@@ -883,6 +883,70 @@ describe('ExportModal UI', () => {
       expect(screen.getByText('.pgm + .yaml')).toBeInTheDocument();
       expect(screen.queryByRole('textbox', { name: '拡張子' })).not.toBeInTheDocument();
     });
+
+    describe('folder from the tree', () => {
+      const setFolderButton = (name: string | RegExp) =>
+        screen.getByRole('button', {
+          name: typeof name === 'string' ? `フォルダ「${name}」を選択中の項目の出力先にする` : name,
+        });
+
+      it('puts the selected item in a folder of the tree, keeping its file name', () => {
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+        fireEvent.click(setFolderButton('Map'));
+
+        expect(folderInput()).toHaveValue('Map');
+        expect(fileNameInput()).toHaveValue(FILE_NAME);
+        expect(screen.getByText('Map/')).toBeInTheDocument();
+      });
+
+      it('gives the folder’s variables, not the name they expand to today', () => {
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+        fireEvent.change(folderInput(), { target: { value: 'runs/{{YYYYMMDD}}' } });
+        fireEvent.click(screen.getByText('area_1.pgm'));
+
+        fireEvent.click(setFolderButton(/^フォルダ「\d{8}」を選択中の項目の出力先にする$/));
+
+        expect(folderInput()).toHaveValue('runs/{{YYYYMMDD}}');
+        expect(fileNameInput()).toHaveValue('{{name}}');
+      });
+
+      it('lets the user choose when different patterns write the same folder', () => {
+        const year = String(new Date().getFullYear());
+        useAppStore.setState({
+          exportProfiles: [
+            {
+              id: 'test_prof',
+              name: 'P',
+              conflictResolution: 'backup_file',
+              outputRootDir: '/out',
+              items: [
+                { ...waypointOf('a', `${year}/a`) },
+                { ...waypointOf('b', '{{YYYY}}/b') },
+                { ...waypointOf('c', 'other/c') },
+              ],
+            },
+          ],
+        });
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+        fireEvent.click(screen.getByText('c.yaml'));
+
+        fireEvent.click(setFolderButton(year));
+        fireEvent.click(screen.getByRole('menuitem', { name: '{{YYYY}}' }));
+
+        expect(folderInput()).toHaveValue('{{YYYY}}');
+        expect(fileNameInput()).toHaveValue('c');
+      });
+
+      const waypointOf = (id: string, pattern: string) => ({
+        id,
+        type: 'waypoint_default' as const,
+        sourceId: '__default_yaml__',
+        relativePathPattern: pattern,
+        extensionMode: 'format' as const,
+        enabled: true,
+      });
+    });
   });
 
   describe('output root folder', () => {

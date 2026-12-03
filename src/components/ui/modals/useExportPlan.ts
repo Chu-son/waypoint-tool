@@ -12,6 +12,7 @@ import type {
 } from '../../../types/store';
 import { useStableCallback } from '../../../hooks/useStableCallback';
 import { buildExportItemAlerts } from './exportItemAlerts';
+import { formatExtensionOf, itemPathFields, pathPartsOf } from '../../../utils/exportPathParts';
 import {
   resolveExportFiles,
   buildExportTreePreview,
@@ -330,6 +331,13 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   // Selected item object
   const selectedItem = activeProfile.items.find((i) => i.id === selectedItemId);
 
+  /** Puts the selected item's file in the folder written by `directoryPattern`, keeping its name. */
+  const handleSetSelectedItemFolder = (directoryPattern: string) => {
+    if (!selectedItem) return;
+    const parts = pathPartsOf(selectedItem, formatExtensionOf(selectedItem, exportTemplates, defaultExportFormats));
+    handleUpdateItem(selectedItem.id, itemPathFields({ ...parts, directory: directoryPattern }));
+  };
+
   const commitDraft = () => replaceExportProfiles(exportProfiles, activeProfile.id);
 
   const handleSaveOnly = () => {
@@ -539,6 +547,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   const stable = {
     handleAddItem: useStableCallback(handleAddItem),
     handleDeleteItem: useStableCallback(handleDeleteItem),
+    handleSetSelectedItemFolder: useStableCallback(handleSetSelectedItemFolder),
     handleToggleAllEnabled: useStableCallback(handleToggleAllEnabled),
     handleToggleItemEnabled: useStableCallback(handleToggleItemEnabled),
     handleUpdateItem: useStableCallback(handleUpdateItem),

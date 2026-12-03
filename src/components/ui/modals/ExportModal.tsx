@@ -40,6 +40,7 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
     handleAddItem,
     handleAddProfile,
     handleDeleteItem,
+    handleSetSelectedItemFolder,
     handleDeleteProfile,
     handleDuplicateProfile,
     handleRootDirChange,
@@ -178,6 +179,8 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
             onToggleAllEnabled={handleToggleAllEnabled}
             onRefreshSessionDate={refreshSessionDate}
             onAddItem={handleAddItem}
+            hasSelectedItem={!!selectedItem}
+            onSetSelectedItemFolder={handleSetSelectedItemFolder}
           />
 
           <div className="w-1/2 flex flex-col overflow-y-auto p-5 bg-surface-panel/20">
