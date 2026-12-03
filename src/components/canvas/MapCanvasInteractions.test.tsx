@@ -151,6 +151,51 @@ describe('MapCanvas tools', () => {
       expect(measureStartPoint).toMatchObject({ x: 0, y: 0 });
       expect(measureEndPoint).toMatchObject({ x: 30, y: 40 });
     });
+
+    it('snaps an Alt+click to the waypoint and the annotation where they are now, after they moved', () => {
+      const { pointer } = renderCanvas({
+        ...waypointTree([makeWaypoint('a', { transform: makeTransform(0, 0) })]),
+        annotationObjects: { p: makePointAnnotation('p', { x: -200, y: -200 }) },
+        annotationOrder: ['p'],
+        rootAnnotationIds: ['p'],
+      });
+      act(() =>
+        useAppStore.setState((s) => ({
+          nodes: { ...s.nodes, a: { ...s.nodes.a, transform: makeTransform(100, 0) } },
+          annotationObjects: { p: { ...s.annotationObjects.p, x: 0, y: 100 } as typeof s.annotationObjects.p },
+        })),
+      );
+      selectTool('measure');
+
+      pointer.down(103, 2, { altKey: true });
+      pointer.up(103, 2, { altKey: true });
+      pointer.move(2, 97, { altKey: true, buttons: 0 });
+      pointer.down(2, 97, { altKey: true });
+      pointer.up(2, 97, { altKey: true });
+
+      const { measureStartPoint, measureEndPoint } = getAppState();
+      expect(measureStartPoint).toMatchObject({ x: 100, y: 0 });
+      expect(measureEndPoint).toMatchObject({ x: 0, y: 100 });
+    });
+  });
+
+  describe('snapping a new waypoint', () => {
+    it('lines the pointer up with the previous waypoint where it is now, after it moved', () => {
+      const { pointer } = renderCanvas({
+        enableSnapping: true,
+        ...waypointTree([makeWaypoint('a', { transform: makeTransform(0, 0) })]),
+      });
+      act(() =>
+        useAppStore.setState((s) => ({
+          nodes: { ...s.nodes, a: { ...s.nodes.a, transform: makeTransform(100, 100) } },
+        })),
+      );
+      selectTool('add_point');
+
+      pointer.move(150, 105, { buttons: 0 });
+
+      expect(getAppState().cursorPosition).toEqual({ x: 150, y: 100 });
+    });
   });
 
   describe('export region', () => {

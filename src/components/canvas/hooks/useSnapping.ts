@@ -34,7 +34,7 @@ export function useSnapping({ scale, enableSnapping }: UseSnappingProps) {
 
   const activeTool = useAppStore((state) => state.activeTool);
   const appMode = useAppStore((state) => state.appMode);
-  const nodes = useAppStore((state) => state.nodes);
+  // Waypoints are read when a key is pressed, not subscribed to: a drag would re-render the whole canvas.
 
   const addNode = useAppStore((state) => state.addNode);
   const updateNode = useAppStore((state) => state.updateNode);
@@ -429,15 +429,16 @@ export function useSnapping({ scale, enableSnapping }: UseSnappingProps) {
               forcedSign: null,
             }));
           } else if (interactionMode.current === 'drag_node' && activeNodeId.current) {
+            const transform = useAppStore.getState().nodes[activeNodeId.current]?.transform;
             updateNode(activeNodeId.current, {
               transform: {
-                ...nodes[activeNodeId.current]?.transform,
+                ...transform,
                 x: finalWorldX,
                 y: finalWorldY,
-                qx: nodes[activeNodeId.current]?.transform?.qx ?? 0,
-                qy: nodes[activeNodeId.current]?.transform?.qy ?? 0,
-                qz: nodes[activeNodeId.current]?.transform?.qz ?? 0,
-                qw: nodes[activeNodeId.current]?.transform?.qw ?? 1,
+                qx: transform?.qx ?? 0,
+                qy: transform?.qy ?? 0,
+                qz: transform?.qz ?? 0,
+                qw: transform?.qw ?? 1,
               } as any,
             });
             setSnapInputSynced('');
@@ -463,7 +464,6 @@ export function useSnapping({ scale, enableSnapping }: UseSnappingProps) {
       addNode,
       selectNodes,
       updateNode,
-      nodes,
       getRenderableNodesList,
       interactionMode,
       activeNodeId,
