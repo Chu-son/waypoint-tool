@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 import type { DefaultExportFormat, ExportTargetItem, ExportTemplate } from '../../../types/store';
 import { isTemplateMissing } from '../../../utils/exportPackage';
+import { TemplateSnapshotNotice } from '../settings/TemplateSnapshotNotice';
 
 interface ExportWaypointSourceFieldProps {
   item: ExportTargetItem;
@@ -21,6 +22,7 @@ export function ExportWaypointSourceField({
   onChange,
 }: ExportWaypointSourceFieldProps) {
   const missing = isTemplateMissing(item, exportTemplates);
+  const template = item.type === 'waypoint_template' ? exportTemplates.find((t) => t.id === item.sourceId) : undefined;
 
   return (
     <>
@@ -48,7 +50,7 @@ export function ExportWaypointSourceField({
           <optgroup label="カスタムテンプレート">
             {exportTemplates.map((t) => (
               <option key={t.id} value={`tmpl:${t.id}`}>
-                {t.name} (.{t.extension})
+                {t.name} (.{t.extension}){t.scope === 'snapshot' ? ' [写し]' : ''}
               </option>
             ))}
             {missing && <option value={`tmpl:${item.sourceId}`}>（見つからないテンプレート）</option>}
@@ -61,6 +63,7 @@ export function ExportWaypointSourceField({
           選択していたカスタムテンプレートがこのPCにありません。テンプレートを選び直さないとエクスポートできません。
         </p>
       )}
+      {template && <TemplateSnapshotNotice template={template} />}
     </>
   );
 }

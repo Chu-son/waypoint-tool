@@ -87,6 +87,11 @@ export type ProjectSlice = {
   addExportTemplate: (template: ExportTemplate) => void;
   updateExportTemplate: (id: string, updates: Partial<ExportTemplate>) => void;
   removeExportTemplate: (id: string) => void;
+  /**
+   * Keeps a template in this PC's settings (`global`) or in the project (`local`). Used to adopt a snapshot
+   * a project was opened with; the id stays, so the export items that name it keep working.
+   */
+  setExportTemplateScope: (id: string, scope: 'global' | 'local') => void;
   updateDefaultExportFormat: (id: string, updates: Partial<DefaultExportFormat>) => void;
   exportProfiles: ExportProfile[];
   activeExportProfileId: string | null;
@@ -215,6 +220,12 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
     removeExportTemplate: (id: string) =>
       set((state) => ({
         exportTemplates: state.exportTemplates.filter((t) => t.id !== id),
+        isDirty: true,
+      })),
+
+    setExportTemplateScope: (id, scope) =>
+      set((state) => ({
+        exportTemplates: state.exportTemplates.map((t) => (t.id === id ? { ...t, scope } : t)),
         isDirty: true,
       })),
 

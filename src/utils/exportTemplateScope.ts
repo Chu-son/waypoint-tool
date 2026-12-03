@@ -5,6 +5,13 @@ export function isGlobalTemplate(template: Pick<ExportTemplate, 'scope'>): boole
   return template.scope === undefined || template.scope === 'global';
 }
 
+/** The badge that tells where a template is kept. */
+export function templateScopeLabel(template: Pick<ExportTemplate, 'scope'>): string {
+  if (template.scope === 'local') return '[Local]';
+  if (template.scope === 'snapshot') return '[写し]';
+  return '[Global]';
+}
+
 /** The parts of a template that decide what an export writes. */
 const outputOf = (t: ExportTemplate) => ({
   content: t.content,

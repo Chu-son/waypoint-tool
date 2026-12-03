@@ -17,6 +17,11 @@ export function buildExportItemAlerts(
   for (const item of items) {
     if (isTemplateMissing(item, templates)) {
       alerts.set(item.id, { level: 'error', message: 'カスタムテンプレートが見つかりません' });
+    } else if (
+      item.type === 'waypoint_template' &&
+      templates.find((t) => t.id === item.sourceId)?.scope === 'snapshot'
+    ) {
+      alerts.set(item.id, { level: 'warning', message: 'プロジェクトに保存されたテンプレートの写しを使っています' });
     }
   }
   return alerts;

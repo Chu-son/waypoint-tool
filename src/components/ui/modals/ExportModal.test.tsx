@@ -7,6 +7,7 @@ import { resetAppStore } from '../../../test/store';
 import { useAppStore } from '../../../stores/appStore';
 import { layerStackState, makeMap } from '../../../test/fixtures';
 import { registerCanvasCapture } from '../../canvas/canvasCapture';
+import { buildProjectData } from '../../../stores/serialization/projectSerializer';
 import type { ExportMapList, LayerVisibilitySet } from '../../../types/store';
 
 describe('ExportModal UI', () => {
@@ -927,6 +928,70 @@ describe('ExportModal UI', () => {
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       const { waypoint_items } = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
       expect(waypoint_items.map((i) => i.path)).toEqual(['/out/wp/w1.json']);
+    });
+
+    describe('copy saved with the project', () => {
+      const setUpWithSnapshot = () => {
+        setUp([templateItem('w1', 'tmpl_json')]);
+        useAppStore.setState({ exportTemplates: [{ ...template, scope: 'snapshot' }] });
+      };
+      const persistedTemplateIds = () =>
+        (
+          useAppStore.persist.getOptions().partialize!(useAppStore.getState()) as { exportTemplates: { id: string }[] }
+        ).exportTemplates.map((t) => t.id);
+
+      it('warns that the item uses the copy, and still exports with it', async () => {
+        setUpWithSnapshot();
+        const onClose = vi.fn();
+        render(<ExportModal isOpen={true} onClose={onClose} />);
+
+        expect(screen.getByRole('combobox', { name: '出力ソース' })).toHaveDisplayValue('Robot JSON (.json) [写し]');
+        expect(screen.getByRole('status')).toHaveTextContent('プロジェクトに保存された写しを使っています');
+        expect(
+          screen.getByRole('img', { name: 'プロジェクトに保存されたテンプレートの写しを使っています' }),
+        ).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        const { waypoint_items } = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
+        expect(waypoint_items[0].template).toBe('{{ waypoints }}');
+      });
+
+      it('registers the copy as a global template of this PC', () => {
+        setUpWithSnapshot();
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'このPCのグローバルに登録' }));
+
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(persistedTemplateIds()).toEqual(['tmpl_json']);
+        expect(buildProjectData(useAppStore.getState()).export_template_snapshots.map((t) => t.id)).toEqual([
+          'tmpl_json',
+        ]);
+      });
+
+      it('keeps the copy as a template of the project only', () => {
+        setUpWithSnapshot();
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'このプロジェクト専用にする' }));
+
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(persistedTemplateIds()).toEqual([]);
+        const saved = buildProjectData(useAppStore.getState());
+        expect(saved.export_templates.map((t) => t.id)).toEqual(['tmpl_json']);
+        expect(saved.export_template_snapshots).toEqual([]);
+      });
+
+      it("notes when this PC's template differs from the one the project was saved with", () => {
+        setUp([templateItem('w1', 'tmpl_json')]);
+        useAppStore.setState({ exportTemplateSnapshotMismatchIds: ['tmpl_json'] });
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+        expect(screen.getByRole('note')).toHaveTextContent('プロジェクトを保存したときの内容と異なります');
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      });
     });
   });
 });
