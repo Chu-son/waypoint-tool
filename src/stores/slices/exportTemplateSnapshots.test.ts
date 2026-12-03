@@ -106,6 +106,22 @@ describe('export template snapshots', () => {
     expect(getAppState().exportTemplates.some((t) => t.id === 'tmpl-robot')).toBe(false);
   });
 
+  it('keeps one template per id when another PC kept this PC’s global template for the project only', () => {
+    // On another PC the copy was made a project template, with the same id.
+    const keptForProject = { ...robotJson, content: '{{ waypoints }}', scope: 'local' as const };
+    resetAppStore({ exportTemplates: [robotJson] });
+
+    getAppState().setProjectData({
+      version: 1,
+      export_templates: [keptForProject],
+      export_profiles: [profileUsing('tmpl-robot')],
+    });
+
+    expect(getAppState().exportTemplates).toEqual([robotJson]);
+    expect(getAppState().exportTemplateSnapshotMismatchIds).toEqual(['tmpl-robot']);
+    expect(persistedSettings().exportTemplates).toEqual([robotJson]);
+  });
+
   it('opens a project saved before snapshots existed', () => {
     resetAppStore({ exportTemplates: [] });
 

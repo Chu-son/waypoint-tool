@@ -41,10 +41,12 @@ export function collectTemplateSnapshots(
 
 /**
  * The templates after opening a project: this PC's global templates, the project's own (local) templates,
- * and the project's snapshots of templates this PC does not have.
+ * and the project's snapshots of templates this PC does not have. Ids stay unique: a project template with
+ * the id of one of this PC's global templates (a snapshot another PC kept for the project only) gives way to
+ * the global one, like a snapshot does.
  *
- * @returns also the ids of the snapshots that this PC has a global template for whose output differs, so
- *   that the export dialog can say the project was saved with another version of it.
+ * @returns also the ids of the project's templates that gave way to a global template whose output
+ *   differs, so that the export dialog can say the project was saved with another version of it.
  */
 export function mergeOpenedProjectTemplates(
   current: readonly ExportTemplate[],
@@ -52,20 +54,27 @@ export function mergeOpenedProjectTemplates(
   snapshots: readonly ExportTemplate[],
 ): { templates: ExportTemplate[]; mismatchedSnapshotIds: string[] } {
   const globals = current.filter(isGlobalTemplate);
-  const locals = projectTemplates.map((t) => ({ ...t, scope: 'local' as const }));
-  const known = new Map([...globals, ...locals].map((t) => [t.id, t]));
-
-  const restored: ExportTemplate[] = [];
+  const known = new Map<string, ExportTemplate>(globals.map((t) => [t.id, t]));
   const mismatchedSnapshotIds: string[] = [];
-  for (const snapshot of snapshots) {
-    const existing = known.get(snapshot.id);
+
+  const add = (template: ExportTemplate, scope: 'local' | 'snapshot', into: ExportTemplate[]) => {
+    const existing = known.get(template.id);
     if (!existing) {
-      const copy = { ...snapshot, scope: 'snapshot' as const };
-      restored.push(copy);
+      const copy = { ...template, scope };
+      into.push(copy);
       known.set(copy.id, copy);
-    } else if (isGlobalTemplate(existing) && !sameOutput(existing, snapshot)) {
-      mismatchedSnapshotIds.push(snapshot.id);
+    } else if (
+      isGlobalTemplate(existing) &&
+      !sameOutput(existing, template) &&
+      !mismatchedSnapshotIds.includes(template.id)
+    ) {
+      mismatchedSnapshotIds.push(template.id);
     }
-  }
+  };
+
+  const locals: ExportTemplate[] = [];
+  projectTemplates.forEach((t) => add(t, 'local', locals));
+  const restored: ExportTemplate[] = [];
+  snapshots.forEach((t) => add(t, 'snapshot', restored));
   return { templates: [...globals, ...locals, ...restored], mismatchedSnapshotIds };
 }
