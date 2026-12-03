@@ -52,7 +52,7 @@
   - キャンバス側の描画フックのうち **`useMapEditPolyline`**（`canvas/hooks/`）は折れ線の下書き（頂点・カーソル位置のプレビュー）を持ち、最初のクリックから確定までを `useMapEditDrawGesture` の 1 ジェスチャーにする。Enter（確定）と Backspace（1 点戻す）は下書きの間だけ capture で受け、グローバルショートカットに届かせない。
   - 同じファイルの **`MapEditLineWidthControl`** は線の幅（m。0 = 最細の 2 px）の欄。対象は同じく `useMapEditTarget`（選んだ線、なければ線のツールで次に描く線）で、どちらでもないときは何も描かない。
 - **`Modal`** ([`src/components/ui/common/Modal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/Modal.tsx))
-  - **概要**: 汎用モーダルダイアログコンテナ（アニメーション背景・ヘッダー・フッター標準化）。開いている `Modal` は内部のスタック（モジュール変数）で積み順を管理し、Escape は**最前面の 1 つだけ**が `onClose` する（設定画面の上にインポート画面を重ねても、1 回の Escape で両方が閉じない）。
+  - **概要**: 汎用モーダルダイアログコンテナ（アニメーション背景・ヘッダー・フッター標準化）。開いている `Modal` は `modalStack`（`ui/common/modalStack.ts`）で積み順を管理し、Escape は**最前面の 1 つだけ**が `onClose` する（設定画面の上にインポート画面を重ねても、1 回の Escape で両方が閉じない）。開いている間はキャンバスの描画が止まる（`canvas/CanvasTickerPause.tsx`）。背景・パネルに `backdrop-filter` は使わない。
   - **主要Props**: `isOpen`, `onClose`, `title`, `children`, `footer`
 - **`Button`** ([`src/components/ui/common/Button.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/Button.tsx))
   - **概要**: デザインシステムに準拠したボタン要素 (`variant`: primary / secondary / outline / danger / ghost 等)。デスクトップ高密度（32px: `default`、28px: `sm`、24px: `xs`）および `rounded-md` 準拠。

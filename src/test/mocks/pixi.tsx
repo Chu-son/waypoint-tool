@@ -12,6 +12,19 @@
 import { vi } from 'vitest';
 import type { ReactNode } from 'react';
 
+/** The ticker of the mocked application: whether the canvas is drawing frames (`started`). */
+export const mockTicker = {
+  started: true,
+  start() {
+    this.started = true;
+  },
+  stop() {
+    this.started = false;
+  },
+};
+
+const mockApp = { renderer: { resolution: 1 }, canvas: document.createElement('canvas'), ticker: mockTicker };
+
 export const pixiReactMock = {
   Application: ({ children, background }: { children?: ReactNode; background?: unknown }) => (
     <div data-testid="pixi-app" data-background={background as string | undefined}>
@@ -19,7 +32,7 @@ export const pixiReactMock = {
     </div>
   ),
   extend: vi.fn(),
-  useApplication: () => ({ app: { renderer: { resolution: 1 }, canvas: document.createElement('canvas') } }),
+  useApplication: () => ({ app: mockApp }),
   useTick: vi.fn(),
 };
 

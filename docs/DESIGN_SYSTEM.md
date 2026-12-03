@@ -376,6 +376,7 @@ export function CustomEditOverlay() {
 - モーダル全体は `w-[90vw] max-w-* max-h-[90vh] flex flex-col` を基本とし、ヘッダー・フッターを固定、コンテンツ領域のみを `overflow-y-auto flex-1` とすること。
 - モーダルコンテンツのパディングは固定値（`p-8`）を避け、レスポンシブクラス（`p-4 sm:p-6 md:p-8`）を使用すること。
 - サイドバー付きモーダル（`SettingsModal` 等）は、狭画面でサイドバーとコンテンツが無理なく収まるようにサイドバー幅を `w-40 sm:w-52 md:w-56`、タブボタンを `truncate` に対応させること。
+- モーダルの背景とパネルに `backdrop-blur-*`（`backdrop-filter`）を使わないこと。下のキャンバスは毎フレーム描画されるため、ぼかしも毎フレーム計算し直しになり、大きいモーダルほど操作が重くなる。パネルは不透明（`Panel` variant="overlay" = `bg-surface-base`）、背景は半透明の単色（`bg-surface-base/80`）とする（`docs/PERFORMANCE.md` 1.3）。
 
 ---
 
