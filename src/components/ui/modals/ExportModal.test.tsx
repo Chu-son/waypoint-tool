@@ -850,4 +850,83 @@ describe('ExportModal UI', () => {
       expect(open).toHaveBeenCalledWith(expect.objectContaining({ directory: true, defaultPath: '/mock/export/dir' }));
     });
   });
+
+  describe('custom templates', () => {
+    const templateItem = (id: string, templateId: string, enabled = true) => ({
+      id,
+      type: 'waypoint_template' as const,
+      sourceId: templateId,
+      relativePathPattern: `wp/${id}.json`,
+      enabled,
+    });
+    const template = {
+      id: 'tmpl_json',
+      name: 'Robot JSON',
+      extension: 'json',
+      suffix: '',
+      content: '{{ waypoints }}',
+      engine: 'jinja' as const,
+    };
+    const setUp = (items: ReturnType<typeof templateItem>[]) =>
+      useAppStore.setState({
+        exportTemplates: [template],
+        exportProfiles: [
+          { id: 'test_prof', name: 'P', conflictResolution: 'backup_file', outputRootDir: '/out', items },
+        ],
+      });
+
+    it('writes an item with the content of the template it names', async () => {
+      setUp([templateItem('w1', 'tmpl_json')]);
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      const { waypoint_items } = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
+      expect(waypoint_items[0]).toMatchObject({
+        path: '/out/wp/w1.json',
+        template: '{{ waypoints }}',
+        engine: 'jinja',
+      });
+    });
+
+    it('shows a template that does not exist on this PC as missing instead of as the default format', () => {
+      setUp([templateItem('w1', 'tmpl_of_other_pc')]);
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      const source = screen.getByRole('combobox', { name: '出力ソース' });
+      expect(source).toHaveDisplayValue('（見つからないテンプレート）');
+      expect(screen.getByRole('alert')).toHaveTextContent('このPCにありません');
+      expect(screen.getByRole('img', { name: 'カスタムテンプレートが見つかりません' })).toBeInTheDocument();
+    });
+
+    it('refuses to export while an enabled item names a template that does not exist', async () => {
+      setUp([templateItem('w1', 'tmpl_json'), templateItem('w2', 'tmpl_of_other_pc')]);
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+
+      await waitFor(() =>
+        expect(DialogAPI.message).toHaveBeenCalledWith(
+          expect.stringContaining('カスタムテンプレートが見つかりません'),
+          undefined,
+        ),
+      );
+      expect(DialogAPI.message).toHaveBeenCalledWith(expect.stringContaining('wp/w2.json'), undefined);
+      expect(BackendAPI.executeExportPackage).not.toHaveBeenCalled();
+    });
+
+    it('exports when the item naming a missing template is disabled', async () => {
+      setUp([templateItem('w1', 'tmpl_json'), templateItem('w2', 'tmpl_of_other_pc', false)]);
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      const { waypoint_items } = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
+      expect(waypoint_items.map((i) => i.path)).toEqual(['/out/wp/w1.json']);
+    });
+  });
 });

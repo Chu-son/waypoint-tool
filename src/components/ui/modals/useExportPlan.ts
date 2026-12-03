@@ -11,6 +11,7 @@ import type {
   ExportTemplate,
 } from '../../../types/store';
 import { useStableCallback } from '../../../hooks/useStableCallback';
+import { buildExportItemAlerts } from './exportItemAlerts';
 import {
   resolveExportFiles,
   buildExportTreePreview,
@@ -28,6 +29,7 @@ import {
   buildExportPackageItems,
   buildWaypointVariants,
   findMapVisibilityProblems,
+  findMissingTemplatePatterns,
   findWaypointSuppressionProblems,
   formatSessionTimestamp,
 } from '../../../utils/exportPackage';
@@ -189,6 +191,11 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     exportTemplates,
     defaultExportFormats,
   ]);
+
+  const itemAlerts = useMemo(
+    () => buildExportItemAlerts(activeProfile.items, exportTemplates),
+    [activeProfile.items, exportTemplates],
+  );
 
   // Map list files collect the maps that share a folder; they show in the tree next to the maps.
   const mapLists = useMemo(() => resolveMapListFiles(resolvedFiles), [resolvedFiles]);
@@ -373,6 +380,14 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
 
     if (!rootDir) {
       void notify('出力先ルートフォルダを指定してください。');
+      return;
+    }
+
+    const missingTemplatePatterns = findMissingTemplatePatterns(enabledItems, exportTemplates);
+    if (missingTemplatePatterns.length > 0) {
+      void notify(
+        `ウェイポイント出力が参照するカスタムテンプレートが見つかりません。出力項目のテンプレートを選び直してください。\n${missingTemplatePatterns.join('\n')}`,
+      );
       return;
     }
 
@@ -564,6 +579,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     ...stable,
     activeProfile,
     allItemsEnabled,
+    itemAlerts,
     defaultExportFormats,
     exportTemplates,
     conflictFiles,

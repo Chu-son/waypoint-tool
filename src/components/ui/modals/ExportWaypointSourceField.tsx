@@ -1,0 +1,66 @@
+import { AlertTriangle } from 'lucide-react';
+import type { DefaultExportFormat, ExportTargetItem, ExportTemplate } from '../../../types/store';
+import { isTemplateMissing } from '../../../utils/exportPackage';
+
+interface ExportWaypointSourceFieldProps {
+  item: ExportTargetItem;
+  defaultExportFormats: DefaultExportFormat[];
+  exportTemplates: ExportTemplate[];
+  onChange: (updates: Pick<ExportTargetItem, 'type' | 'sourceId'>) => void;
+}
+
+/**
+ * Chooses the format of a waypoint item: a default format or a custom template. A template the item names
+ * but that does not exist (a global template of another PC) stays selected as a missing entry, with an
+ * error, instead of the drop-down showing the first format as if it were chosen.
+ */
+export function ExportWaypointSourceField({
+  item,
+  defaultExportFormats,
+  exportTemplates,
+  onChange,
+}: ExportWaypointSourceFieldProps) {
+  const missing = isTemplateMissing(item, exportTemplates);
+
+  return (
+    <>
+      <select
+        aria-label="出力ソース"
+        value={item.type === 'waypoint_template' ? `tmpl:${item.sourceId}` : `def:${item.sourceId}`}
+        onChange={(e) => {
+          const val = e.target.value;
+          if (val.startsWith('tmpl:')) {
+            onChange({ type: 'waypoint_template', sourceId: val.replace('tmpl:', '') });
+          } else {
+            onChange({ type: 'waypoint_default', sourceId: val.replace('def:', '') });
+          }
+        }}
+        className="h-8 text-xs rounded-md bg-surface-base border border-border-base/40 text-text-base px-2"
+      >
+        <optgroup label="標準フォーマット">
+          {defaultExportFormats.map((f) => (
+            <option key={f.id} value={`def:${f.id}`}>
+              {f.name} (.{f.extension})
+            </option>
+          ))}
+        </optgroup>
+        {(exportTemplates.length > 0 || missing) && (
+          <optgroup label="カスタムテンプレート">
+            {exportTemplates.map((t) => (
+              <option key={t.id} value={`tmpl:${t.id}`}>
+                {t.name} (.{t.extension})
+              </option>
+            ))}
+            {missing && <option value={`tmpl:${item.sourceId}`}>（見つからないテンプレート）</option>}
+          </optgroup>
+        )}
+      </select>
+      {missing && (
+        <p role="alert" className="flex items-start gap-1 text-[11px] text-text-danger">
+          <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+          選択していたカスタムテンプレートがこのPCにありません。テンプレートを選び直さないとエクスポートできません。
+        </p>
+      )}
+    </>
+  );
+}

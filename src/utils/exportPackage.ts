@@ -106,6 +106,19 @@ export function findWaypointSuppressionProblems(
 }
 
 /**
+ * Whether a waypoint item names a custom template that does not exist, e.g. a global template of another
+ * PC that the project was not saved with. Such an item must not fall back to the default format silently.
+ */
+export function isTemplateMissing(item: ExportTargetItem, templates: readonly { id: string }[]): boolean {
+  return item.type === 'waypoint_template' && !templates.some((t) => t.id === item.sourceId);
+}
+
+/** The path patterns of the items whose custom template does not exist (see `isTemplateMissing`). */
+export function findMissingTemplatePatterns(items: ExportTargetItem[], templates: readonly { id: string }[]): string[] {
+  return items.filter((item) => isTemplateMissing(item, templates)).map((item) => item.relativePathPattern);
+}
+
+/**
  * The waypoints of each suppression set that enabled waypoint items name, with the set applied to a copy
  * of the tree (the store is left as it is). Items naming the same set share one list.
  */

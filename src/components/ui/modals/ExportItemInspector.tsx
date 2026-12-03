@@ -7,6 +7,7 @@ import type { DefaultExportFormat, ExportRegion, ExportTargetItem, ExportTemplat
 import { ExportSetField } from './ExportSetField';
 import { ExportMapListField } from './ExportMapListField';
 import { ExportPathPatternField } from './ExportPathPatternField';
+import { ExportWaypointSourceField } from './ExportWaypointSourceField';
 
 interface ExportItemInspectorProps {
   item: ExportTargetItem;
@@ -93,35 +94,14 @@ export const ExportItemInspector = memo(function ExportItemInspector({
             )}
           </div>
         ) : (
-          <select
-            value={item.type === 'waypoint_template' ? `tmpl:${item.sourceId}` : `def:${item.sourceId}`}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (val.startsWith('tmpl:')) {
-                update({ type: 'waypoint_template', sourceId: val.replace('tmpl:', '') });
-              } else {
-                update({ type: 'waypoint_default', sourceId: val.replace('def:', '') });
-              }
-            }}
-            className="h-8 text-xs rounded-md bg-surface-base border border-border-base/40 text-text-base px-2"
-          >
-            <optgroup label="標準フォーマット">
-              {defaultExportFormats.map((f) => (
-                <option key={f.id} value={`def:${f.id}`}>
-                  {f.name} (.{f.extension})
-                </option>
-              ))}
-            </optgroup>
-            {exportTemplates.length > 0 && (
-              <optgroup label="カスタムテンプレート">
-                {exportTemplates.map((t) => (
-                  <option key={t.id} value={`tmpl:${t.id}`}>
-                    {t.name} (.{t.extension})
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
+          <div className="flex flex-col gap-2">
+            <ExportWaypointSourceField
+              item={item}
+              defaultExportFormats={defaultExportFormats}
+              exportTemplates={exportTemplates}
+              onChange={update}
+            />
+          </div>
         )}
       </div>
 

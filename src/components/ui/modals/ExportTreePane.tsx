@@ -1,5 +1,14 @@
 import { memo } from 'react';
-import { FileText, FolderOpen, Folder, Image as ImageIcon, Map as MapIcon, RefreshCw } from 'lucide-react';
+import {
+  AlertTriangle,
+  FileText,
+  FolderOpen,
+  Folder,
+  Image as ImageIcon,
+  Map as MapIcon,
+  RefreshCw,
+} from 'lucide-react';
+import type { ExportItemAlert } from './exportItemAlerts';
 import { Button } from '../common/Button';
 import { Checkbox } from '../common/Checkbox';
 import { cn } from '../../../utils/cn';
@@ -13,6 +22,8 @@ interface ExportTreePaneProps {
   allEnabled: boolean;
   selectedItemId: string | null;
   conflictFiles: Set<string>;
+  /** Shown on the main row of each item that has one. */
+  itemAlerts: Map<string, ExportItemAlert>;
   sessionDate: Date;
   onSelectItem: (id: string) => void;
   onToggleItemEnabled: (id: string, enabled: boolean) => void;
@@ -28,6 +39,7 @@ export const ExportTreePane = memo(function ExportTreePane({
   allEnabled,
   selectedItemId,
   conflictFiles,
+  itemAlerts,
   sessionDate,
   onSelectItem,
   onToggleItemEnabled,
@@ -76,6 +88,7 @@ export const ExportTreePane = memo(function ExportTreePane({
             depth={0}
             selectedItemId={selectedItemId}
             conflictFiles={conflictFiles}
+            itemAlerts={itemAlerts}
             onSelectItem={onSelectItem}
             onToggleItemEnabled={onToggleItemEnabled}
           />
@@ -109,6 +122,7 @@ interface TreeNodesProps {
   depth: number;
   selectedItemId: string | null;
   conflictFiles: Set<string>;
+  itemAlerts: Map<string, ExportItemAlert>;
   onSelectItem: (id: string) => void;
   onToggleItemEnabled: (id: string, enabled: boolean) => void;
 }
@@ -148,6 +162,8 @@ function TreeNodes({ nodes, depth, ...rowProps }: TreeNodesProps) {
         isPairSecondary={!!node.isPairSecondary}
         isSelected={rowProps.selectedItemId === node.item.id}
         isConflict={rowProps.conflictFiles.has(node.fullPath)}
+        alertLevel={node.isPairSecondary ? undefined : rowProps.itemAlerts.get(node.item.id)?.level}
+        alertMessage={node.isPairSecondary ? undefined : rowProps.itemAlerts.get(node.item.id)?.message}
         onSelectItem={rowProps.onSelectItem}
         onToggleItemEnabled={rowProps.onToggleItemEnabled}
       />
@@ -165,6 +181,8 @@ interface TreeFileRowProps {
   isPairSecondary: boolean;
   isSelected: boolean;
   isConflict: boolean;
+  alertLevel: ExportItemAlert['level'] | undefined;
+  alertMessage: string | undefined;
   onSelectItem: (id: string) => void;
   onToggleItemEnabled: (id: string, enabled: boolean) => void;
 }
@@ -180,6 +198,8 @@ const TreeFileRow = memo(function TreeFileRow({
   isPairSecondary,
   isSelected,
   isConflict,
+  alertLevel,
+  alertMessage,
   onSelectItem,
   onToggleItemEnabled,
 }: TreeFileRowProps) {
@@ -221,6 +241,11 @@ const TreeFileRow = memo(function TreeFileRow({
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0 ml-2">
+        {alertMessage && (
+          <span role="img" aria-label={alertMessage} title={alertMessage} className="flex">
+            <AlertTriangle size={12} className={alertLevel === 'error' ? 'text-text-danger' : 'text-status-warning'} />
+          </span>
+        )}
         {isConflict && (
           <span className="text-[10px] px-1.5 py-0.2 rounded bg-status-warning/20 text-status-warning font-bold">
             既存

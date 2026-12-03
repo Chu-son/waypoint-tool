@@ -29,6 +29,7 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
   const {
     activeProfile,
     allItemsEnabled,
+    itemAlerts,
     defaultExportFormats,
     exportTemplates,
     conflictFiles,
@@ -173,6 +174,7 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
             allEnabled={allItemsEnabled}
             selectedItemId={selectedItemId}
             conflictFiles={conflictFiles}
+            itemAlerts={itemAlerts}
             sessionDate={sessionDate}
             onSelectItem={setSelectedItemId}
             onToggleItemEnabled={handleToggleItemEnabled}
