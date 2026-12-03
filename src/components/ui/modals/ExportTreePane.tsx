@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useClickOutside } from '../../../hooks/useClickOutside';
 import {
   AlertTriangle,
@@ -155,6 +155,19 @@ function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFo
   const [choosing, setChoosing] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, () => setChoosing(false), choosing);
+
+  // Escape closes the open menu only. Caught before it reaches the window listener of the dialog
+  // (`Modal`), which would close the whole dialog and drop its unsaved edits.
+  useEffect(() => {
+    if (!choosing) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setChoosing(false);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [choosing]);
 
   const apply = (pattern: string) => {
     setChoosing(false);

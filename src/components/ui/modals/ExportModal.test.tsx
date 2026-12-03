@@ -938,6 +938,31 @@ describe('ExportModal UI', () => {
         expect(fileNameInput()).toHaveValue('c');
       });
 
+      it('closes only the pattern menu on Escape, keeping the dialog and its edits', () => {
+        const year = String(new Date().getFullYear());
+        useAppStore.setState({
+          exportProfiles: [
+            {
+              id: 'test_prof',
+              name: 'P',
+              conflictResolution: 'backup_file',
+              outputRootDir: '/out',
+              items: [waypointOf('a', `${year}/a`), waypointOf('b', '{{YYYY}}/b')],
+            },
+          ],
+        });
+        const onClose = vi.fn();
+        render(<ExportModal isOpen={true} onClose={onClose} />);
+        fireEvent.change(fileNameInput(), { target: { value: 'edited' } });
+
+        fireEvent.click(setFolderButton(year));
+        fireEvent.keyDown(window, { key: 'Escape' });
+
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(fileNameInput()).toHaveValue('edited');
+      });
+
       const waypointOf = (id: string, pattern: string) => ({
         id,
         type: 'waypoint_default' as const,
