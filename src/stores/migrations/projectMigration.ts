@@ -147,9 +147,10 @@ export const LEGACY_PLUGIN_ID_MAP: Record<string, string> = {
  * エクスポート項目の拡張子の決め方（`extensionMode` / `customExtension`）。無い項目（分割前に保存されたもの）は、
  * 無いまま残して従来の規則で出力させる。
  */
-function normalizeExtensionChoice(
-  raw: any,
-): Pick<ExportTargetItem, 'extensionMode' | 'customExtension'> | Record<string, never> {
+function normalizeExtensionChoice(raw: {
+  extensionMode?: unknown;
+  customExtension?: unknown;
+}): Pick<ExportTargetItem, 'extensionMode' | 'customExtension'> | Record<string, never> {
   if (raw.extensionMode === 'format') return { extensionMode: 'format' };
   if (raw.extensionMode === 'custom') {
     return {
