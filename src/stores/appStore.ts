@@ -20,6 +20,7 @@ import { ImportSlice, createImportSlice } from './slices/importSlice';
 import { STORAGE_VERSION, migrateStorage } from './migrations/storageMigration';
 import { settingsStorage } from './persistence/settingsStorage';
 import { historyGuard } from './history/historyGuard';
+import { isGlobalTemplate } from '../utils/exportTemplateScope';
 
 export type AppState = NodeSlice &
   UISlice &
@@ -71,7 +72,8 @@ export const useAppStore = create<AppState>()(
         lastDirectory: state.lastDirectory,
         recentProjects: state.recentProjects,
         enableSnapping: state.enableSnapping,
-        exportTemplates: state.exportTemplates.filter((t) => t.scope !== 'local'), // Treat undefined as global by default
+        // Only this PC's global templates; a project's own templates and snapshots stay with the project.
+        exportTemplates: state.exportTemplates.filter(isGlobalTemplate),
         defaultExportFormats: state.defaultExportFormats,
         indexStartIndex: state.indexStartIndex,
         exportIntegersAsFloat: state.exportIntegersAsFloat,

@@ -46,6 +46,8 @@ export interface ProjectData {
   generated_layers?: any[]; // Legacy
   options_schema?: any;
   export_templates?: any;
+  /** Files saved before template snapshots existed have none. */
+  export_template_snapshots?: unknown;
   default_export_formats?: DefaultExportFormat[] | string[];
   export_regions?: any[];
   /** Files saved before layer visibility sets existed have neither field. */
@@ -107,7 +109,13 @@ export interface StrictProjectData {
   waypoint_suppression_sets: WaypointSuppressionSet[];
   active_waypoint_suppression_set_id: string | null;
   options_schema: OptionsSchema | null;
+  /** The project's own templates (`local`). */
   export_templates: ExportTemplate[];
+  /**
+   * Copies of the other templates the export profiles use (global templates of the PC it was saved on), so
+   * that another PC exports the same format. See `ExportTemplate.scope`.
+   */
+  export_template_snapshots: ExportTemplate[];
   default_export_formats: DefaultExportFormat[];
   robot_footprint: RobotFootprint;
   occupancy_settings: OccupancySettings;

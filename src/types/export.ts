@@ -21,7 +21,13 @@ export type ExportTemplate = {
   extension: string;
   suffix: string;
   content: string;
-  scope?: 'global' | 'local';
+  /**
+   * Where the template is kept. `global` (also when absent): this PC's app settings. `local`: the project.
+   * `snapshot`: a copy of another PC's global template that a project saved because its export profiles use
+   * it, restored on a PC that does not have it. A snapshot is not stored in the settings, and the project
+   * saves it again while a profile still uses it.
+   */
+  scope?: 'global' | 'local' | 'snapshot';
   importMapping?: ImportFieldMapping;
   /** 省略時は 'handlebars'（後方互換）。新規作成するテンプレートの既定は 'jinja'。 */
   engine?: TemplateEngine;

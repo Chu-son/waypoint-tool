@@ -9,6 +9,7 @@ import {
   ConditionalStyleRule,
   ExportMapList,
   ExportProfile,
+  ExportTemplate,
   LayerVisibilitySet,
   OptionsSchema,
   WaypointSuppressionSet,
@@ -337,6 +338,9 @@ export function normalizeV1(raw: any): StrictProjectData {
 
   const rawExportTemplates = data.export_templates ?? data.exportTemplates;
   const exportTemplates = Array.isArray(rawExportTemplates) ? rawExportTemplates : [];
+  const exportTemplateSnapshots = Array.isArray(data.export_template_snapshots)
+    ? (data.export_template_snapshots as ExportTemplate[])
+    : [];
 
   // 7. エクスポートフォーマット
   let defaultExportFormats: DefaultExportFormat[] = DEFAULT_EXPORT_FORMATS;
@@ -565,6 +569,7 @@ export function normalizeV1(raw: any): StrictProjectData {
     export_regions: exportRegions,
     options_schema: optionsSchema,
     export_templates: exportTemplates,
+    export_template_snapshots: exportTemplateSnapshots,
     default_export_formats: defaultExportFormats,
     robot_footprint: robotFootprint,
     occupancy_settings: occupancySettings,
