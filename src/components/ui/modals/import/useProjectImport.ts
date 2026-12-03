@@ -9,6 +9,7 @@ import {
   defaultTemplateAction,
   diffProfiles,
   diffTemplates,
+  importableTemplates,
   getProjectImportCategory,
   isPlanEmpty,
   valueCategoryDiffers,
@@ -45,7 +46,7 @@ export function useProjectImport() {
     const schemaDiffs = incoming.options_schema
       ? diffOptionsSchema(ctx.current.options_schema, incoming.options_schema)
       : [];
-    const templateItems = diffTemplates(ctx.currentTemplates, incoming.export_templates);
+    const templateItems = diffTemplates(ctx.currentTemplates, importableTemplates(incoming, ctx.currentTemplates));
     const profileDiffs = diffProfiles(ctx.current.export_profiles, incoming.export_profiles);
 
     setLoaded({ incoming, ctx, schemaDiffs, templateItems, profileDiffs });

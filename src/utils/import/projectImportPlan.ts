@@ -190,7 +190,7 @@ export function countIncoming(id: ProjectImportCategoryId, data: StrictProjectDa
             (data.options_schema.definitions?.length ?? 0)
         : 0;
     case 'templates':
-      return data.export_templates.length;
+      return data.export_templates.length + data.export_template_snapshots.length;
     case 'exportProfiles':
       return data.export_profiles.length;
     case 'waypoints':
@@ -248,6 +248,18 @@ export function diffTemplates(
     const same = deepEqual(comparableTemplate(match), comparableTemplate(t));
     return { incoming: t, match, status: same ? 'unchanged' : 'changed' };
   });
+}
+
+/**
+ * The templates a project offers for import: its own (local) templates, and the snapshots it saved of the
+ * global templates its profiles use, except those this PC already has (the profiles keep pointing at them).
+ */
+export function importableTemplates(
+  incoming: Pick<StrictProjectData, 'export_templates' | 'export_template_snapshots'>,
+  currentTemplates: readonly ExportTemplate[],
+): ExportTemplate[] {
+  const known = new Set([...currentTemplates, ...incoming.export_templates].map((t) => t.id));
+  return [...incoming.export_templates, ...incoming.export_template_snapshots.filter((s) => !known.has(s.id))];
 }
 
 export const defaultTemplateAction = (item: TemplateImportItem): TemplateAction =>
@@ -359,7 +371,7 @@ export function buildProjectImportPlan(
 
   // 3. テンプレート。プロファイルが参照できるよう、取り込み元の ID → 取り込み後の ID を作る。
   const templateIdMap = new Map<string, string>();
-  diffTemplates(currentTemplates, incoming.export_templates).forEach((item) => {
+  diffTemplates(currentTemplates, importableTemplates(incoming, currentTemplates)).forEach((item) => {
     const action = has('templates')
       ? (selection.templateActions[item.incoming.id] ?? defaultTemplateAction(item))
       : 'skip';
