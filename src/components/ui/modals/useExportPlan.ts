@@ -89,14 +89,8 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   const exportRegions = useAppStore((state) => state.exportRegions) || [];
   const layerVisibilitySets = useAppStore((state) => state.layerVisibilitySets);
   const waypointSuppressionSets = useAppStore((state) => state.waypointSuppressionSets);
-  const rootNodeIds = useAppStore((state) => state.rootNodeIds) || [];
-  const nodes = useAppStore((state) => state.nodes) || {};
-  const rawOptionsSchema = useAppStore((state) => state.optionsSchema);
-  // エクスポート内容の構築（既定値の補完・globals の抽出）は ref を解決した実効スキーマで行う。
-  const optionsSchema = resolveOptionsSchema(rawOptionsSchema);
-  const indexStartIndex = useAppStore((state) => state.indexStartIndex);
-  const exportIntegersAsFloat = useAppStore((state) => state.exportIntegersAsFloat);
-  const geoMap = useAppStore((state) => state.geoMap);
+  // The waypoints, the options schema and the number settings only matter when the export runs, so they
+  // are read then (`getState()`), not subscribed to: the dialog does not redraw when they change.
   const currentProjectPath = useAppStore((state) => state.currentProjectPath);
   const lastDirectory = useAppStore((state) => state.lastDirectory);
   const setLastDirectory = useAppStore((state) => state.setLastDirectory);
@@ -362,6 +356,10 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       void notify('出力先ルートフォルダを指定してください。');
       return;
     }
+
+    const { rootNodeIds, nodes, indexStartIndex, exportIntegersAsFloat, geoMap } = useAppStore.getState();
+    // エクスポート内容の構築（既定値の補完・globals の抽出）は ref を解決した実効スキーマで行う。
+    const optionsSchema = resolveOptionsSchema(useAppStore.getState().optionsSchema);
 
     const invalidCount = countWaypointsWithInvalidOptions(rootNodeIds, nodes, optionsSchema);
     if (invalidCount > 0) {
