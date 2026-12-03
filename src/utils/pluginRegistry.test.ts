@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dedupePluginsById, mergeCustomPlugins, toPathList } from './pluginRegistry';
+import { addSettingsForScannedPlugins, dedupePluginsById, mergeCustomPlugins, toPathList } from './pluginRegistry';
 import { makePlugin } from '../test/fixtures';
 import type { PluginSetting } from '../types/store';
 
@@ -30,6 +30,28 @@ describe('mergeCustomPlugins', () => {
     const result = mergeCustomPlugins({}, [{ ...setting('a', 3, '/old/a'), enabled: false }], [moved]);
 
     expect(result.settings).toEqual([{ id: 'a', path: '/new/a', enabled: false, order: 3, isBuiltin: false }]);
+  });
+});
+
+describe('addSettingsForScannedPlugins', () => {
+  it('adds newly found preinstalled plugins disabled and user plugins enabled', () => {
+    const bundled = { ...makePlugin('bundled'), is_builtin: true };
+    const user = { ...makePlugin('user'), is_builtin: false, folder_path: '/plugins/user' };
+
+    const result = addSettingsForScannedPlugins([setting('a', 0)], [bundled, user]);
+
+    expect(result).toEqual([
+      setting('a', 0),
+      { id: 'bundled', enabled: false, order: 1, isBuiltin: true, path: undefined },
+      { id: 'user', enabled: true, order: 2, isBuiltin: false, path: '/plugins/user' },
+    ]);
+  });
+
+  it('keeps the choice already saved for a preinstalled plugin', () => {
+    const bundled = { ...makePlugin('bundled'), is_builtin: true };
+    const saved = [{ id: 'bundled', enabled: true, order: 0, isBuiltin: true }];
+
+    expect(addSettingsForScannedPlugins(saved, [bundled])).toBe(saved);
   });
 });
 

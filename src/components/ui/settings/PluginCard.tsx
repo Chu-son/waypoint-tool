@@ -89,6 +89,11 @@ export function PluginCard({
                 <span className="text-[9px] px-2 py-0.5 rounded-full bg-surface-base/60 text-text-muted border border-border-base/50 uppercase font-bold tracking-widest shadow-sm">
                   {plugin ? plugin.manifest.type : 'MISSING'} {setting.isBuiltin ? '' : '(Custom)'}
                 </span>
+                {setting.isBuiltin && (
+                  <span className="text-[9px] px-2 py-0.5 rounded-full bg-surface-base/60 text-text-base border border-border-base uppercase font-bold tracking-wider shadow-sm">
+                    Preinstalled
+                  </span>
+                )}
                 {plugin?.manifest.type === 'python_library' && (
                   <span className="text-[9px] px-2 py-0.5 rounded-full bg-accent-automation/15 text-accent-automation border border-accent-automation/30 uppercase font-bold tracking-wider shadow-sm">
                     Shared Library

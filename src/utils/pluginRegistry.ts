@@ -7,6 +7,26 @@ export function dedupePluginsById(plugins: PluginInstance[]): PluginInstance[] {
 }
 
 /**
+ * Add settings for scanned plugins that have none yet, after the existing ones. Preinstalled
+ * (bundled) plugins start disabled so the user opts in to them; others start enabled.
+ * Existing settings are kept as they are. Returns the same array when nothing was added.
+ */
+export function addSettingsForScannedPlugins(settings: PluginSetting[], scanned: PluginInstance[]): PluginSetting[] {
+  const next = [...settings];
+  for (const plugin of scanned) {
+    if (next.some((s) => s.id === plugin.id)) continue;
+    next.push({
+      id: plugin.id,
+      enabled: !plugin.is_builtin,
+      order: next.length,
+      isBuiltin: plugin.is_builtin,
+      path: plugin.is_builtin ? undefined : plugin.folder_path,
+    });
+  }
+  return next.length === settings.length ? settings : next;
+}
+
+/**
  * Register custom (user folder) plugins: add or replace them in the plugin map and point their
  * settings at the folder. New plugins are appended enabled, after the existing ones.
  */

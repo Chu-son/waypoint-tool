@@ -111,7 +111,7 @@
 - **`useTreeItemSelection({ selectedIds, selectFn, visibleIds, ... })`**: ツリー行のクリック（単一・Ctrl で追加/解除・Shift で範囲）と右クリック時の選択。3 つのツリーが共有する。
 - **`useTreeReveal({ treeType, getAncestorIds, expandItems })`**: 「ツリーで表示」（キャンバスの要素から対応する行へ）。先祖を `expandItems(ids)` で開き、行を一瞬光らせる `flashingId` を返す。
 - **`useExportPlan({ isOpen, onClose })`** (`ui/modals/useExportPlan.ts`): ExportModal のプロファイル/項目編集（ドラフト。保存操作でストアへ反映）、ファイルプレビュー、衝突チェック、エクスポート実行。
-- **`PluginCard`** (`ui/settings/PluginCard.tsx`): PluginsTab の 1 プラグイン分（有効化・並び替え・アイコン・インタプリタ上書き・SDK/依存状態）。**`ManualLayerTools`** (`ui/properties/ManualLayerTools.tsx`): 手動ベクターレイヤーの描画ツール（選択ツールを含む）・塗りの値（`MapEditValueControls`）・描画オブジェクト一覧（行を押すと選択ツールに切り替えてその図形を選ぶ）。
+- **`PluginCard`** (`ui/settings/PluginCard.tsx`): PluginsTab の 1 プラグイン分（有効化・並び替え・アイコン・インタプリタ上書き・SDK/依存状態）。同梱プラグイン（`isBuiltin`）には「Preinstalled」バッジを出す（同梱プラグインは初回検出時に無効で登録される。`utils/pluginRegistry.ts` の `addSettingsForScannedPlugins`）。**`ManualLayerTools`** (`ui/properties/ManualLayerTools.tsx`): 手動ベクターレイヤーの描画ツール（選択ツールを含む）・塗りの値（`MapEditValueControls`）・描画オブジェクト一覧（行を押すと選択ツールに切り替えてその図形を選ぶ）。
 - **`useTreeItemSelection`** / **`useTreeReveal`**: ツリーのクリック・Shift 範囲選択、および選択要素までの自動展開・スクロール。
 - **`useResponsiveContainer`**: コンテナ幅に応じたレスポンシブ表示切り替え。
 - **`useBasePose(domain, id)`** / **`useBasePoseTarget()`**: グループの基準位置（と保存済みか）、Inspector が対象にしているグループ。ウェイポイント・アノテーション・選択が変わったときだけ計算し直す（カーソル位置の更新のたびに子孫を走査しない）。`BasePoseSection` と `BasePoseMarkerLayer` が使う。

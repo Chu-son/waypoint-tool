@@ -32,6 +32,7 @@ import { flushSettings } from './stores/persistence/settingsStorage';
 import { AppAPI, DialogAPI, BackendAPI } from './api';
 import { extractProjectName, formatWindowTitle } from './utils/projectUtils';
 import { ALL_BUILTIN_PANEL_TAB_IDS } from './utils/dockLayout';
+import { addSettingsForScannedPlugins } from './utils/pluginRegistry';
 
 import { PluginInstance } from './types/store';
 import type { DockState, PanelTab } from './types/ui';
@@ -91,25 +92,13 @@ function App() {
         const pluginMap: Record<string, PluginInstance> = {};
 
         const storeSettings = useAppStore.getState().pluginSettings;
-        const newSettings = [...storeSettings];
-        let settingsChanged = false;
-
-        // Register scanned plugins (both bundled and user-directory plugins)
+        // Register scanned plugins (both bundled and user-directory plugins).
+        // Newly found preinstalled plugins start disabled.
         installedPlugins.forEach((p) => {
           pluginMap[p.id] = p;
-
-          // Auto-add to settings if not exists
-          if (!newSettings.find((s) => s.id === p.id)) {
-            newSettings.push({
-              id: p.id,
-              enabled: true,
-              order: newSettings.length,
-              isBuiltin: p.is_builtin,
-              path: p.is_builtin ? undefined : p.folder_path,
-            });
-            settingsChanged = true;
-          }
         });
+        const newSettings = addSettingsForScannedPlugins(storeSettings, installedPlugins);
+        let settingsChanged = newSettings !== storeSettings;
 
         // Load custom plugins from settings
         for (const setting of storeSettings) {

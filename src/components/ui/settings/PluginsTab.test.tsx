@@ -41,6 +41,14 @@ describe('PluginsTab', () => {
     expect(screen.getByText('Pipeline')).toBeInTheDocument();
   });
 
+  it('labels preinstalled plugins, and only those', () => {
+    renderWithStore(<PluginsTab bundledSdkVersion="1.0.0" globalPythonPath="/usr/bin/python3" />, {
+      plugins: { [pythonPlugin.id]: { ...pythonPlugin, is_builtin: true }, [libPlugin.id]: libPlugin },
+      pluginSettings: [{ ...settingFor(pythonPlugin, 0), isBuiltin: true, enabled: false }, settingFor(libPlugin, 1)],
+    });
+    expect(screen.getAllByText('Preinstalled')).toHaveLength(1);
+  });
+
   it('reports satisfied plugin dependencies', () => {
     renderTab();
     expect(screen.getAllByText('Dependencies OK').length).toBeGreaterThan(0);
