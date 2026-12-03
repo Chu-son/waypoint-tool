@@ -2,7 +2,15 @@ import { useState, useMemo, useEffect, useLayoutEffect, useRef, type SyntheticEv
 import { useAppStore } from '../../../stores/appStore';
 import { BackendAPI } from '../../../api';
 import { v4 as uuidv4 } from 'uuid';
-import { ExportProfile, ExportTargetItem, ExportTargetType } from '../../../types/store';
+import type {
+  DefaultExportFormat,
+  ExportProfile,
+  ExportRegion,
+  ExportTargetItem,
+  ExportTargetType,
+  ExportTemplate,
+} from '../../../types/store';
+import { useStableCallback } from '../../../hooks/useStableCallback';
 import {
   resolveExportFiles,
   buildExportTreePreview,
@@ -28,6 +36,10 @@ import { prepareLayersForExport } from '../../../services/mapRasterize';
 import { DEFAULT_EXPORT_PROFILES, DEFAULT_ACTIVE_EXPORT_PROFILE_ID } from '../../../stores/migrations/projectMigration';
 import { confirmAction, notify } from '../../../services/notify';
 import { captureCanvasPng } from '../../canvas/canvasCapture';
+
+const NO_TEMPLATES: ExportTemplate[] = [];
+const NO_FORMATS: DefaultExportFormat[] = [];
+const NO_REGIONS: ExportRegion[] = [];
 
 /** What the dialog keeps while it is closed; it lives in the component that stays mounted. */
 export interface ExportSession {
@@ -84,9 +96,10 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       return { profiles: [...d.profiles, copy], activeId: copy.id };
     });
 
-  const exportTemplates = useAppStore((state) => state.exportTemplates) || [];
-  const defaultExportFormats = useAppStore((state) => state.defaultExportFormats) || [];
-  const exportRegions = useAppStore((state) => state.exportRegions) || [];
+  // Fallbacks are shared constants, so the memoized panes see the same arrays on every render.
+  const exportTemplates = useAppStore((state) => state.exportTemplates) || NO_TEMPLATES;
+  const defaultExportFormats = useAppStore((state) => state.defaultExportFormats) || NO_FORMATS;
+  const exportRegions = useAppStore((state) => state.exportRegions) || NO_REGIONS;
   const layerVisibilitySets = useAppStore((state) => state.layerVisibilitySets);
   const waypointSuppressionSets = useAppStore((state) => state.waypointSuppressionSets);
   // The waypoints, the options schema and the number settings only matter when the export runs, so they
@@ -295,6 +308,12 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
 
   const handleToggleItemEnabled = (itemId: string, enabled: boolean) => {
     const updated = activeProfile.items.map((i) => (i.id === itemId ? { ...i, enabled } : i));
+    updateExportProfile(activeProfile.id, { items: updated });
+  };
+
+  const allItemsEnabled = activeProfile.items.every((i) => i.enabled);
+  const handleToggleAllEnabled = () => {
+    const updated = activeProfile.items.map((i) => ({ ...i, enabled: !allItemsEnabled }));
     updateExportProfile(activeProfile.id, { items: updated });
   };
 
@@ -529,8 +548,22 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     }
   };
 
+  // Handlers for the memoized panes keep their identity, so a pane redraws only when its own data changes.
+  const stable = {
+    handleAddItem: useStableCallback(handleAddItem),
+    handleDeleteItem: useStableCallback(handleDeleteItem),
+    handleInsertVariable: useStableCallback(handleInsertVariable),
+    handlePatternSelect: useStableCallback(handlePatternSelect),
+    handleToggleAllEnabled: useStableCallback(handleToggleAllEnabled),
+    handleToggleItemEnabled: useStableCallback(handleToggleItemEnabled),
+    handleUpdateItem: useStableCallback(handleUpdateItem),
+    refreshSessionDate: useStableCallback(refreshSessionDate),
+  };
+
   return {
+    ...stable,
     activeProfile,
+    allItemsEnabled,
     defaultExportFormats,
     exportTemplates,
     conflictFiles,
@@ -538,22 +571,15 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     exportRegions,
     layerVisibilitySets,
     waypointSuppressionSets,
-    handleAddItem,
     handleAddProfile,
-    handleDeleteItem,
     handleDeleteProfile,
     handleDuplicateProfile,
-    handleInsertVariable,
-    handlePatternSelect,
     handleRootDirChange,
     projectDir,
     handleUseProjectDirAsRoot,
     handleSaveAndExport,
     handleSaveOnly,
-    handleToggleItemEnabled,
-    handleUpdateItem,
     inputRef,
-    refreshSessionDate,
     rootDir,
     selectedItem,
     selectedItemId,
