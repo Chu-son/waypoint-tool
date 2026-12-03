@@ -268,7 +268,10 @@ export function WaypointTree() {
     return result;
   }, [visibleNodes, insertionTarget, rootNodeIds, nodes, parentIndex]);
 
-  const visibleIds = useMemo(() => displayItems.map((n) => n.id), [displayItems]);
+  // The same array while the ids are the same: dnd-kit re-renders every sortable row when `items` changes,
+  // and `displayItems` is rebuilt on each change of a waypoint (each pointer move of a drag on the canvas).
+  const visibleIdsKey = displayItems.map((n) => n.id).join('\0');
+  const visibleIds = useMemo(() => (visibleIdsKey ? visibleIdsKey.split('\0') : []), [visibleIdsKey]);
   const selectableIds = useMemo(() => displayItems.filter((n) => !n.isInsertionBar).map((n) => n.id), [displayItems]);
 
   const { handleItemClick, handleItemContextMenu } = useTreeItemSelection({

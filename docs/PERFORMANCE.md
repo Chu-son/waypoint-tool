@@ -50,7 +50,7 @@
 ### 1.3 React の状態と再描画
 
 - **ストア全体を購読しない**: `useAppStore()` を引数なしで呼ぶと、どの状態が変わっても再描画される。必要な値だけをセレクタで購読するか、イベントハンドラの中で `useAppStore.getState()` を読む（例: `ShortcutManager`）。
-- **ツリーの行は `memo` し、渡す値を安定させる**: `WaypointTree` の行は、行ごとのラムダではなく、行の `id` を引数に取る固定のハンドラー（`useStableCallback`）を全行で共有する。再計算のたびに作り直されるオブジェクト（抑制・非表示のフラグ）は、boolean に分けて渡す。独自の比較関数は書かない（props を足したときに比較の漏れに気づけない）。
+- **ツリーの行は `memo` し、渡す値を安定させる**: `WaypointTree` の行は、行ごとのラムダではなく、行の `id` を引数に取る固定のハンドラー（`useStableCallback`）を全行で共有する。再計算のたびに作り直されるオブジェクト（抑制・非表示のフラグ）は、boolean に分けて渡す。独自の比較関数は書かない（props を足したときに比較の漏れに気づけない）。dnd-kit の文脈も安定させる。`useSensor` の options はモジュールの定数にし（毎回新しいオブジェクトだとセンサーが作り直され、全行が再描画される）、`SortableContext` の `items` は ID の並びが同じ間は同じ配列にする。
 - **選択判定は `Set` で行う**: 項目ごとに `selectedIds.includes(id)` を呼ぶと、項目数 × 選択数になる。`useMemo` で `Set` を作ってから判定する。
 - **ツリーの親探索は索引を使う**: `findNodeParentId` は全ノードを走査する。同じツリーで繰り返し呼ぶ箇所では `buildParentIndex` の索引を渡す（`src/utils/treeUtils.ts`）。トップレベルの抽出は `collectTopLevelInOrder` / `excludeDescendantsOfOthers` を使う。
 - **重い計算は入力が変わったときだけ行う**: 差分表示（`diffLines`, `diffValues`）やラベル配置などは `useMemo` にし、名前の入力やチェックの切り替えなど無関係な再描画で作り直さない。
