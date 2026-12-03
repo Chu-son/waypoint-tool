@@ -351,6 +351,34 @@ describe('buildProjectImportPlan: export profiles', () => {
     expect(plan.exportProfiles.add[0].items[0]).toMatchObject({ sourceId: 'g1', enabled: true });
   });
 
+  it('keeps how an imported item chooses its extension', () => {
+    const incoming = project({
+      export_profiles: [
+        profile('p1', 'Profile', [
+          item({
+            type: 'waypoint_default',
+            sourceId: '__default_yaml__',
+            relativePathPattern: 'wp/route',
+            extensionMode: 'custom',
+            customExtension: 'txt',
+          }),
+        ]),
+      ],
+    });
+
+    const plan = buildProjectImportPlan(
+      ctx(project()),
+      incoming,
+      select(['exportProfiles'], { acceptedProfileIds: new Set(['p1']) }),
+    );
+
+    expect(plan.exportProfiles.add[0].items[0]).toMatchObject({
+      relativePathPattern: 'wp/route',
+      extensionMode: 'custom',
+      customExtension: 'txt',
+    });
+  });
+
   it('disables an item whose template is not available and says so', () => {
     const incoming = project({ export_profiles: [profile('p1', 'Profile', [item({ sourceId: 'missing' })])] });
 
