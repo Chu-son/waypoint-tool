@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { ChevronRight, Layers, GripVertical, Anchor, Folder, Target, Ban, Eye, EyeOff } from 'lucide-react';
 import { cn } from '../../../utils/cn';
@@ -23,20 +23,29 @@ interface TreeItemRowProps {
   /** Route number; none for a suppressed waypoint. */
   globalIndex?: number;
   indexStartIndex: number;
-  /** Suppressed / hidden, including what the groups above pass down. */
-  flags: EffectiveWaypointFlags;
   /** View > Highlight Suppressed / Hidden Waypoints: mark excluded rows with a colour band. */
   highlightExcluded: boolean;
-  onToggleSuppressed: () => void;
-  onToggleHidden: () => void;
-  onToggleExpand?: () => void;
-  onClick: (e: React.MouseEvent) => void;
-  onContextMenu: (e: React.MouseEvent) => void;
-  onRename: (newName: string) => void;
+  // The handlers are shared by every row and take the row's id, so that they stay the same function.
+  onToggleSuppressed: (id: string) => void;
+  onToggleHidden: (id: string) => void;
+  onToggleExpand?: (id: string) => void;
+  onClick: (id: string, e: React.MouseEvent) => void;
+  onContextMenu: (e: React.MouseEvent, id: string) => void;
+  onRename: (id: string, newName: string) => void;
   onCancelRename: () => void;
 }
 
-export function SortableTreeNodeItem({
+/**
+ * Suppressed / hidden, including what the groups above pass down. Given as separate values rather than one
+ * object, which is rebuilt whenever a waypoint changes, so that the other rows are not re-rendered.
+ */
+type TreeItemRowFlagProps = { [K in keyof EffectiveWaypointFlags]: boolean };
+
+/**
+ * One row of the waypoint tree. Memoized: a drag on the canvas changes a waypoint on each pointer move, and
+ * only the row of that waypoint needs to be drawn again.
+ */
+export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
   id,
   node,
   depth,
@@ -49,7 +58,10 @@ export function SortableTreeNodeItem({
   isAfterInsertion,
   globalIndex,
   indexStartIndex,
-  flags,
+  suppressed,
+  hidden,
+  suppressedByAncestor,
+  hiddenByAncestor,
   highlightExcluded,
   onToggleSuppressed,
   onToggleHidden,
@@ -58,7 +70,8 @@ export function SortableTreeNodeItem({
   onContextMenu,
   onRename,
   onCancelRename,
-}: TreeItemRowProps) {
+}: TreeItemRowProps & TreeItemRowFlagProps) {
+  const flags = { suppressed, hidden, suppressedByAncestor, hiddenByAncestor };
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const plugins = useAppStore((state) => state.plugins);
 
@@ -100,8 +113,8 @@ export function SortableTreeNodeItem({
   return (
     <li ref={setNodeRef} style={style} data-tree-item-id={id} className="space-y-1 select-none">
       <div
-        onClick={onClick}
-        onContextMenu={onContextMenu}
+        onClick={(e) => onClick(id, e)}
+        onContextMenu={(e) => onContextMenu(e, id)}
         style={{ paddingLeft: `${Math.min(depth * 10 + 6, 32)}px` }}
         className={cn(
           'group relative flex items-center justify-between gap-1 py-1 pr-1.5 rounded-md text-xs transition-colors cursor-pointer border overflow-hidden',
@@ -137,7 +150,7 @@ export function SortableTreeNodeItem({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onToggleExpand?.();
+                onToggleExpand?.(id);
               }}
               aria-label={isExpanded ? 'Collapse' : 'Expand'}
               aria-expanded={!!isExpanded}
@@ -165,7 +178,11 @@ export function SortableTreeNodeItem({
 
           {/* Node Name / Inline Editing */}
           {isEditing ? (
-            <InlineNameInput name={node.name || ''} onRename={onRename} onCancel={onCancelRename} />
+            <InlineNameInput
+              name={node.name || ''}
+              onRename={(newName) => onRename(id, newName)}
+              onCancel={onCancelRename}
+            />
           ) : (
             <div className="flex items-center gap-1 min-w-0 flex-1 truncate">
               {!isContainer && (
@@ -225,7 +242,7 @@ export function SortableTreeNodeItem({
               ownSuppressed && !flags.suppressedByAncestor ? 'text-exclusion-suppressed' : TREE_TOGGLE_MUTED
             }
             revealOnHover={!flags.suppressed}
-            onToggle={onToggleSuppressed}
+            onToggle={() => onToggleSuppressed(id)}
           />
           <TreeToggleButton
             pressed={ownHidden}
@@ -240,10 +257,10 @@ export function SortableTreeNodeItem({
             }
             toneClassName={ownHidden && !flags.hiddenByAncestor ? 'text-exclusion-hidden' : TREE_TOGGLE_MUTED}
             revealOnHover={!flags.hidden}
-            onToggle={onToggleHidden}
+            onToggle={() => onToggleHidden(id)}
           />
         </div>
       </div>
     </li>
   );
-}
+});

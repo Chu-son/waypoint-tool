@@ -41,6 +41,7 @@ import { useTreeInteractionState } from '../../../hooks/useTreeInteractionState'
 import { useTreeReveal } from '../../../hooks/useTreeReveal';
 import { INSERTION_BAR_ID, InsertionBarItem } from './InsertionBarItem';
 import { SortableTreeNodeItem } from './WaypointTreeRow';
+import { useStableCallback } from '../../../hooks/useStableCallback';
 import { effectiveWaypointFlags, flagsOf } from '../../../utils/waypointFlags';
 
 export function WaypointTree() {
@@ -290,6 +291,21 @@ export function WaypointTree() {
     setContextMenu({ nodeId, x: e.clientX, y: e.clientY });
   };
 
+  // One function per row action, shared by every row and never replaced, so that the memoized rows are
+  // re-rendered only for changes of their own (docs/PERFORMANCE.md).
+  const rowHandlers = {
+    toggleSuppressed: useStableCallback((id: string) => setNodesSuppressed([id], nodes[id]?.suppressed !== true)),
+    toggleHidden: useStableCallback((id: string) => setNodesHidden([id], nodes[id]?.hidden !== true)),
+    toggleExpand: useStableCallback(toggleExpand),
+    click: useStableCallback(handleItemClick),
+    contextMenu: useStableCallback(handleContextMenu),
+    rename: useStableCallback((id: string, newName: string) => {
+      renameNode(id, newName);
+      setEditingNodeId(null);
+    }),
+    cancelRename: useStableCallback(() => setEditingNodeId(null)),
+  };
+
   const handleCreateGroup = () => {
     const targetIds = selectedNodeIds.length > 0 ? selectedNodeIds : contextMenu?.nodeId ? [contextMenu.nodeId] : [];
     if (targetIds.length === 0) return;
@@ -440,18 +456,15 @@ export function WaypointTree() {
                     isAfterInsertion={isAfter}
                     globalIndex={globalIdx}
                     indexStartIndex={indexStartIndex}
-                    flags={flagsOf(waypointFlags, item.id)}
+                    {...flagsOf(waypointFlags, item.id)}
                     highlightExcluded={highlightExcluded}
-                    onToggleSuppressed={() => setNodesSuppressed([item.id], node.suppressed !== true)}
-                    onToggleHidden={() => setNodesHidden([item.id], node.hidden !== true)}
-                    onToggleExpand={() => toggleExpand(item.id)}
-                    onClick={(e) => handleItemClick(item.id, e)}
-                    onContextMenu={(e) => handleContextMenu(e, item.id)}
-                    onRename={(newName) => {
-                      renameNode(item.id, newName);
-                      setEditingNodeId(null);
-                    }}
-                    onCancelRename={() => setEditingNodeId(null)}
+                    onToggleSuppressed={rowHandlers.toggleSuppressed}
+                    onToggleHidden={rowHandlers.toggleHidden}
+                    onToggleExpand={rowHandlers.toggleExpand}
+                    onClick={rowHandlers.click}
+                    onContextMenu={rowHandlers.contextMenu}
+                    onRename={rowHandlers.rename}
+                    onCancelRename={rowHandlers.cancelRename}
                   />
                 );
               })}
