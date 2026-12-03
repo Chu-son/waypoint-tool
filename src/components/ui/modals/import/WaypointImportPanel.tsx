@@ -17,6 +17,7 @@ import { resolveOptionsSchema } from '../../../../utils/optionSchema';
 import { IMPORT_FILE_FILTERS, pickImportFile } from '../../../../services/importFiles';
 import { notify } from '../../../../services/notify';
 import type { ImportPanelProps } from './types';
+import { templateScopeLabel } from '../../../../utils/exportTemplateScope';
 
 type PreviewState = {
   count: number;
@@ -161,7 +162,7 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
                 ))}
               {exportTemplates.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} (.{t.extension}) {t.scope === 'local' ? '[Local]' : '[Global]'}
+                  {t.name} (.{t.extension}) {templateScopeLabel(t)}
                 </option>
               ))}
             </Select>

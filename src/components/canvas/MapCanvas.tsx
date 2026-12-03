@@ -49,6 +49,7 @@ import {
 } from './utils/viewport';
 import { createViewportStore } from './utils/viewportStore';
 import { registerCanvasCapture } from './canvasCapture';
+import { CanvasTickerPause } from './CanvasTickerPause';
 import { useStableCallback } from '../../hooks/useStableCallback';
 import { quaternionToYaw } from '../../utils/transformUtils';
 import { CanvasContextMenu, CanvasContextMenuTarget } from './CanvasContextMenu';
@@ -2259,6 +2260,7 @@ function MapCanvasView() {
         </pixiContainer>
         <AfterPixiCommit run={syncWorldContainer} />
         <CanvasCaptureRegistration />
+        <CanvasTickerPause />
       </Application>
 
       <GeoAttribution />

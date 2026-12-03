@@ -9,6 +9,8 @@ import {
   ConditionalStyleRule,
   ExportMapList,
   ExportProfile,
+  ExportTargetItem,
+  ExportTemplate,
   LayerVisibilitySet,
   OptionsSchema,
   WaypointSuppressionSet,
@@ -140,6 +142,24 @@ export const LEGACY_PLUGIN_ID_MAP: Record<string, string> = {
   DrivableAreaAnnotationGenerator: 'drivable_area_annotation_generator',
   NoiseFilterLayerGenerator: 'noise_filter_layer_generator',
 };
+
+/**
+ * エクスポート項目の拡張子の決め方（`extensionMode` / `customExtension`）。無い項目（分割前に保存されたもの）は、
+ * 無いまま残して従来の規則で出力させる。
+ */
+function normalizeExtensionChoice(raw: {
+  extensionMode?: unknown;
+  customExtension?: unknown;
+}): Pick<ExportTargetItem, 'extensionMode' | 'customExtension'> | Record<string, never> {
+  if (raw.extensionMode === 'format') return { extensionMode: 'format' };
+  if (raw.extensionMode === 'custom') {
+    return {
+      extensionMode: 'custom',
+      customExtension: typeof raw.customExtension === 'string' ? raw.customExtension : '',
+    };
+  }
+  return {};
+}
 
 /** エクスポート項目のマップ一覧設定。ファイル名が空・不正なものは設定なしとして落とす。 */
 function normalizeMapList(raw: any): { mapList: ExportMapList } | Record<string, never> {
@@ -337,6 +357,9 @@ export function normalizeV1(raw: any): StrictProjectData {
 
   const rawExportTemplates = data.export_templates ?? data.exportTemplates;
   const exportTemplates = Array.isArray(rawExportTemplates) ? rawExportTemplates : [];
+  const exportTemplateSnapshots = Array.isArray(data.export_template_snapshots)
+    ? (data.export_template_snapshots as ExportTemplate[])
+    : [];
 
   // 7. エクスポートフォーマット
   let defaultExportFormats: DefaultExportFormat[] = DEFAULT_EXPORT_FORMATS;
@@ -489,6 +512,7 @@ export function normalizeV1(raw: any): StrictProjectData {
                   ? { suppressionSetId: item.suppressionSetId ?? item.suppression_set_id }
                   : {}),
                 ...normalizeMapList(item.mapList ?? item.map_list),
+                ...normalizeExtensionChoice(item),
                 enabled: item.enabled !== false,
               }))
             : [],
@@ -565,6 +589,7 @@ export function normalizeV1(raw: any): StrictProjectData {
     export_regions: exportRegions,
     options_schema: optionsSchema,
     export_templates: exportTemplates,
+    export_template_snapshots: exportTemplateSnapshots,
     default_export_formats: defaultExportFormats,
     robot_footprint: robotFootprint,
     occupancy_settings: occupancySettings,

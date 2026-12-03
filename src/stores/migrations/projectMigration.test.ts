@@ -256,6 +256,7 @@ describe('projectMigration', () => {
       'active_waypoint_suppression_set_id',
       'options_schema',
       'export_templates',
+      'export_template_snapshots',
       'default_export_formats',
       'robot_footprint',
       'occupancy_settings',
@@ -292,6 +293,7 @@ describe('projectMigration', () => {
     expect(normalized.export_regions).toEqual([]);
     expect(normalized.options_schema).toBeNull();
     expect(normalized.export_templates).toEqual([]);
+    expect(normalized.export_template_snapshots).toEqual([]);
     expect(normalized.default_export_formats).toEqual(DEFAULT_EXPORT_FORMATS);
     expect(normalized.robot_footprint).toEqual(DEFAULT_ROBOT_FOOTPRINT);
     expect(normalized.occupancy_settings).toEqual(DEFAULT_OCCUPANCY_SETTINGS);

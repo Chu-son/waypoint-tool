@@ -134,6 +134,16 @@ describe('projectPersistence roundtrip & strict validation', () => {
           scope: 'local',
         },
       ],
+      export_template_snapshots: [
+        {
+          id: 'snap-tmpl-1',
+          name: 'Robot JSON',
+          extension: 'json',
+          suffix: '',
+          content: '{{ waypoints | tojson }}',
+          engine: 'jinja',
+        },
+      ],
       default_export_formats: [
         {
           id: '__default_yaml__',
@@ -191,6 +201,27 @@ describe('projectPersistence roundtrip & strict validation', () => {
               includeMapImage: false,
               enabled: true,
             },
+            {
+              id: 'item-2',
+              type: 'waypoint_template',
+              sourceId: 'snap-tmpl-1',
+              relativePathPattern: 'waypoints/robot',
+              extensionMode: 'format',
+              mapFormat: 'ros_standard',
+              includeMapImage: false,
+              enabled: true,
+            },
+            {
+              id: 'item-3',
+              type: 'waypoint_default',
+              sourceId: '__default_yaml__',
+              relativePathPattern: 'waypoints/route.v2',
+              extensionMode: 'custom',
+              customExtension: 'txt',
+              mapFormat: 'ros_standard',
+              includeMapImage: false,
+              enabled: true,
+            },
           ],
         },
       ],
@@ -230,6 +261,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       'active_waypoint_suppression_set_id',
       'options_schema',
       'export_templates',
+      'export_template_snapshots',
       'default_export_formats',
       'robot_footprint',
       'occupancy_settings',
@@ -274,6 +306,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
     expect(saved.map_edit_palette).toEqual([128, null]);
     expect(saved.options_schema).toEqual(fullProjectData.options_schema);
     expect(saved.export_templates).toEqual(fullProjectData.export_templates);
+    expect(saved.export_template_snapshots).toEqual(fullProjectData.export_template_snapshots);
     expect(saved.default_export_formats).toEqual(fullProjectData.default_export_formats);
     expect(saved.robot_footprint).toEqual(fullProjectData.robot_footprint);
     expect(saved.occupancy_settings).toEqual(fullProjectData.occupancy_settings);
@@ -460,6 +493,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       map_edit_palette: [null, null],
       options_schema: null,
       export_templates: [],
+      export_template_snapshots: [],
       default_export_formats: DEFAULT_EXPORT_FORMATS,
       robot_footprint: DEFAULT_ROBOT_FOOTPRINT,
       occupancy_settings: DEFAULT_OCCUPANCY_SETTINGS,

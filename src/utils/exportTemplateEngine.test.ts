@@ -320,6 +320,7 @@ describe('exportTemplateEngine', () => {
       fullPath,
       fileName: fullPath,
       sourceLabel: '',
+      directoryPattern: '',
     });
 
     it('lists every path that more than one file would be written to, once', () => {

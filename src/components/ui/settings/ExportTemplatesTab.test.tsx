@@ -111,3 +111,28 @@ describe('ExportTemplatesTab engine selection', () => {
     expect(getAppState().importModalCategory).toBe('template');
   });
 });
+
+describe('ExportTemplatesTab template copies saved with the project', () => {
+  const snapshot = {
+    id: 'snap',
+    name: 'Robot JSON',
+    extension: 'json',
+    suffix: '',
+    content: '{{ waypoints }}',
+    engine: 'jinja' as const,
+    scope: 'snapshot' as const,
+  };
+
+  it('marks a copy the project was saved with, and makes it a global template of this PC on request', async () => {
+    const { user } = renderWithStore(<ExportTemplatesTab />, { exportTemplates: [snapshot] });
+
+    expect(screen.getByText('[写し]')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('このPCに登録されていない');
+
+    await user.click(screen.getByRole('button', { name: 'このPCのグローバルに登録' }));
+
+    expect(screen.getByText('[Global]')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(getAppState().exportTemplates[0].scope).toBe('global');
+  });
+});

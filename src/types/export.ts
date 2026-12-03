@@ -21,7 +21,13 @@ export type ExportTemplate = {
   extension: string;
   suffix: string;
   content: string;
-  scope?: 'global' | 'local';
+  /**
+   * Where the template is kept. `global` (also when absent): this PC's app settings. `local`: the project.
+   * `snapshot`: a copy of another PC's global template that a project saved because its export profiles use
+   * it, restored on a PC that does not have it. A snapshot is not stored in the settings, and the project
+   * saves it again while a profile still uses it.
+   */
+  scope?: 'global' | 'local' | 'snapshot';
   importMapping?: ImportFieldMapping;
   /** 省略時は 'handlebars'（後方互換）。新規作成するテンプレートの既定は 'jinja'。 */
   engine?: TemplateEngine;
@@ -43,7 +49,19 @@ export interface ExportTargetItem {
   id: string;
   type: ExportTargetType;
   sourceId: string;
+  /**
+   * The output path below the root, with variables: folder and file name. With `extensionMode` it holds no
+   * extension (see `utils/exportPathParts.ts`); without it (items saved before the split), an extension
+   * written at its end is used as it is.
+   */
   relativePathPattern: string;
+  /**
+   * How the file's extension is chosen. `format`: the extension of the item's format (for maps, the map
+   * format's). `custom`: `customExtension`. Absent: the item predates this field (legacy rules).
+   */
+  extensionMode?: 'format' | 'custom';
+  /** The extension without the dot, for `extensionMode: 'custom'`. Empty: no extension. */
+  customExtension?: string;
   mapFormat?: 'ros_standard' | 'png_only';
   includeMapImage?: boolean;
   /** Map items only: the layer visibility set that decides which layers are drawn. Absent means the current display. */

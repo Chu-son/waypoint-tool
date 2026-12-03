@@ -1,4 +1,5 @@
 import { ExportTargetItem } from '../types/store';
+import { splitPathPattern } from './exportPathParts';
 
 export interface ExportVariableContext {
   now?: Date;
@@ -113,6 +114,11 @@ export interface TreeDirectoryNode {
   type: 'directory';
   name: string;
   relativePath: string;
+  /**
+   * The unexpanded folder patterns that write this folder (e.g. `waypoints/{{YYYYMMDD}}` for
+   * `waypoints/20261203`), in the order first met. Several when different patterns expand to the same name.
+   */
+  directoryPatterns: string[];
   children: (TreeDirectoryNode | TreeFileNode)[];
 }
 
@@ -123,6 +129,8 @@ export interface ResolvedExportFile {
   fileName: string;
   sourceLabel: string;
   isPairSecondary?: boolean;
+  /** The folder of the file as the item's path pattern writes it, before variables are expanded. */
+  directoryPattern: string;
 }
 
 /**
@@ -177,34 +185,7 @@ export function resolveExportFiles(
           setName: setNameOf(item),
         });
 
-        // 拡張子調整
-        const ext = item.mapFormat === 'png_only' ? 'png' : 'pgm';
-        const baseWithoutExt = resolvedRelPath.replace(/\.(pgm|png|yaml)$/i, '');
-        const primaryRelPath = `${baseWithoutExt}.${ext}`;
-        const fileName = primaryRelPath.split('/').pop() || primaryRelPath;
-        const fullPath = normalizedRoot ? `${normalizedRoot}/${primaryRelPath}` : primaryRelPath;
-
-        result.push({
-          item,
-          relativePath: primaryRelPath,
-          fullPath,
-          fileName,
-          sourceLabel: `Map: ${reg.name} (${item.mapFormat === 'png_only' ? 'PNG' : 'PGM'})`,
-        });
-
-        if (item.mapFormat === 'ros_standard') {
-          const yamlRelPath = `${baseWithoutExt}.yaml`;
-          const yamlFileName = yamlRelPath.split('/').pop() || yamlRelPath;
-          const yamlFullPath = normalizedRoot ? `${normalizedRoot}/${yamlRelPath}` : yamlRelPath;
-          result.push({
-            item,
-            relativePath: yamlRelPath,
-            fullPath: yamlFullPath,
-            fileName: yamlFileName,
-            sourceLabel: `Map YAML: ${reg.name}`,
-            isPairSecondary: true,
-          });
-        }
+        pushMapFiles(item, reg.name, resolvedRelPath, splitPathPattern(pattern).directory);
       }
     } else if (item.type === 'map_region') {
       const reg = context.availableRegions.find((r) => r.id === item.sourceId);
@@ -217,33 +198,7 @@ export function resolveExportFiles(
         name: reg.name,
         setName: setNameOf(item),
       });
-      const ext = item.mapFormat === 'png_only' ? 'png' : 'pgm';
-      const baseWithoutExt = resolvedRelPath.replace(/\.(pgm|png|yaml)$/i, '');
-      const primaryRelPath = `${baseWithoutExt}.${ext}`;
-      const fileName = primaryRelPath.split('/').pop() || primaryRelPath;
-      const fullPath = normalizedRoot ? `${normalizedRoot}/${primaryRelPath}` : primaryRelPath;
-
-      result.push({
-        item,
-        relativePath: primaryRelPath,
-        fullPath,
-        fileName,
-        sourceLabel: `Map: ${reg.name} (${item.mapFormat === 'png_only' ? 'PNG' : 'PGM'})`,
-      });
-
-      if (item.mapFormat === 'ros_standard') {
-        const yamlRelPath = `${baseWithoutExt}.yaml`;
-        const yamlFileName = yamlRelPath.split('/').pop() || yamlRelPath;
-        const yamlFullPath = normalizedRoot ? `${normalizedRoot}/${yamlRelPath}` : yamlRelPath;
-        result.push({
-          item,
-          relativePath: yamlRelPath,
-          fullPath: yamlFullPath,
-          fileName: yamlFileName,
-          sourceLabel: `Map YAML: ${reg.name}`,
-          isPairSecondary: true,
-        });
-      }
+      pushMapFiles(item, reg.name, resolvedRelPath, splitPathPattern(item.relativePathPattern).directory);
     } else {
       // ウェイポイント出力
       let tmplName = 'Waypoints';
@@ -262,46 +217,72 @@ export function resolveExportFiles(
         }
       }
 
-      let resolvedRelPath = resolveExportPattern(item.relativePathPattern, {
+      const resolved = resolveExportPattern(item.relativePathPattern, {
         now: context.now,
         projectName: context.projectName,
         name: tmplName,
         setName: suppressionSetNameOf(item),
       });
 
-      // 拡張子が付いていない場合は自動付与
-      if (!/\.[a-zA-Z0-9]+$/.test(resolvedRelPath)) {
-        resolvedRelPath = `${resolvedRelPath}.${tmplExt}`;
+      // The file without and with its extension. Items saved before the split keep an extension written at
+      // the end of their path, and get the format's only when there is none.
+      let base: string;
+      let relativePath: string;
+      if (item.extensionMode === 'format') {
+        base = resolved;
+        relativePath = `${resolved}.${tmplExt}`;
+      } else if (item.extensionMode === 'custom') {
+        const ext = sanitizeFilenamePart(item.customExtension ?? '');
+        base = resolved;
+        relativePath = ext ? `${resolved}.${ext}` : resolved;
+      } else {
+        relativePath = /\.[a-zA-Z0-9]+$/.test(resolved) ? resolved : `${resolved}.${tmplExt}`;
+        base = relativePath.replace(/\.[a-zA-Z0-9]+$/, '');
       }
 
-      const fileName = resolvedRelPath.split('/').pop() || resolvedRelPath;
-      const fullPath = normalizedRoot ? `${normalizedRoot}/${resolvedRelPath}` : resolvedRelPath;
-
-      result.push({
-        item,
-        relativePath: resolvedRelPath,
-        fullPath,
-        fileName,
-        sourceLabel: `Waypoints: ${tmplName}`,
-      });
-
+      const directoryPattern = splitPathPattern(item.relativePathPattern).directory;
+      pushFile(item, relativePath, `Waypoints: ${tmplName}`, directoryPattern);
       if (item.includeMapImage) {
-        const pngRelPath = resolvedRelPath.replace(/\.[a-zA-Z0-9]+$/, '.png');
-        const pngFileName = pngRelPath.split('/').pop() || pngRelPath;
-        const pngFullPath = normalizedRoot ? `${normalizedRoot}/${pngRelPath}` : pngRelPath;
-        result.push({
-          item,
-          relativePath: pngRelPath,
-          fullPath: pngFullPath,
-          fileName: pngFileName,
-          sourceLabel: `Map Shot (PNG)`,
-          isPairSecondary: true,
-        });
+        pushFile(item, `${base}.png`, `Map Shot (PNG)`, directoryPattern, true);
       }
     }
   }
 
   return result;
+
+  function pushFile(
+    item: ExportTargetItem,
+    relativePath: string,
+    sourceLabel: string,
+    directoryPattern: string,
+    isPairSecondary?: boolean,
+  ) {
+    result.push({
+      item,
+      relativePath,
+      fullPath: normalizedRoot ? `${normalizedRoot}/${relativePath}` : relativePath,
+      fileName: relativePath.split('/').pop() || relativePath,
+      sourceLabel,
+      directoryPattern,
+      ...(isPairSecondary ? { isPairSecondary } : {}),
+    });
+  }
+
+  /** The map file (and the ROS yaml next to it) of one region. */
+  function pushMapFiles(item: ExportTargetItem, regionName: string, resolved: string, directoryPattern: string) {
+    // Items saved before the split may end their path in a map extension, which the format replaces.
+    const base = item.extensionMode ? resolved : resolved.replace(/\.(pgm|png|yaml)$/i, '');
+    const isPng = item.mapFormat === 'png_only';
+    pushFile(
+      item,
+      `${base}.${isPng ? 'png' : 'pgm'}`,
+      `Map: ${regionName} (${isPng ? 'PNG' : 'PGM'})`,
+      directoryPattern,
+    );
+    if (item.mapFormat === 'ros_standard') {
+      pushFile(item, `${base}.yaml`, `Map YAML: ${regionName}`, directoryPattern, true);
+    }
+  }
 }
 
 /**
@@ -363,6 +344,7 @@ export function resolveMapListFiles(files: ResolvedExportFile[]): ResolvedMapLis
           fileName: listName,
           sourceLabel: 'Map List',
           isPairSecondary: true,
+          directoryPattern: file.directoryPattern,
         },
         entries: [mapName],
         hasConflictingModes: false,
@@ -380,6 +362,10 @@ export function resolveMapListFiles(files: ResolvedExportFile[]): ResolvedMapLis
 /**
  * ResolvedExportFile 一覧からディレクトリツリーを構築
  */
+/** A folder pattern's segments, dropped the same way `normalizeRelativePath` drops them from a written path. */
+const directoryPatternSegments = (pattern: string) =>
+  pattern.split(/[\\/]/).filter((seg) => seg && seg !== '.' && seg !== '..');
+
 export function buildExportTreePreview(files: ResolvedExportFile[]): (TreeDirectoryNode | TreeFileNode)[] {
   const rootNodes: (TreeDirectoryNode | TreeFileNode)[] = [];
 
@@ -400,6 +386,10 @@ export function buildExportTreePreview(files: ResolvedExportFile[]): (TreeDirect
 
     let currentChildren = rootNodes;
     let currentRelPath = '';
+    // The unexpanded segments of the file's folder, when they line up one to one with the written ones (a
+    // variable that expands to nothing drops a segment; such a file names no pattern for its folders).
+    const patternSegments = directoryPatternSegments(file.directoryPattern);
+    const alignedPatterns = patternSegments.length === parts.length - 1 ? patternSegments : null;
 
     for (let i = 0; i < parts.length - 1; i++) {
       const part = parts[i];
@@ -412,9 +402,14 @@ export function buildExportTreePreview(files: ResolvedExportFile[]): (TreeDirect
           type: 'directory',
           name: part,
           relativePath: currentRelPath,
+          directoryPatterns: [],
           children: [],
         };
         currentChildren.push(dirNode);
+      }
+      if (alignedPatterns) {
+        const pattern = alignedPatterns.slice(0, i + 1).join('/');
+        if (!dirNode.directoryPatterns.includes(pattern)) dirNode.directoryPatterns.push(pattern);
       }
 
       currentChildren = dirNode.children;

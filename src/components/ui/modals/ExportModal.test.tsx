@@ -7,6 +7,7 @@ import { resetAppStore } from '../../../test/store';
 import { useAppStore } from '../../../stores/appStore';
 import { layerStackState, makeMap } from '../../../test/fixtures';
 import { registerCanvasCapture } from '../../canvas/canvasCapture';
+import { buildProjectData } from '../../../stores/serialization/projectSerializer';
 import type { ExportMapList, LayerVisibilitySet } from '../../../types/store';
 
 describe('ExportModal UI', () => {
@@ -619,9 +620,7 @@ describe('ExportModal UI', () => {
       render(<ExportModal isOpen={true} onClose={vi.fn()} />);
       await waitFor(() => expect(BackendAPI.checkExportConflicts).toHaveBeenCalledTimes(1));
 
-      fireEvent.change(screen.getByDisplayValue('waypoints/{{yyyymmdd}}_waypoints.yaml'), {
-        target: { value: 'renamed/{{yyyymmdd}}_waypoints.yaml' },
-      });
+      fireEvent.change(screen.getByRole('textbox', { name: 'フォルダ' }), { target: { value: 'renamed' } });
       await waitFor(() => expect(BackendAPI.checkExportConflicts).toHaveBeenCalledTimes(2));
       await act(async () => answerFirstCheck());
 
@@ -660,15 +659,16 @@ describe('ExportModal UI', () => {
 
     it('shows the item that was selected when the dialog was closed', () => {
       const onClose = vi.fn();
+      const fileName = () => screen.getByRole('textbox', { name: 'ファイル名' });
       const { rerender } = render(<ExportModal isOpen={true} onClose={onClose} />);
-      expect(screen.getByDisplayValue('waypoints/{{yyyymmdd}}_waypoints.yaml')).toBeInTheDocument();
+      expect(fileName()).toHaveValue('{{yyyymmdd}}_waypoints');
 
       fireEvent.click(screen.getByText('area_1.pgm'));
-      expect(screen.getByDisplayValue('Map/{{name}}.pgm')).toBeInTheDocument();
+      expect(fileName()).toHaveValue('{{name}}');
 
       rerender(<ExportModal isOpen={false} onClose={onClose} />);
       rerender(<ExportModal isOpen={true} onClose={onClose} />);
-      expect(screen.getByDisplayValue('Map/{{name}}.pgm')).toBeInTheDocument();
+      expect(fileName()).toHaveValue('{{name}}');
     });
 
     const exportedPaths = () =>
@@ -739,80 +739,238 @@ describe('ExportModal UI', () => {
     });
   });
 
-  describe('path pattern editing', () => {
-    const PATTERN = 'waypoints/{{yyyymmdd}}_waypoints.yaml';
-    const storedPattern = () => useAppStore.getState().exportProfiles[0].items[0].relativePathPattern;
+  describe('path editing', () => {
+    // The fixture's waypoint item was saved as one path, `waypoints/{{yyyymmdd}}_waypoints.yaml`.
+    const FILE_NAME = '{{yyyymmdd}}_waypoints';
+    const folderInput = () => screen.getByRole('textbox', { name: 'フォルダ' }) as HTMLInputElement;
+    const fileNameInput = () => screen.getByRole('textbox', { name: 'ファイル名' }) as HTMLInputElement;
+    const extensionInput = () => screen.getByRole('textbox', { name: '拡張子' }) as HTMLInputElement;
+    const linkCheckbox = () => screen.getByRole('checkbox', { name: '拡張子をエクスポート形式に合わせる' });
+    const storedItem = () => useAppStore.getState().exportProfiles[0].items[0];
+    const exportedWaypointPath = async (onClose: () => void) => {
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      return vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0].waypoint_items[0].path;
+    };
+
+    it('shows a path saved as one string as folder, file name and an extension that follows the format', () => {
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      expect(folderInput()).toHaveValue('waypoints');
+      expect(fileNameInput()).toHaveValue(FILE_NAME);
+      expect(extensionInput()).toHaveValue('yaml');
+      expect(extensionInput()).toBeDisabled();
+      expect(linkCheckbox()).toBeChecked();
+    });
 
     it.each([
-      ['the start', 0, `{{name}}${PATTERN}`],
-      ['the middle', 10, `${PATTERN.slice(0, 10)}{{name}}${PATTERN.slice(10)}`],
-      ['the end', PATTERN.length, `${PATTERN}{{name}}`],
-    ])('inserts a variable chip at the caret placed at %s', (_label, caret, expected) => {
+      ['the start', 0, `{{name}}${FILE_NAME}`],
+      ['the middle', 4, `${FILE_NAME.slice(0, 4)}{{name}}${FILE_NAME.slice(4)}`],
+      ['the end', FILE_NAME.length, `${FILE_NAME}{{name}}`],
+    ])('inserts a variable chip at the caret placed at %s of the file name', (_label, caret, expected) => {
       render(<ExportModal isOpen={true} onClose={vi.fn()} />);
-      const input = screen.getByDisplayValue(PATTERN) as HTMLInputElement;
 
-      input.setSelectionRange(caret, caret);
-      fireEvent.select(input);
+      fileNameInput().setSelectionRange(caret, caret);
+      fireEvent.select(fileNameInput());
       fireEvent.click(screen.getByText('{{name}}'));
 
-      expect(input).toHaveValue(expected);
+      expect(fileNameInput()).toHaveValue(expected);
+    });
+
+    it('inserts a chip into the folder when the folder had the caret last', () => {
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      folderInput().setSelectionRange(9, 9);
+      fireEvent.select(folderInput());
+      fireEvent.click(screen.getByText('{{YYYYMMDD}}'));
+
+      expect(folderInput()).toHaveValue('waypoints{{YYYYMMDD}}');
+      expect(fileNameInput()).toHaveValue(FILE_NAME);
     });
 
     it('replaces the selected text when a chip is inserted over a selection', () => {
       render(<ExportModal isOpen={true} onClose={vi.fn()} />);
-      const input = screen.getByDisplayValue(PATTERN) as HTMLInputElement;
 
-      input.setSelectionRange(0, 10);
-      fireEvent.select(input);
+      fileNameInput().setSelectionRange(0, 12);
+      fireEvent.select(fileNameInput());
       fireEvent.click(screen.getByText('{{name}}'));
 
-      expect(input).toHaveValue(`{{name}}${PATTERN.slice(10)}`);
+      expect(fileNameInput()).toHaveValue(`{{name}}${FILE_NAME.slice(12)}`);
     });
 
     it('does not change the project until saved, and discards edits on cancel', () => {
       const onClose = vi.fn();
       const { rerender } = render(<ExportModal isOpen={true} onClose={onClose} />);
 
-      fireEvent.change(screen.getByDisplayValue(PATTERN), { target: { value: 'edited.yaml' } });
-      expect(storedPattern()).toBe(PATTERN);
+      fireEvent.change(fileNameInput(), { target: { value: 'edited' } });
+      expect(storedItem().relativePathPattern).toBe('waypoints/{{yyyymmdd}}_waypoints.yaml');
 
       fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }));
       expect(onClose).toHaveBeenCalled();
-      expect(storedPattern()).toBe(PATTERN);
+      expect(storedItem().relativePathPattern).toBe('waypoints/{{yyyymmdd}}_waypoints.yaml');
 
       // Reopening starts again from the saved state
       rerender(<ExportModal isOpen={false} onClose={onClose} />);
       rerender(<ExportModal isOpen={true} onClose={onClose} />);
-      expect(screen.getByDisplayValue(PATTERN)).toBeInTheDocument();
+      expect(fileNameInput()).toHaveValue(FILE_NAME);
     });
 
     it('saves edits without exporting when clicking 保存のみ', () => {
       const onClose = vi.fn();
       render(<ExportModal isOpen={true} onClose={onClose} />);
 
-      fireEvent.change(screen.getByDisplayValue(PATTERN), { target: { value: 'edited.yaml' } });
+      fireEvent.change(fileNameInput(), { target: { value: 'edited' } });
       fireEvent.click(screen.getByRole('button', { name: '保存のみ' }));
 
-      expect(storedPattern()).toBe('edited.yaml');
+      expect(storedItem()).toMatchObject({ relativePathPattern: 'waypoints/edited', extensionMode: 'format' });
       expect(useAppStore.getState().isDirty).toBe(true);
       expect(onClose).toHaveBeenCalled();
       expect(BackendAPI.executeExportPackage).not.toHaveBeenCalled();
     });
 
-    it('saves edits and exports when clicking 保存してエクスポート', async () => {
+    it('writes the edited folder and file name with the format’s extension', async () => {
       const onClose = vi.fn();
       render(<ExportModal isOpen={true} onClose={onClose} />);
 
-      fireEvent.change(screen.getByDisplayValue(PATTERN), { target: { value: 'edited.yaml' } });
-      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+      fireEvent.change(folderInput(), { target: { value: 'out/{{set}}' } });
+      fireEvent.change(fileNameInput(), { target: { value: 'route' } });
 
-      await waitFor(() => expect(onClose).toHaveBeenCalled());
-      expect(storedPattern()).toBe('edited.yaml');
-      expect(BackendAPI.executeExportPackage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          waypoint_items: [expect.objectContaining({ path: '/mock/export/dir/edited.yaml' })],
-        }),
-      );
+      expect(await exportedWaypointPath(onClose)).toBe('/mock/export/dir/out/current/route.yaml');
+    });
+
+    it('follows the format’s extension when the format changes, including for a path saved with its extension', async () => {
+      useAppStore.setState({
+        exportTemplates: [
+          { id: 'json', name: 'Robot JSON', extension: 'json', suffix: '', content: '{{ waypoints }}' },
+        ],
+      });
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+
+      fireEvent.change(screen.getByRole('combobox', { name: '出力ソース' }), { target: { value: 'tmpl:json' } });
+
+      expect(extensionInput()).toHaveValue('json');
+      expect(await exportedWaypointPath(onClose)).toMatch(/\/waypoints\/\d{8}_waypoints\.json$/);
+    });
+
+    it('keeps an unlinked extension when the format changes, and writes the one typed', async () => {
+      useAppStore.setState({
+        exportTemplates: [
+          { id: 'json', name: 'Robot JSON', extension: 'json', suffix: '', content: '{{ waypoints }}' },
+        ],
+      });
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+
+      fireEvent.click(linkCheckbox());
+      expect(extensionInput()).toBeEnabled();
+      expect(extensionInput()).toHaveValue('yaml');
+
+      fireEvent.change(screen.getByRole('combobox', { name: '出力ソース' }), { target: { value: 'tmpl:json' } });
+      expect(extensionInput()).toHaveValue('yaml');
+
+      fireEvent.change(extensionInput(), { target: { value: 'txt' } });
+      expect(await exportedWaypointPath(onClose)).toMatch(/\/waypoints\/\d{8}_waypoints\.txt$/);
+    });
+
+    it('shows a map item’s extensions from its map format, without a field to change them', () => {
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      fireEvent.click(screen.getByText('area_1.pgm'));
+
+      expect(folderInput()).toHaveValue('Map');
+      expect(fileNameInput()).toHaveValue('{{name}}');
+      expect(screen.getByText('.pgm + .yaml')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: '拡張子' })).not.toBeInTheDocument();
+    });
+
+    describe('folder from the tree', () => {
+      const setFolderButton = (name: string | RegExp) =>
+        screen.getByRole('button', {
+          name: typeof name === 'string' ? `フォルダ「${name}」を選択中の項目の出力先にする` : name,
+        });
+
+      it('puts the selected item in a folder of the tree, keeping its file name', () => {
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+        fireEvent.click(setFolderButton('Map'));
+
+        expect(folderInput()).toHaveValue('Map');
+        expect(fileNameInput()).toHaveValue(FILE_NAME);
+        expect(screen.getByText('Map/')).toBeInTheDocument();
+      });
+
+      it('gives the folder’s variables, not the name they expand to today', () => {
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+        fireEvent.change(folderInput(), { target: { value: 'runs/{{YYYYMMDD}}' } });
+        fireEvent.click(screen.getByText('area_1.pgm'));
+
+        fireEvent.click(setFolderButton(/^フォルダ「\d{8}」を選択中の項目の出力先にする$/));
+
+        expect(folderInput()).toHaveValue('runs/{{YYYYMMDD}}');
+        expect(fileNameInput()).toHaveValue('{{name}}');
+      });
+
+      it('lets the user choose when different patterns write the same folder', () => {
+        const year = String(new Date().getFullYear());
+        useAppStore.setState({
+          exportProfiles: [
+            {
+              id: 'test_prof',
+              name: 'P',
+              conflictResolution: 'backup_file',
+              outputRootDir: '/out',
+              items: [
+                { ...waypointOf('a', `${year}/a`) },
+                { ...waypointOf('b', '{{YYYY}}/b') },
+                { ...waypointOf('c', 'other/c') },
+              ],
+            },
+          ],
+        });
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+        fireEvent.click(screen.getByText('c.yaml'));
+
+        fireEvent.click(setFolderButton(year));
+        fireEvent.click(screen.getByRole('menuitem', { name: '{{YYYY}}' }));
+
+        expect(folderInput()).toHaveValue('{{YYYY}}');
+        expect(fileNameInput()).toHaveValue('c');
+      });
+
+      it('closes only the pattern menu on Escape, keeping the dialog and its edits', () => {
+        const year = String(new Date().getFullYear());
+        useAppStore.setState({
+          exportProfiles: [
+            {
+              id: 'test_prof',
+              name: 'P',
+              conflictResolution: 'backup_file',
+              outputRootDir: '/out',
+              items: [waypointOf('a', `${year}/a`), waypointOf('b', '{{YYYY}}/b')],
+            },
+          ],
+        });
+        const onClose = vi.fn();
+        render(<ExportModal isOpen={true} onClose={onClose} />);
+        fireEvent.change(fileNameInput(), { target: { value: 'edited' } });
+
+        fireEvent.click(setFolderButton(year));
+        fireEvent.keyDown(window, { key: 'Escape' });
+
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(fileNameInput()).toHaveValue('edited');
+      });
+
+      const waypointOf = (id: string, pattern: string) => ({
+        id,
+        type: 'waypoint_default' as const,
+        sourceId: '__default_yaml__',
+        relativePathPattern: pattern,
+        extensionMode: 'format' as const,
+        enabled: true,
+      });
     });
   });
 
@@ -848,6 +1006,149 @@ describe('ExportModal UI', () => {
 
       await waitFor(() => expect(screen.getByDisplayValue('/picked/dir')).toBeInTheDocument());
       expect(open).toHaveBeenCalledWith(expect.objectContaining({ directory: true, defaultPath: '/mock/export/dir' }));
+    });
+  });
+
+  describe('custom templates', () => {
+    const templateItem = (id: string, templateId: string, enabled = true) => ({
+      id,
+      type: 'waypoint_template' as const,
+      sourceId: templateId,
+      relativePathPattern: `wp/${id}.json`,
+      enabled,
+    });
+    const template = {
+      id: 'tmpl_json',
+      name: 'Robot JSON',
+      extension: 'json',
+      suffix: '',
+      content: '{{ waypoints }}',
+      engine: 'jinja' as const,
+    };
+    const setUp = (items: ReturnType<typeof templateItem>[]) =>
+      useAppStore.setState({
+        exportTemplates: [template],
+        exportProfiles: [
+          { id: 'test_prof', name: 'P', conflictResolution: 'backup_file', outputRootDir: '/out', items },
+        ],
+      });
+
+    it('writes an item with the content of the template it names', async () => {
+      setUp([templateItem('w1', 'tmpl_json')]);
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      const { waypoint_items } = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
+      expect(waypoint_items[0]).toMatchObject({
+        path: '/out/wp/w1.json',
+        template: '{{ waypoints }}',
+        engine: 'jinja',
+      });
+    });
+
+    it('shows a template that does not exist on this PC as missing instead of as the default format', () => {
+      setUp([templateItem('w1', 'tmpl_of_other_pc')]);
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      const source = screen.getByRole('combobox', { name: '出力ソース' });
+      expect(source).toHaveDisplayValue('（見つからないテンプレート）');
+      expect(screen.getByRole('alert')).toHaveTextContent('このPCにありません');
+      expect(screen.getByRole('img', { name: 'カスタムテンプレートが見つかりません' })).toBeInTheDocument();
+    });
+
+    it('refuses to export while an enabled item names a template that does not exist', async () => {
+      setUp([templateItem('w1', 'tmpl_json'), templateItem('w2', 'tmpl_of_other_pc')]);
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+
+      await waitFor(() =>
+        expect(DialogAPI.message).toHaveBeenCalledWith(
+          expect.stringContaining('カスタムテンプレートが見つかりません'),
+          undefined,
+        ),
+      );
+      expect(DialogAPI.message).toHaveBeenCalledWith(expect.stringContaining('wp/w2.json'), undefined);
+      expect(BackendAPI.executeExportPackage).not.toHaveBeenCalled();
+    });
+
+    it('exports when the item naming a missing template is disabled', async () => {
+      setUp([templateItem('w1', 'tmpl_json'), templateItem('w2', 'tmpl_of_other_pc', false)]);
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      const { waypoint_items } = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
+      expect(waypoint_items.map((i) => i.path)).toEqual(['/out/wp/w1.json']);
+    });
+
+    describe('copy saved with the project', () => {
+      const setUpWithSnapshot = () => {
+        setUp([templateItem('w1', 'tmpl_json')]);
+        useAppStore.setState({ exportTemplates: [{ ...template, scope: 'snapshot' }] });
+      };
+      const persistedTemplateIds = () =>
+        (
+          useAppStore.persist.getOptions().partialize!(useAppStore.getState()) as { exportTemplates: { id: string }[] }
+        ).exportTemplates.map((t) => t.id);
+
+      it('warns that the item uses the copy, and still exports with it', async () => {
+        setUpWithSnapshot();
+        const onClose = vi.fn();
+        render(<ExportModal isOpen={true} onClose={onClose} />);
+
+        expect(screen.getByRole('combobox', { name: '出力ソース' })).toHaveDisplayValue('Robot JSON (.json) [写し]');
+        expect(screen.getByRole('status')).toHaveTextContent('プロジェクトに保存された写しを使っています');
+        expect(
+          screen.getByRole('img', { name: 'プロジェクトに保存されたテンプレートの写しを使っています' }),
+        ).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        const { waypoint_items } = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
+        expect(waypoint_items[0].template).toBe('{{ waypoints }}');
+      });
+
+      it('registers the copy as a global template of this PC', () => {
+        setUpWithSnapshot();
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'このPCのグローバルに登録' }));
+
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(persistedTemplateIds()).toEqual(['tmpl_json']);
+        expect(buildProjectData(useAppStore.getState()).export_template_snapshots.map((t) => t.id)).toEqual([
+          'tmpl_json',
+        ]);
+      });
+
+      it('keeps the copy as a template of the project only', () => {
+        setUpWithSnapshot();
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'このプロジェクト専用にする' }));
+
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(persistedTemplateIds()).toEqual([]);
+        const saved = buildProjectData(useAppStore.getState());
+        expect(saved.export_templates.map((t) => t.id)).toEqual(['tmpl_json']);
+        expect(saved.export_template_snapshots).toEqual([]);
+      });
+
+      it("notes when this PC's template differs from the one the project was saved with", () => {
+        setUp([templateItem('w1', 'tmpl_json')]);
+        useAppStore.setState({ exportTemplateSnapshotMismatchIds: ['tmpl_json'] });
+        render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+        expect(screen.getByRole('note')).toHaveTextContent('プロジェクトを保存したときの内容と異なります');
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      });
     });
   });
 });

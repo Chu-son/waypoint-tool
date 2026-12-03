@@ -318,6 +318,67 @@ describe('buildProjectImportPlan: export profiles', () => {
     expect(added.items[0].id).not.toBe('i');
   });
 
+  it('imports the copy of another PC’s global template that the project saved, and points the item at it', () => {
+    const incoming = project({
+      export_template_snapshots: [template('g1', 'Their Global')],
+      export_profiles: [profile('p1', 'Profile', [item({ sourceId: 'g1' })])],
+    });
+
+    const plan = buildProjectImportPlan(
+      ctx(project()),
+      incoming,
+      select(['templates', 'exportProfiles'], { acceptedProfileIds: new Set(['p1']) }),
+    );
+
+    expect(plan.templates.add).toEqual([expect.objectContaining({ name: 'Their Global', scope: 'local' })]);
+    expect(plan.exportProfiles.add[0].items[0]).toMatchObject({ sourceId: plan.templates.add[0].id, enabled: true });
+  });
+
+  it('does not offer the copy of a template this PC already has', () => {
+    const incoming = project({
+      export_template_snapshots: [template('g1', 'Shared Global')],
+      export_profiles: [profile('p1', 'Profile', [item({ sourceId: 'g1' })])],
+    });
+
+    const plan = buildProjectImportPlan(
+      ctx(project(), [template('g1', 'Shared Global', 'body', { scope: 'global' })]),
+      incoming,
+      select(['templates', 'exportProfiles'], { acceptedProfileIds: new Set(['p1']) }),
+    );
+
+    expect(plan.templates.add).toEqual([]);
+    expect(plan.templates.update).toEqual([]);
+    expect(plan.exportProfiles.add[0].items[0]).toMatchObject({ sourceId: 'g1', enabled: true });
+  });
+
+  it('keeps how an imported item chooses its extension', () => {
+    const incoming = project({
+      export_profiles: [
+        profile('p1', 'Profile', [
+          item({
+            type: 'waypoint_default',
+            sourceId: '__default_yaml__',
+            relativePathPattern: 'wp/route',
+            extensionMode: 'custom',
+            customExtension: 'txt',
+          }),
+        ]),
+      ],
+    });
+
+    const plan = buildProjectImportPlan(
+      ctx(project()),
+      incoming,
+      select(['exportProfiles'], { acceptedProfileIds: new Set(['p1']) }),
+    );
+
+    expect(plan.exportProfiles.add[0].items[0]).toMatchObject({
+      relativePathPattern: 'wp/route',
+      extensionMode: 'custom',
+      customExtension: 'txt',
+    });
+  });
+
   it('disables an item whose template is not available and says so', () => {
     const incoming = project({ export_profiles: [profile('p1', 'Profile', [item({ sourceId: 'missing' })])] });
 

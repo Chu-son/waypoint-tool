@@ -1,8 +1,18 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, type SyntheticEvent } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { BackendAPI } from '../../../api';
 import { v4 as uuidv4 } from 'uuid';
-import { ExportProfile, ExportTargetItem, ExportTargetType } from '../../../types/store';
+import type {
+  DefaultExportFormat,
+  ExportProfile,
+  ExportRegion,
+  ExportTargetItem,
+  ExportTargetType,
+  ExportTemplate,
+} from '../../../types/store';
+import { useStableCallback } from '../../../hooks/useStableCallback';
+import { buildExportItemAlerts } from './exportItemAlerts';
+import { formatExtensionOf, itemPathFields, pathPartsOf } from '../../../utils/exportPathParts';
 import {
   resolveExportFiles,
   buildExportTreePreview,
@@ -20,6 +30,7 @@ import {
   buildExportPackageItems,
   buildWaypointVariants,
   findMapVisibilityProblems,
+  findMissingTemplatePatterns,
   findWaypointSuppressionProblems,
   formatSessionTimestamp,
 } from '../../../utils/exportPackage';
@@ -28,6 +39,10 @@ import { prepareLayersForExport } from '../../../services/mapRasterize';
 import { DEFAULT_EXPORT_PROFILES, DEFAULT_ACTIVE_EXPORT_PROFILE_ID } from '../../../stores/migrations/projectMigration';
 import { confirmAction, notify } from '../../../services/notify';
 import { captureCanvasPng } from '../../canvas/canvasCapture';
+
+const NO_TEMPLATES: ExportTemplate[] = [];
+const NO_FORMATS: DefaultExportFormat[] = [];
+const NO_REGIONS: ExportRegion[] = [];
 
 /** What the dialog keeps while it is closed; it lives in the component that stays mounted. */
 export interface ExportSession {
@@ -84,27 +99,18 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       return { profiles: [...d.profiles, copy], activeId: copy.id };
     });
 
-  const exportTemplates = useAppStore((state) => state.exportTemplates) || [];
-  const defaultExportFormats = useAppStore((state) => state.defaultExportFormats) || [];
-  const exportRegions = useAppStore((state) => state.exportRegions) || [];
+  // Fallbacks are shared constants, so the memoized panes see the same arrays on every render.
+  const exportTemplates = useAppStore((state) => state.exportTemplates) || NO_TEMPLATES;
+  const defaultExportFormats = useAppStore((state) => state.defaultExportFormats) || NO_FORMATS;
+  const exportRegions = useAppStore((state) => state.exportRegions) || NO_REGIONS;
   const layerVisibilitySets = useAppStore((state) => state.layerVisibilitySets);
   const waypointSuppressionSets = useAppStore((state) => state.waypointSuppressionSets);
-  const rootNodeIds = useAppStore((state) => state.rootNodeIds) || [];
-  const nodes = useAppStore((state) => state.nodes) || {};
-  const rawOptionsSchema = useAppStore((state) => state.optionsSchema);
-  // エクスポート内容の構築（既定値の補完・globals の抽出）は ref を解決した実効スキーマで行う。
-  const optionsSchema = resolveOptionsSchema(rawOptionsSchema);
-  const indexStartIndex = useAppStore((state) => state.indexStartIndex);
-  const exportIntegersAsFloat = useAppStore((state) => state.exportIntegersAsFloat);
-  const geoMap = useAppStore((state) => state.geoMap);
+  // The waypoints, the options schema and the number settings only matter when the export runs, so they
+  // are read then (`getState()`), not subscribed to: the dialog does not redraw when they change.
   const currentProjectPath = useAppStore((state) => state.currentProjectPath);
   const lastDirectory = useAppStore((state) => state.lastDirectory);
   const setLastDirectory = useAppStore((state) => state.setLastDirectory);
   const runWithLoading = useAppStore((state) => state.runWithLoading);
-
-  // Variable chip inserter input ref (must be called unconditionally before early returns)
-  const inputRef = useRef<HTMLInputElement>(null);
-  const selectionRef = useRef<{ start: number; end: number } | null>(null);
 
   // Active profile fallback
   const activeProfile = useMemo(() => {
@@ -183,6 +189,11 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     defaultExportFormats,
   ]);
 
+  const itemAlerts = useMemo(
+    () => buildExportItemAlerts(activeProfile.items, exportTemplates),
+    [activeProfile.items, exportTemplates],
+  );
+
   // Map list files collect the maps that share a folder; they show in the tree next to the maps.
   const mapLists = useMemo(() => resolveMapListFiles(resolvedFiles), [resolvedFiles]);
 
@@ -239,7 +250,8 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
           id: uuidv4(),
           type: 'waypoint_default',
           sourceId: '__default_yaml__',
-          relativePathPattern: 'waypoints/{{yyyymmdd}}_waypoints.yaml',
+          relativePathPattern: 'waypoints/{{YYYYMMDD}}_waypoints',
+          extensionMode: 'format',
           enabled: true,
         },
       ],
@@ -265,14 +277,14 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   // Item actions
   const handleAddItem = (type: ExportTargetType) => {
     let sourceId = '__default_yaml__';
-    let pattern = 'waypoints/{{yyyymmdd}}_waypoints.yaml';
+    let pattern = 'waypoints/{{YYYYMMDD}}_waypoints';
 
     if (type === 'map_all_regions') {
       sourceId = 'all';
-      pattern = 'Map/{{name}}.pgm';
+      pattern = 'Map/{{name}}';
     } else if (type === 'map_region') {
       sourceId = exportRegions[0]?.id || 'default';
-      pattern = 'Map/{{name}}.pgm';
+      pattern = 'Map/{{name}}';
     }
 
     const newItem: ExportTargetItem = {
@@ -280,6 +292,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       type,
       sourceId,
       relativePathPattern: pattern,
+      extensionMode: 'format',
       mapFormat: 'ros_standard',
       includeMapImage: false,
       enabled: true,
@@ -304,6 +317,12 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     updateExportProfile(activeProfile.id, { items: updated });
   };
 
+  const allItemsEnabled = activeProfile.items.every((i) => i.enabled);
+  const handleToggleAllEnabled = () => {
+    const updated = activeProfile.items.map((i) => ({ ...i, enabled: !allItemsEnabled }));
+    updateExportProfile(activeProfile.id, { items: updated });
+  };
+
   const handleUpdateItem = (itemId: string, updates: Partial<ExportTargetItem>) => {
     const updated = activeProfile.items.map((i) => (i.id === itemId ? { ...i, ...updates } : i));
     updateExportProfile(activeProfile.id, { items: updated });
@@ -312,30 +331,11 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   // Selected item object
   const selectedItem = activeProfile.items.find((i) => i.id === selectedItemId);
 
-  // Variable chip inserter
-  const handleInsertVariable = (varName: string) => {
+  /** Puts the selected item's file in the folder written by `directoryPattern`, keeping its name. */
+  const handleSetSelectedItemFolder = (directoryPattern: string) => {
     if (!selectedItem) return;
-    const currentPattern = selectedItem.relativePathPattern;
-    const input = inputRef.current;
-    const remembered = selectionRef.current;
-    const start = Math.min(remembered?.start ?? currentPattern.length, currentPattern.length);
-    const end = Math.min(remembered?.end ?? start, currentPattern.length);
-    const newPattern = currentPattern.substring(0, start) + varName + currentPattern.substring(end);
-    handleUpdateItem(selectedItem.id, { relativePathPattern: newPattern });
-    const caret = start + varName.length;
-    selectionRef.current = { start: caret, end: caret };
-    setTimeout(() => {
-      input?.focus();
-      input?.setSelectionRange(caret, caret);
-    }, 0);
-  };
-
-  // Remember the caret so chip clicks (which blur the input) still insert where the user left off
-  const handlePatternSelect = (e: SyntheticEvent<HTMLInputElement>) => {
-    const { selectionStart, selectionEnd } = e.currentTarget;
-    if (selectionStart !== null && selectionEnd !== null) {
-      selectionRef.current = { start: selectionStart, end: selectionEnd };
-    }
+    const parts = pathPartsOf(selectedItem, formatExtensionOf(selectedItem, exportTemplates, defaultExportFormats));
+    handleUpdateItem(selectedItem.id, itemPathFields({ ...parts, directory: directoryPattern }));
   };
 
   const commitDraft = () => replaceExportProfiles(exportProfiles, activeProfile.id);
@@ -362,6 +362,18 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       void notify('出力先ルートフォルダを指定してください。');
       return;
     }
+
+    const missingTemplatePatterns = findMissingTemplatePatterns(enabledItems, exportTemplates);
+    if (missingTemplatePatterns.length > 0) {
+      void notify(
+        `ウェイポイント出力が参照するカスタムテンプレートが見つかりません。出力項目のテンプレートを選び直してください。\n${missingTemplatePatterns.join('\n')}`,
+      );
+      return;
+    }
+
+    const { rootNodeIds, nodes, indexStartIndex, exportIntegersAsFloat, geoMap } = useAppStore.getState();
+    // エクスポート内容の構築（既定値の補完・globals の抽出）は ref を解決した実効スキーマで行う。
+    const optionsSchema = resolveOptionsSchema(useAppStore.getState().optionsSchema);
 
     const invalidCount = countWaypointsWithInvalidOptions(rootNodeIds, nodes, optionsSchema);
     if (invalidCount > 0) {
@@ -531,8 +543,22 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     }
   };
 
+  // Handlers for the memoized panes keep their identity, so a pane redraws only when its own data changes.
+  const stable = {
+    handleAddItem: useStableCallback(handleAddItem),
+    handleDeleteItem: useStableCallback(handleDeleteItem),
+    handleSetSelectedItemFolder: useStableCallback(handleSetSelectedItemFolder),
+    handleToggleAllEnabled: useStableCallback(handleToggleAllEnabled),
+    handleToggleItemEnabled: useStableCallback(handleToggleItemEnabled),
+    handleUpdateItem: useStableCallback(handleUpdateItem),
+    refreshSessionDate: useStableCallback(refreshSessionDate),
+  };
+
   return {
+    ...stable,
     activeProfile,
+    allItemsEnabled,
+    itemAlerts,
     defaultExportFormats,
     exportTemplates,
     conflictFiles,
@@ -540,22 +566,14 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     exportRegions,
     layerVisibilitySets,
     waypointSuppressionSets,
-    handleAddItem,
     handleAddProfile,
-    handleDeleteItem,
     handleDeleteProfile,
     handleDuplicateProfile,
-    handleInsertVariable,
-    handlePatternSelect,
     handleRootDirChange,
     projectDir,
     handleUseProjectDirAsRoot,
     handleSaveAndExport,
     handleSaveOnly,
-    handleToggleItemEnabled,
-    handleUpdateItem,
-    inputRef,
-    refreshSessionDate,
     rootDir,
     selectedItem,
     selectedItemId,

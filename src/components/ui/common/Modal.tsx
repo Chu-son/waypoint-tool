@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { useAppStore } from '../../../stores/appStore';
 import { Panel } from './Panel';
+import { modalStack } from './modalStack';
 
 export interface ModalProps extends React.HTMLAttributes<HTMLDivElement> {
   isOpen: boolean;
@@ -22,12 +23,6 @@ const sizeVariants = {
   full: 'max-w-[95vw] w-full',
 };
 
-/**
- * 開いている Modal の積み順（末尾が最前面）。Escape は最前面の Modal だけが処理する。
- * 全インスタンスが window の keydown を受けるため、これが無いと重なったモーダルが 1 回の Escape で全部閉じる。
- */
-const openModalStack: string[] = [];
-
 export function Modal({ isOpen, onClose, size = 'md', children, className, ...props }: ModalProps) {
   const instanceId = React.useId();
   const onCloseRef = React.useRef(onClose);
@@ -38,10 +33,10 @@ export function Modal({ isOpen, onClose, size = 'md', children, className, ...pr
   React.useEffect(() => {
     if (!isOpen) return;
 
-    openModalStack.push(instanceId);
+    modalStack.push(instanceId);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (openModalStack[openModalStack.length - 1] !== instanceId) return;
+      if (!modalStack.isFrontmost(instanceId)) return;
       // Work started from a modal (e.g. an export) keeps it open until the loading overlay is gone.
       const isBlocked = Object.values(useAppStore.getState().activeLoadingTasks).some((t) => t.blocking !== false);
       if (isBlocked) return;
@@ -51,8 +46,7 @@ export function Modal({ isOpen, onClose, size = 'md', children, className, ...pr
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      const index = openModalStack.lastIndexOf(instanceId);
-      if (index >= 0) openModalStack.splice(index, 1);
+      modalStack.remove(instanceId);
     };
   }, [isOpen, instanceId]);
 
@@ -61,10 +55,7 @@ export function Modal({ isOpen, onClose, size = 'md', children, className, ...pr
   const modalContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-surface-base/80 backdrop-blur-sm animate-in fade-in duration-200"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-surface-base/80 animate-in fade-in duration-200" onClick={onClose} />
 
       {/* Content */}
       <Panel

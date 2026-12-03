@@ -41,6 +41,7 @@
 - **キャンバスへのハンドラは `useStableCallback` で渡す**（`src/hooks/useStableCallback.ts`）: 参照が固定された関数から最新の処理を呼ぶため、ハンドラの中身が変わっても memo 化したレイヤーは再描画されない。描画に使う値をハンドラ経由で渡してはいけない（描画は props で受け取る）。
 - **パンは React state にしない**: パン位置は `MapCanvas` の ref で持ち、ワールドコンテナの `x`/`y` を直接書き換える。JSX に `x`/`y` を書くと再描画で上書きされるので書かない。位置に追従する必要がある `GeoTileLayer` だけが `viewportStore`（`useSyncExternalStore`）を購読する。ズーム倍率は線幅やラベルに影響するため React state のままにする。
 - **Pixi ツリーのコミットに合わせて処理する**: @pixi/react は `Application` の子を別の React root で、外側のコンポーネントより後からコミットする。Pixi オブジェクトの状態を揃える処理は、Pixi ツリー内に置いたコンポーネントの `useLayoutEffect`（`MapCanvas` の `AfterPixiCommit`）で行う。外側の effect で行うと、倍率と位置が 1 フレームずれることがある。
+- **モーダルが開いている間は描画を止める**: `CanvasTickerPause` が、`Modal` が 1 つでも開いている間（`modalStack`）、`app.ticker` を止める。最後の 1 つが閉じると再開し、その時点の状態を描く。モーダルの下で描画が続くと、WebView がフレームごとにモーダルも合成し直し、モーダルの操作が重くなる。止めている間も、エクスポートの画像は `captureCanvasPng()` が自分で描画してから読むので取れる。`Modal` を使わない独自のオーバーレイは対象外。
 - **キャンバスの画像は描画直後に読む**: `preserveDrawingBuffer` は毎フレームのコストになるため使わない。画像が必要なときは `captureCanvasPng()`（`src/components/canvas/canvasCapture.ts`）で、`render()` の直後に同期で `toDataURL()` する。
 
 ### 1.3 React の状態と再描画
@@ -49,6 +50,7 @@
 - **選択判定は `Set` で行う**: 項目ごとに `selectedIds.includes(id)` を呼ぶと、項目数 × 選択数になる。`useMemo` で `Set` を作ってから判定する。
 - **ツリーの親探索は索引を使う**: `findNodeParentId` は全ノードを走査する。同じツリーで繰り返し呼ぶ箇所では `buildParentIndex` の索引を渡す（`src/utils/treeUtils.ts`）。トップレベルの抽出は `collectTopLevelInOrder` / `excludeDescendantsOfOthers` を使う。
 - **重い計算は入力が変わったときだけ行う**: 差分表示（`diffLines`, `diffValues`）やラベル配置などは `useMemo` にし、名前の入力やチェックの切り替えなど無関係な再描画で作り直さない。
+- **モーダルに `backdrop-filter` を使わない**: 下のキャンバスが描画されるたびに、WebView はぼかしを計算し直す（Linux の WebKitGTK では特に重い）。面積の大きいモーダル（統合エクスポート）ほど、開閉・入力・ホバーが重くなる。`Modal` の背景は半透明の単色、パネルは不透明にしている。
 - **閉じているモーダルの中身はマウントしない**: ただし、閉じても残すべき状態（例: エクスポートの前回選択項目）は、常にマウントされている外側のコンポーネントに置く（`ExportModal`）。
 - **履歴は値を複製せず、参照を共有する**: スナップショットはストアの値の参照だけを持つ（`stores/history/historyModel.ts`）。Undo の対象を増やしても、記録ごとの複製コストとメモリは増えない。その代わりストアの値は直接書き換えてはいけない。テストでは記録した値を deep freeze して、書き換えをその場で検出する。
 

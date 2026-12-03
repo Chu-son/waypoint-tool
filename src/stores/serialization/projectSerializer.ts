@@ -2,6 +2,7 @@ import type { AppState } from '../appStore';
 import { ExportTemplate, StrictProjectData } from '../../types/store';
 import { migrateAndNormalizeProjectData } from '../migrations/projectMigration';
 import { layerOrderOf } from '../../utils/layerTree';
+import { collectTemplateSnapshots } from '../../utils/exportTemplateScope';
 
 /**
  * 既存テスト（customLayersReference.test.ts, generatedLayersAndPath.test.ts）のための後方互換ラッパー
@@ -46,6 +47,7 @@ export function buildProjectData(state: AppState): StrictProjectData {
     active_waypoint_suppression_set_id: state.activeWaypointSuppressionSetId,
     options_schema: state.optionsSchema,
     export_templates: state.exportTemplates.filter((t: ExportTemplate) => t.scope === 'local'),
+    export_template_snapshots: collectTemplateSnapshots(state.exportProfiles, state.exportTemplates),
     default_export_formats: state.defaultExportFormats,
     robot_footprint: state.robotFootprint,
     occupancy_settings: state.occupancySettings,

@@ -15,6 +15,8 @@ import { InlineFieldRow } from '../common/InlineFieldRow';
 import { FieldLabel } from '../common/FieldLabel';
 import { AlertBox } from '../common/AlertBox';
 import { notify } from '../../../services/notify';
+import { templateScopeLabel } from '../../../utils/exportTemplateScope';
+import { TemplateSnapshotNotice } from './TemplateSnapshotNotice';
 
 /** 新規テンプレートの既定の雛形。新規作成の既定エンジンは Jinja。 */
 const DEFAULT_TEMPLATE_CONTENT: Record<TemplateEngine, string> = {
@@ -196,7 +198,8 @@ export function ExportTemplatesTab() {
       name: `Copy of ${template.name}`,
       suffix: template.suffix,
       extension: template.extension,
-      scope: template.scope || 'global',
+      // A copy of a snapshot is a new template of this PC.
+      scope: template.scope === 'local' ? 'local' : 'global',
       // コピー元のエンジンをそのまま引き継ぐ（コピーなので記法を変えない）。
       engine: template.engine || 'handlebars',
     });
@@ -394,7 +397,7 @@ export function ExportTemplatesTab() {
                   </Select>
                 </InlineFieldRow>
                 <div className="flex items-center gap-1 bg-surface-base px-2 py-1 rounded border border-border-base/50 text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                  {template.scope === 'local' ? '[Local]' : '[Global]'}
+                  {templateScopeLabel(template)}
                 </div>
                 <Button
                   variant="ghost"
@@ -426,6 +429,7 @@ export function ExportTemplatesTab() {
               </div>
             </div>
             <div className="p-4 space-y-4 bg-surface-base/10">
+              <TemplateSnapshotNotice template={template} />
               <textarea
                 id={`template-${template.id}`}
                 value={template.content}

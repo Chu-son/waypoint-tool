@@ -31,6 +31,7 @@ import { DEFAULT_GEO_MAP } from '../migrations/geoMapNormalization';
 import { notify, notifyError } from '../../services/notify';
 import { buildProjectData } from '../serialization/projectSerializer';
 import { setWithoutHistoryOf } from '../history/historyGuard';
+import { isGlobalTemplate, mergeOpenedProjectTemplates } from '../../utils/exportTemplateScope';
 
 export {
   DEFAULT_ROBOT_FOOTPRINT,
@@ -48,6 +49,11 @@ export type ProjectSlice = {
   recentProjects: RecentProjectItem[];
   optionsSchema: OptionsSchema | null;
   exportTemplates: ExportTemplate[];
+  /**
+   * The ids of the templates the open project saved snapshots of but that this PC has a global template
+   * with different output for (the global one is used). Not saved.
+   */
+  exportTemplateSnapshotMismatchIds: string[];
   defaultExportFormats: DefaultExportFormat[];
   globalPythonPath: string;
   robotFootprint: RobotFootprint;
@@ -81,6 +87,11 @@ export type ProjectSlice = {
   addExportTemplate: (template: ExportTemplate) => void;
   updateExportTemplate: (id: string, updates: Partial<ExportTemplate>) => void;
   removeExportTemplate: (id: string) => void;
+  /**
+   * Keeps a template in this PC's settings (`global`) or in the project (`local`). Used to adopt a snapshot
+   * a project was opened with; the id stays, so the export items that name it keep working.
+   */
+  setExportTemplateScope: (id: string, scope: 'global' | 'local') => void;
   updateDefaultExportFormat: (id: string, updates: Partial<DefaultExportFormat>) => void;
   exportProfiles: ExportProfile[];
   activeExportProfileId: string | null;
@@ -123,6 +134,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
     recentProjects: [],
     optionsSchema: null,
     exportTemplates: [],
+    exportTemplateSnapshotMismatchIds: [],
     defaultExportFormats: DEFAULT_EXPORT_FORMATS,
     globalPythonPath: 'python',
     robotFootprint: DEFAULT_ROBOT_FOOTPRINT,
@@ -211,6 +223,12 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         isDirty: true,
       })),
 
+    setExportTemplateScope: (id, scope) =>
+      set((state) => ({
+        exportTemplates: state.exportTemplates.map((t) => (t.id === id ? { ...t, scope } : t)),
+        isDirty: true,
+      })),
+
     updateDefaultExportFormat: (id: string, updates: Partial<DefaultExportFormat>) =>
       set((state) => ({
         defaultExportFormats: state.defaultExportFormats.map((f: DefaultExportFormat) =>
@@ -289,8 +307,11 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           });
         }
 
-        const globalTemplates = state.exportTemplates.filter((t) => t.scope !== 'local');
-        const localTemplates = data.export_templates.map((t: any) => ({ ...t, scope: 'local' }));
+        const { templates: exportTemplates, mismatchedSnapshotIds } = mergeOpenedProjectTemplates(
+          state.exportTemplates,
+          data.export_templates,
+          data.export_template_snapshots,
+        );
 
         return {
           rootNodeIds: data.root_node_ids,
@@ -315,7 +336,8 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           isMapEditMode: false,
           selectedEditObjectId: null,
           isAnnotationEditMode: false,
-          exportTemplates: [...globalTemplates, ...localTemplates],
+          exportTemplates,
+          exportTemplateSnapshotMismatchIds: mismatchedSnapshotIds,
           exportRegions: data.export_regions,
           layerVisibilitySets: data.layer_visibility_sets,
           activeLayerVisibilitySetId: data.active_layer_visibility_set_id,
@@ -404,7 +426,8 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           indexStartIndex: 0,
           exportIntegersAsFloat: true,
           decimalPrecision: 6,
-          exportTemplates: state.exportTemplates.filter((t) => t.scope !== 'local'),
+          exportTemplates: state.exportTemplates.filter(isGlobalTemplate),
+          exportTemplateSnapshotMismatchIds: [],
           currentProjectPath: null,
           isDirty: false,
         };
