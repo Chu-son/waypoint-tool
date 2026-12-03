@@ -1,4 +1,4 @@
-import { memo, type Ref, type SyntheticEvent } from 'react';
+import { memo } from 'react';
 import { FileText, Map as MapIcon, Trash2 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { Checkbox } from '../common/Checkbox';
@@ -6,7 +6,8 @@ import { Label } from '../common/Label';
 import type { DefaultExportFormat, ExportRegion, ExportTargetItem, ExportTemplate } from '../../../types/store';
 import { ExportSetField } from './ExportSetField';
 import { ExportMapListField } from './ExportMapListField';
-import { ExportPathPatternField } from './ExportPathPatternField';
+import { ExportPathFields } from './ExportPathFields';
+import { formatExtensionOf, itemPathFields, pathPartsOf } from '../../../utils/exportPathParts';
 import { ExportWaypointSourceField } from './ExportWaypointSourceField';
 
 interface ExportItemInspectorProps {
@@ -18,9 +19,6 @@ interface ExportItemInspectorProps {
   waypointSuppressionSets: { id: string; name: string }[];
   onUpdateItem: (itemId: string, updates: Partial<ExportTargetItem>) => void;
   onDeleteItem: (itemId: string) => void;
-  patternInputRef: Ref<HTMLInputElement>;
-  onPatternSelect: (e: SyntheticEvent<HTMLInputElement>) => void;
-  onInsertVariable: (variable: string) => void;
 }
 
 /** The right pane of the export dialog: the settings of the selected item. */
@@ -33,11 +31,9 @@ export const ExportItemInspector = memo(function ExportItemInspector({
   waypointSuppressionSets,
   onUpdateItem,
   onDeleteItem,
-  patternInputRef,
-  onPatternSelect,
-  onInsertVariable,
 }: ExportItemInspectorProps) {
   const isMap = item.type.startsWith('map');
+  const formatExtension = formatExtensionOf(item, exportTemplates, defaultExportFormats);
   const update = (updates: Partial<ExportTargetItem>) => onUpdateItem(item.id, updates);
 
   return (
@@ -99,19 +95,15 @@ export const ExportItemInspector = memo(function ExportItemInspector({
               item={item}
               defaultExportFormats={defaultExportFormats}
               exportTemplates={exportTemplates}
-              onChange={update}
+              // An item saved before the path split is stored in parts first, read with the format it had,
+              // so that an extension that followed the old format follows the new one.
+              onChange={(source) => update({ ...itemPathFields(pathPartsOf(item, formatExtension)), ...source })}
             />
           </div>
         )}
       </div>
 
-      <ExportPathPatternField
-        value={item.relativePathPattern}
-        inputRef={patternInputRef}
-        onChange={(relativePathPattern) => update({ relativePathPattern })}
-        onSelect={onPatternSelect}
-        onInsertVariable={onInsertVariable}
-      />
+      <ExportPathFields key={item.id} item={item} formatExtension={formatExtension} onChange={update} />
 
       {isMap && (
         <ExportSetField

@@ -42,8 +42,6 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
     handleDeleteItem,
     handleDeleteProfile,
     handleDuplicateProfile,
-    handleInsertVariable,
-    handlePatternSelect,
     handleRootDirChange,
     handleUseProjectDirAsRoot,
     projectDir,
@@ -52,7 +50,6 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
     handleToggleAllEnabled,
     handleToggleItemEnabled,
     handleUpdateItem,
-    inputRef,
     refreshSessionDate,
     rootDir,
     selectedItem,
@@ -194,9 +191,6 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
                 waypointSuppressionSets={waypointSuppressionSets}
                 onUpdateItem={handleUpdateItem}
                 onDeleteItem={handleDeleteItem}
-                patternInputRef={inputRef}
-                onPatternSelect={handlePatternSelect}
-                onInsertVariable={handleInsertVariable}
               />
             ) : (
               <div className="flex-1 flex items-center justify-center text-text-muted text-xs">

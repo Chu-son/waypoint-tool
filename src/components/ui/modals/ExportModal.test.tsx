@@ -620,9 +620,7 @@ describe('ExportModal UI', () => {
       render(<ExportModal isOpen={true} onClose={vi.fn()} />);
       await waitFor(() => expect(BackendAPI.checkExportConflicts).toHaveBeenCalledTimes(1));
 
-      fireEvent.change(screen.getByDisplayValue('waypoints/{{yyyymmdd}}_waypoints.yaml'), {
-        target: { value: 'renamed/{{yyyymmdd}}_waypoints.yaml' },
-      });
+      fireEvent.change(screen.getByRole('textbox', { name: 'フォルダ' }), { target: { value: 'renamed' } });
       await waitFor(() => expect(BackendAPI.checkExportConflicts).toHaveBeenCalledTimes(2));
       await act(async () => answerFirstCheck());
 
@@ -661,15 +659,16 @@ describe('ExportModal UI', () => {
 
     it('shows the item that was selected when the dialog was closed', () => {
       const onClose = vi.fn();
+      const fileName = () => screen.getByRole('textbox', { name: 'ファイル名' });
       const { rerender } = render(<ExportModal isOpen={true} onClose={onClose} />);
-      expect(screen.getByDisplayValue('waypoints/{{yyyymmdd}}_waypoints.yaml')).toBeInTheDocument();
+      expect(fileName()).toHaveValue('{{yyyymmdd}}_waypoints');
 
       fireEvent.click(screen.getByText('area_1.pgm'));
-      expect(screen.getByDisplayValue('Map/{{name}}.pgm')).toBeInTheDocument();
+      expect(fileName()).toHaveValue('{{name}}');
 
       rerender(<ExportModal isOpen={false} onClose={onClose} />);
       rerender(<ExportModal isOpen={true} onClose={onClose} />);
-      expect(screen.getByDisplayValue('Map/{{name}}.pgm')).toBeInTheDocument();
+      expect(fileName()).toHaveValue('{{name}}');
     });
 
     const exportedPaths = () =>
@@ -740,80 +739,149 @@ describe('ExportModal UI', () => {
     });
   });
 
-  describe('path pattern editing', () => {
-    const PATTERN = 'waypoints/{{yyyymmdd}}_waypoints.yaml';
-    const storedPattern = () => useAppStore.getState().exportProfiles[0].items[0].relativePathPattern;
+  describe('path editing', () => {
+    // The fixture's waypoint item was saved as one path, `waypoints/{{yyyymmdd}}_waypoints.yaml`.
+    const FILE_NAME = '{{yyyymmdd}}_waypoints';
+    const folderInput = () => screen.getByRole('textbox', { name: 'フォルダ' }) as HTMLInputElement;
+    const fileNameInput = () => screen.getByRole('textbox', { name: 'ファイル名' }) as HTMLInputElement;
+    const extensionInput = () => screen.getByRole('textbox', { name: '拡張子' }) as HTMLInputElement;
+    const linkCheckbox = () => screen.getByRole('checkbox', { name: '拡張子をエクスポート形式に合わせる' });
+    const storedItem = () => useAppStore.getState().exportProfiles[0].items[0];
+    const exportedWaypointPath = async (onClose: () => void) => {
+      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      return vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0].waypoint_items[0].path;
+    };
+
+    it('shows a path saved as one string as folder, file name and an extension that follows the format', () => {
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      expect(folderInput()).toHaveValue('waypoints');
+      expect(fileNameInput()).toHaveValue(FILE_NAME);
+      expect(extensionInput()).toHaveValue('yaml');
+      expect(extensionInput()).toBeDisabled();
+      expect(linkCheckbox()).toBeChecked();
+    });
 
     it.each([
-      ['the start', 0, `{{name}}${PATTERN}`],
-      ['the middle', 10, `${PATTERN.slice(0, 10)}{{name}}${PATTERN.slice(10)}`],
-      ['the end', PATTERN.length, `${PATTERN}{{name}}`],
-    ])('inserts a variable chip at the caret placed at %s', (_label, caret, expected) => {
+      ['the start', 0, `{{name}}${FILE_NAME}`],
+      ['the middle', 4, `${FILE_NAME.slice(0, 4)}{{name}}${FILE_NAME.slice(4)}`],
+      ['the end', FILE_NAME.length, `${FILE_NAME}{{name}}`],
+    ])('inserts a variable chip at the caret placed at %s of the file name', (_label, caret, expected) => {
       render(<ExportModal isOpen={true} onClose={vi.fn()} />);
-      const input = screen.getByDisplayValue(PATTERN) as HTMLInputElement;
 
-      input.setSelectionRange(caret, caret);
-      fireEvent.select(input);
+      fileNameInput().setSelectionRange(caret, caret);
+      fireEvent.select(fileNameInput());
       fireEvent.click(screen.getByText('{{name}}'));
 
-      expect(input).toHaveValue(expected);
+      expect(fileNameInput()).toHaveValue(expected);
+    });
+
+    it('inserts a chip into the folder when the folder had the caret last', () => {
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      folderInput().setSelectionRange(9, 9);
+      fireEvent.select(folderInput());
+      fireEvent.click(screen.getByText('{{YYYYMMDD}}'));
+
+      expect(folderInput()).toHaveValue('waypoints{{YYYYMMDD}}');
+      expect(fileNameInput()).toHaveValue(FILE_NAME);
     });
 
     it('replaces the selected text when a chip is inserted over a selection', () => {
       render(<ExportModal isOpen={true} onClose={vi.fn()} />);
-      const input = screen.getByDisplayValue(PATTERN) as HTMLInputElement;
 
-      input.setSelectionRange(0, 10);
-      fireEvent.select(input);
+      fileNameInput().setSelectionRange(0, 12);
+      fireEvent.select(fileNameInput());
       fireEvent.click(screen.getByText('{{name}}'));
 
-      expect(input).toHaveValue(`{{name}}${PATTERN.slice(10)}`);
+      expect(fileNameInput()).toHaveValue(`{{name}}${FILE_NAME.slice(12)}`);
     });
 
     it('does not change the project until saved, and discards edits on cancel', () => {
       const onClose = vi.fn();
       const { rerender } = render(<ExportModal isOpen={true} onClose={onClose} />);
 
-      fireEvent.change(screen.getByDisplayValue(PATTERN), { target: { value: 'edited.yaml' } });
-      expect(storedPattern()).toBe(PATTERN);
+      fireEvent.change(fileNameInput(), { target: { value: 'edited' } });
+      expect(storedItem().relativePathPattern).toBe('waypoints/{{yyyymmdd}}_waypoints.yaml');
 
       fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }));
       expect(onClose).toHaveBeenCalled();
-      expect(storedPattern()).toBe(PATTERN);
+      expect(storedItem().relativePathPattern).toBe('waypoints/{{yyyymmdd}}_waypoints.yaml');
 
       // Reopening starts again from the saved state
       rerender(<ExportModal isOpen={false} onClose={onClose} />);
       rerender(<ExportModal isOpen={true} onClose={onClose} />);
-      expect(screen.getByDisplayValue(PATTERN)).toBeInTheDocument();
+      expect(fileNameInput()).toHaveValue(FILE_NAME);
     });
 
     it('saves edits without exporting when clicking 保存のみ', () => {
       const onClose = vi.fn();
       render(<ExportModal isOpen={true} onClose={onClose} />);
 
-      fireEvent.change(screen.getByDisplayValue(PATTERN), { target: { value: 'edited.yaml' } });
+      fireEvent.change(fileNameInput(), { target: { value: 'edited' } });
       fireEvent.click(screen.getByRole('button', { name: '保存のみ' }));
 
-      expect(storedPattern()).toBe('edited.yaml');
+      expect(storedItem()).toMatchObject({ relativePathPattern: 'waypoints/edited', extensionMode: 'format' });
       expect(useAppStore.getState().isDirty).toBe(true);
       expect(onClose).toHaveBeenCalled();
       expect(BackendAPI.executeExportPackage).not.toHaveBeenCalled();
     });
 
-    it('saves edits and exports when clicking 保存してエクスポート', async () => {
+    it('writes the edited folder and file name with the format’s extension', async () => {
       const onClose = vi.fn();
       render(<ExportModal isOpen={true} onClose={onClose} />);
 
-      fireEvent.change(screen.getByDisplayValue(PATTERN), { target: { value: 'edited.yaml' } });
-      fireEvent.click(screen.getByRole('button', { name: /保存してエクスポート/ }));
+      fireEvent.change(folderInput(), { target: { value: 'out/{{set}}' } });
+      fireEvent.change(fileNameInput(), { target: { value: 'route' } });
 
-      await waitFor(() => expect(onClose).toHaveBeenCalled());
-      expect(storedPattern()).toBe('edited.yaml');
-      expect(BackendAPI.executeExportPackage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          waypoint_items: [expect.objectContaining({ path: '/mock/export/dir/edited.yaml' })],
-        }),
-      );
+      expect(await exportedWaypointPath(onClose)).toBe('/mock/export/dir/out/current/route.yaml');
+    });
+
+    it('follows the format’s extension when the format changes, including for a path saved with its extension', async () => {
+      useAppStore.setState({
+        exportTemplates: [
+          { id: 'json', name: 'Robot JSON', extension: 'json', suffix: '', content: '{{ waypoints }}' },
+        ],
+      });
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+
+      fireEvent.change(screen.getByRole('combobox', { name: '出力ソース' }), { target: { value: 'tmpl:json' } });
+
+      expect(extensionInput()).toHaveValue('json');
+      expect(await exportedWaypointPath(onClose)).toMatch(/\/waypoints\/\d{8}_waypoints\.json$/);
+    });
+
+    it('keeps an unlinked extension when the format changes, and writes the one typed', async () => {
+      useAppStore.setState({
+        exportTemplates: [
+          { id: 'json', name: 'Robot JSON', extension: 'json', suffix: '', content: '{{ waypoints }}' },
+        ],
+      });
+      const onClose = vi.fn();
+      render(<ExportModal isOpen={true} onClose={onClose} />);
+
+      fireEvent.click(linkCheckbox());
+      expect(extensionInput()).toBeEnabled();
+      expect(extensionInput()).toHaveValue('yaml');
+
+      fireEvent.change(screen.getByRole('combobox', { name: '出力ソース' }), { target: { value: 'tmpl:json' } });
+      expect(extensionInput()).toHaveValue('yaml');
+
+      fireEvent.change(extensionInput(), { target: { value: 'txt' } });
+      expect(await exportedWaypointPath(onClose)).toMatch(/\/waypoints\/\d{8}_waypoints\.txt$/);
+    });
+
+    it('shows a map item’s extensions from its map format, without a field to change them', () => {
+      render(<ExportModal isOpen={true} onClose={vi.fn()} />);
+
+      fireEvent.click(screen.getByText('area_1.pgm'));
+
+      expect(folderInput()).toHaveValue('Map');
+      expect(fileNameInput()).toHaveValue('{{name}}');
+      expect(screen.getByText('.pgm + .yaml')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: '拡張子' })).not.toBeInTheDocument();
     });
   });
 

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, type SyntheticEvent } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { BackendAPI } from '../../../api';
 import { v4 as uuidv4 } from 'uuid';
@@ -110,10 +110,6 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   const lastDirectory = useAppStore((state) => state.lastDirectory);
   const setLastDirectory = useAppStore((state) => state.setLastDirectory);
   const runWithLoading = useAppStore((state) => state.runWithLoading);
-
-  // Variable chip inserter input ref (must be called unconditionally before early returns)
-  const inputRef = useRef<HTMLInputElement>(null);
-  const selectionRef = useRef<{ start: number; end: number } | null>(null);
 
   // Active profile fallback
   const activeProfile = useMemo(() => {
@@ -253,7 +249,8 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
           id: uuidv4(),
           type: 'waypoint_default',
           sourceId: '__default_yaml__',
-          relativePathPattern: 'waypoints/{{yyyymmdd}}_waypoints.yaml',
+          relativePathPattern: 'waypoints/{{YYYYMMDD}}_waypoints',
+          extensionMode: 'format',
           enabled: true,
         },
       ],
@@ -279,14 +276,14 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   // Item actions
   const handleAddItem = (type: ExportTargetType) => {
     let sourceId = '__default_yaml__';
-    let pattern = 'waypoints/{{yyyymmdd}}_waypoints.yaml';
+    let pattern = 'waypoints/{{YYYYMMDD}}_waypoints';
 
     if (type === 'map_all_regions') {
       sourceId = 'all';
-      pattern = 'Map/{{name}}.pgm';
+      pattern = 'Map/{{name}}';
     } else if (type === 'map_region') {
       sourceId = exportRegions[0]?.id || 'default';
-      pattern = 'Map/{{name}}.pgm';
+      pattern = 'Map/{{name}}';
     }
 
     const newItem: ExportTargetItem = {
@@ -294,6 +291,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       type,
       sourceId,
       relativePathPattern: pattern,
+      extensionMode: 'format',
       mapFormat: 'ros_standard',
       includeMapImage: false,
       enabled: true,
@@ -331,32 +329,6 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
 
   // Selected item object
   const selectedItem = activeProfile.items.find((i) => i.id === selectedItemId);
-
-  // Variable chip inserter
-  const handleInsertVariable = (varName: string) => {
-    if (!selectedItem) return;
-    const currentPattern = selectedItem.relativePathPattern;
-    const input = inputRef.current;
-    const remembered = selectionRef.current;
-    const start = Math.min(remembered?.start ?? currentPattern.length, currentPattern.length);
-    const end = Math.min(remembered?.end ?? start, currentPattern.length);
-    const newPattern = currentPattern.substring(0, start) + varName + currentPattern.substring(end);
-    handleUpdateItem(selectedItem.id, { relativePathPattern: newPattern });
-    const caret = start + varName.length;
-    selectionRef.current = { start: caret, end: caret };
-    setTimeout(() => {
-      input?.focus();
-      input?.setSelectionRange(caret, caret);
-    }, 0);
-  };
-
-  // Remember the caret so chip clicks (which blur the input) still insert where the user left off
-  const handlePatternSelect = (e: SyntheticEvent<HTMLInputElement>) => {
-    const { selectionStart, selectionEnd } = e.currentTarget;
-    if (selectionStart !== null && selectionEnd !== null) {
-      selectionRef.current = { start: selectionStart, end: selectionEnd };
-    }
-  };
 
   const commitDraft = () => replaceExportProfiles(exportProfiles, activeProfile.id);
 
@@ -567,8 +539,6 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   const stable = {
     handleAddItem: useStableCallback(handleAddItem),
     handleDeleteItem: useStableCallback(handleDeleteItem),
-    handleInsertVariable: useStableCallback(handleInsertVariable),
-    handlePatternSelect: useStableCallback(handlePatternSelect),
     handleToggleAllEnabled: useStableCallback(handleToggleAllEnabled),
     handleToggleItemEnabled: useStableCallback(handleToggleItemEnabled),
     handleUpdateItem: useStableCallback(handleUpdateItem),
@@ -595,7 +565,6 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     handleUseProjectDirAsRoot,
     handleSaveAndExport,
     handleSaveOnly,
-    inputRef,
     rootDir,
     selectedItem,
     selectedItemId,
