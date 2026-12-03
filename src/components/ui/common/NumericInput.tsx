@@ -4,6 +4,8 @@ import type { EditBoundary } from './useEditSession';
 
 export interface NumericInputProps extends EditBoundary {
   id?: string;
+  /** The accessible name, for an input without a visible `<label>`. */
+  'aria-label'?: string;
   value: number;
   onChange: (value: number) => void;
   step?: number | string;
@@ -22,6 +24,7 @@ export interface NumericInputProps extends EditBoundary {
  */
 export function NumericInput({
   id,
+  'aria-label': ariaLabel,
   value,
   onChange,
   step,
@@ -60,6 +63,7 @@ export function NumericInput({
   return (
     <Input
       id={id}
+      aria-label={ariaLabel}
       type="text"
       inputMode="decimal"
       value={text}

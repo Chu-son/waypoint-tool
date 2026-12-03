@@ -26,7 +26,7 @@
 > パネルの状態は `uiSlice.dockLayout`（アプリ設定にのみ保存。プロジェクトの未保存扱いにはしない）。操作は `src/utils/dockLayout.ts` の純関数に集約している。
 - **`NumericInput`** ([`src/components/ui/common/NumericInput.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/NumericInput.tsx))
   - **概要**: 数値編集用インプット。入力中の中間状態を許容し、フォーカス外/Enter で確定。`step` 指定時は ↑/↓ キーで増減（Shift ×10、Alt ×0.1）。
-  - **主要Props**: `value`, `onChange`, `step`, `min`, `max`, `precision`, `onEditStart`, `onEditEnd`
+  - **主要Props**: `value`, `onChange`, `step`, `min`, `max`, `precision`, `onEditStart`, `onEditEnd`, `aria-label`
 - **`PoseAdjuster`** ([`src/components/ui/common/PoseAdjuster.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/PoseAdjuster.tsx))
   - **概要**: 位置・回転を目視で合わせるためのナッジパッド。↑↓←→ 移動と CCW/CW 回転ボタン（長押しでリピート）、粗/中/細のステップ切替。フォーカス中は矢印キーで移動、Q/E で回転、Shift ×10・Alt ×0.1。座標系はワールド軸（+X 右, +Y 上, +yaw 反時計回り）の相対量 `PoseNudge` を通知するだけで、値の保持や適用は呼び出し側が行う。`onNudge` が `false`（または `false` の Promise）を返すと「断られた」とみなし、その押下のあいだ以降の繰り返しを止める。Promise が未解決のあいだの繰り返しは捨てる（確認ダイアログが重ならない）。`MapPoseSection`（マップレイヤーの Inspector）、`LayerGroupPoseSection`（グループの一括位置調整）、`BasePoseSection`（ウェイポイント・アノテーションのグループの基準位置）、`GeoMapCard` で共用。
   - **主要Props**: `onNudge`, `onEditStart`, `onEditEnd`（押下/キー保持の一連操作を Undo 1 エントリにまとめるために使う）
@@ -44,8 +44,13 @@
   - **概要**: アノテーションオブジェクト（Point, OrientedPoint, Line, Rect, Circle）の配置・編集モード時にキャンバス上部に表示されるフローティングアクションバナー（サブツール・カラー選択・削除・完了）。
   - **主要Props**: なし
 - **`MapEditOverlay`** ([`src/components/ui/overlays/MapEditOverlay.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/MapEditOverlay.tsx))
-  - **概要**: マップ編集モード時にキャンバス上部に表示されるフローティングアクションバナー（直線・矩形・円形・ブラシのサブツール切り替え、塗りつぶし値設定、ブラシサイズ、削除、完了）。
+  - **概要**: マップ編集モード時にキャンバス上部に表示されるフローティングアクションバナー（選択・直線・矩形・円形・ブラシのサブツール切り替え、塗りつぶし値設定、ブラシサイズ、削除、完了）。
   - **主要Props**: なし
+- **`MapEditValueControls`** / **`useMapEditTarget`** ([`src/components/ui/overlays/MapEditValueControls.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/MapEditValueControls.tsx), [`useMapEditTarget.ts`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/useMapEditTarget.ts))
+  - **概要**: 手描きレイヤーの塗りの値（0〜255）の欄。黒・白のプリセット、プロジェクトのパレット 2 枠（空きはクリックで今の値を登録、登録済みはクリックで適用、右クリックで上書き・クリア。メニューは `ContextMenu`）、スライダー、数値入力（確定時に 0〜255 の整数へ丸める）。`MapEditOverlay` と `ManualLayerTools` で共用。対象は `useMapEditTarget` が 1 か所で決める：図形を選んでいれば（選択ツール）その図形、そうでなければブラシ（次に描く図形の値）。両方を同時には変えない。見出しと `aria-label`（「塗りの値（選択中の図形）」／「塗りの値（ブラシ）」）で対象を示す。
+  - **主要Props**: `variant`（`banner` | `panel`）, `compact`
+  - キャンバス側の描画フックのうち **`useMapEditPolyline`**（`canvas/hooks/`）は折れ線の下書き（頂点・カーソル位置のプレビュー）を持ち、最初のクリックから確定までを `useMapEditDrawGesture` の 1 ジェスチャーにする。Enter（確定）と Backspace（1 点戻す）は下書きの間だけ capture で受け、グローバルショートカットに届かせない。
+  - 同じファイルの **`MapEditLineWidthControl`** は線の幅（m。0 = 最細の 2 px）の欄。対象は同じく `useMapEditTarget`（選んだ線、なければ線のツールで次に描く線）で、どちらでもないときは何も描かない。
 - **`Modal`** ([`src/components/ui/common/Modal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/Modal.tsx))
   - **概要**: 汎用モーダルダイアログコンテナ（アニメーション背景・ヘッダー・フッター標準化）。開いている `Modal` は内部のスタック（モジュール変数）で積み順を管理し、Escape は**最前面の 1 つだけ**が `onClose` する（設定画面の上にインポート画面を重ねても、1 回の Escape で両方が閉じない）。
   - **主要Props**: `isOpen`, `onClose`, `title`, `children`, `footer`
@@ -71,7 +76,7 @@
   - **主要Props**: `checked`, `onChange`, `title`, `description`, `children`
 - **`BrowseInput`** ([`src/components/ui/common/BrowseInput.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/BrowseInput.tsx))
   - **概要**: ファイルやフォルダのパス入力欄と Browse ボタンを一体化した共通コンポーネント（デスクトップ高密度 `h-8` / `h-7`）。
-  - **主要Props**: `value`, `onChange`, `placeholder`, `dialogOptions`, `size`
+  - **主要Props**: `value`, `onChange`, `placeholder`, `dialogOptions`, `size`, `defaultPath`（ダイアログを開く場所。省略時は今の `value` から開く）
 - **`AlertBox`** ([`src/components/ui/common/AlertBox.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/AlertBox.tsx))
   - **概要**: パネルやモーダルで警告やエラーメッセージを表示するためのバナー部品。
   - **主要Props**: `title`, `variant`, `icon`, `children`
@@ -106,7 +111,7 @@
 - **`useTreeItemSelection({ selectedIds, selectFn, visibleIds, ... })`**: ツリー行のクリック（単一・Ctrl で追加/解除・Shift で範囲）と右クリック時の選択。3 つのツリーが共有する。
 - **`useTreeReveal({ treeType, getAncestorIds, expandItems })`**: 「ツリーで表示」（キャンバスの要素から対応する行へ）。先祖を `expandItems(ids)` で開き、行を一瞬光らせる `flashingId` を返す。
 - **`useExportPlan({ isOpen, onClose })`** (`ui/modals/useExportPlan.ts`): ExportModal のプロファイル/項目編集（ドラフト。保存操作でストアへ反映）、ファイルプレビュー、衝突チェック、エクスポート実行。
-- **`PluginCard`** (`ui/settings/PluginCard.tsx`): PluginsTab の 1 プラグイン分（有効化・並び替え・アイコン・インタプリタ上書き・SDK/依存状態）。**`ManualLayerTools`** (`ui/properties/ManualLayerTools.tsx`): 手動ベクターレイヤーの描画ツール・塗り種別・描画オブジェクト一覧。
+- **`PluginCard`** (`ui/settings/PluginCard.tsx`): PluginsTab の 1 プラグイン分（有効化・並び替え・アイコン・インタプリタ上書き・SDK/依存状態）。**`ManualLayerTools`** (`ui/properties/ManualLayerTools.tsx`): 手動ベクターレイヤーの描画ツール（選択ツールを含む）・塗りの値（`MapEditValueControls`）・描画オブジェクト一覧（行を押すと選択ツールに切り替えてその図形を選ぶ）。
 - **`useTreeItemSelection`** / **`useTreeReveal`**: ツリーのクリック・Shift 範囲選択、および選択要素までの自動展開・スクロール。
 - **`useResponsiveContainer`**: コンテナ幅に応じたレスポンシブ表示切り替え。
 - **`useBasePose(domain, id)`** / **`useBasePoseTarget()`**: グループの基準位置（と保存済みか）、Inspector が対象にしているグループ。ウェイポイント・アノテーション・選択が変わったときだけ計算し直す（カーソル位置の更新のたびに子孫を走査しない）。`BasePoseSection` と `BasePoseMarkerLayer` が使う。

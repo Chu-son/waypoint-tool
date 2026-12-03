@@ -131,19 +131,24 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     return filename.replace(/\.wptroj$/i, '');
   }, [currentProjectPath]);
 
-  // Root directory: profile-specific or fallback to lastDirectory or project parent directory
-  const rootDir = useMemo(() => {
-    if (activeProfile.outputRootDir) return activeProfile.outputRootDir;
-    if (currentProjectPath) {
-      const lastSlash = Math.max(currentProjectPath.lastIndexOf('/'), currentProjectPath.lastIndexOf('\\'));
-      if (lastSlash > -1) return currentProjectPath.substring(0, lastSlash);
-    }
-    return lastDirectory || '';
-  }, [activeProfile.outputRootDir, currentProjectPath, lastDirectory]);
+  // The folder holding the project file; null while the project has never been saved.
+  const projectDir = useMemo(() => {
+    if (!currentProjectPath) return null;
+    const lastSlash = Math.max(currentProjectPath.lastIndexOf('/'), currentProjectPath.lastIndexOf('\\'));
+    return lastSlash > -1 ? currentProjectPath.substring(0, lastSlash) : null;
+  }, [currentProjectPath]);
+
+  // Root directory: profile-specific or fallback to the project's folder or lastDirectory
+  const rootDir = activeProfile.outputRootDir || projectDir || lastDirectory || '';
 
   const handleRootDirChange = (newDir: string) => {
     updateExportProfile(activeProfile.id, { outputRootDir: newDir });
     setLastDirectory(newDir);
+  };
+
+  /** Sets the output root to the folder holding the project file. */
+  const handleUseProjectDirAsRoot = () => {
+    if (projectDir) handleRootDirChange(projectDir);
   };
 
   // Resolve files for the tree preview
@@ -543,6 +548,8 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     handleInsertVariable,
     handlePatternSelect,
     handleRootDirChange,
+    projectDir,
+    handleUseProjectDirAsRoot,
     handleSaveAndExport,
     handleSaveOnly,
     handleToggleItemEnabled,

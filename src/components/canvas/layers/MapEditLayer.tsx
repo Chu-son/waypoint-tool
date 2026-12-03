@@ -10,33 +10,57 @@ export interface SingleLayerProps {
   layer: ManualCustomLayer;
   selectedEditObjectId: string | null;
   isExportPreview: boolean;
+  /** True for the layer being edited: only its shapes react to the pointer. */
+  interactive?: boolean;
   onObjectPointerDown?: (e: FederatedPointerEvent, layerId: string, objId: string) => void;
   onObjectHandlePointerDown?: (e: FederatedPointerEvent, layerId: string, objId: string) => void;
   onObjectResizeHandlePointerDown?: (e: FederatedPointerEvent, layerId: string, objId: string, handle: string) => void;
 }
 
+type ObjectPointerHandler = (e: FederatedPointerEvent, layerId: string, objId: string) => void;
+type ObjectResizeHandler = (e: FederatedPointerEvent, layerId: string, objId: string, handle: string) => void;
+
+interface RenderEditObjectOptions {
+  layerId: string;
+  obj: EditObject;
+  opacity: number;
+  scale: number;
+  selectedEditObjectId: string | null;
+  isExportPreview: boolean;
+  /** The shape being drawn: never picked, drawn in the preview colour. */
+  isPreview?: boolean;
+  isReference?: boolean;
+  /** Whether pointer presses on the shape reach the handlers; off for layers that are not being edited. */
+  interactive?: boolean;
+  onObjectPointerDown?: ObjectPointerHandler;
+  onObjectHandlePointerDown?: ObjectPointerHandler;
+  onObjectResizeHandlePointerDown?: ObjectResizeHandler;
+}
+
 /**
  * Renders an EditObject for a ManualCustomLayer.
  */
-function renderSingleEditObject(
-  layerId: string,
-  obj: EditObject,
-  opacity: number,
-  scale: number,
-  selectedEditObjectId: string | null,
-  isExportPreview: boolean,
+function renderSingleEditObject({
+  layerId,
+  obj,
+  opacity,
+  scale,
+  selectedEditObjectId,
+  isExportPreview,
   isPreview = false,
   isReference = false,
-  onObjectPointerDown?: (e: FederatedPointerEvent, layerId: string, objId: string) => void,
-  onObjectHandlePointerDown?: (e: FederatedPointerEvent, layerId: string, objId: string) => void,
-  onObjectResizeHandlePointerDown?: (e: FederatedPointerEvent, layerId: string, objId: string, handle: string) => void,
-) {
+  interactive = false,
+  onObjectPointerDown,
+  onObjectHandlePointerDown,
+  onObjectResizeHandlePointerDown,
+}: RenderEditObjectOptions) {
   const safeScale = Math.max(scale, 0.001);
   const isEffectiveExportPreview = isExportPreview && !isReference;
   const isSelected = !isEffectiveExportPreview && !isPreview && selectedEditObjectId === obj.id;
   const fillVal = Math.min(255, Math.max(0, Math.round(obj.fillValue)));
   const colorHex = (fillVal << 16) | (fillVal << 8) | fillVal;
   const strokeColor = isSelected ? CANVAS_ACCENT_COLOR : isPreview ? CANVAS_PREVIEW_COLOR : colorHex;
+  const bodyEventMode = interactive && !isEffectiveExportPreview && !isPreview ? 'dynamic' : 'none';
 
   if (obj.type === 'rect') {
     const handleOffset = obj.width / 2 + 20 / safeScale;
@@ -51,7 +75,7 @@ function renderSingleEditObject(
       <pixiContainer key={obj.id} x={obj.cx} y={obj.cy} rotation={obj.angle}>
         {/* Main rectangle graphics */}
         <pixiGraphics
-          eventMode={isEffectiveExportPreview || isPreview ? 'none' : 'dynamic'}
+          eventMode={bodyEventMode}
           cursor="pointer"
           onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
           draw={(g) => {
@@ -118,7 +142,7 @@ function renderSingleEditObject(
     return (
       <pixiContainer key={obj.id} x={obj.cx} y={obj.cy}>
         <pixiGraphics
-          eventMode={isEffectiveExportPreview || isPreview ? 'none' : 'dynamic'}
+          eventMode={bodyEventMode}
           cursor="pointer"
           onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
           draw={(g) => {
@@ -173,7 +197,7 @@ function renderSingleEditObject(
     return (
       <pixiContainer key={obj.id}>
         <pixiGraphics
-          eventMode={isEffectiveExportPreview || isPreview ? 'none' : 'dynamic'}
+          eventMode={bodyEventMode}
           cursor="pointer"
           onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
           draw={(g) => {
@@ -233,7 +257,7 @@ function renderSingleEditObject(
     return (
       <pixiContainer key={obj.id}>
         <pixiGraphics
-          eventMode={isEffectiveExportPreview || isPreview ? 'none' : 'dynamic'}
+          eventMode={bodyEventMode}
           cursor="pointer"
           onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
           draw={(g) => {
@@ -316,6 +340,80 @@ function renderSingleEditObject(
         )}
       </pixiContainer>
     );
+  } else if (obj.type === 'polyline') {
+    if (obj.points.length === 0) return null;
+    const pts = obj.points;
+    const lineStrokeWidth = Math.max(2 / safeScale, obj.lineWidth || 0);
+    const tracePath = (g: import('pixi.js').Graphics) => {
+      g.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+    };
+
+    return (
+      <pixiContainer key={obj.id}>
+        <pixiGraphics
+          eventMode={bodyEventMode}
+          cursor="pointer"
+          onPointerDown={(e: FederatedPointerEvent) => onObjectPointerDown?.(e, layerId, obj.id)}
+          draw={(g) => {
+            g.clear();
+            // Invisible broad stroke for easy hit test
+            g.strokeStyle = { width: 14 / safeScale, color: CANVAS_HIT_AREA_COLOR, alpha: 0.001, join: 'round' };
+            tracePath(g);
+            g.stroke();
+
+            if (isSelected) {
+              g.strokeStyle = {
+                width: lineStrokeWidth + 4 / safeScale,
+                color: CANVAS_ACCENT_COLOR,
+                alpha: 0.6,
+                join: 'round',
+              };
+              tracePath(g);
+              g.stroke();
+            }
+
+            if (!isEffectiveExportPreview || isPreview) {
+              g.strokeStyle = {
+                width: lineStrokeWidth,
+                color: strokeColor,
+                alpha: opacity,
+                cap: 'round',
+                join: 'round',
+              };
+              tracePath(g);
+              g.stroke();
+
+              // Vertices
+              g.fillStyle = { color: isPreview ? CANVAS_PREVIEW_COLOR : colorHex, alpha: opacity };
+              for (const p of pts) g.circle(p.x, p.y, 3 / safeScale);
+              g.fill();
+            } else if (isSelected) {
+              g.strokeStyle = { width: lineStrokeWidth, color: CANVAS_ACCENT_COLOR, alpha: 1.0, join: 'round' };
+              tracePath(g);
+              g.stroke();
+            }
+          }}
+        />
+
+        {/* A handle on every vertex when selected */}
+        {isSelected &&
+          pts.map((p, i) => (
+            <CanvasHandle
+              key={i}
+              x={p.x}
+              y={p.y}
+              scale={scale}
+              type="square"
+              colorHex={CANVAS_ACCENT_COLOR}
+              cursor="crosshair"
+              onPointerDown={(e: FederatedPointerEvent) =>
+                onObjectResizeHandlePointerDown?.(e, layerId, obj.id, `v${i}`)
+              }
+            />
+          ))}
+      </pixiContainer>
+    );
   }
   return null;
 }
@@ -328,6 +426,7 @@ export function MapEditSingleLayer({
   layer,
   selectedEditObjectId,
   isExportPreview,
+  interactive = false,
   onObjectPointerDown,
   onObjectHandlePointerDown,
   onObjectResizeHandlePointerDown,
@@ -337,19 +436,18 @@ export function MapEditSingleLayer({
   return (
     <pixiContainer key={layer.id}>
       {layer.editObjects.map((obj) =>
-        renderSingleEditObject(
-          layer.id,
+        renderSingleEditObject({
+          layerId: layer.id,
           obj,
-          layer.opacity,
+          opacity: layer.opacity,
           scale,
-          selectedEditObjectId,
+          // Another layer's shapes are never shown as selected, even if one shares the selected id.
+          selectedEditObjectId: interactive ? selectedEditObjectId : null,
           isExportPreview,
-          false,
-          !!layer.is_reference,
-          onObjectPointerDown,
-          onObjectHandlePointerDown,
-          onObjectResizeHandlePointerDown,
-        ),
+          isReference: !!layer.is_reference,
+          interactive,
+          ...(interactive && { onObjectPointerDown, onObjectHandlePointerDown, onObjectResizeHandlePointerDown }),
+        }),
       )}
     </pixiContainer>
   );
@@ -379,7 +477,15 @@ export const MapEditToolOverlay = memo(function MapEditToolOverlay({
     <>
       {/* Preview object being created */}
       {previewObject &&
-        renderSingleEditObject('preview', previewObject, 0.7, scale, null, isExportPreview, true, false)}
+        renderSingleEditObject({
+          layerId: 'preview',
+          obj: previewObject,
+          opacity: 0.7,
+          scale,
+          selectedEditObjectId: null,
+          isExportPreview,
+          isPreview: true,
+        })}
 
       {/* Brush cursor preview for freehand tool */}
       {!isExportPreview && brushPreviewPos && brushPreviewRadius > 0 && (

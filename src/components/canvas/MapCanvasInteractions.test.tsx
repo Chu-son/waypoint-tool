@@ -7,6 +7,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { MapCanvas } from './MapCanvas';
+import { ShortcutManager } from '../common/ShortcutManager';
 import { renderWithStore } from '../../test/render';
 import { getAppState, getEditObjects, PAST_WELCOME } from '../../test/store';
 import {
@@ -23,19 +24,28 @@ import {
   waypointTree,
 } from '../../test/fixtures';
 import { useAppStore } from '../../stores/appStore';
+import { DialogAPI } from '../../api';
 import { DEFAULT_GEO_MAP } from '../../stores/migrations/geoMapNormalization';
 import { quaternionToYaw } from '../../utils/transformUtils';
 import { detectGeneratorModifications } from '../../utils/generatorStashUtils';
 import { CLIP_HANDLES } from '../../utils/mapClip';
 import type { AppState } from '../../stores/appStore';
+import type { PolylineEditObject } from '../../types/layer';
 
 vi.mock('@pixi/react', () => import('../../test/mocks/pixi').then((m) => m.pixiReactMock));
 vi.mock('pixi.js', () => import('../../test/mocks/pixi').then((m) => m.pixiJsMock));
 
 const toScreen = (x: number, y: number) => ({ clientX: 400 + x, clientY: 400 - y });
 
-function renderCanvas(state: Partial<AppState> = {}) {
-  const utils = renderWithStore(<MapCanvas />, { ...PAST_WELCOME, ...state });
+/** `withShortcuts` also mounts the global keyboard shortcuts, to check what a key reaches. */
+function renderCanvas(state: Partial<AppState> = {}, { withShortcuts = false } = {}) {
+  const utils = renderWithStore(
+    <>
+      <MapCanvas />
+      {withShortcuts && <ShortcutManager />}
+    </>,
+    { ...PAST_WELCOME, ...state },
+  );
   const viewport = screen.getByTestId('pixi-app').parentElement!;
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({
     left: 0,
@@ -887,6 +897,7 @@ describe('MapCanvas tools', () => {
         ...layerStackState(makeManualCustomLayer('wall', { editObjects: [shape] })),
         activeCustomLayerId: 'wall',
         isMapEditMode: true,
+        mapEditSubTool: 'select' as const,
       });
 
       it('puts a moved shape back on Escape', () => {
@@ -1019,6 +1030,310 @@ describe('MapCanvas tools', () => {
           expect(getAppState().customLayers).toHaveLength(0);
           expectNothingRecorded();
         });
+      });
+    });
+  });
+
+  describe('editing a hand-drawn layer', () => {
+    const rect = (id: string, cx: number, cy: number) =>
+      ({ id, type: 'rect', cx, cy, width: 20, height: 20, angle: 0, fillValue: 0 }) as const;
+    const editingWallNextToOther = (mapEditSubTool: AppState['mapEditSubTool'] = 'rect') =>
+      ({
+        ...layerStackState(
+          makeManualCustomLayer('wall', { editObjects: [rect('w', 30, 40)] }),
+          makeManualCustomLayer('other', { editObjects: [rect('o', 100, 0)] }),
+        ),
+        appMode: {
+          mode: 'custom_layer_edit',
+          targetLayerId: 'wall',
+          subTool: mapEditSubTool,
+          fillValue: 0,
+          brushSize: 10,
+        },
+        selection: { type: 'layers', ids: ['wall'], selectedObjectId: null },
+        activeCustomLayerId: 'wall',
+        isMapEditMode: true,
+        mapEditSubTool,
+      }) satisfies Partial<AppState>;
+    const shapeDrawnAt = (container: HTMLElement, x: number, y: number) => {
+      const el = container.querySelector(`pixicontainer[x="${x}"][y="${y}"] > pixigraphics`);
+      if (!el) throw new Error(`No shape drawn at (${x}, ${y})`);
+      return el;
+    };
+    const pressShape = (container: HTMLElement, x: number, y: number) =>
+      fireEvent.pointerDown(shapeDrawnAt(container, x, y), { button: 0, pointerId: 1, ...toScreen(x, y) });
+
+    it('starts editing with no shape picked, even one picked from the object list beforehand', () => {
+      renderCanvas({
+        ...layerStackState(makeManualCustomLayer('wall', { editObjects: [rect('w', 30, 40)] })),
+        selection: { type: 'layers', ids: ['wall'], selectedObjectId: 'w' },
+        activeCustomLayerId: 'wall',
+        selectedEditObjectId: 'w',
+        mapEditSubTool: 'rect',
+      });
+
+      act(() => getAppState().setMapEditMode(true));
+
+      expect(getAppState().isMapEditMode).toBe(true);
+      expect(getAppState().selectedEditObjectId).toBeNull();
+      expect(getAppState().activeCustomLayerId).toBe('wall');
+    });
+
+    describe('with a drawing tool', () => {
+      it('draws a new shape even when the press lands on an existing one, and leaves it unselected', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('rect'));
+        expect(shapeDrawnAt(container, 30, 40)).toHaveAttribute('eventmode', 'none');
+
+        pressShape(container, 30, 40);
+        pointer.move(80, 90);
+        pointer.up(80, 90);
+
+        expect(getEditObjects('wall')).toHaveLength(2);
+        expect(getEditObjects('wall')[0]).toEqual(rect('w', 30, 40));
+        expect(getAppState().selectedEditObjectId).toBeNull();
+      });
+
+      it('leaves the shapes of another hand-drawn layer alone and draws on the layer being edited', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('rect'));
+
+        pressShape(container, 100, 0);
+        pointer.move(150, 50);
+        pointer.up(150, 50);
+
+        expect(getAppState().activeCustomLayerId).toBe('wall');
+        expect(getEditObjects('other')).toEqual([rect('o', 100, 0)]);
+        expect(getEditObjects('wall')).toHaveLength(2);
+      });
+    });
+
+    describe('with the polyline tool', () => {
+      const polylines = () => getEditObjects('wall').filter((o) => o.type === 'polyline');
+      const click = (pointer: ReturnType<typeof renderCanvas>['pointer'], x: number, y: number) => {
+        pointer.down(x, y);
+        pointer.up(x, y);
+      };
+      const doubleClickAt = (
+        { pointer, viewport }: Pick<ReturnType<typeof renderCanvas>, 'pointer' | 'viewport'>,
+        x: number,
+        y: number,
+      ) => {
+        click(pointer, x, y);
+        click(pointer, x, y);
+        fireEvent.doubleClick(viewport, { button: 0, ...toScreen(x, y) });
+      };
+
+      it('joins the clicked points, finishing on a double-click without repeating the last one', () => {
+        const canvas = renderCanvas({ ...editingWallNextToOther('polyline'), mapEditLineWidth: 0.2 });
+
+        click(canvas.pointer, 0, 0);
+        click(canvas.pointer, 100, 0);
+        doubleClickAt(canvas, 100, 100);
+
+        expect(polylines()).toHaveLength(1);
+        expect(polylines()[0]).toMatchObject({
+          fillValue: 0,
+          lineWidth: 0.2,
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 100 },
+          ],
+        });
+        expect(getAppState().selectedEditObjectId).toBeNull();
+      });
+
+      it('takes the whole polyline back with one undo', () => {
+        const canvas = renderCanvas(editingWallNextToOther('polyline'));
+
+        click(canvas.pointer, 0, 0);
+        click(canvas.pointer, 100, 0);
+        doubleClickAt(canvas, 100, 100);
+        expect(getAppState().historyPast).toHaveLength(1);
+        act(() => getAppState().undo());
+
+        expect(polylines()).toEqual([]);
+      });
+
+      it('finishes on Enter, and Backspace takes back the last point without deleting anything else', () => {
+        const { pointer } = renderCanvas(editingWallNextToOther('polyline'), { withShortcuts: true });
+        // Were Backspace to reach the global shortcut, it would offer to delete the selected layer.
+        const askToDelete = vi.spyOn(DialogAPI, 'ask').mockResolvedValue(true);
+
+        click(pointer, 0, 0);
+        click(pointer, 100, 0);
+        click(pointer, 100, 100);
+        fireEvent.keyDown(window, { key: 'Backspace' });
+        fireEvent.keyDown(window, { key: 'Enter' });
+
+        expect(polylines()[0].type === 'polyline' && polylines()[0].points).toEqual([
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ]);
+        expect(getEditObjects('wall')).toHaveLength(2);
+        expect(askToDelete).not.toHaveBeenCalled();
+        expect(getAppState().customLayers.map((l) => l.id)).toEqual(['wall', 'other']);
+      });
+
+      it.each([
+        ['Escape', () => escape()],
+        ['switching to another tool', () => act(() => getAppState().setMapEditSubTool('rect'))],
+        ['leaving the editor', () => act(() => getAppState().setMapEditMode(false))],
+        ['undo', () => act(() => getAppState().undo())],
+      ])('throws away a polyline still being drawn on %s, leaving nothing behind', (_, discard) => {
+        const { pointer } = renderCanvas(editingWallNextToOther('polyline'));
+        click(pointer, 0, 0);
+        click(pointer, 100, 0);
+
+        discard();
+
+        expect(polylines()).toEqual([]);
+        expect(getAppState().historyPast).toEqual([]);
+      });
+
+      it('stops panning once the middle button is found released, even if it was let go outside the canvas', () => {
+        const canvas = renderCanvas(editingWallNextToOther('polyline'));
+        click(canvas.pointer, 0, 0);
+
+        canvas.pointer.down(0, 0, { button: 1 });
+        canvas.pointer.move(50, 50, { button: 1, buttons: 4 });
+        // Released over a side panel: the canvas never sees the pointerup, only later moves with no button.
+        canvas.pointer.move(250, 250, { buttons: 0 });
+        canvas.pointer.move(300, 300, { buttons: 0 });
+        // The view moved by (50, 50) only: screen (150, 50) is world (100, 0).
+        doubleClickAt(canvas, 150, 50);
+
+        expect(polylines()[0].type === 'polyline' && polylines()[0].points).toEqual([
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ]);
+      });
+
+      it('keeps the points placed so far while the map is panned with the middle button', () => {
+        const canvas = renderCanvas(editingWallNextToOther('polyline'));
+        // As in a browser: a pointer captured during a press is let go when the button is released.
+        let captured = false;
+        vi.spyOn(canvas.viewport, 'setPointerCapture').mockImplementation(() => void (captured = true));
+        click(canvas.pointer, 0, 0);
+
+        canvas.pointer.down(0, 0, { button: 1 });
+        canvas.pointer.move(50, 50, { button: 1, buttons: 4 });
+        canvas.pointer.up(50, 50, { button: 1 });
+        if (captured) fireEvent.lostPointerCapture(canvas.viewport, { pointerId: 1 });
+        // The view moved by (50, 50) on screen: screen (150, 50) is now world (100, 0).
+        doubleClickAt(canvas, 150, 50);
+
+        expect(polylines()).toHaveLength(1);
+        expect(polylines()[0].type === 'polyline' && polylines()[0].points).toHaveLength(2);
+      });
+    });
+
+    describe('with the select tool', () => {
+      it('picks and moves a shape of the layer being edited', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+
+        pressShape(container, 30, 40);
+        pointer.move(50, 60);
+        pointer.up(50, 60);
+
+        expect(getAppState().selectedEditObjectId).toBe('w');
+        expect(getEditObjects('wall')[0]).toMatchObject({ cx: 50, cy: 60 });
+      });
+
+      it('does not pick the shapes of another hand-drawn layer', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        expect(shapeDrawnAt(container, 100, 0)).toHaveAttribute('eventmode', 'none');
+
+        pressShape(container, 100, 0);
+        pointer.move(150, 50);
+        pointer.up(150, 50);
+
+        expect(getAppState().activeCustomLayerId).toBe('wall');
+        expect(getAppState().selectedEditObjectId).toBeNull();
+        expect(getEditObjects('other')).toEqual([rect('o', 100, 0)]);
+        expect(getEditObjects('wall')).toEqual([rect('w', 30, 40)]);
+      });
+
+      it('lets go of the picked shape when empty space is clicked, keeping the layer being edited', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+
+        pointer.down(-200, -200);
+        pointer.up(-200, -200);
+
+        expect(getAppState().selectedEditObjectId).toBeNull();
+        expect(getAppState().activeCustomLayerId).toBe('wall');
+        expect(getEditObjects('wall')).toEqual([rect('w', 30, 40)]);
+      });
+
+      it('lets go of the picked shape when a drawing tool is chosen', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+
+        act(() => getAppState().setMapEditSubTool('circle'));
+
+        expect(getAppState().selectedEditObjectId).toBeNull();
+      });
+
+      it('lets go of the picked shape on Escape, and ends editing on the next one', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+
+        escape();
+        expect(getAppState().selectedEditObjectId).toBeNull();
+        expect(getAppState().isMapEditMode).toBe(true);
+        expect(getAppState().activeCustomLayerId).toBe('wall');
+
+        escape();
+        expect(getAppState().isMapEditMode).toBe(false);
+      });
+
+      it('moves one vertex of a polyline by its handle', () => {
+        const polyline: PolylineEditObject = {
+          id: 'p',
+          type: 'polyline',
+          fillValue: 0,
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 100 },
+          ],
+        };
+        const { pointer, container } = renderCanvas({
+          ...editingWallNextToOther('select'),
+          ...layerStackState(makeManualCustomLayer('wall', { editObjects: [polyline] })),
+          selection: { type: 'layers', ids: ['wall'], selectedObjectId: 'p' },
+          selectedEditObjectId: 'p',
+        });
+        const vertex = container.querySelector('pixigraphics[x="100"][y="0"][cursor="crosshair"]')!;
+
+        fireEvent.pointerDown(vertex, { button: 0, pointerId: 1, ...toScreen(100, 0) });
+        pointer.move(150, -20);
+        pointer.up(150, -20);
+
+        expect(getEditObjects('wall')[0]).toMatchObject({
+          points: [
+            { x: 0, y: 0 },
+            { x: 150, y: -20 },
+            { x: 100, y: 100 },
+          ],
+        });
+      });
+
+      it('resizes a rectangle from a corner, leaving the opposite corner where it was', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+        // The rectangle spans world (20, 30)..(40, 50); its handle at local (10, 10) is the corner (40, 50).
+        const corner = container.querySelector('pixicontainer[x="30"][y="40"] > pixigraphics[x="10"][y="10"]')!;
+
+        fireEvent.pointerDown(corner, { button: 0, pointerId: 1, ...toScreen(40, 50) });
+        pointer.move(60, 70);
+        pointer.up(60, 70);
+
+        expect(getEditObjects('wall')[0]).toMatchObject({ cx: 40, cy: 50, width: 40, height: 40 });
       });
     });
   });

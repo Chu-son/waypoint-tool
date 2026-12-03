@@ -1,4 +1,5 @@
 import { StateCreator } from 'zustand';
+import { EMPTY_MAP_EDIT_PALETTE } from '../../utils/mapEditTools';
 import type { AppState } from '../appStore';
 import {
   OptionsSchema,
@@ -319,6 +320,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           layerVisibilitySets: data.layer_visibility_sets,
           activeLayerVisibilitySetId: data.active_layer_visibility_set_id,
           waypointSuppressionSets: data.waypoint_suppression_sets,
+          mapEditPalette: data.map_edit_palette,
           activeWaypointSuppressionSetId: data.active_waypoint_suppression_set_id,
           optionsSchema: data.options_schema,
           robotFootprint: data.robot_footprint,
@@ -393,6 +395,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           activeLayerVisibilitySetId: null,
           waypointSuppressionSets: [],
           activeWaypointSuppressionSetId: null,
+          mapEditPalette: [...EMPTY_MAP_EDIT_PALETTE],
           optionsSchema: null,
           robotFootprint: DEFAULT_ROBOT_FOOTPRINT,
           occupancySettings: DEFAULT_OCCUPANCY_SETTINGS,

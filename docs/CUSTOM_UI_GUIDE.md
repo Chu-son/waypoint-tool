@@ -307,7 +307,7 @@ UI全体のカラーテーマ（背景色、パネル色、ボタン色、テキ
 | `open_import_modal` | ウェイポイントインポートモーダルを開く | なし |
 | `open_settings_modal` | 設定モーダルを開く | `{ tab: "robot" \| "general" \| "options" \| "plugins" }` |
 | `set_annotation_tool` | アノテーション配置モードを開始（ツール制限・グループ指定・変数保存対応） | `{ tool?, defaultColor?, defaultName?, allowedTools?, groupName?, saveToVariable? }` |
-| `start_map_edit` | マップ編集モードを開始（手動レイヤー自動確保） | `{ subTool: "circle" \| "rect" \| "line" \| "freehand", fillValue: 0 \| 255, brushSize?: number, layerName?: string }` |
+| `start_map_edit` | マップ編集モードを開始（手動レイヤー自動確保） | `{ subTool: "select" \| "circle" \| "rect" \| "line" \| "polyline" \| "freehand", fillValue: 0 \| 255, brushSize?: number, layerName?: string }`（未知の `subTool` は無視） |
 | `stop_map_edit` | マップ編集モードを終了 | なし |
 | `set_robot_footprint` | ロボットのフットプリントパラメータを変更 | `{ type?, radius?, length?, width?, offset_x?, offset_y? }` |
 | `setRobotFootprintRadius` | ロボットの円形Footprint半径を変更 | `{ value: number }` |

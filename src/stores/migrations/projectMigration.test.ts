@@ -245,6 +245,7 @@ describe('projectMigration', () => {
       'layer_root_ids',
       'layer_groups',
       'custom_layers',
+      'map_edit_palette',
       'annotation_objects',
       'annotation_groups',
       'root_annotation_ids',
@@ -752,6 +753,13 @@ describe('projectMigration', () => {
         child: { id: 'child', type: 'manual' },
       },
     };
+
+    it('gives a project saved before the hand-drawn layer palette existed two empty slots', () => {
+      expect(migrateAndNormalizeProjectData({ version: 1, ...tree }).map_edit_palette).toEqual([null, null]);
+      expect(
+        migrateAndNormalizeProjectData({ version: 1, ...tree, map_edit_palette: [128, 'x'] }).map_edit_palette,
+      ).toEqual([128, null]);
+    });
 
     it('gives a project saved before suppression sets existed none', () => {
       const normalized = migrateAndNormalizeProjectData({ version: 1, ...tree });

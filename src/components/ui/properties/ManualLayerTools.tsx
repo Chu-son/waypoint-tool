@@ -1,23 +1,24 @@
-import { Slash, Square, Circle, Pencil, Trash2 } from 'lucide-react';
+import { Slash, Square, Circle, Pencil, Trash2, MousePointer2, Spline } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
 import type { ManualCustomLayer } from '../../../types/store';
+import type { MapEditSubTool } from '../../../types/layer';
 import { Button } from '../common/Button';
-import { Label } from '../common/Label';
 import { Slider } from '../common/Slider';
 import { FieldLabel } from '../common/FieldLabel';
 import { cn } from '../../../utils/cn';
+import { MapEditLineWidthControl, MapEditValueControls } from '../overlays/MapEditValueControls';
 
-type SubTool = 'line' | 'rect' | 'circle' | 'freehand';
-
-const DRAW_TOOLS: { tool: SubTool; label: string; Icon: LucideIcon }[] = [
+const DRAW_TOOLS: { tool: MapEditSubTool; label: string; Icon: LucideIcon }[] = [
+  { tool: 'select', label: 'Select', Icon: MousePointer2 },
   { tool: 'line', label: 'Line', Icon: Slash },
+  { tool: 'polyline', label: 'Polyline', Icon: Spline },
   { tool: 'rect', label: 'Rectangle', Icon: Square },
   { tool: 'circle', label: 'Circle', Icon: Circle },
   { tool: 'freehand', label: 'Brush', Icon: Pencil },
 ];
 
-const OBJECT_ICONS: Record<string, LucideIcon> = { line: Slash, rect: Square, circle: Circle };
+const OBJECT_ICONS: Record<string, LucideIcon> = { line: Slash, polyline: Spline, rect: Square, circle: Circle };
 
 /** Drawing tools, fill type, brush size and the drawn-object list of a manual (vector) map layer. */
 export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
@@ -25,8 +26,6 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
   const setMapEditMode = useAppStore((state) => state.setMapEditMode);
   const mapEditSubTool = useAppStore((state) => state.mapEditSubTool);
   const setMapEditSubTool = useAppStore((state) => state.setMapEditSubTool);
-  const mapEditFillValue = useAppStore((state) => state.mapEditFillValue);
-  const setMapEditFillValue = useAppStore((state) => state.setMapEditFillValue);
   const mapEditBrushSize = useAppStore((state) => state.mapEditBrushSize);
   const setMapEditBrushSize = useAppStore((state) => state.setMapEditBrushSize);
   const selectedEditObjectId = useAppStore((state) => state.selectedEditObjectId);
@@ -37,7 +36,7 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
     <div className="space-y-4">
       <div className="space-y-2">
         <FieldLabel className="text-[10px]">Vector Drawing Tools</FieldLabel>
-        <div className="grid grid-cols-4 gap-1.5 bg-surface-base/60 p-1 rounded-xl border border-border-base/40">
+        <div className="grid grid-cols-3 gap-1.5 bg-surface-base/60 p-1 rounded-xl border border-border-base/40">
           {DRAW_TOOLS.map(({ tool, label, Icon }) => (
             <button
               key={tool}
@@ -60,37 +59,8 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <Label className="text-[11px] font-semibold text-text-muted">Paint Fill Type</Label>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setMapEditFillValue(0)}
-            className={cn(
-              'flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition-all',
-              mapEditFillValue === 0
-                ? 'bg-surface-base border-border-base text-text-inverse shadow-sm'
-                : 'bg-surface-panel border-border-base/40 text-text-muted hover:text-text-base',
-            )}
-          >
-            <div className="w-2.5 h-2.5 rounded-full bg-surface-base border border-border-base" />
-            <span>Obstacle (0)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMapEditFillValue(255)}
-            className={cn(
-              'flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition-all',
-              mapEditFillValue === 255
-                ? 'bg-text-inverse border-border-base text-surface-base shadow-sm'
-                : 'bg-surface-panel border-border-base/40 text-text-muted hover:text-text-base',
-            )}
-          >
-            <div className="w-2.5 h-2.5 rounded-full bg-text-inverse border border-border-base" />
-            <span>Free (255)</span>
-          </button>
-        </div>
-      </div>
+      <MapEditValueControls variant="panel" />
+      <MapEditLineWidthControl variant="panel" />
 
       {mapEditSubTool === 'freehand' && (
         <div className="space-y-1">
@@ -124,7 +94,11 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
               return (
                 <div
                   key={obj.id}
-                  onClick={() => setSelectedEditObjectId(obj.id)}
+                  onClick={() => {
+                    // A shape is picked with the select tool, so picking one from the list switches to it.
+                    if (isMapEditMode) setMapEditSubTool('select');
+                    setSelectedEditObjectId(obj.id);
+                  }}
                   className={cn(
                     'p-2 rounded-xl border text-xs flex items-center justify-between cursor-pointer transition-all',
                     selectedEditObjectId === obj.id
@@ -137,8 +111,11 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
                     <span className="font-medium capitalize">
                       {obj.type} #{idx + 1}
                     </span>
-                    <span className="text-[9px] px-1 py-0.5 rounded bg-surface-panel/80 text-text-muted">
-                      {obj.fillValue === 0 ? 'Obstacle' : 'Free'}
+                    <span
+                      className="text-[9px] px-1 py-0.5 rounded bg-surface-panel/80 text-text-muted font-mono"
+                      title="塗りの値 (0 = 障害物, 255 = 自由領域)"
+                    >
+                      {obj.fillValue}
                     </span>
                   </div>
                   <Button

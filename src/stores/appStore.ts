@@ -89,6 +89,7 @@ export const useAppStore = create<AppState>()(
         showProperties: state.showProperties,
         mapEditFillValue: state.mapEditFillValue,
         mapEditBrushSize: state.mapEditBrushSize,
+        mapEditLineWidth: state.mapEditLineWidth,
         mapEditSubTool: state.mapEditSubTool,
         dockLayout: state.dockLayout,
         autoFocusInspector: state.autoFocusInspector,

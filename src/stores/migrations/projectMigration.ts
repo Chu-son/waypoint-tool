@@ -20,6 +20,7 @@ import { normalizeLayerTreeData } from './layerTreeNormalization';
 import { normalizeBasePoses } from '../../utils/basePoseNormalization';
 import { layerOrderOf } from '../../utils/layerTree';
 import { suppressionSetTargetIds } from '../../utils/waypointSuppressionSets';
+import { normalizeMapEditPalette } from '../../utils/mapEditTools';
 import { normalizeOptionsSchema } from '../../utils/optionSchema';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -557,6 +558,7 @@ export function normalizeV1(raw: any): StrictProjectData {
     layer_root_ids: layerTree.rootLayerIds,
     layer_groups: layerTree.layerGroups,
     custom_layers: customLayers,
+    map_edit_palette: normalizeMapEditPalette(data.map_edit_palette ?? data.mapEditPalette),
     annotation_objects: annotationObjects,
     annotation_groups: normalizeBasePoses(annotationGroups),
     root_annotation_ids: rootAnnotationIds,

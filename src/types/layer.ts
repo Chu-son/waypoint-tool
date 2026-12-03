@@ -14,7 +14,13 @@ export interface CustomLayerBase {
   pipeline_metadata?: PipelineMetadata;
 }
 
-export type EditObjectType = 'rect' | 'circle' | 'freehand' | 'line';
+export type EditObjectType = 'rect' | 'circle' | 'freehand' | 'line' | 'polyline';
+
+/** The two user-defined fill values (0..255) kept with the project; `null` is a slot not yet set. */
+export type MapEditPalette = [number | null, number | null];
+
+/** A tool of the hand-drawn layer editor: one that draws a kind of shape, or `select` to pick and edit shapes. */
+export type MapEditSubTool = EditObjectType | 'select';
 
 interface EditObjectBase {
   id: string;
@@ -53,7 +59,14 @@ export interface FreehandEditObject extends EditObjectBase {
   brushRadius: number; // Brush radius in world units (meters)
 }
 
-export type EditObject = RectEditObject | CircleEditObject | FreehandEditObject | LineEditObject;
+/** Straight segments through the points clicked, in order; an open path (not filled). */
+export interface PolylineEditObject extends EditObjectBase {
+  type: 'polyline';
+  points: Array<{ x: number; y: number }>; // World coordinates (meters), at least 2
+  lineWidth?: number; // Line width in world units (meters, optional), as for `line`
+}
+
+export type EditObject = RectEditObject | CircleEditObject | FreehandEditObject | LineEditObject | PolylineEditObject;
 
 /** Manual Vector Edit Layer */
 export interface ManualCustomLayer extends CustomLayerBase {

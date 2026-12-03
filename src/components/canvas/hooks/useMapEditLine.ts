@@ -6,6 +6,7 @@ import { useMapEditDrawGesture } from './useMapEditDrawGesture';
 
 export function useMapEditLine() {
   const mapEditFillValue = useAppStore((state) => state.mapEditFillValue);
+  const mapEditLineWidth = useAppStore((state) => state.mapEditLineWidth);
   const draw = useMapEditDrawGesture();
 
   const [lineDrawStart, setLineDrawStart] = useState<{ x: number; y: number } | null>(null);
@@ -24,13 +25,14 @@ export function useMapEditLine() {
         id: 'preview',
         type: 'line',
         fillValue: mapEditFillValue,
+        lineWidth: mapEditLineWidth,
         x1: worldPos.x,
         y1: worldPos.y,
         x2: worldPos.x,
         y2: worldPos.y,
       });
     },
-    [draw, clearDrawing, mapEditFillValue],
+    [draw, clearDrawing, mapEditFillValue, mapEditLineWidth],
   );
 
   const handleLineDrawMove = useCallback(
@@ -41,13 +43,14 @@ export function useMapEditLine() {
         id: 'preview',
         type: 'line',
         fillValue: mapEditFillValue,
+        lineWidth: mapEditLineWidth,
         x1: lineDrawStart.x,
         y1: lineDrawStart.y,
         x2: worldPos.x,
         y2: worldPos.y,
       });
     },
-    [lineDrawStart, mapEditFillValue],
+    [lineDrawStart, mapEditFillValue, mapEditLineWidth],
   );
 
   const handleLineDrawEnd = useCallback(() => {

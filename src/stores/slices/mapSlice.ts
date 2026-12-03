@@ -12,6 +12,8 @@ import {
   GroupPoseOffset,
 } from '../../types/store';
 import { v4 as uuidv4 } from 'uuid';
+import type { MapEditPalette } from '../../types/layer';
+import { clampFillValue, EMPTY_MAP_EDIT_PALETTE } from '../../utils/mapEditTools';
 import {
   allTreeIds,
   descendantLayerIds,
@@ -66,6 +68,8 @@ export type MapSlice = {
   /** Map instances: each draws one source (or part of it) at a position in the stack. */
   mapLayers: ProjectMapLayer[];
   customLayers: CustomLayer[];
+  /** Two fill values the user keeps at hand while drawing on hand-drawn layers; saved with the project. */
+  mapEditPalette: MapEditPalette;
   /**
    * The layer tree: the single source of the stacking order. Top-level layers and groups, top of the
    * stack first; groups hold the rest in `children_ids`. The flat compositing order is `layerOrderOf`.
@@ -163,6 +167,8 @@ export type MapSlice = {
   removeCustomLayer: (id: string) => void;
   setActiveCustomLayerId: (id: string | null) => void;
 
+  /** Puts a fill value in a palette slot, or empties it with `null`. Undoable; records nothing when unchanged. */
+  setMapEditPaletteSlot: (index: 0 | 1, value: number | null) => void;
   addEditObject: (layerId: string, obj: EditObject) => void;
   removeEditObject: (layerId: string, objId: string) => void;
   updateEditObject: (layerId: string, objId: string, updates: Partial<EditObject>) => void;
@@ -269,6 +275,7 @@ export const createMapSlice: StateCreator<AppState, [], [], MapSlice> = (set, ge
     mapSources: [],
     mapLayers: [],
     customLayers: [],
+    mapEditPalette: [...EMPTY_MAP_EDIT_PALETTE],
     rootLayerIds: [],
     layerGroups: {},
     activeCustomLayerId: null,
@@ -363,6 +370,16 @@ export const createMapSlice: StateCreator<AppState, [], [], MapSlice> = (set, ge
 
     setActiveCustomLayerId: (id: string | null) => {
       get().setSelection(id ? { type: 'layers', ids: [id], selectedObjectId: null } : { type: 'none' });
+    },
+
+    setMapEditPaletteSlot: (index, value) => {
+      const next = value === null ? null : clampFillValue(value);
+      const palette = get().mapEditPalette;
+      if (palette[index] === next) return;
+      get().pushHistorySnapshot();
+      const updated: MapEditPalette = [...palette];
+      updated[index] = next;
+      set({ mapEditPalette: updated, isDirty: true });
     },
 
     addEditObject: (layerId: string, obj: EditObject) => {

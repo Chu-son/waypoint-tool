@@ -6,6 +6,7 @@ import type {
   ExportRegion,
   LayerGroup,
   LayerVisibilitySet,
+  MapEditPalette,
   MapSource,
   OccupancySettings,
   ProjectMapLayer,
@@ -52,6 +53,8 @@ export interface ProjectData {
   active_layer_visibility_set_id?: unknown;
   /** Files saved before waypoint suppression sets existed have neither field. */
   waypoint_suppression_sets?: unknown;
+  /** Files saved before the hand-drawn layer palette existed lack it. */
+  map_edit_palette?: unknown;
   active_waypoint_suppression_set_id?: unknown;
   robot_footprint?: RobotFootprint;
   occupancy_settings?: OccupancySettings;
@@ -93,6 +96,8 @@ export interface StrictProjectData {
   layer_root_ids: string[];
   layer_groups: Record<string, LayerGroup>;
   custom_layers: CustomLayer[];
+  /** Two user-defined fill values for drawing on hand-drawn layers (`null` = empty slot). */
+  map_edit_palette: MapEditPalette;
   annotation_objects: AnnotationObject[];
   annotation_groups: Record<string, AnnotationGroup>;
   root_annotation_ids: string[];

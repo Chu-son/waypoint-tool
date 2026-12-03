@@ -8,6 +8,8 @@ interface BrowseInputProps {
   onBrowseClick?: () => void;
   placeholder?: string;
   list?: string;
+  /** Where the dialog opens; defaults to the current value, so browsing starts from the path already entered. */
+  defaultPath?: string;
   dialogOptions?: {
     directory?: boolean;
     filters?: Array<{ name: string; extensions: string[] }>;
@@ -24,6 +26,7 @@ export function BrowseInput({
   onBrowseClick,
   placeholder,
   list,
+  defaultPath,
   dialogOptions = { directory: false },
   size = 'md',
   className,
@@ -41,6 +44,7 @@ export function BrowseInput({
         multiple: false,
         directory: dialogOptions.directory,
         filters: dialogOptions.filters,
+        defaultPath: (defaultPath ?? value) || undefined,
       });
 
       if (selectedPath) {

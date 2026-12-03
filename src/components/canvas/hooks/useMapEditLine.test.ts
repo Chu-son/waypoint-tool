@@ -19,13 +19,14 @@ describe('useMapEditLine', () => {
       customLayers: [mockManualLayer],
       activeCustomLayerId: 'layer-1',
       mapEditFillValue: 0,
+      mapEditLineWidth: 0.3,
       selectedEditObjectId: null,
       historyPast: [],
       historyFuture: [],
     });
   });
 
-  it('draws a line and creates LineEditObject on completion', () => {
+  it('draws a line with the chosen width and creates LineEditObject on completion', () => {
     const { result } = renderHook(() => useMapEditLine());
 
     expect(result.current.isLineDrawing).toBe(false);
@@ -41,6 +42,7 @@ describe('useMapEditLine', () => {
       id: 'preview',
       type: 'line',
       fillValue: 0,
+      lineWidth: 0.3,
       x1: 1.0,
       y1: 1.0,
       x2: 1.0,
@@ -56,6 +58,7 @@ describe('useMapEditLine', () => {
       id: 'preview',
       type: 'line',
       fillValue: 0,
+      lineWidth: 0.3,
       x1: 1.0,
       y1: 1.0,
       x2: 5.0,
@@ -80,6 +83,7 @@ describe('useMapEditLine', () => {
       expect(created.x2).toBe(5.0);
       expect(created.y2).toBe(4.0);
       expect(created.fillValue).toBe(0);
+      expect(created.lineWidth).toBe(0.3);
     }
   });
 

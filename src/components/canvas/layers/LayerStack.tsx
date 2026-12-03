@@ -49,6 +49,11 @@ export function LayerStack({
   const rootLayerIds = useAppStore((state) => state.rootLayerIds);
   const layerGroups = useAppStore((state) => state.layerGroups);
   const resolvedMapLayers = useResolvedMapLayers();
+  // Shapes react to the pointer only while the select tool of the editor is on, and only on the layer being
+  // edited; the other layers are just drawn, and the drawing tools draw over every shape.
+  const editTargetLayerId = useAppStore((state) =>
+    state.isMapEditMode && state.mapEditSubTool === 'select' ? state.activeCustomLayerId : null,
+  );
 
   const bottomFirst = useMemo(
     () => stackEntries({ mapLayers, customLayers, rootLayerIds, layerGroups }).reverse(),
@@ -72,6 +77,7 @@ export function LayerStack({
         scale={scale}
         layer={layer}
         isExportPreview={isExportPreview}
+        interactive={layer.id === editTargetLayerId}
         {...editHandlers}
       />
     );

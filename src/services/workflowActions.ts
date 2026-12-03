@@ -1,4 +1,5 @@
 import { AppState, useAppStore } from '../stores/appStore';
+import { isMapEditSubTool } from '../utils/mapEditTools';
 import type { AnnotationToolType } from '../types/ui';
 import { v4 as uuidv4 } from 'uuid';
 import { importMapFromDialog } from './mapImport';
@@ -232,7 +233,7 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
 
     // 2. Enable map edit mode and sub-tool
     store.setMapEditMode(true);
-    if (args?.subTool) {
+    if (isMapEditSubTool(args?.subTool)) {
       store.setMapEditSubTool(args.subTool);
     }
     if (typeof args?.fillValue === 'number') {
