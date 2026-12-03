@@ -16,6 +16,7 @@
 - **ファイル系の処理は `IO_LOCK` で直列化する**: 同期コマンドだった頃は、メインスレッドで 1 本ずつ動くことで「同じファイルへの同時書き込み」「エクスポート中の読込」が起きなかった。この保証を `run_blocking_io` で維持する。読み取り専用で、エクスポート中も応答させたい処理（`check_export_conflicts`, `blend_map_preview`）だけを例外とする。
 - **設定ファイルの保存は `IO_LOCK` ではなく専用のロックで直列化する**: エクスポート中に `IO_LOCK` が長く握られても、設定の保存や終了を待たせないため（`src-tauri/src/commands/settings.rs` の `SETTINGS_LOCK`）。
 - **設定の書き込みは、同じ内容を書かず、1 本にまとめる**: persist の `setItem` は状態更新のたびに呼ばれる。`settingsStorage.ts` は直前と同じ内容を書かず、書き込み中に来た分は最新だけを次に書く。時間で遅らせる debounce は、終了直前の変更を失う窓ができるため使わない。終了時は `flushSettings()` で待つ。
+- **保存する値が変わらない更新では、設定を文字列にしない**: persist は、カーソルの移動のような保存しない値の更新でも、`partialize` と `JSON.stringify` を行う。`skipUnchangedSettings`（`settingsStorage.ts`）は、保存する値がすべて前回と同じ参照（配列は同じ要素）なら何もしない。ストアの値は直接書き換えないので（§1.3）、参照が同じなら内容も同じ。書き込む内容とタイミングは変えない。設定の読み込み前と、前回の保存が失敗した後（次の更新で書き直す）は省かない。
 - **処理中の割り込みを UI 側で防ぐ**: 画面が応答し続けるため、blocking なローディングタスクの間は `ShortcutManager` が Escape を含むすべてのショートカットを無視する（処理を始めたモーダルを Escape で閉じさせない）（`docs/STATE_MACHINE.md` Axis 1）。
 - **非同期の応答は古いものを捨てる**: 入力に応じて呼ぶコマンド（例: `useExportPlan` の競合チェック）は、effect の cleanup でフラグを立て、後から届いた古い応答で表示を上書きしない。
 - **IPC で大きなデータを重複させない**: レイヤー画像、スクリーンショット、waypoint 一覧などはリクエストのトップレベルに 1 回だけ載せ、各アイテムは参照だけを持つ（`docs/ARCHITECTURE.md` のエクスポート節）。デコードもエクスポート 1 回につき 1 回にする。
@@ -38,6 +39,8 @@
 
 - **`draw` は安定した参照にする**: @pixi/react の `pixiGraphics` は、`draw` 関数の参照が変わったときだけ再描画する。`draw` は `useCallback` にし、描画の入力はすべて props と依存配列で渡す。`draw` の中で `useAppStore.getState()` や ref を読むと、その値が変わっても再描画されず表示が古くなる。
 - **レイヤーは `React.memo` にし、項目ごとの描画は子コンポーネントに分ける**: 例えば `WaypointLayer` は 1 点ずつ `WaypointMarker` を描くので、1 点をドラッグしても他の点は再描画されない。子に渡す配列やオブジェクトは `useMemo` で安定させる。
+- **項目の数だけ描くものは、項目ごとの `memo` コンポーネントにする**: 例えば手描きの図形（`MapEditLayer.tsx` の `EditObjectShape`）は、図形 1 つずつ `memo` し、`draw` を `useCallback` にする。`draw={(g) => …}` をその場で書くと、親が再描画されるたびに全図形を描き直す（フリーハンドの線は点が多く重い）。選択は ID ではなく「自分が選択されているか」の boolean で渡す（選択を変えても、再描画されるのは 2 つだけになる）。
+- **`MapCanvas` は、イベントの処理でしか使わない値を購読しない**: `nodes` や `annotationObjects` はドラッグ中に動かすたびに変わり、購読すると `MapCanvas` 全体が再描画される。ハンドラの中で `useAppStore.getState()` から読む。描画に使う値は、それを描くレイヤーが購読する。
 - **キャンバスへのハンドラは `useStableCallback` で渡す**（`src/hooks/useStableCallback.ts`）: 参照が固定された関数から最新の処理を呼ぶため、ハンドラの中身が変わっても memo 化したレイヤーは再描画されない。描画に使う値をハンドラ経由で渡してはいけない（描画は props で受け取る）。
 - **パンは React state にしない**: パン位置は `MapCanvas` の ref で持ち、ワールドコンテナの `x`/`y` を直接書き換える。JSX に `x`/`y` を書くと再描画で上書きされるので書かない。位置に追従する必要がある `GeoTileLayer` だけが `viewportStore`（`useSyncExternalStore`）を購読する。ズーム倍率は線幅やラベルに影響するため React state のままにする。
 - **Pixi ツリーのコミットに合わせて処理する**: @pixi/react は `Application` の子を別の React root で、外側のコンポーネントより後からコミットする。Pixi オブジェクトの状態を揃える処理は、Pixi ツリー内に置いたコンポーネントの `useLayoutEffect`（`MapCanvas` の `AfterPixiCommit`）で行う。外側の effect で行うと、倍率と位置が 1 フレームずれることがある。
@@ -47,6 +50,7 @@
 ### 1.3 React の状態と再描画
 
 - **ストア全体を購読しない**: `useAppStore()` を引数なしで呼ぶと、どの状態が変わっても再描画される。必要な値だけをセレクタで購読するか、イベントハンドラの中で `useAppStore.getState()` を読む（例: `ShortcutManager`）。
+- **ツリーの行は `memo` し、渡す値を安定させる**: `WaypointTree` の行は、行ごとのラムダではなく、行の `id` を引数に取る固定のハンドラー（`useStableCallback`）を全行で共有する。再計算のたびに作り直されるオブジェクト（抑制・非表示のフラグ）は、boolean に分けて渡す。独自の比較関数は書かない（props を足したときに比較の漏れに気づけない）。
 - **選択判定は `Set` で行う**: 項目ごとに `selectedIds.includes(id)` を呼ぶと、項目数 × 選択数になる。`useMemo` で `Set` を作ってから判定する。
 - **ツリーの親探索は索引を使う**: `findNodeParentId` は全ノードを走査する。同じツリーで繰り返し呼ぶ箇所では `buildParentIndex` の索引を渡す（`src/utils/treeUtils.ts`）。トップレベルの抽出は `collectTopLevelInOrder` / `excludeDescendantsOfOthers` を使う。
 - **重い計算は入力が変わったときだけ行う**: 差分表示（`diffLines`, `diffValues`）やラベル配置などは `useMemo` にし、名前の入力やチェックの切り替えなど無関係な再描画で作り直さない。
@@ -81,6 +85,10 @@
 | `AnnotationLayer` を項目ごとの子コンポーネントに分割 | 注釈 1 つのドラッグで全注釈が再描画されなくなる | 描画関数の大規模な書き換えが必要（現状は memo と `Set` のみ） | `AnnotationLayer.tsx` |
 | フリーハンドの点を rAF ごとにまとめて反映 | pointermove ごとの再描画が減る | Pixi の描画コールバックの後に反映されるため、プレビューが 1 フレーム遅れる。pointermove はブラウザがフレーム単位にまとめることが多く、効果も小さい | `useMapEditFreehand.ts` |
 | `Application` の `resizeTo` をキャンバスの親要素にする | パネル幅の変更でキャンバスのバッファが作り直されなくなる | エクスポートのスクリーンショットの画像サイズと内容が変わる | `MapCanvas.tsx` |
+| キャンバスの上に重なる部品の `backdrop-blur` をやめる（編集モードのバナー `FloatingActionBanner`、`BackgroundLoadingBadge`、キャンバスの右クリックメニュー） | 毎フレーム描画されるキャンバスの上で、ぼかしを計算し直さなくなる（モーダルと同じ理由）。バナーは編集モードの間ずっと出ている | 背景のぼかしがなくなる（見た目） | `FloatingActionBanner.tsx`, `BackgroundLoadingBadge.tsx`, `CanvasContextMenu.tsx`, `ContextMenu.tsx` |
+| 編集モードのバナーのアイコンの `animate-pulse` をやめる | 点滅のための再合成がなくなる | アイコンが点滅しなくなる（見た目） | `MapEditOverlay.tsx`, `AnnotationEditOverlay.tsx`, `ElementCopyOverlay.tsx` |
+| `LoadingOverlay` と `PluginDataModal` の間も ticker を止める | ぼかしの下でキャンバスが描き続けなくなる（どちらも `Modal` を使わないので、`CanvasTickerPause` の対象外） | 半透明のオーバーレイの下のキャンバスが、その間は止まって見える | `CanvasTickerPause.tsx`, `LoadingOverlay.tsx`, `PluginDataModal.tsx` |
+| `AnnotationTree` の行を `memo` する | 注釈を 1 つ動かしたときに、全行を再描画しなくなる | 副作用はないが、共通の `TreeView` の `renderRow`（描画関数を渡す形）を作り直す必要がある | `AnnotationTree.tsx`, `core/TreeView.tsx` |
 | ツリーの仮想化（表示範囲の行だけ描画） | 大量ノード時のツリー描画が軽くなる | スクロール位置の追従・ドラッグ&ドロップ・Reveal の挙動を作り直す必要がある | `WaypointTree.tsx`, `AnnotationTree.tsx` |
 
 ### 2.3 状態管理
