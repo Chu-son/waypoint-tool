@@ -199,6 +199,7 @@
   - **概要**: 背景地図の表示中に、選択中のベースマップの帰属表示（例: © OpenStreetMap contributors）をキャンバス右下へ表示する。
   - **主要Props**: なし
 - **ツリー部品** (`ui/trees/`): `WaypointTree` 本体と行 `WaypointTreeRow`、ツリーの上に置く抑制セットのバー `WaypointSuppressionSetBar`（`NamedSetBar` を使う。表示条件は、ウェイポイントかセットが 1 つでもあること。保存後に追加したノードがあるセットは「(needs update)」、適用後に手で抑制を変えたセットは「(modified)」）、挿入位置バー `InsertionBarItem`（ウェイポイントは挿入位置を持つため独自実装。理由は ARCHITECTURE.md）。`AnnotationTree` は共通部品の上に作る。
+  - `WaypointTreeRow` の行（`SortableTreeNodeItem`）は `memo`。ハンドラーは全行で共通の固定の関数（行の `id` を引数に取る）、抑制・非表示のフラグは個別の boolean で受け取る。
   - `WaypointTreeRow` の右端には、抑制（`Ban`）と非表示（目）の切り替えボタンを置く。どちらも、自分のフラグが立っているときだけ常に見え、それ以外は行にホバーしたときに出る。上のグループから受け継いだ抑制・非表示はボタンを薄くし、ツールチップで伝える。抑制した行は薄くして名前に取り消し線を引き、番号を `[—]` にする。表示メニューの強調表示がオンのときは、抑制・非表示の行の左端に色の帯（`border-l-exclusion-suppressed` / `border-l-exclusion-hidden`）を付ける。右クリックメニューの「抑制する／抑制を解除する」「非表示にする／表示する」は、選択中のノードをまとめて切り替える（対象がすべて立っていれば解除）。
 - **共通ツリー** (`ui/trees/core/`、純関数は `utils/treeCore.ts`):
   - `TreeView`（`treeId`、`model: TreeModel`、`selectedIds` / `onSelectionChange`、`renderRow(row)`、`onToggleVisible`、`onRename`、`editingId` / `onEditingChange`、`canDrop` / `onDrop`、`onItemContextMenu` / `onBackgroundContextMenu`、`flashingId`、`emptyState`）。行の一覧化・DnD（`computeDropTarget`）・閉じたグループの自動展開・F2・Alt+↑↓・選択項目の祖先の自動展開を担う。
@@ -361,6 +362,7 @@
   - **概要**: Point (円), OrientedPoint (矢印), Line (線分), Rect (矩形), Circle (円形) のアノテーション図形、色枠線、半透明塗りつぶし、変形操作ハンドル、テキストラベルの高速 WebGL 描画およびインタラクション。
 - **`MapEditLayer`** / **`MapEditSingleLayer`** ([`src/components/canvas/layers/MapEditLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/MapEditLayer.tsx))
   - **概要**: 手動カスタムレイヤー（ManualCustomLayer）の描画オブジェクト（Line, Rect, Circle, Freehand）の高速 WebGL 描画、塗りつぶし色反映、選択時のリサイズ・回転・端点操作ハンドル描画。
+  - 図形は 1 つずつ、ファイル内部の `EditObjectShape`（`memo`。選択は `selected: boolean` で受け取る）で描く。作成中のプレビュー（`MapEditToolOverlay`）も同じものを使う。`MapEditSingleLayer` も `memo`。変わった図形だけが描き直される（`docs/PERFORMANCE.md` 1.2）。
 - **`FootprintLayer`** ([`src/components/canvas/layers/FootprintLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/FootprintLayer.tsx))
   - **概要**: 選択中の Waypoint および（表示トグル有効時の）全 Waypoint に対して、ロボットの向き (yaw) に合わせたフットプリント外枠・塗りつぶし・進行方向インジケーターを高速 WebGL 描画。
 - **`WaypointLayer`** ([`src/components/canvas/layers/WaypointLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/WaypointLayer.tsx))

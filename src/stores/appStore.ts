@@ -17,8 +17,8 @@ import { GeoMapSlice, createGeoMapSlice } from './slices/geoMapSlice';
 import { LayerVisibilitySlice, createLayerVisibilitySlice } from './slices/layerVisibilitySlice';
 import { WaypointSuppressionSlice, createWaypointSuppressionSlice } from './slices/waypointSuppressionSlice';
 import { ImportSlice, createImportSlice } from './slices/importSlice';
-import { STORAGE_VERSION, migrateStorage } from './migrations/storageMigration';
-import { settingsStorage } from './persistence/settingsStorage';
+import { STORAGE_VERSION, migrateStorage, type PersistedStorageState } from './migrations/storageMigration';
+import { settingsStorage, skipUnchangedSettings } from './persistence/settingsStorage';
 import { historyGuard } from './history/historyGuard';
 import { isGlobalTemplate } from '../utils/exportTemplateScope';
 
@@ -63,7 +63,11 @@ export const useAppStore = create<AppState>()(
       name: 'waypoint-tool-storage',
       // Settings live in a file shared by every launch method (see settingsStorage.ts). Reading it is
       // asynchronous, so main.tsx rehydrates before the first render instead of at store creation.
-      storage: createJSONStorage(() => settingsStorage),
+      // Updates that leave the persisted values as they were (the cursor position, …) are not serialized.
+      storage: skipUnchangedSettings(
+        createJSONStorage<PersistedStorageState>(() => settingsStorage)!,
+        settingsStorage,
+      ),
       skipHydration: true,
       version: STORAGE_VERSION,
       migrate: (persistedState: unknown, version: number) => migrateStorage(persistedState, version),

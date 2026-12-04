@@ -97,11 +97,8 @@ function MapCanvasView() {
   const registerCanvasAbortHandler = useAppStore((state) => state.registerCanvasAbortHandler);
   const addNode = useAppStore((state) => state.addNode);
   const selectNodes = useAppStore((state) => state.selectNodes);
-  const nodes = useAppStore((state) => state.nodes);
-  const annotationObjects = useAppStore((state) => state.annotationObjects) || {};
-  const annotationGroups = useAppStore((state) => state.annotationGroups) || {};
-  const rootNodeIds = useAppStore((state) => state.rootNodeIds);
-  const insertionTarget = useAppStore((state) => state.insertionTarget);
+  // Waypoints and annotations are read from the store when an event needs them, not subscribed to: they change
+  // on every pointer move of a drag, and the canvas would re-render as a whole each time.
   const updateNode = useAppStore((state) => state.updateNode);
   const updateNodes = useAppStore((state) => state.updateNodes);
 
@@ -983,14 +980,15 @@ function MapCanvasView() {
       const { x: worldX, y: worldY } = eventToWorld(e);
 
       if (e.altKey || isAltPressed) {
+        const state = useAppStore.getState();
         const nearest = findNearestObjectCenter(
           worldX,
           worldY,
-          nodes,
-          annotationObjects,
+          state.nodes,
+          state.annotationObjects || {},
           scale,
-          annotationGroups,
-          waypointDrawnTest(useAppStore.getState()),
+          state.annotationGroups || {},
+          waypointDrawnTest(state),
         );
         if (nearest) {
           commitMeasurePoint(nearest);
@@ -1200,6 +1198,7 @@ function MapCanvasView() {
     let currentLockedId = snapState.lockedWaypointId;
 
     if (activeTool === 'add_point' && !currentLockedId && interactionMode.current === 'none') {
+      const { rootNodeIds, nodes, insertionTarget } = useAppStore.getState();
       const precedingNode = getPrecedingManualWaypoint(rootNodeIds, nodes, insertionTarget);
       if (precedingNode) currentLockedId = precedingNode.id;
     }
@@ -1259,11 +1258,11 @@ function MapCanvasView() {
         ? findNearestObjectCenter(
             worldX,
             worldY,
-            nodes,
-            annotationObjects,
+            state.nodes,
+            state.annotationObjects || {},
             scale,
-            annotationGroups,
-            waypointDrawnTest(useAppStore.getState()),
+            state.annotationGroups || {},
+            waypointDrawnTest(state),
           )
         : null;
       setSnappedMeasureTarget(nearest ? { x: nearest.x, y: nearest.y, objectName: nearest.objectName } : null);
@@ -1912,6 +1911,33 @@ function MapCanvasView() {
     applyViewport(zoomAt(viewport, e.clientX - rect.left, e.clientY - rect.top, zoomFactor));
   };
 
+  // Stable while the preview is unchanged, so the memoized preview sprite is not re-rendered by each drag move.
+  const blendedPreviewLayer = useMemo(
+    () => ({
+      id: '__blended_preview__',
+      name: isExportPreview ? 'Export Preview' : 'Occupancy Highlight Preview',
+      visible: true,
+      opacity: 1,
+      image_base64: '',
+      info: {
+        ...previewInfo,
+        occupied_thresh: occupancySettings.defaultOccupiedThresh,
+        free_thresh: occupancySettings.defaultFreeThresh,
+        negate: occupancySettings.defaultNegate,
+      },
+      width: previewTexture?.width ?? 0,
+      height: previewTexture?.height ?? 0,
+    }),
+    [
+      isExportPreview,
+      previewInfo,
+      occupancySettings.defaultOccupiedThresh,
+      occupancySettings.defaultFreeThresh,
+      occupancySettings.defaultNegate,
+      previewTexture,
+    ],
+  );
+
   const textStyle = useMemo(
     () =>
       new TextStyle({
@@ -2161,25 +2187,7 @@ function MapCanvasView() {
             fallbackTexture={fallbackTexture}
             blendedPreview={
               shouldShowBlendedPreview
-                ? {
-                    texture: previewTexture,
-                    error: previewError,
-                    layer: {
-                      id: '__blended_preview__',
-                      name: isExportPreview ? 'Export Preview' : 'Occupancy Highlight Preview',
-                      visible: true,
-                      opacity: 1,
-                      image_base64: '',
-                      info: {
-                        ...previewInfo,
-                        occupied_thresh: occupancySettings.defaultOccupiedThresh,
-                        free_thresh: occupancySettings.defaultFreeThresh,
-                        negate: occupancySettings.defaultNegate,
-                      },
-                      width: previewTexture?.width ?? 0,
-                      height: previewTexture?.height ?? 0,
-                    },
-                  }
+                ? { texture: previewTexture, error: previewError, layer: blendedPreviewLayer }
                 : null
             }
             editHandlers={{

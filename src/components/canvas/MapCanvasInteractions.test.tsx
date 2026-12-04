@@ -151,6 +151,51 @@ describe('MapCanvas tools', () => {
       expect(measureStartPoint).toMatchObject({ x: 0, y: 0 });
       expect(measureEndPoint).toMatchObject({ x: 30, y: 40 });
     });
+
+    it('snaps an Alt+click to the waypoint and the annotation where they are now, after they moved', () => {
+      const { pointer } = renderCanvas({
+        ...waypointTree([makeWaypoint('a', { transform: makeTransform(0, 0) })]),
+        annotationObjects: { p: makePointAnnotation('p', { x: -200, y: -200 }) },
+        annotationOrder: ['p'],
+        rootAnnotationIds: ['p'],
+      });
+      act(() =>
+        useAppStore.setState((s) => ({
+          nodes: { ...s.nodes, a: { ...s.nodes.a, transform: makeTransform(100, 0) } },
+          annotationObjects: { p: { ...s.annotationObjects.p, x: 0, y: 100 } as typeof s.annotationObjects.p },
+        })),
+      );
+      selectTool('measure');
+
+      pointer.down(103, 2, { altKey: true });
+      pointer.up(103, 2, { altKey: true });
+      pointer.move(2, 97, { altKey: true, buttons: 0 });
+      pointer.down(2, 97, { altKey: true });
+      pointer.up(2, 97, { altKey: true });
+
+      const { measureStartPoint, measureEndPoint } = getAppState();
+      expect(measureStartPoint).toMatchObject({ x: 100, y: 0 });
+      expect(measureEndPoint).toMatchObject({ x: 0, y: 100 });
+    });
+  });
+
+  describe('snapping a new waypoint', () => {
+    it('lines the pointer up with the previous waypoint where it is now, after it moved', () => {
+      const { pointer } = renderCanvas({
+        enableSnapping: true,
+        ...waypointTree([makeWaypoint('a', { transform: makeTransform(0, 0) })]),
+      });
+      act(() =>
+        useAppStore.setState((s) => ({
+          nodes: { ...s.nodes, a: { ...s.nodes.a, transform: makeTransform(100, 100) } },
+        })),
+      );
+      selectTool('add_point');
+
+      pointer.move(150, 105, { buttons: 0 });
+
+      expect(getAppState().cursorPosition).toEqual({ x: 150, y: 100 });
+    });
   });
 
   describe('export region', () => {
@@ -1227,6 +1272,24 @@ describe('MapCanvas tools', () => {
       });
     });
 
+    describe('with the freehand tool', () => {
+      it('shows the brush under the pointer, following it, and hides it with another tool', () => {
+        const { pointer, container } = renderCanvas(editingWallNextToOther('freehand'));
+        const brushAt = (x: number, y: number) =>
+          container.querySelector(`pixigraphics[x="${x}"][y="${y}"][eventmode="none"]`);
+
+        pointer.move(10, 20, { buttons: 0 });
+        expect(brushAt(10, 20)).not.toBeNull();
+
+        pointer.move(-30, 5, { buttons: 0 });
+        expect(brushAt(10, 20)).toBeNull();
+        expect(brushAt(-30, 5)).not.toBeNull();
+
+        act(() => getAppState().setMapEditSubTool('rect'));
+        expect(brushAt(-30, 5)).toBeNull();
+      });
+    });
+
     describe('with the select tool', () => {
       it('picks and moves a shape of the layer being edited', () => {
         const { pointer, container } = renderCanvas(editingWallNextToOther('select'));
@@ -1251,6 +1314,25 @@ describe('MapCanvas tools', () => {
         expect(getAppState().selectedEditObjectId).toBeNull();
         expect(getEditObjects('other')).toEqual([rect('o', 100, 0)]);
         expect(getEditObjects('wall')).toEqual([rect('w', 30, 40)]);
+      });
+
+      it('shows the handles on the picked shape only, and moves them to the next shape picked', () => {
+        const { pointer, container } = renderCanvas({
+          ...editingWallNextToOther('select'),
+          ...layerStackState(makeManualCustomLayer('wall', { editObjects: [rect('w', 30, 40), rect('v', -60, 0)] })),
+        });
+        // The shape itself, then its handles, are drawn in its container.
+        const handlesOf = (x: number, y: number) =>
+          container.querySelectorAll(`pixicontainer[x="${x}"][y="${y}"] > pixigraphics`).length - 1;
+        expect([handlesOf(30, 40), handlesOf(-60, 0)]).toEqual([0, 0]);
+
+        pressShape(container, 30, 40);
+        pointer.up(30, 40);
+        expect([handlesOf(30, 40), handlesOf(-60, 0)]).toEqual([5, 0]);
+
+        pressShape(container, -60, 0);
+        pointer.up(-60, 0);
+        expect([handlesOf(30, 40), handlesOf(-60, 0)]).toEqual([0, 5]);
       });
 
       it('lets go of the picked shape when empty space is clicked, keeping the layer being edited', () => {

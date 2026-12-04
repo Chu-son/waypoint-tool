@@ -29,6 +29,9 @@ interface LayerStackProps {
   children?: ReactNode;
 }
 
+/** One empty list for every render, so the stack order stays memoized when there are no custom layers. */
+const NO_CUSTOM_LAYERS: CustomLayer[] = [];
+
 const isDrawable = (texture: Texture | null): texture is Texture =>
   !!texture && !texture.destroyed && !!texture.source && !texture.source.destroyed && !!texture.source.style;
 
@@ -45,7 +48,7 @@ export function LayerStack({
   children,
 }: LayerStackProps) {
   const mapLayers = useAppStore((state) => state.mapLayers);
-  const customLayers = useAppStore((state) => state.customLayers) || [];
+  const customLayers = useAppStore((state) => state.customLayers) || NO_CUSTOM_LAYERS;
   const rootLayerIds = useAppStore((state) => state.rootLayerIds);
   const layerGroups = useAppStore((state) => state.layerGroups);
   const resolvedMapLayers = useResolvedMapLayers();

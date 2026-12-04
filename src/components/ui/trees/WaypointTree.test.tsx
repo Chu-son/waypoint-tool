@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { WaypointTree } from './WaypointTree';
 import { renderWithStore } from '../../../test/render';
 import { getAppState } from '../../../test/store';
+import { useAppStore } from '../../../stores/appStore';
 import { makeGroup, makePlugin, makeWaypoint, waypointTree } from '../../../test/fixtures';
 import { setMemoryClipboardCache, writeMapElementsToClipboard } from '../../../utils/mapElementClipboard';
 
@@ -251,6 +252,57 @@ describe('WaypointTree', () => {
       fireEvent.click(screen.getByRole('button', { name: /collapse/i }));
 
       expect(getAppState().insertionTarget).toEqual({ parentId: null, index: 1 });
+    });
+  });
+
+  describe('rows', () => {
+    const tree = () => waypointTree([makeWaypoint('wp-1'), makeWaypoint('wp-2'), makeWaypoint('wp-3')]);
+
+    it('renames a waypoint from the context menu, and leaves it as it was when cancelled', () => {
+      renderWithStore(<WaypointTree />, tree());
+
+      fireEvent.contextMenu(screen.getByText('Waypoint (wp-2)'));
+      fireEvent.click(screen.getByText('名前を変更 (Rename)'));
+      const input = screen.getByDisplayValue('wp-2');
+      fireEvent.change(input, { target: { value: 'Dock' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+
+      expect(getAppState().nodes['wp-2'].name).toBe('Dock');
+      expect(screen.getByText('Waypoint (Dock)')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+      fireEvent.contextMenu(screen.getByText('Waypoint (wp-3)'));
+      fireEvent.click(screen.getByText('名前を変更 (Rename)'));
+      fireEvent.keyDown(screen.getByDisplayValue('wp-3'), { key: 'Escape' });
+
+      expect(getAppState().nodes['wp-3'].name).toBe('wp-3');
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it('shows the changes made elsewhere, such as a rename or a reorder, in the rows', () => {
+      const { container } = renderWithStore(<WaypointTree />, tree());
+
+      act(() => getAppState().renameNode('wp-1', 'Gate'));
+      act(() => useAppStore.setState({ rootNodeIds: ['wp-3', 'wp-1', 'wp-2'] }));
+
+      const texts = rows(container)
+        .filter((row) => !isInsertionBar(row))
+        .map((row) => row.textContent);
+      expect(texts).toEqual([
+        expect.stringMatching(/\[0\].*Waypoint \(wp-3\)/),
+        expect.stringMatching(/\[1\].*Waypoint \(Gate\)/),
+        expect.stringMatching(/\[2\].*Waypoint \(wp-2\)/),
+      ]);
+    });
+
+    it('selects the clicked row', () => {
+      renderWithStore(<WaypointTree />, tree());
+
+      fireEvent.click(screen.getByText('Waypoint (wp-2)'));
+      expect(getAppState().selectedNodeIds).toEqual(['wp-2']);
+
+      fireEvent.click(screen.getByText('Waypoint (wp-3)'));
+      expect(getAppState().selectedNodeIds).toEqual(['wp-3']);
     });
   });
 
