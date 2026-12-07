@@ -7,7 +7,7 @@ import { useAppStore } from '../../stores/appStore';
 import { wholeGroupSelected } from '../../utils/waypointGroupTransform';
 import { useResolvedMapLayers } from '../../hooks/useResolvedMapLayers';
 import { v4 as uuidv4 } from 'uuid';
-import { ManualCustomLayer, EditObject, WaypointNode } from '../../types/store';
+import { AttributeCardOffset, ManualCustomLayer, EditObject, WaypointNode } from '../../types/store';
 import { GridLayer } from './layers/GridLayer';
 import { PathLayer } from './layers/PathLayer';
 import { FootprintLayer } from './layers/FootprintLayer';
@@ -25,6 +25,7 @@ import { BasePoseMarkerLayer } from './layers/BasePoseMarkerLayer';
 import { useHistoryGesture } from './hooks/useHistoryGesture';
 import { useGeoMapAlign } from './hooks/useGeoMapAlign';
 import { useMapClipEdit } from './hooks/useMapClipEdit';
+import { useAttributeCardDrag } from './hooks/useAttributeCardDrag';
 import { MapClipEditLayer } from './layers/MapClipEditLayer';
 import { GeoAttribution } from '../ui/overlays/GeoAttribution';
 import { getAnnotationCenter } from '../../stores/slices/measureSlice';
@@ -223,6 +224,7 @@ function MapCanvasView() {
     | 'marquee_select'
     | 'geo_align_drag'
     | 'map_clip_drag'
+    | 'drag_attribute_card'
   >('none');
   const lastMiddleClickTime = useRef<number>(0);
   const activeNodeId = useRef<string | null>(null);
@@ -282,6 +284,7 @@ function MapCanvasView() {
   const gesture = useHistoryGesture();
   const geoAlign = useGeoMapAlign();
   const mapClipEdit = useMapClipEdit();
+  const cardDrag = useAttributeCardDrag();
   const { isAltPressed, snappedMeasureTarget, setSnappedMeasureTarget } = useMeasureAltSnap({
     lastWorldPosRef,
     scaleRef,
@@ -396,6 +399,13 @@ function MapCanvasView() {
       justAbortedRef.current = true;
       return true;
     }
+    // 9d. Attribute card drag
+    if (interactionMode.current === 'drag_attribute_card') {
+      cardDrag.abort();
+      interactionMode.current = 'none';
+      justAbortedRef.current = true;
+      return true;
+    }
     // 10. Measure tool transient point abort
     if (activeTool === 'measure') {
       const state = useAppStore.getState();
@@ -406,7 +416,7 @@ function MapCanvasView() {
       }
     }
     return false;
-  }, [activeTool, resetMeasure, geoAlign, mapClipEdit]);
+  }, [activeTool, resetMeasure, geoAlign, mapClipEdit, cardDrag]);
 
   abortRef.current = abort;
 
@@ -1251,6 +1261,11 @@ function MapCanvasView() {
       return;
     }
 
+    if (interactionMode.current === 'drag_attribute_card') {
+      cardDrag.update({ x: e.clientX, y: e.clientY });
+      return;
+    }
+
     if (activeTool === 'measure') {
       const state = useAppStore.getState();
       const isAlt = e.altKey || isAltPressed;
@@ -1777,6 +1792,15 @@ function MapCanvasView() {
       return;
     }
 
+    if (interactionMode.current === 'drag_attribute_card') {
+      cardDrag.end();
+      interactionMode.current = 'none';
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      return;
+    }
+
     if (isMapEditMode) {
       if (interactionMode.current === ('edit_map_draw_rect' as any)) {
         handleRectDrawEnd();
@@ -1957,6 +1981,23 @@ function MapCanvasView() {
     [],
   );
 
+  /** Selects a pressed waypoint (modifier keys add or remove it) and returns the selection. */
+  const selectPressedNode = (e: FederatedPointerEvent, nodeId: string): string[] => {
+    const isModifier =
+      (e.nativeEvent as any)?.shiftKey || (e.nativeEvent as any)?.metaKey || (e.nativeEvent as any)?.ctrlKey;
+    const currentSelected = useAppStore.getState().selectedNodeIds;
+    let targetIds = currentSelected;
+    if (isModifier) {
+      targetIds = currentSelected.includes(nodeId)
+        ? currentSelected.filter((id) => id !== nodeId)
+        : [...currentSelected, nodeId];
+    } else if (!currentSelected.includes(nodeId)) {
+      targetIds = [nodeId];
+    }
+    if (targetIds !== currentSelected) selectNodes(targetIds);
+    return targetIds;
+  };
+
   // Handlers for the canvas layers. Stable, so the memoized layers do not re-render for them.
   const handleNodePointerDown = useStableCallback((e: FederatedPointerEvent, nodeId: string) => {
     if (isMapEditMode) return;
@@ -1986,27 +2027,7 @@ function MapCanvasView() {
     }
     if (activeTool === 'select') {
       e.stopPropagation();
-      const isModifier =
-        (e.nativeEvent as any)?.shiftKey || (e.nativeEvent as any)?.metaKey || (e.nativeEvent as any)?.ctrlKey;
-      const currentSelected = useAppStore.getState().selectedNodeIds;
-      let targetIds: string[];
-
-      if (currentSelected.includes(nodeId)) {
-        if (isModifier) {
-          targetIds = currentSelected.filter((id) => id !== nodeId);
-          selectNodes(targetIds);
-        } else {
-          targetIds = currentSelected;
-        }
-      } else {
-        if (isModifier) {
-          targetIds = [...currentSelected, nodeId];
-          selectNodes(targetIds);
-        } else {
-          targetIds = [nodeId];
-          selectNodes([nodeId]);
-        }
-      }
+      const targetIds = selectPressedNode(e, nodeId);
 
       gesture.begin();
       interactionMode.current = 'drag_node';
@@ -2048,6 +2069,25 @@ function MapCanvasView() {
       }
     }
   });
+
+  /** Pressing an attribute card picks its waypoint; dragging it moves the card, not the waypoint. */
+  const handleCardPointerDown = useStableCallback(
+    (e: FederatedPointerEvent, nodeId: string, offset: AttributeCardOffset) => {
+      if (isMapEditMode || activeTool !== 'select') {
+        handleNodePointerDown(e, nodeId);
+        return;
+      }
+      // Let the canvas pan with the middle button.
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      selectPressedNode(e, nodeId);
+      cardDrag.start(nodeId, offset, { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
+      interactionMode.current = 'drag_attribute_card';
+      if (containerRef.current && e.nativeEvent instanceof PointerEvent) {
+        containerRef.current.setPointerCapture(e.nativeEvent.pointerId);
+      }
+    },
+  );
 
   const handleNodeHandlePointerDown = useStableCallback((e: FederatedPointerEvent, nodeId: string) => {
     if (isMapEditMode) return;
@@ -2227,8 +2267,8 @@ function MapCanvasView() {
           {/* Render Waypoints (manual root nodes and children of generator nodes) */}
           <WaypointLayer
             scale={scale}
-            textStyle={textStyle}
             lockedWaypointId={snapState.lockedWaypointId}
+            onCardPointerDown={handleCardPointerDown}
             onNodeContextMenu={handleNodeContextMenu}
             onNodePointerDown={handleNodePointerDown}
             onNodeHandlePointerDown={handleNodeHandlePointerDown}

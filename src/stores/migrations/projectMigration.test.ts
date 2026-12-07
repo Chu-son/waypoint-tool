@@ -254,6 +254,7 @@ describe('projectMigration', () => {
       'active_layer_visibility_set_id',
       'waypoint_suppression_sets',
       'active_waypoint_suppression_set_id',
+      'attribute_card_offsets',
       'options_schema',
       'export_templates',
       'export_template_snapshots',
@@ -873,6 +874,21 @@ describe('projectMigration', () => {
 
       expect(normalized.options_schema?.globals).toEqual(globals);
     });
+  });
+
+  it('drops attribute card positions that are broken or belong to deleted waypoints', () => {
+    const normalized = migrateAndNormalizeProjectData({
+      version: 1,
+      root_node_ids: ['a', 'b', 'c'],
+      nodes: {
+        a: { id: 'a', type: 'manual' },
+        b: { id: 'b', type: 'manual' },
+        c: { id: 'c', type: 'manual' },
+      },
+      attribute_card_offsets: { a: { x: 40, y: -60 }, b: { x: null, y: 5 }, c: null, deleted: { x: 1, y: 2 } },
+    });
+
+    expect(normalized.attribute_card_offsets).toEqual({ a: { x: 40, y: -60 } });
   });
 
   it('preserves conditional_styles and normalizes annotation options', () => {

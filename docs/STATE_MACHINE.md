@@ -120,6 +120,7 @@ graph TD
   - `pan_map`: 中ドラッグまたは余白左ドラッグによる視点移動
   - `drag_node`: ノードのドラッグ移動（初期座標保持・ロールバック可能）
   - `set_yaw`: ノードの向き角調整ドラッグ
+  - `drag_attribute_card`: 属性カードのドラッグ移動（`useAttributeCardDrag`。離すまで `attributeCardDrag` に仮の位置を持つだけなので、中断すると元の位置に戻る）
   - `marquee_select`: Shift+ドラッグによる矩形範囲選択（AABB包含ノードの一括選択）
   - `draw_shape`: アノテーションまたはマップ編集の図形ラバーバンド描画
   - `transform_shape`: 図形やROIのハンドルドラッグ変形

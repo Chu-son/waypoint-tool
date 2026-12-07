@@ -1,4 +1,5 @@
 import {
+  AttributeCardOffset,
   StrictProjectData,
   CustomLayer,
   RobotFootprint,
@@ -572,6 +573,14 @@ export function normalizeV1(raw: any): StrictProjectData {
     ? rawActiveSuppressionSetId
     : null;
 
+  // 手で動かした属性カードの位置。もう存在しないウェイポイントのものは、ここで取り除く。
+  const rawCardOffsets = (data.attribute_card_offsets ?? {}) as Record<string, AttributeCardOffset | null>;
+  const attributeCardOffsets: Record<string, AttributeCardOffset> = {};
+  Object.entries(rawCardOffsets).forEach(([nodeId, offset]) => {
+    if (!offset || !nodes[nodeId] || !Number.isFinite(offset.x) || !Number.isFinite(offset.y)) return;
+    attributeCardOffsets[nodeId] = { x: offset.x, y: offset.y };
+  });
+
   return {
     version: 1,
     root_node_ids: rootNodeIds,
@@ -612,6 +621,7 @@ export function normalizeV1(raw: any): StrictProjectData {
     active_layer_visibility_set_id: activeLayerVisibilitySetId,
     waypoint_suppression_sets: waypointSuppressionSets,
     active_waypoint_suppression_set_id: activeWaypointSuppressionSetId,
+    attribute_card_offsets: attributeCardOffsets,
     geo_map: normalizeGeoMap(data.geo_map),
     custom_ui_data: customUiData,
   };

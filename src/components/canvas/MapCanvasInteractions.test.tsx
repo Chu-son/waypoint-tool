@@ -645,6 +645,83 @@ describe('MapCanvas tools', () => {
     });
   });
 
+  describe('attribute cards', () => {
+    const state = () => ({
+      ...waypointTree([
+        makeWaypoint('a', { transform: makeTransform(10, 10, Math.PI / 2) }),
+        makeWaypoint('b', { transform: makeTransform(200, 50) }),
+      ]),
+      showProperties: true,
+      visibleAttributes: ['index'],
+    });
+    /** The part of the card of the waypoint at (x, y) that the pointer grabs, and where it is shown. */
+    const cardAt = (container: HTMLElement, x: number, y: number) => {
+      const card = container.querySelector(`[label="attribute-card"][x="${x}"][y="${y}"] > pixicontainer`);
+      if (!card) throw new Error(`No card drawn for (${x}, ${y})`);
+      return {
+        grip: card.querySelector('pixigraphics')!,
+        position: { x: Number(card.getAttribute('x')), y: Number(card.getAttribute('y')) },
+      };
+    };
+    const press = (grip: Element) => fireEvent.pointerDown(grip, { button: 0, pointerId: 1, ...toScreen(30, 30) });
+
+    it('moves the card, not the waypoint, and undoes it in one step', () => {
+      const { container, pointer } = renderCanvas(state());
+      const before = cardAt(container, 10, 10).position;
+
+      press(cardAt(container, 10, 10).grip);
+      pointer.move(60, 80);
+      pointer.move(130, 130);
+      const other = cardAt(container, 200, 50).position;
+      pointer.up(130, 130);
+
+      // 100 px to the right and 100 px up the screen, whichever way the waypoint faces.
+      expect(cardAt(container, 10, 10).position).toEqual({ x: before.x + 100, y: before.y - 100 });
+      expect(cardAt(container, 200, 50).position).toEqual(other);
+      expect(getAppState().nodes.a.transform).toMatchObject({ x: 10, y: 10 });
+
+      act(() => getAppState().undo());
+      expect(cardAt(container, 10, 10).position).toEqual(before);
+    });
+
+    it('selects the waypoint on a click, leaving the card placed automatically', () => {
+      const { container, pointer } = renderCanvas(state());
+
+      press(cardAt(container, 10, 10).grip);
+      pointer.move(31, 31);
+      pointer.up(31, 31);
+
+      expect(getAppState().selectedNodeIds).toEqual(['a']);
+      expect(getAppState().attributeCardOffsets).toEqual({});
+    });
+
+    it('puts the card back when the drag is aborted with Escape', () => {
+      const { container, pointer } = renderCanvas(state());
+      const before = cardAt(container, 10, 10).position;
+
+      press(cardAt(container, 10, 10).grip);
+      pointer.move(130, 130);
+      expect(cardAt(container, 10, 10).position).not.toEqual(before);
+      escape();
+      pointer.up(130, 130);
+
+      expect(cardAt(container, 10, 10).position).toEqual(before);
+      expect(getAppState().attributeCardOffsets).toEqual({});
+    });
+
+    it('places a moved card automatically again from the context menu', () => {
+      const { container } = renderCanvas(state());
+      const before = cardAt(container, 10, 10).position;
+      act(() => getAppState().moveAttributeCard('a', { x: 150, y: 90 }));
+      expect(cardAt(container, 10, 10).position).toEqual({ x: 150, y: 90 });
+
+      fireEvent.pointerDown(cardAt(container, 10, 10).grip, { button: 2, pointerId: 1, ...toScreen(30, 30) });
+      fireEvent.click(screen.getByText('属性カードを自動配置に戻す'));
+
+      expect(cardAt(container, 10, 10).position).toEqual(before);
+    });
+  });
+
   describe('fit to maps', () => {
     it('frames both the maps and every waypoint, including ones added after the map', () => {
       const { viewport } = renderCanvas(

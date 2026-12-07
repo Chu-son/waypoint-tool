@@ -1,7 +1,8 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useMemo, type ReactElement } from 'react';
 import { useAppStore } from '../../../stores/appStore';
-import { TextStyle, FederatedPointerEvent, Graphics } from 'pixi.js';
-import { computeLabelOffsets, LabelCandidate } from '../utils/labelLayout';
+import { FederatedPointerEvent, Graphics } from 'pixi.js';
+import { layoutAttributeCards } from '../utils/attributeCardLayout';
+import { AttributeCard, AttributeCardLeader, measureAttributeCard } from './AttributeCard';
 import { getActiveWaypointIds, getNodesAfterInsertionTarget } from '../../../utils/treeUtils';
 import {
   effectiveWaypointFlags,
@@ -26,7 +27,7 @@ import {
   resolveWaypointConditionalStyle,
   ResolvedWaypointStyle,
 } from '../../../utils/conditionalStyles';
-import { WaypointNode, WaypointShape } from '../../../types/store';
+import { AttributeCardOffset, WaypointNode, WaypointShape } from '../../../types/store';
 
 function drawWaypointShape(g: any, shape: WaypointShape, s: number) {
   if (shape === 'circle') {
@@ -114,23 +115,25 @@ function drawExclusionRing(g: Graphics, color: number, dashes: number, radius: n
 
 interface WaypointLayerProps {
   scale: number;
-  textStyle: TextStyle;
   lockedWaypointId: string | null;
   onNodePointerDown: NodePointerHandler;
   onNodeHandlePointerDown: NodePointerHandler;
+  /** `offset` is where the pressed card is shown, from its waypoint. */
+  onCardPointerDown: (e: FederatedPointerEvent, nodeId: string, offset: AttributeCardOffset) => void;
   onNodeContextMenu?: NodePointerHandler;
 }
 
 /**
- * Waypoints (manual root nodes and children of generator nodes). Each waypoint is its own memoized
- * component, so dragging one redraws only that one; pass stable callbacks to keep it that way.
+ * Waypoints (manual root nodes and children of generator nodes) and their attribute cards. Each waypoint and
+ * each card is its own memoized component, so dragging one redraws only what changed; pass stable callbacks
+ * to keep it that way.
  */
 export const WaypointLayer = memo(function WaypointLayer({
   scale,
-  textStyle,
   lockedWaypointId,
   onNodePointerDown,
   onNodeHandlePointerDown,
+  onCardPointerDown,
   onNodeContextMenu,
 }: WaypointLayerProps) {
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
@@ -151,6 +154,7 @@ export const WaypointLayer = memo(function WaypointLayer({
   const conditionalStylesEnabled = useAppStore((state) => state.conditionalStylesEnabled);
   const highlightExcluded = useAppStore((state) => state.highlightExcludedWaypoints);
   const allowSelectingSuppressed = useAppStore((state) => state.allowSelectingSuppressed);
+  const attributeCardOffsets = useAppStore((state) => state.attributeCardOffsets);
 
   const afterNodeIds = useMemo(() => {
     return getNodesAfterInsertionTarget(rootNodeIds, nodes, insertionTarget);
@@ -290,86 +294,137 @@ export const WaypointLayer = memo(function WaypointLayer({
     afterNodeIds,
   ]);
 
-  const labelLayoutMap = useMemo(() => {
-    const labelCandidates: LabelCandidate[] = items
-      .filter((item) => item.lines.length > 0)
-      .map((item) => ({ id: item.node.id, worldX: item.px, worldY: item.py, lines: item.lines }));
-    return computeLabelOffsets(labelCandidates, scale, textStyle);
-  }, [items, scale, textStyle]);
-
   const safeScale = Math.max(scale, 0.001);
 
+  /** Text and size of each card, by waypoint id. They do not depend on the zoom. */
+  const cardContents = useMemo(() => {
+    const contents = new Map<string, { text: string; width: number; height: number }>();
+    items.forEach(({ node, lines }) => {
+      if (lines.length === 0 || resolvedStyleMap.get(node.id)?.labelVisible === false) return;
+      const text = lines.join('\n');
+      contents.set(node.id, { text, ...measureAttributeCard(text) });
+    });
+    return contents;
+  }, [items, resolvedStyleMap]);
+
+  const cardOffsets = useMemo(() => {
+    if (cardContents.size === 0) return new Map<string, AttributeCardOffset>();
+    const toScreen = ({ px, py }: { px: number; py: number }) => ({ x: px * safeScale, y: -py * safeScale });
+    const cards = items.flatMap((item) => {
+      const content = cardContents.get(item.node.id);
+      if (!content) return [];
+      const { width, height } = content;
+      const id = item.node.id;
+      return [{ id, anchor: toScreen(item), width, height, preferred: attributeCardOffsets[id] }];
+    });
+    return layoutAttributeCards(cards, items.map(toScreen));
+  }, [items, cardContents, safeScale, attributeCardOffsets]);
+
+  const leaders: ReactElement[] = [];
+  const selectedLeaders: ReactElement[] = [];
+  const markers: ReactElement[] = [];
+  const cards: ReactElement[] = [];
+
+  items.forEach(
+    ({ node, parentIsGenerator, isSelected, isReferenced, isAfter, exclusion, selectable, yaw, px, py }) => {
+      const condStyle = resolvedStyleMap.get(node.id);
+
+      const base = parentIsGenerator ? WAYPOINT_COLORS.generated : WAYPOINT_COLORS.manual;
+      let baseColor: number = base.stroke;
+      let baseFill: number = base.fill;
+
+      if (condStyle?.color) {
+        baseColor = parseColorSafe(condStyle.color, baseColor);
+        baseFill = condStyle.fillColor ? parseColorSafe(condStyle.fillColor, baseColor) : baseColor;
+      } else if (condStyle?.fillColor) {
+        baseFill = parseColorSafe(condStyle.fillColor, baseFill);
+      }
+
+      const isLocked = lockedWaypointId === node.id;
+      const stateColors = isLocked
+        ? WAYPOINT_COLORS.locked
+        : isReferenced
+          ? WAYPOINT_COLORS.referenced
+          : isAfter
+            ? WAYPOINT_COLORS.afterInsertion
+            : null;
+      const color = stateColors ? stateColors.stroke : baseColor;
+
+      const itemScale = condStyle?.scale ?? 1.0;
+      const itemOpacity = condStyle?.opacity ?? 1.0;
+      const alpha =
+        exclusion === 'suppressed'
+          ? highlightExcluded
+            ? SUPPRESSED_HIGHLIGHT_ALPHA
+            : SUPPRESSED_ALPHA
+          : exclusion === 'hidden'
+            ? HIDDEN_HIGHLIGHT_ALPHA
+            : isAfter
+              ? 0.35
+              : itemOpacity;
+
+      markers.push(
+        <WaypointMarker
+          key={node.id}
+          nodeId={node.id}
+          px={px}
+          py={py}
+          yaw={yaw}
+          alpha={alpha}
+          exclusionRing={highlightExcluded ? exclusion : null}
+          interactive={selectable}
+          safeScale={safeScale}
+          itemScale={itemScale}
+          shape={condStyle?.shape || 'default'}
+          isSelected={isSelected}
+          normalColor={color}
+          normalFill={stateColors ? stateColors.fill : baseFill}
+          isSelectTool={activeTool === 'select'}
+          onNodePointerDown={onNodePointerDown}
+          onNodeHandlePointerDown={onNodeHandlePointerDown}
+          onNodeContextMenu={onNodeContextMenu}
+        />,
+      );
+
+      const content = cardContents.get(node.id);
+      const offset = cardOffsets.get(node.id);
+      if (!content || !offset) return;
+      const placement = {
+        nodeId: node.id,
+        px,
+        py,
+        safeScale,
+        offsetX: offset.x,
+        offsetY: offset.y,
+        width: content.width,
+        height: content.height,
+        color,
+        alpha,
+        isSelected,
+      };
+      (isSelected ? selectedLeaders : leaders).push(<AttributeCardLeader key={node.id} {...placement} />);
+      cards.push(
+        <AttributeCard
+          key={node.id}
+          {...placement}
+          text={content.text}
+          interactive={selectable}
+          isSelectTool={activeTool === 'select'}
+          onPointerDown={onCardPointerDown}
+          onContextMenu={onNodeContextMenu}
+        />,
+      );
+    },
+  );
+
+  // Cards lie above all markers; the leader lines run below them. Those of the selection lie on top, so that
+  // they can be followed even where the cards are crowded.
   return (
     <>
-      {items.map(
-        ({ node, parentIsGenerator, isSelected, isReferenced, isAfter, exclusion, selectable, yaw, px, py, lines }) => {
-          const condStyle = resolvedStyleMap.get(node.id);
-
-          const base = parentIsGenerator ? WAYPOINT_COLORS.generated : WAYPOINT_COLORS.manual;
-          let baseColor: number = base.stroke;
-          let baseFill: number = base.fill;
-
-          if (condStyle?.color) {
-            baseColor = parseColorSafe(condStyle.color, baseColor);
-            baseFill = condStyle.fillColor ? parseColorSafe(condStyle.fillColor, baseColor) : baseColor;
-          } else if (condStyle?.fillColor) {
-            baseFill = parseColorSafe(condStyle.fillColor, baseFill);
-          }
-
-          const isLocked = lockedWaypointId === node.id;
-          const stateColors = isLocked
-            ? WAYPOINT_COLORS.locked
-            : isReferenced
-              ? WAYPOINT_COLORS.referenced
-              : isAfter
-                ? WAYPOINT_COLORS.afterInsertion
-                : null;
-
-          const itemScale = condStyle?.scale ?? 1.0;
-          const itemOpacity = condStyle?.opacity ?? 1.0;
-          const alpha =
-            exclusion === 'suppressed'
-              ? highlightExcluded
-                ? SUPPRESSED_HIGHLIGHT_ALPHA
-                : SUPPRESSED_ALPHA
-              : exclusion === 'hidden'
-                ? HIDDEN_HIGHLIGHT_ALPHA
-                : isAfter
-                  ? 0.35
-                  : itemOpacity;
-
-          const labelLayout = labelLayoutMap.get(node.id);
-
-          return (
-            <WaypointMarker
-              key={node.id}
-              nodeId={node.id}
-              px={px}
-              py={py}
-              yaw={yaw}
-              alpha={alpha}
-              exclusionRing={highlightExcluded ? exclusion : null}
-              interactive={selectable}
-              safeScale={safeScale}
-              itemScale={itemScale}
-              shape={condStyle?.shape || 'default'}
-              isSelected={isSelected}
-              normalColor={stateColors ? stateColors.stroke : baseColor}
-              normalFill={stateColors ? stateColors.fill : baseFill}
-              isSelectTool={activeTool === 'select'}
-              labelText={condStyle?.labelVisible !== false && lines.length > 0 ? lines.join('\n') : null}
-              labelOffsetX={labelLayout ? labelLayout.x : 15 / safeScale}
-              labelOffsetY={labelLayout ? labelLayout.y : -15 / safeScale}
-              labelWidth={labelLayout?.width ?? 0}
-              labelHeight={labelLayout?.height ?? 0}
-              textStyle={textStyle}
-              onNodePointerDown={onNodePointerDown}
-              onNodeHandlePointerDown={onNodeHandlePointerDown}
-              onNodeContextMenu={onNodeContextMenu}
-            />
-          );
-        },
-      )}
+      {leaders}
+      {markers}
+      {cards}
+      {selectedLeaders}
     </>
   );
 });
@@ -391,13 +446,6 @@ interface WaypointMarkerProps {
   normalColor: number;
   normalFill: number;
   isSelectTool: boolean;
-  /** The label text, or `null` when no label is shown. */
-  labelText: string | null;
-  labelOffsetX: number;
-  labelOffsetY: number;
-  labelWidth: number;
-  labelHeight: number;
-  textStyle: TextStyle;
   onNodePointerDown: NodePointerHandler;
   onNodeHandlePointerDown: NodePointerHandler;
   onNodeContextMenu?: NodePointerHandler;
@@ -406,7 +454,7 @@ interface WaypointMarkerProps {
 const SELECTED_COLOR = CANVAS_ACCENT_COLOR;
 const SELECTED_FILL = CANVAS_ACCENT_HOVER_COLOR;
 
-/** One waypoint: its marker, the heading handle while selected, and its attribute label. */
+/** One waypoint: its marker, and the heading handle while selected. */
 const WaypointMarker = memo(function WaypointMarker({
   nodeId,
   px,
@@ -422,12 +470,6 @@ const WaypointMarker = memo(function WaypointMarker({
   normalColor,
   normalFill,
   isSelectTool,
-  labelText,
-  labelOffsetX,
-  labelOffsetY,
-  labelWidth,
-  labelHeight,
-  textStyle,
   onNodePointerDown,
   onNodeHandlePointerDown,
   onNodeContextMenu,
@@ -485,24 +527,6 @@ const WaypointMarker = memo(function WaypointMarker({
     [safeScale],
   );
 
-  const drawLabelBox = useCallback(
-    (g: Graphics) => {
-      g.clear();
-      if (isSelected) {
-        g.fillStyle = { color: SELECTED_FILL, alpha: 0.25 };
-        g.strokeStyle = { width: 1.5, color: SELECTED_COLOR };
-      } else {
-        g.fillStyle = { color: CANVAS_HIT_AREA_COLOR, alpha: 0.001 };
-      }
-      g.rect(0, -labelHeight, labelWidth, labelHeight);
-      g.fill();
-      if (isSelected) {
-        g.stroke();
-      }
-    },
-    [isSelected, labelWidth, labelHeight],
-  );
-
   const drawRing = useCallback(
     (g: Graphics) => {
       g.clear();
@@ -547,25 +571,6 @@ const WaypointMarker = memo(function WaypointMarker({
             onPointerDown={handleHeadingPointerDown}
             draw={drawHeadingHandle}
           />
-        )}
-
-        {labelText !== null && (
-          <pixiContainer
-            rotation={-yaw}
-            scale={{ x: 1 / safeScale, y: -1 / safeScale }}
-            x={labelOffsetX}
-            y={labelOffsetY}
-          >
-            <pixiGraphics
-              eventMode={eventMode}
-              cursor={cursor}
-              onPointerDown={handlePointerDown}
-              onRightDown={handleContextMenu}
-              onRightClick={handleContextMenu}
-              draw={drawLabelBox}
-            />
-            <pixiText text={labelText} style={textStyle} anchor={{ x: 0, y: 1 }} />
-          </pixiContainer>
         )}
       </pixiContainer>
     </>

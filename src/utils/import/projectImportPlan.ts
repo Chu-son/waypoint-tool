@@ -11,7 +11,7 @@ import type {
 } from '../../types/layer';
 import type { OptionsSchema, OptionValue, WaypointOptions } from '../../types/options';
 import type { StrictProjectData } from '../../types/project';
-import type { WaypointNode, WaypointSuppressionSet } from '../../types/waypoint';
+import type { AttributeCardOffset, WaypointNode, WaypointSuppressionSet } from '../../types/waypoint';
 import { diffByKey, type ItemDiff } from '../diff/itemDiff';
 import { deepEqual } from '../optionValues';
 import { collectPresetScopes, inlineRemovedPresets } from '../optionPresets';
@@ -307,6 +307,8 @@ export interface ProjectImportPlan {
     rootNodeIds: string[];
     /** 取り込むウェイポイントの抑制セット（キーは取り込み後のノード ID）。 */
     waypointSuppressionSets: WaypointSuppressionSet[];
+    /** 取り込むウェイポイントの属性カードの位置（キーは取り込み後のノード ID）。 */
+    attributeCardOffsets: Record<string, AttributeCardOffset>;
     mapSources: MapSource[];
     mapLayers: ProjectMapLayer[];
     customLayers: CustomLayer[];
@@ -343,6 +345,7 @@ export function buildProjectImportPlan(
       nodes: {},
       rootNodeIds: [],
       waypointSuppressionSets: [],
+      attributeCardOffsets: {},
       mapSources: [],
       mapLayers: [],
       customLayers: [],
@@ -399,6 +402,10 @@ export function buildProjectImportPlan(
     plan.data.rootNodeIds = remapped.rootNodeIds;
     plan.data.waypointSuppressionSets = remapped.waypointSuppressionSets;
     remapped.suppressionSetIdMap.forEach((v, k) => suppressionSetIdMap.set(k, v));
+    Object.entries(incoming.attribute_card_offsets).forEach(([nodeId, offset]) => {
+      const mapped = remapped.nodeIdMap.get(nodeId);
+      if (mapped) plan.data.attributeCardOffsets[mapped] = offset;
+    });
   } else {
     incoming.waypoint_suppression_sets.forEach((s) => {
       const match = current.waypoint_suppression_sets.find((c) => c.name === s.name);

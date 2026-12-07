@@ -45,6 +45,7 @@ export function buildProjectData(state: AppState): StrictProjectData {
     active_layer_visibility_set_id: state.activeLayerVisibilitySetId,
     waypoint_suppression_sets: state.waypointSuppressionSets,
     active_waypoint_suppression_set_id: state.activeWaypointSuppressionSetId,
+    attribute_card_offsets: state.attributeCardOffsets,
     options_schema: state.optionsSchema,
     export_templates: state.exportTemplates.filter((t: ExportTemplate) => t.scope === 'local'),
     export_template_snapshots: collectTemplateSnapshots(state.exportProfiles, state.exportTemplates),
