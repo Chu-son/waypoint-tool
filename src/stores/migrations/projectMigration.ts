@@ -581,6 +581,17 @@ export function normalizeV1(raw: any): StrictProjectData {
     attributeCardOffsets[nodeId] = { x: offset.x, y: offset.y };
   });
 
+  // Attributes the cards show. Options no longer in the schema are dropped, and so are repeats.
+  const optionNames = new Set((optionsSchema?.options ?? []).map((o) => o.name));
+  const visibleAttributes = Array.isArray(data.visible_attributes)
+    ? [...new Set(data.visible_attributes)].filter(
+        (attr): attr is string =>
+          attr === 'index' ||
+          attr === 'transform' ||
+          (typeof attr === 'string' && attr.startsWith('options.') && optionNames.has(attr.slice('options.'.length))),
+      )
+    : [];
+
   return {
     version: 1,
     root_node_ids: rootNodeIds,
@@ -622,6 +633,7 @@ export function normalizeV1(raw: any): StrictProjectData {
     waypoint_suppression_sets: waypointSuppressionSets,
     active_waypoint_suppression_set_id: activeWaypointSuppressionSetId,
     attribute_card_offsets: attributeCardOffsets,
+    visible_attributes: visibleAttributes,
     geo_map: normalizeGeoMap(data.geo_map),
     custom_ui_data: customUiData,
   };

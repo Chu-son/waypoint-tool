@@ -120,7 +120,7 @@ graph TD
   - `pan_map`: 中ドラッグまたは余白左ドラッグによる視点移動
   - `drag_node`: ノードのドラッグ移動（初期座標保持・ロールバック可能）
   - `set_yaw`: ノードの向き角調整ドラッグ
-  - `drag_attribute_card`: 属性カードのドラッグ移動（`useAttributeCardDrag`。離すまで `attributeCardDrag` に仮の位置を持つだけなので、中断すると元の位置に戻る）
+  - `drag_attribute_card`: 属性カードのドラッグ移動（`useAttributeCardDrag`。離すまで `attributeCardDrag` に仮の位置を持つだけなので、中断すると元の位置に戻る）。4px 未満しか動かずに離したらクリックとして扱い、Inspector を前面に出す。同じカードを 400ms 以内に 2 回クリックすると、そのカードの全項目表示（`expandedAttributeCardIds`）を切り替える。ドラッグはクリックに数えない。表示するカードが「選択中＋ホバー」のときは、`interactionMode` が `none` のあいだだけ、マウスの下（20px 以内）のウェイポイントを `hoveredWaypointId` に入れる。マウスがそのカードの上にあるあいだは保ち、キャンバスの外に出ると消す。選択とは独立した表示だけの状態で、Escape の対象ではない
   - `marquee_select`: Shift+ドラッグによる矩形範囲選択（AABB包含ノードの一括選択）
   - `draw_shape`: アノテーションまたはマップ編集の図形ラバーバンド描画
   - `transform_shape`: 図形やROIのハンドルドラッグ変形

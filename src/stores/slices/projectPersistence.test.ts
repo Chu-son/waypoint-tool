@@ -119,6 +119,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       waypoint_suppression_sets: [{ id: 'sup-1', name: 'Short route', suppressed: { 'node-1': true } }],
       active_waypoint_suppression_set_id: 'sup-1',
       attribute_card_offsets: { 'node-1': { x: 40, y: -60 } },
+      visible_attributes: ['index', 'transform'],
       map_edit_palette: [128, null],
       options_schema: {
         options: [],
@@ -261,6 +262,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       'waypoint_suppression_sets',
       'active_waypoint_suppression_set_id',
       'attribute_card_offsets',
+      'visible_attributes',
       'options_schema',
       'export_templates',
       'export_template_snapshots',
@@ -306,6 +308,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
     expect(saved.waypoint_suppression_sets).toEqual(fullProjectData.waypoint_suppression_sets);
     expect(saved.active_waypoint_suppression_set_id).toBe('sup-1');
     expect(saved.attribute_card_offsets).toEqual({ 'node-1': { x: 40, y: -60 } });
+    expect(saved.visible_attributes).toEqual(['index', 'transform']);
     expect(saved.map_edit_palette).toEqual([128, null]);
     expect(saved.options_schema).toEqual(fullProjectData.options_schema);
     expect(saved.export_templates).toEqual(fullProjectData.export_templates);
@@ -494,6 +497,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       waypoint_suppression_sets: [],
       active_waypoint_suppression_set_id: null,
       attribute_card_offsets: {},
+      visible_attributes: [],
       map_edit_palette: [null, null],
       options_schema: null,
       export_templates: [],

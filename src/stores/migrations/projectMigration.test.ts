@@ -255,6 +255,7 @@ describe('projectMigration', () => {
       'waypoint_suppression_sets',
       'active_waypoint_suppression_set_id',
       'attribute_card_offsets',
+      'visible_attributes',
       'options_schema',
       'export_templates',
       'export_template_snapshots',
@@ -889,6 +890,20 @@ describe('projectMigration', () => {
     });
 
     expect(normalized.attribute_card_offsets).toEqual({ a: { x: 40, y: -60 } });
+  });
+
+  it('keeps the attributes picked for the cards, dropping options gone from the schema and repeats', () => {
+    const normalized = migrateAndNormalizeProjectData({
+      version: 1,
+      options_schema: { options: [{ name: 'speed', label: 'Speed', type: 'float' }], globals: [] },
+      visible_attributes: ['options.speed', 'index', 'options.removed', 'index', 42, 'unknown'],
+    });
+
+    expect(normalized.visible_attributes).toEqual(['options.speed', 'index']);
+  });
+
+  it('picks no attribute for the cards in files saved before the pick was saved', () => {
+    expect(migrateAndNormalizeProjectData({ version: 1 }).visible_attributes).toEqual([]);
   });
 
   it('preserves conditional_styles and normalizes annotation options', () => {

@@ -33,10 +33,13 @@ export function useAttributeCardDrag() {
         if (!attributeCardDrag && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
         setAttributeCardDrag({ nodeId, offset: { x: offset.x + dx, y: offset.y + dy } });
       },
-      end: () => {
+      /** Drops the card. Returns the waypoint of the card when it was clicked rather than dragged. */
+      end: (): string | null => {
         const { attributeCardDrag, moveAttributeCard } = useAppStore.getState();
+        const clicked = drag.current && !attributeCardDrag ? drag.current.nodeId : null;
         if (attributeCardDrag) moveAttributeCard(attributeCardDrag.nodeId, attributeCardDrag.offset);
         clear();
+        return clicked;
       },
       abort: clear,
     };

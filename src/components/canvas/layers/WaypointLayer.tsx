@@ -2,7 +2,23 @@ import { memo, useCallback, useMemo, type ReactElement } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { FederatedPointerEvent, Graphics } from 'pixi.js';
 import { layoutAttributeCards } from '../utils/attributeCardLayout';
-import { AttributeCard, AttributeCardLeader, measureAttributeCard } from './AttributeCard';
+import { medianNearestNeighbourDistance } from '../utils/waypointSpacing';
+import { buildAttributeCardContent, type AttributeCardContent } from '../utils/attributeCardContent';
+import {
+  arrangeAttributeCard,
+  CARD_MAX_WIDTH,
+  EXPANDED_CARD_MAX_WIDTH,
+  type CardArrangement,
+} from '../utils/attributeCardArrange';
+import {
+  AttributeCard,
+  AttributeCardLeader,
+  BADGE_HEIGHT,
+  BADGE_OFFSET,
+  badgeWidth,
+  measureCardText,
+  WaypointNumberBadge,
+} from './AttributeCard';
 import { getActiveWaypointIds, getNodesAfterInsertionTarget } from '../../../utils/treeUtils';
 import {
   effectiveWaypointFlags,
@@ -11,7 +27,6 @@ import {
   isWaypointDrawn,
 } from '../../../utils/waypointFlags';
 import { quaternionToYaw } from '../../../utils/transformUtils';
-import { resolveWithDefaults, summarizeValue } from '../../../utils/optionValues';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
 import {
   CANVAS_ACCENT_COLOR,
@@ -113,6 +128,27 @@ function drawExclusionRing(g: Graphics, color: number, dashes: number, radius: n
   g.stroke({ width, color, alpha: 0.95 });
 }
 
+/** How much a card shows: everything, its header only, or only the number of its waypoint. */
+type CardLevel = 'detail' | 'header' | 'badge';
+
+/**
+ * Room between waypoints on screen (the typical distance to the nearest one, in pixels) from which cards show
+ * everything, and their header only, while the density is `auto`: about the width of a card, and of a header.
+ */
+const DETAIL_MIN_SPACING_PX = 160;
+const HEADER_MIN_SPACING_PX = 60;
+
+/** A card reduced to its header, with the count of the attributes it leaves out; null when it has no header. */
+function headerOnly(
+  content: AttributeCardContent,
+  number: string | null,
+  name: string | undefined,
+): AttributeCardContent | null {
+  if (number === null && !name) return null;
+  const attributes = content.rows.filter((row) => row.depth === 0).length;
+  return { header: { number, name: name || null, group: attributes > 0 ? `${attributes} 項目` : null }, rows: [] };
+}
+
 interface WaypointLayerProps {
   scale: number;
   lockedWaypointId: string | null;
@@ -120,6 +156,8 @@ interface WaypointLayerProps {
   onNodeHandlePointerDown: NodePointerHandler;
   /** `offset` is where the pressed card is shown, from its waypoint. */
   onCardPointerDown: (e: FederatedPointerEvent, nodeId: string, offset: AttributeCardOffset) => void;
+  /** The pointer came onto (`true`) or left a card. */
+  onCardHover: (nodeId: string, entered: boolean) => void;
   onNodeContextMenu?: NodePointerHandler;
 }
 
@@ -134,6 +172,7 @@ export const WaypointLayer = memo(function WaypointLayer({
   onNodePointerDown,
   onNodeHandlePointerDown,
   onCardPointerDown,
+  onCardHover,
   onNodeContextMenu,
 }: WaypointLayerProps) {
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
@@ -155,6 +194,10 @@ export const WaypointLayer = memo(function WaypointLayer({
   const highlightExcluded = useAppStore((state) => state.highlightExcludedWaypoints);
   const allowSelectingSuppressed = useAppStore((state) => state.allowSelectingSuppressed);
   const attributeCardOffsets = useAppStore((state) => state.attributeCardOffsets);
+  const expandedCardIds = useAppStore((state) => state.expandedAttributeCardIds);
+  const hoveredWaypointId = useAppStore((state) => state.hoveredWaypointId);
+  const attributeCardTarget = useAppStore((state) => state.attributeCardTarget);
+  const cardDensity = useAppStore((state) => state.attributeCardDensity);
 
   const afterNodeIds = useMemo(() => {
     return getNodesAfterInsertionTarget(rootNodeIds, nodes, insertionTarget);
@@ -166,6 +209,8 @@ export const WaypointLayer = memo(function WaypointLayer({
       parentIsGenerator: boolean;
       /** Number on the route; null for a suppressed waypoint, which has none. */
       globalIndex: number | null;
+      /** Name of the nearest group or generator around the waypoint. */
+      groupName: string | null;
       exclusion: Exclusion;
       selectable: boolean;
     }[] = [];
@@ -173,12 +218,12 @@ export const WaypointLayer = memo(function WaypointLayer({
     const flags = effectiveWaypointFlags(rootNodeIds, nodes);
     const routeIndex = new Map(getActiveWaypointIds(rootNodeIds, nodes).map((id, i) => [id, i]));
 
-    function traverse(id: string, isUnderGenerator: boolean) {
+    function traverse(id: string, isUnderGenerator: boolean, groupName: string | null) {
       const node = nodes[id];
       if (!node) return;
       const isGen = isUnderGenerator || node.type === 'generator';
       if (node.children_ids && node.children_ids.length > 0) {
-        node.children_ids.forEach((cid) => traverse(cid, isGen));
+        node.children_ids.forEach((cid) => traverse(cid, isGen, node.name || groupName));
       } else if (node.type === 'manual' && node.transform) {
         const nodeFlags = flagsOf(flags, id);
         if (!isWaypointDrawn(nodeFlags, view)) return;
@@ -186,13 +231,14 @@ export const WaypointLayer = memo(function WaypointLayer({
           node,
           parentIsGenerator: isGen,
           globalIndex: routeIndex.get(id) ?? null,
+          groupName,
           exclusion: nodeFlags.suppressed ? 'suppressed' : nodeFlags.hidden ? 'hidden' : null,
           selectable: isWaypointCanvasSelectable(nodeFlags, view),
         });
       }
     }
 
-    rootNodeIds.forEach((id) => traverse(id, false));
+    rootNodeIds.forEach((id) => traverse(id, false, null));
     return result;
   }, [rootNodeIds, nodes, highlightExcluded, allowSelectingSuppressed]);
 
@@ -227,7 +273,7 @@ export const WaypointLayer = memo(function WaypointLayer({
     const waypointInputKeys =
       activePlugin?.manifest?.inputs?.filter((inp) => inp.type === 'waypoint')?.map((inp) => inp.name || inp.id) || [];
 
-    return renderableNodes.map(({ node, parentIsGenerator, globalIndex, exclusion, selectable }) => {
+    return renderableNodes.map(({ node, parentIsGenerator, globalIndex, groupName, exclusion, selectable }) => {
       const isSelected = selected.has(node.id);
 
       let isReferenced = false;
@@ -237,33 +283,10 @@ export const WaypointLayer = memo(function WaypointLayer({
       }
 
       const transform = node.transform!;
-      const { qx, qy, qz, qw } = transform;
       const yaw = quaternionToYaw(transform);
       const px = isFinite(transform.x) ? transform.x : 0;
       const py = isFinite(transform.y) ? transform.y : 0;
-
-      const lines: string[] = [];
-      if (showProperties && visibleAttributes.length > 0) {
-        if (visibleAttributes.includes('index')) {
-          lines.push(`Index: [${globalIndex === null ? '—' : globalIndex + indexStartIndex}]`);
-        }
-        if (visibleAttributes.includes('transform')) {
-          lines.push(
-            `Transform:\n  x: ${transform.x.toFixed(3)}, y: ${transform.y.toFixed(3)}, z: ${(transform.z ?? 0).toFixed(3)}\n  yaw: ${yaw.toFixed(3)}\n  qx: ${qx.toFixed(3)}, qy: ${qy.toFixed(3)}, qz: ${qz.toFixed(3)}, qw: ${qw.toFixed(3)}`,
-          );
-        }
-        const optionKeys = visibleAttributes.filter((attr) => attr.startsWith('options.'));
-        optionKeys.forEach((attr) => {
-          const key = attr.split('.')[1];
-          const optDef = optionsSchema?.options?.find((o) => o.name === key);
-          const val = optDef ? resolveWithDefaults(optDef, node.options?.[key]) : node.options?.[key];
-          if (val !== undefined && val !== '') {
-            const displayLabel = optDef?.label || key;
-            const summary = optDef ? summarizeValue(optDef, val) : String(val);
-            lines.push(`${displayLabel}: ${summary}`);
-          }
-        });
-      }
+      const number = globalIndex === null ? null : String(globalIndex + indexStartIndex);
 
       const isAfter = afterNodeIds.has(node.id);
       return {
@@ -277,7 +300,8 @@ export const WaypointLayer = memo(function WaypointLayer({
         yaw,
         px,
         py,
-        lines,
+        number,
+        groupName,
       };
     });
   }, [
@@ -287,46 +311,184 @@ export const WaypointLayer = memo(function WaypointLayer({
     activePluginId,
     plugins,
     pluginInteractionData,
-    showProperties,
-    visibleAttributes,
     indexStartIndex,
-    optionsSchema,
     afterNodeIds,
   ]);
 
   const safeScale = Math.max(scale, 0.001);
 
-  /** Text and size of each card, by waypoint id. They do not depend on the zoom. */
-  const cardContents = useMemo(() => {
-    const contents = new Map<string, { text: string; width: number; height: number }>();
-    items.forEach(({ node, lines }) => {
-      if (lines.length === 0 || resolvedStyleMap.get(node.id)?.labelVisible === false) return;
-      const text = lines.join('\n');
-      contents.set(node.id, { text, ...measureAttributeCard(text) });
+  // Typical distance between waypoints in metres; only the zoom changes the room they have on screen.
+  const spacing = useMemo(
+    () => (cardDensity === 'auto' ? medianNearestNeighbourDistance(items.map(({ px, py }) => ({ x: px, y: py }))) : 0),
+    [cardDensity, items],
+  );
+  const roomPx = spacing * safeScale;
+  const densityLevel: CardLevel =
+    cardDensity === 'full'
+      ? 'detail'
+      : cardDensity === 'minimized'
+        ? 'header'
+        : roomPx >= DETAIL_MIN_SPACING_PX
+          ? 'detail'
+          : roomPx >= HEADER_MIN_SPACING_PX
+            ? 'header'
+            : 'badge';
+
+  // Arranged cards by waypoint id, kept while the waypoint and the way its card is shown stay the same.
+  const arrangementCache = useMemo(
+    () => new Map<string, { node: WaypointNode; key: string; arrangement: CardArrangement }>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new cache whenever what the cards show changes
+    [visibleAttributes, optionsSchema],
+  );
+
+  /** The card of a waypoint, arranged; null when it has none. */
+  const arrangeCard = useCallback(
+    (item: (typeof items)[number], level: 'detail' | 'header', isExpanded: boolean): CardArrangement | null => {
+      const { node, number, groupName } = item;
+      const key = `${level}|${isExpanded}|${number}|${groupName}`;
+      const cached = arrangementCache.get(node.id);
+      if (cached && cached.node === node && cached.key === key) return cached.arrangement;
+      const content = buildAttributeCardContent({
+        transform: node.transform!,
+        options: node.options,
+        visibleAttributes,
+        schema: optionsSchema,
+        header: { number, name: node.name ?? null, group: groupName },
+        expanded: isExpanded,
+      });
+      const shownContent = content && level === 'header' ? headerOnly(content, number, node.name) : content;
+      if (!shownContent) return null;
+      const arrangement = arrangeAttributeCard(
+        shownContent,
+        measureCardText,
+        isExpanded ? EXPANDED_CARD_MAX_WIDTH : CARD_MAX_WIDTH,
+      );
+      arrangementCache.set(node.id, { node, key, arrangement });
+      return arrangement;
+    },
+    [arrangementCache, visibleAttributes, optionsSchema],
+  );
+
+  /**
+   * What each waypoint shows besides its marker: a card, or only its number. The card shown only while its
+   * waypoint is hovered is left out, so that hovering does not move the other cards.
+   */
+  const shown = useMemo(() => {
+    const cards = new Map<string, CardArrangement>();
+    const badgeIds: string[] = [];
+    if (!showProperties || visibleAttributes.length === 0) return { cards, badgeIds };
+    const expanded = new Set(expandedCardIds);
+    items.forEach((item) => {
+      const { node, isSelected, number } = item;
+      if (resolvedStyleMap.get(node.id)?.labelVisible === false) return;
+      const isExpanded = expanded.has(node.id);
+      const level =
+        attributeCardTarget !== 'all' && !isSelected ? 'badge' : isSelected || isExpanded ? 'detail' : densityLevel;
+      const arrangement = level === 'badge' ? null : arrangeCard(item, level, isExpanded);
+      if (arrangement) cards.set(node.id, arrangement);
+      else if (number !== null) badgeIds.push(node.id);
     });
-    return contents;
-  }, [items, resolvedStyleMap]);
+    return { cards, badgeIds };
+  }, [
+    items,
+    resolvedStyleMap,
+    showProperties,
+    visibleAttributes,
+    expandedCardIds,
+    attributeCardTarget,
+    densityLevel,
+    arrangeCard,
+  ]);
+
+  const toScreen = useCallback(
+    ({ px, py }: { px: number; py: number }) => ({ x: px * safeScale, y: -py * safeScale }),
+    [safeScale],
+  );
 
   const cardOffsets = useMemo(() => {
-    if (cardContents.size === 0) return new Map<string, AttributeCardOffset>();
-    const toScreen = ({ px, py }: { px: number; py: number }) => ({ x: px * safeScale, y: -py * safeScale });
+    if (shown.cards.size === 0) return new Map<string, AttributeCardOffset>();
     const cards = items.flatMap((item) => {
-      const content = cardContents.get(item.node.id);
-      if (!content) return [];
-      const { width, height } = content;
+      const arrangement = shown.cards.get(item.node.id);
+      if (!arrangement) return [];
+      const { width, height } = arrangement;
       const id = item.node.id;
       return [{ id, anchor: toScreen(item), width, height, preferred: attributeCardOffsets[id] }];
     });
     return layoutAttributeCards(cards, items.map(toScreen));
-  }, [items, cardContents, safeScale, attributeCardOffsets]);
+  }, [items, shown, toScreen, attributeCardOffsets]);
+
+  /** The card of the hovered waypoint, placed around the cards already there. */
+  const hoverCard = useMemo(() => {
+    if (attributeCardTarget !== 'selected_hover' || !hoveredWaypointId || shown.cards.has(hoveredWaypointId))
+      return null;
+    if (!showProperties || visibleAttributes.length === 0) return null;
+    const item = items.find((i) => i.node.id === hoveredWaypointId);
+    if (!item || resolvedStyleMap.get(item.node.id)?.labelVisible === false) return null;
+    const isExpanded = expandedCardIds.includes(item.node.id);
+    const arrangement = arrangeCard(item, 'detail', isExpanded);
+    if (!arrangement) return null;
+    const placed = items.flatMap((other) => {
+      const offset = cardOffsets.get(other.node.id);
+      const card = shown.cards.get(other.node.id);
+      if (!offset || !card) return [];
+      return [
+        { id: other.node.id, anchor: toScreen(other), width: card.width, height: card.height, preferred: offset },
+      ];
+    });
+    const id = item.node.id;
+    const hovered = {
+      id,
+      anchor: toScreen(item),
+      width: arrangement.width,
+      height: arrangement.height,
+      preferred: attributeCardOffsets[id],
+    };
+    const offset = layoutAttributeCards([...placed, hovered], items.map(toScreen)).get(id);
+    return offset ? { id, arrangement, offset } : null;
+  }, [
+    attributeCardTarget,
+    hoveredWaypointId,
+    shown,
+    showProperties,
+    visibleAttributes,
+    items,
+    resolvedStyleMap,
+    expandedCardIds,
+    arrangeCard,
+    cardOffsets,
+    toScreen,
+    attributeCardOffsets,
+  ]);
+
+  /** Numbers shown beside markers, leaving out those that would cover another. */
+  const badges = useMemo(() => {
+    const kept = new Set<string>();
+    if (shown.badgeIds.length === 0) return kept;
+    const byId = new Map(items.map((item) => [item.node.id, item]));
+    const taken: { x: number; y: number; width: number }[] = [];
+    shown.badgeIds.forEach((id) => {
+      const item = byId.get(id);
+      if (!item || item.number === null) return;
+      const anchor = toScreen(item);
+      const box = { x: anchor.x + BADGE_OFFSET.x, y: anchor.y + BADGE_OFFSET.y, width: badgeWidth(item.number) };
+      const overlaps = taken.some(
+        (t) => box.x < t.x + t.width && t.x < box.x + box.width && Math.abs(box.y - t.y) < BADGE_HEIGHT,
+      );
+      if (overlaps) return;
+      taken.push(box);
+      kept.add(id);
+    });
+    return kept;
+  }, [shown, items, toScreen]);
 
   const leaders: ReactElement[] = [];
   const selectedLeaders: ReactElement[] = [];
   const markers: ReactElement[] = [];
   const cards: ReactElement[] = [];
+  const numberBadges: ReactElement[] = [];
 
   items.forEach(
-    ({ node, parentIsGenerator, isSelected, isReferenced, isAfter, exclusion, selectable, yaw, px, py }) => {
+    ({ node, parentIsGenerator, isSelected, isReferenced, isAfter, exclusion, selectable, yaw, px, py, number }) => {
       const condStyle = resolvedStyleMap.get(node.id);
 
       const base = parentIsGenerator ? WAYPOINT_COLORS.generated : WAYPOINT_COLORS.manual;
@@ -386,9 +548,25 @@ export const WaypointLayer = memo(function WaypointLayer({
         />,
       );
 
-      const content = cardContents.get(node.id);
-      const offset = cardOffsets.get(node.id);
-      if (!content || !offset) return;
+      const isHoverPreview = hoverCard?.id === node.id;
+      const arrangement = isHoverPreview ? hoverCard.arrangement : shown.cards.get(node.id);
+      const offset = isHoverPreview ? hoverCard.offset : cardOffsets.get(node.id);
+      if (!arrangement || !offset) {
+        if (badges.has(node.id)) {
+          numberBadges.push(
+            <WaypointNumberBadge
+              key={node.id}
+              px={px}
+              py={py}
+              safeScale={safeScale}
+              number={number!}
+              color={color}
+              alpha={alpha}
+            />,
+          );
+        }
+        return;
+      }
       const placement = {
         nodeId: node.id,
         px,
@@ -396,22 +574,26 @@ export const WaypointLayer = memo(function WaypointLayer({
         safeScale,
         offsetX: offset.x,
         offsetY: offset.y,
-        width: content.width,
-        height: content.height,
+        width: arrangement.width,
+        height: arrangement.height,
         color,
         alpha,
         isSelected,
       };
-      (isSelected ? selectedLeaders : leaders).push(<AttributeCardLeader key={node.id} {...placement} />);
+      (isSelected || isHoverPreview ? selectedLeaders : leaders).push(
+        <AttributeCardLeader key={node.id} {...placement} />,
+      );
       cards.push(
         <AttributeCard
           key={node.id}
           {...placement}
-          text={content.text}
+          arrangement={arrangement}
+          isHoverPreview={isHoverPreview}
           interactive={selectable}
           isSelectTool={activeTool === 'select'}
           onPointerDown={onCardPointerDown}
           onContextMenu={onNodeContextMenu}
+          onHover={onCardHover}
         />,
       );
     },
@@ -423,6 +605,7 @@ export const WaypointLayer = memo(function WaypointLayer({
     <>
       {leaders}
       {markers}
+      {numberBadges}
       {cards}
       {selectedLeaders}
     </>

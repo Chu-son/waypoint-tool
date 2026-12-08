@@ -171,6 +171,21 @@ describe('SettingsModal UI', () => {
     expect(useAppStore.getState().isDirty).toBe(false);
   });
 
+  it('sets the resolution the zoom readout counts from on the General tab, ignoring one that is not positive', () => {
+    useAppStore.setState({ zoomReferenceResolution: 0.05, isDirty: false });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+
+    const input = screen.getByRole('textbox', { name: 'Zoom Reference Resolution (m/px)' });
+    fireEvent.change(input, { target: { value: '0.1' } });
+    fireEvent.blur(input);
+    expect(useAppStore.getState().zoomReferenceResolution).toBe(0.1);
+    expect(useAppStore.getState().isDirty).toBe(false);
+
+    fireEvent.change(input, { target: { value: '-1' } });
+    fireEvent.blur(input);
+    expect(useAppStore.getState().zoomReferenceResolution).toBeGreaterThan(0);
+  });
+
   it('allows switching color theme between dark and light on the Appearance tab', async () => {
     useAppStore.setState({ themeMode: 'dark', isCustomUiMode: false, customUiConfig: null });
     render(<SettingsModal isOpen={true} onClose={vi.fn()} />);

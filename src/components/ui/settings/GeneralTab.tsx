@@ -4,6 +4,7 @@ import { FormField } from '../common/FormField';
 import { Slider } from '../common/Slider';
 import { BrowseInput } from '../common/BrowseInput';
 import { ToggleSwitch } from '../common/ToggleSwitch';
+import { NumericInput } from '../common/NumericInput';
 import { Sliders, Terminal, Settings2, Zap } from 'lucide-react';
 import { TabSectionHeader } from './TabSectionHeader';
 import { SettingsSection } from './SettingsSection';
@@ -13,6 +14,8 @@ export function GeneralTab() {
   const indexStartIndex = useAppStore((state) => state.indexStartIndex);
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
   const globalPythonPath = useAppStore((state) => state.globalPythonPath);
+  const zoomReferenceResolution = useAppStore((state) => state.zoomReferenceResolution);
+  const setZoomReferenceResolution = useAppStore((state) => state.setZoomReferenceResolution);
 
   const exportIntegersAsFloat = useAppStore((state) => state.exportIntegersAsFloat);
   const enableBlendCache = useAppStore((state) => state.enableBlendCache);
@@ -70,6 +73,21 @@ export function GeneralTab() {
             />
           </FormField>
         </div>
+
+        <FormField
+          label="Zoom Reference Resolution (m/px)"
+          description="The zoom readout in the status bar counts from a map of this resolution: at 100%, one pixel of such a map is one pixel on screen."
+        >
+          <NumericInput
+            aria-label="Zoom Reference Resolution (m/px)"
+            value={zoomReferenceResolution}
+            onChange={setZoomReferenceResolution}
+            min={0.001}
+            step={0.01}
+            precision={3}
+            className="w-32"
+          />
+        </FormField>
 
         <FormField
           label="Export Integers as Float"

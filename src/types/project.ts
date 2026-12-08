@@ -60,6 +60,8 @@ export interface ProjectData {
   active_waypoint_suppression_set_id?: unknown;
   /** Files saved before attribute cards could be dragged lack it. */
   attribute_card_offsets?: unknown;
+  /** Files saved before the picked attributes were saved lack it. */
+  visible_attributes?: unknown;
   robot_footprint?: RobotFootprint;
   occupancy_settings?: OccupancySettings;
   default_map_opacity?: number;
@@ -112,6 +114,8 @@ export interface StrictProjectData {
   active_waypoint_suppression_set_id: string | null;
   /** Where the user dragged attribute cards to, by waypoint id. */
   attribute_card_offsets: Record<string, AttributeCardOffset>;
+  /** Attributes the cards show, in order: `index`, `transform`, `options.<name>`. */
+  visible_attributes: string[];
   options_schema: OptionsSchema | null;
   /** The project's own templates (`local`). */
   export_templates: ExportTemplate[];

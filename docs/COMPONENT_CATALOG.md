@@ -311,7 +311,7 @@
   - **概要**: パネルタブID（`project`, `inspector`, `layers`, `plugins`, `workflow`, `custom_html` 等）から対応するパネルコンポーネントを動的に解決・レンダリングするレジストリモジュール。
   - **主要Props**: なし
 - **`StatusBar`** ([`src/components/ui/shell/StatusBar.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/shell/StatusBar.tsx))
-  - **概要**: 画面最下部に常駐する高機能ステータスバー。状態機械と連動した「現在のモードバッジ」および「Escキー遷移先（Next on Esc）ボタン」、バックグラウンドタスク進捗、カーソル世界座標 (X, Y)・相対極座標・ローカル座標、挿入位置インジケータ、選択ノード数/総数カウンター、全経路長 (m)、未保存 (Dirty) インジケータ＆保存ボタン、スナップON/OFFトグル、マップ解像度 (m/px)、ズーム倍率および Fit ボタンを表示。
+  - **概要**: 画面最下部に常駐する高機能ステータスバー。状態機械と連動した「現在のモードバッジ」および「Escキー遷移先（Next on Esc）ボタン」、バックグラウンドタスク進捗、カーソル世界座標 (X, Y)・相対極座標・ローカル座標、挿入位置インジケータ、選択ノード数/総数カウンター、全経路長 (m)、未保存 (Dirty) インジケータ＆保存ボタン、スナップON/OFFトグル、マップ解像度 (m/px)、ズーム倍率（`utils/zoomPercent.ts`。一般設定 `zoomReferenceResolution` の地図の等倍が 100%）および Fit ボタンを表示。
   - **主要Props**: なし
 
 ---
@@ -333,7 +333,7 @@
 3. **`PathLayer`**: ウェイポイント間パス補間線・コリドー帯
 4. **`FootprintLayer`**: ロボット形状フットプリント表示
 5. **`AnnotationLayer`**: アノテーション図形（Point, Line, Rect, Circle等）
-6. **`WaypointLayer`**: 属性カードの引き出し線、ウェイポイント矢印マーカーと回転ハンドル、属性カード（この順に背面から。選択中の引き出し線は最前面）
+6. **`WaypointLayer`**: 属性カードの引き出し線、ウェイポイント矢印マーカーと回転ハンドル、番号の札、属性カード（この順に背面から。選択中とホバー中の引き出し線は最前面）
 7. **`PluginLayer`**: プラグイン自動生成プレビューおよび Interaction Hints 視覚補助
 8. **`ExportRegionLayer`**: マップ切り出しエクスポート枠
 9. **`SnappingGuideLayer`**: 直交スナップガイド線および数値入力 HUD（最前面）
@@ -344,7 +344,7 @@
 ### Canvas 補助モジュール (`src/components/canvas/`)
 - **`MapLayerSprite`** (`MapLayerSprite.tsx`): 占有格子画像 1 枚を ROS 原点に合わせて描画し、占有ハイライトフィルタを適用。マップインスタンスに使用領域（`clip`）があるときは、ワールド座標の矩形和集合を Pixi マスク（`utils/clipMask.ts`）として適用する。
 - **Hooks** (`canvas/hooks/`): `useTileTextures`（背景地図タイルの取得要求とテクスチャ共有キャッシュ）, `useGeoMapAlign`（背景地図のドラッグ位置合わせ）, `useMapClipEdit`（マップの使用領域のドラッグ描画・ハンドルでのリサイズ）, `useAttributeCardDrag`（属性カードのドラッグ）, `useWindowSize`, `useCanvasTheme`（背景色・テーマ解決）, `useBlendedPreview`（エクスポート／占有プレビューのブレンド画像取得。バックエンドが返す RGBA のバイト列から直接テクスチャを作る。要求に増える番号を付けて古い計算を打ち切らせ、設定 `enableBlendCache` に応じて手描きレイヤーの `RasterCache` とバックエンドの `DecodeCache` を持つ・手放す）, `useSnapping`, `useAnnotationEdit`, `useMapEdit*`（ツール別編集）, `useMapEditDrawGesture`（図形の描画 4 種に共通の開始・確定。小さすぎる図形は取り消し、自動作成したレイヤーも消す）, `useHistoryGesture`（ジェスチャーを履歴トランザクションで包む。`begin({ onAbort })` / `end` / `cancel`。中断とアンマウントでは開始前の状態に戻す）
-- **純粋関数** (`canvas/utils/`): `viewport`（screen⇔world 変換・フィット・ズーム）, `hitTest`（矩形入力ハンドル判定・計測スナップ）, `canvasTheme`（フォールバックグリッド配色）, `attributeCardLayout`（属性カードを重ならないように配置）, `tileCache`（タイルの同時取得数制限・LRU・失敗時の再試行間隔）
+- **純粋関数** (`canvas/utils/`): `viewport`（screen⇔world 変換・フィット・ズーム）, `hitTest`（矩形入力ハンドル判定・計測スナップ）, `canvasTheme`（フォールバックグリッド配色）, `attributeCardLayout`（属性カードを重ならないように配置）, `attributeCardContent`（属性カードの中身: 見出しと、入れ子を展開した行の一覧。上限の適用）, `attributeCardArrange`（カード内のテキスト・札・縦線の位置。文字の幅は引数で受け取る）, `waypointSpacing`（ウェイポイントの最近傍距離の中央値。カードの詳しさ `auto` の判定に使う）, `tileCache`（タイルの同時取得数制限・LRU・失敗時の再試行間隔）
 
 ### Canvas レイヤー & フィルター群 (`src/components/canvas/`)
 - **`OccupancyHighlightFilter`** ([`src/components/canvas/filters/OccupancyHighlightFilter.ts`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/filters/OccupancyHighlightFilter.ts))
@@ -368,7 +368,7 @@
 - **`WaypointLayer`** ([`src/components/canvas/layers/WaypointLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/WaypointLayer.tsx))
   - **概要**: Waypoint 矢印マーカー、属性カード、回転ハンドルの高速 WebGL 描画およびドラッグ操作判定。
 - **`AttributeCard`** / **`AttributeCardLeader`** ([`src/components/canvas/layers/AttributeCard.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/AttributeCard.tsx))
-  - **概要**: ウェイポイント 1 つの属性カードと、その引き出し線。`WaypointLayer` が配置を計算して描く。ドラッグ中は、動かしているカードと線だけが再描画される。
+  - **概要**: ウェイポイント 1 つの属性カードと、その引き出し線。`WaypointLayer` が中身（`attributeCardContent` → `attributeCardArrange`）と配置を計算して描く。ドラッグ中は、動かしているカードと線だけが再描画される。ホバー中だけ出るカードは点線の枠で描く。同じファイルに、カードの代わりに番号だけを出す `WaypointNumberBadge` と、PixiJS での文字の幅を測る `measureCardText` がある。テキストのスタイルは種類（と折り返し幅）ごとに共有する。
 - **`PathLayer`** ([`src/components/canvas/layers/PathLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/PathLayer.tsx))
   - **概要**: Waypoint 同士を接続する直線およびプラグイン計算経路（Dijkstra 回避パス等）の描画。カスタマイズ可能な色・透過度・実寸メートル幅の半透明コリドー（通過帯）およびソリッド中心線のレンダリングに対応。
 - **`GridLayer`** ([`src/components/canvas/layers/GridLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/GridLayer.tsx))
