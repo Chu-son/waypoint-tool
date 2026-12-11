@@ -3,7 +3,7 @@ import type { AppState } from '../appStore';
 import { v4 as uuidv4 } from 'uuid';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
 import { isDesignStyleId } from '../../utils/design/resolveDesign';
-import type { DesignStyleId } from '../../utils/design/types';
+import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
 import {
   activateTab as activateDockTab,
   clickTab,
@@ -266,7 +266,7 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
             : 'default';
     set({ themePreset: normalized });
   },
-  designStyle: 'linear',
+  designStyle: DEFAULT_DESIGN_STYLE,
   setDesignStyle: (style) => {
     if (isDesignStyleId(style)) set({ designStyle: style });
   },

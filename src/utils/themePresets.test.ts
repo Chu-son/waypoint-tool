@@ -189,11 +189,11 @@ describe('themePresets & resolveThemeVariables', () => {
   });
 
   it('provides metadata for dark/accent theme presets with titles and primary colors', () => {
-    expect(DARK_THEME_PRESETS).toHaveLength(6);
     expect(ACCENT_THEME_PRESETS).toBe(DARK_THEME_PRESETS);
     expect(VALID_ACCENT_THEME_PRESET_IDS).toEqual(DARK_THEME_PRESETS.map((p) => p.id));
     const ids = DARK_THEME_PRESETS.map((p) => p.id);
-    expect(ids).toEqual(['default', 'emerald', 'ocean', 'amber', 'purple', 'midnight']);
+    expect(ids).toEqual(['default', 'indigo', 'emerald', 'ocean', 'amber', 'purple', 'midnight']);
+    expect(DARK_THEME_PRESETS[0].title).toBe('Style Default');
 
     DARK_THEME_PRESETS.forEach((preset) => {
       expect(preset.primaryBase).toBeTruthy();

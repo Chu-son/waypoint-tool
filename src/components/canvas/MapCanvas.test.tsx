@@ -172,8 +172,9 @@ describe('MapCanvas', () => {
   });
 
   describe('canvasBackgroundColor (CAD / RViz approach)', () => {
-    it('uses charcoal surface base (0x090a0c) in default dark mode', () => {
+    it('uses charcoal surface base (0x090a0c) in Linear dark mode', () => {
       useAppStore.setState({
+        designStyle: 'linear',
         themeMode: 'dark',
         themePreset: 'default',
         isCustomUiMode: false,
@@ -184,6 +185,19 @@ describe('MapCanvas', () => {
       const app = screen.getByTestId('pixi-app');
       // 0x090a0c in decimal is 592396
       expect(app.getAttribute('data-background')).toBe(String(0x090a0c));
+    });
+
+    it("follows the design style's dark surface (Carbon Gray 100, 0x161616) in dark mode", () => {
+      useAppStore.setState({
+        designStyle: 'carbon',
+        themeMode: 'dark',
+        themePreset: 'default',
+        isCustomUiMode: false,
+        customUiConfig: null,
+      });
+
+      render(<MapCanvas />);
+      expect(screen.getByTestId('pixi-app').getAttribute('data-background')).toBe(String(0x161616));
     });
 
     it('maintains high-contrast dark charcoal background (0x090a0c) in light mode (Option A)', () => {

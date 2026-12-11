@@ -216,6 +216,8 @@ export const THEME_PRESETS: Record<string, ThemeColorSet> = {
 THEME_PRESETS.roomba = THEME_PRESETS.emerald;
 // "dark" alias for "default"
 THEME_PRESETS.dark = THEME_PRESETS.default;
+// The Linear colors are Indigo; "indigo" picks them explicitly, while "default" now means the style's own accent.
+THEME_PRESETS.indigo = THEME_PRESETS.default;
 
 export interface ThemePresetOption {
   id: string;
@@ -227,7 +229,16 @@ export interface ThemePresetOption {
 }
 
 export const DARK_THEME_PRESETS: ThemePresetOption[] = [
-  { id: 'default', name: 'Indigo', title: 'Indigo', label: 'Indigo', primaryBase: '#5e6ad2', primaryColor: '#5e6ad2' },
+  // 'default' is the accent of the selected design style (Linear's is Indigo); its swatch depends on the style.
+  {
+    id: 'default',
+    name: 'Style Default',
+    title: 'Style Default',
+    label: 'Style Default',
+    primaryBase: '#5e6ad2',
+    primaryColor: '#5e6ad2',
+  },
+  { id: 'indigo', name: 'Indigo', title: 'Indigo', label: 'Indigo', primaryBase: '#5e6ad2', primaryColor: '#5e6ad2' },
   {
     id: 'emerald',
     name: 'Emerald',
@@ -261,6 +272,7 @@ export const VALID_THEME_PRESET_IDS = VALID_ACCENT_THEME_PRESET_IDS;
  */
 export const LIGHT_ACCENT_HOVERS: Record<string, string> = {
   default: '#4b55c0',
+  indigo: '#4b55c0',
   emerald: '#059669',
   ocean: '#0284c7',
   amber: '#d97706',

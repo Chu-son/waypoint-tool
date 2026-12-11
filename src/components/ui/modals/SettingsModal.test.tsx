@@ -1,6 +1,7 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { SettingsModal } from './SettingsModal';
+import { ThemeInjector } from '../shell/ThemeInjector';
 import { useAppStore } from '../../../stores/appStore';
 import { BackendAPI, DialogAPI } from '../../../api';
 
@@ -181,8 +182,8 @@ describe('SettingsModal UI', () => {
       appearanceTab.click();
     });
 
-    const lightBtn = screen.getByRole('button', { name: /Light \(Linear Light\)/i });
-    const darkBtn = screen.getByRole('button', { name: /Dark \(Linear Dark\)/i });
+    const lightBtn = screen.getByRole('button', { name: /^Light$/i });
+    const darkBtn = screen.getByRole('button', { name: /^Dark$/i });
     expect(lightBtn).toBeInTheDocument();
     expect(darkBtn).toBeInTheDocument();
     expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
@@ -203,6 +204,38 @@ describe('SettingsModal UI', () => {
     expect(useAppStore.getState().themeMode).toBe('dark');
     expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
     expect(lightBtn).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('switches the design style of the whole interface from the Appearance tab', () => {
+    useAppStore.setState({ designStyle: 'carbon', themeMode: 'dark', isCustomUiMode: false, customUiConfig: null });
+    render(
+      <>
+        <ThemeInjector />
+        <SettingsModal isOpen={true} onClose={vi.fn()} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Appearance/i }));
+
+    const styles = within(screen.getByRole('group', { name: 'Design Style' }));
+    const carbon = styles.getByRole('button', { name: /^Carbon/ });
+    const material = styles.getByRole('button', { name: /^Material 3/ });
+    expect(styles.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      expect.stringMatching(/^Carbon/),
+      expect.stringMatching(/^Linear/),
+      expect.stringMatching(/^Fluent 2/),
+      expect.stringMatching(/^Material 3/),
+    ]);
+    expect(carbon).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.dataset.designStyle).toBe('carbon');
+
+    fireEvent.click(material);
+
+    expect(material).toHaveAttribute('aria-pressed', 'true');
+    expect(carbon).toHaveAttribute('aria-pressed', 'false');
+    expect(useAppStore.getState().designStyle).toBe('material');
+    expect(document.documentElement.dataset.designStyle).toBe('material');
+    // Material 3 controls are 40px tall
+    expect(document.documentElement.style.getPropertyValue('--spacing-control')).toBe('2.5rem');
   });
 
   it('allows selecting accent theme presets with visual chips on Appearance tab in both dark and light modes', async () => {
@@ -230,8 +263,10 @@ describe('SettingsModal UI', () => {
     expect(purpleBtn).toBeInTheDocument();
     expect(midnightBtn).toBeInTheDocument();
 
-    // Default preset is Indigo
-    expect(indigoBtn).toHaveAttribute('aria-pressed', 'true');
+    // The default preset is the style's own accent, not Indigo
+    const styleDefaultBtn = screen.getByRole('button', { name: /^Style Default$/i });
+    expect(styleDefaultBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(indigoBtn).toHaveAttribute('aria-pressed', 'false');
     expect(oceanBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Click Ocean preset
@@ -241,10 +276,10 @@ describe('SettingsModal UI', () => {
 
     expect(useAppStore.getState().themePreset).toBe('ocean');
     expect(oceanBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(indigoBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(styleDefaultBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Switch to Light mode: presets grid remains visible and accessible
-    const lightBtn = screen.getByRole('button', { name: /Light \(Linear Light\)/i });
+    const lightBtn = screen.getByRole('button', { name: /^Light$/i });
     act(() => {
       fireEvent.click(lightBtn);
     });

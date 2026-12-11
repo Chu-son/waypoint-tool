@@ -4,20 +4,41 @@ import { Input } from '../common/Input';
 import { Checkbox } from '../common/Checkbox';
 import { FormField } from '../common/FormField';
 import { Slider } from '../common/Slider';
-import { Button } from '../common/Button';
 import { DEFAULT_PATH_COLOR } from '../../../utils/colorPresets';
 import { ACCENT_THEME_PRESETS } from '../../../utils/themePresets';
+import { DESIGN_STYLES } from '../../../utils/design/resolveDesign';
+import { DESIGN_STYLE_IDS, type DesignStyleId } from '../../../utils/design/types';
 import { NumericInput } from '../common/NumericInput';
 import { Moon, Sun, Palette, SlidersHorizontal, Map as MapIcon } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { TabSectionHeader } from './TabSectionHeader';
 import { SettingsSection } from './SettingsSection';
 
+const DESIGN_STYLE_DESCRIPTIONS: Record<DesignStyleId, string> = {
+  carbon: 'IBM Carbon. Flat panels told apart by tone, square corners, IBM Plex Sans.',
+  linear: 'Compact and dense. Outlined groups, small type, Inter.',
+  fluent: 'Microsoft Fluent 2. Soft corners and outlined fields, Segoe UI where available.',
+  material: 'Google Material 3. Tonal surfaces, rounded shapes, larger controls, Roboto.',
+};
+
+/** A choice button of a single-select group: the selected one is outlined in the accent. */
+function choiceClass(selected: boolean) {
+  return cn(
+    'rounded-control border transition-colors',
+    selected
+      ? 'bg-surface-selected border-primary-base text-text-base'
+      : 'bg-surface-field border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover hover:border-border-strong',
+  );
+}
+
 export function AppearanceTab() {
   const themeMode = useAppStore((state) => state.themeMode);
   const setThemeMode = useAppStore((state) => state.setThemeMode);
   const themePreset = useAppStore((state) => state.themePreset);
   const setThemePreset = useAppStore((state) => state.setThemePreset);
+  const designStyle = useAppStore((state) => state.designStyle);
+  const setDesignStyle = useAppStore((state) => state.setDesignStyle);
+  const styleAccent = DESIGN_STYLES[designStyle].palette(themeMode, 'default').primaryBase;
   const isCustomUiMode = useAppStore((state) => state.isCustomUiMode);
   const customUiConfig = useAppStore((state) => state.customUiConfig);
 
@@ -46,89 +67,107 @@ export function AppearanceTab() {
 
       {/* 1. Theme & Accent Colors */}
       <SettingsSection
-        title="Color Theme & Accents"
-        description="Choose your preferred color scheme and accent highlight palette."
+        title="Style & Colors"
+        description="Choose the design style, light or dark surfaces, and the accent color."
         icon={SlidersHorizontal}
       >
-        <FormField
-          label="Interface Theme"
-          description="Choose between Light mode (Linear Light) and Dark mode (Linear Dark)."
-        >
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Color Theme">
-            <Button
-              type="button"
-              variant={themeMode === 'light' ? 'secondary' : 'ghost'}
-              onClick={() => setThemeMode('light')}
-              aria-pressed={themeMode === 'light'}
-              className={cn(
-                'h-8 text-body font-medium justify-center rounded-control border flex items-center gap-2 transition-all',
-                themeMode === 'light'
-                  ? 'bg-primary-base/15 border-primary-base text-primary-text shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                  : 'border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover',
-              )}
-            >
-              <Sun className="w-4 h-4 shrink-0" />
-              <span>Light (Linear Light)</span>
-            </Button>
-            <Button
-              type="button"
-              variant={themeMode === 'dark' ? 'secondary' : 'ghost'}
-              onClick={() => setThemeMode('dark')}
-              aria-pressed={themeMode === 'dark'}
-              className={cn(
-                'h-8 text-body font-medium justify-center rounded-control border flex items-center gap-2 transition-all',
-                themeMode === 'dark'
-                  ? 'bg-primary-base/15 border-primary-base text-primary-text shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                  : 'border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover',
-              )}
-            >
-              <Moon className="w-4 h-4 shrink-0" />
-              <span>Dark (Linear Dark)</span>
-            </Button>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-border-base space-y-2">
-            <div className="text-caption font-medium text-text-muted">Accent Theme</div>
-            <div
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2"
-              role="group"
-              aria-label="Accent Theme Presets"
-            >
-              {ACCENT_THEME_PRESETS.map((preset) => {
-                const currentPreset =
-                  themePreset === 'roomba' ? 'emerald' : themePreset === 'dark' ? 'default' : themePreset || 'default';
-                const isSelected = currentPreset === preset.id;
-                return (
-                  <Button
-                    key={preset.id}
-                    type="button"
-                    variant={isSelected ? 'secondary' : 'ghost'}
-                    onClick={() => setThemePreset(preset.id)}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      'h-8 text-label font-medium justify-start px-2.5 rounded-control border flex items-center gap-2 transition-all',
-                      isSelected
-                        ? 'bg-primary-base/15 border-primary-base text-text-base shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                        : 'border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover',
-                    )}
+        <FormField label="Design Style" description="Shape, density and typeface of the whole interface.">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Design Style">
+            {DESIGN_STYLE_IDS.map((id) => {
+              const isSelected = designStyle === id;
+              const palette = DESIGN_STYLES[id].palette(themeMode, 'default');
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setDesignStyle(id)}
+                  aria-pressed={isSelected}
+                  className={cn(choiceClass(isSelected), 'flex items-start gap-3 p-3 text-left')}
+                >
+                  {/* A sample of the style's panel, heading band and accent in the current scheme. */}
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 grid size-9 shrink-0 grid-rows-[1fr_2fr] border border-border-strong"
+                    style={{ backgroundColor: palette.surfacePanel }}
                   >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs ring-1 ring-black/20"
-                      style={{ backgroundColor: preset.primaryColor }}
-                    />
-                    <span className="truncate">{preset.title}</span>
-                  </Button>
-                );
-              })}
-            </div>
+                    <span style={{ backgroundColor: palette.surfaceGroupHead }} />
+                    <span className="flex items-end p-1">
+                      <span className="h-1.5 w-full" style={{ backgroundColor: palette.primaryBase }} />
+                    </span>
+                  </span>
+                  <span className="min-w-0 space-y-0.5">
+                    <span className="block text-body font-semibold text-text-base">{DESIGN_STYLES[id].label}</span>
+                    <span className="block text-caption text-text-muted leading-relaxed">
+                      {DESIGN_STYLE_DESCRIPTIONS[id]}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-
-          {isCustomUiMode && customUiConfig?.theme && (
-            <p className="text-caption text-text-muted/80 mt-2">
-              Custom UI theme is active and overriding default appearance.
-            </p>
-          )}
         </FormField>
+
+        <FormField label="Color Scheme" description="Light or dark surfaces. The canvas stays dark in both.">
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Color Scheme">
+            {(
+              [
+                { mode: 'light', label: 'Light', Icon: Sun },
+                { mode: 'dark', label: 'Dark', Icon: Moon },
+              ] as const
+            ).map(({ mode, label, Icon }) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setThemeMode(mode)}
+                aria-pressed={themeMode === mode}
+                className={cn(
+                  choiceClass(themeMode === mode),
+                  'h-control flex items-center justify-center gap-2 text-body font-medium',
+                )}
+              >
+                <Icon className="size-icon-md shrink-0" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </FormField>
+
+        <FormField
+          label="Accent Color"
+          description="Color of primary buttons, focus outlines and selections. Style Default uses the style's own accent."
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Accent Color">
+            {ACCENT_THEME_PRESETS.map((preset) => {
+              const currentPreset =
+                themePreset === 'roomba' ? 'emerald' : themePreset === 'dark' ? 'default' : themePreset || 'default';
+              const isSelected = currentPreset === preset.id;
+              const swatch = preset.id === 'default' ? styleAccent : preset.primaryColor;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setThemePreset(preset.id)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    choiceClass(isSelected),
+                    'h-control flex items-center justify-start gap-2 px-2.5 text-label font-medium',
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 rounded-full shrink-0 ring-1 ring-border-strong"
+                    style={{ backgroundColor: swatch }}
+                  />
+                  <span className="truncate">{preset.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </FormField>
+
+        {isCustomUiMode && customUiConfig?.theme && (
+          <p className="text-caption text-text-muted">Custom UI theme is active and overriding default appearance.</p>
+        )}
       </SettingsSection>
 
       {/* 2. Canvas & Path Appearance */}

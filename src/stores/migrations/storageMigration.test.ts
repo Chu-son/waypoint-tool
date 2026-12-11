@@ -8,7 +8,7 @@ describe('storageMigration', () => {
     expect(migrateStorage(undefined, 0)).toEqual(DEFAULT_STORAGE_STATE);
     expect(migrateStorage('corrupt', 0)).toEqual(DEFAULT_STORAGE_STATE);
     expect(migrateStorage(12345, 0)).toEqual(DEFAULT_STORAGE_STATE);
-    expect(STORAGE_VERSION).toBe(4);
+    expect(STORAGE_VERSION).toBe(5);
     expect(DEFAULT_STORAGE_STATE.pluginSettings).toEqual([]);
     expect(DEFAULT_STORAGE_STATE.dockLayout!.left.groups[0].tabs).toEqual(['waypoints', 'annotations', 'plugins']);
     expect(DEFAULT_STORAGE_STATE.dockLayout!.right.groups[0].tabs).toEqual(['layers', 'inspector']);
@@ -111,9 +111,19 @@ describe('storageMigration', () => {
   });
 
   it('keeps a known design style and falls back to the default for anything else', () => {
-    expect(migrateStorage({ designStyle: 'fluent' }, 4).designStyle).toBe('fluent');
-    expect(migrateStorage({ designStyle: 'bootstrap' }, 4).designStyle).toBe(DEFAULT_STORAGE_STATE.designStyle);
-    expect(migrateStorage({}, 4).designStyle).toBe(DEFAULT_STORAGE_STATE.designStyle);
+    expect(migrateStorage({ designStyle: 'fluent' }, 5).designStyle).toBe('fluent');
+    expect(migrateStorage({ designStyle: 'bootstrap' }, 5).designStyle).toBe(DEFAULT_STORAGE_STATE.designStyle);
+    expect(migrateStorage({}, 5).designStyle).toBe(DEFAULT_STORAGE_STATE.designStyle);
+  });
+
+  it('moves settings saved before v5 to Carbon, the new default style, and keeps their accent', () => {
+    const migrated = migrateStorage({ designStyle: 'linear', themePreset: 'ocean', themeMode: 'dark' }, 4);
+    expect(migrated.designStyle).toBe('carbon');
+    expect(migrated.themePreset).toBe('ocean');
+    expect(migrated.themeMode).toBe('dark');
+    // 'default' now means the style's own accent; Indigo stays selectable as 'indigo'.
+    expect(migrateStorage({ themePreset: 'default' }, 4).themePreset).toBe('default');
+    expect(migrateStorage({ themePreset: 'indigo' }, 5).themePreset).toBe('indigo');
   });
 
   it('fills missing default properties when partial state is provided', () => {

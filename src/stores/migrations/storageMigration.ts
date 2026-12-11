@@ -2,7 +2,7 @@ import { DEFAULT_EXPORT_FORMATS, DEFAULT_MAP_OPACITY } from './projectMigration'
 import { DefaultExportFormat, PluginSetting } from '../../types/store';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
 import { isDesignStyleId } from '../../utils/design/resolveDesign';
-import type { DesignStyleId } from '../../utils/design/types';
+import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
 import type { DockLayout } from '../../types/ui';
 import {
   clampLineWidth,
@@ -12,7 +12,7 @@ import {
 } from '../../utils/mapEditTools';
 import { createDefaultDockLayout, dockLayoutFromLegacy, normalizeDockLayout } from '../../utils/dockLayout';
 
-export const STORAGE_VERSION = 4;
+export const STORAGE_VERSION = 5;
 
 /** Settings keys written before the dock layout existed; they are read once to derive `dockLayout`. */
 const PRE_DOCK_KEYS = [
@@ -76,7 +76,7 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   enableBlendCache: true,
   themeMode: 'light',
   themePreset: 'default',
-  designStyle: 'linear',
+  designStyle: DEFAULT_DESIGN_STYLE,
   showProperties: true,
   mapEditFillValue: 0,
   mapEditBrushSize: 10,
@@ -148,6 +148,12 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
           rightWidth: state.rightPanelWidth,
         });
   for (const key of PRE_DOCK_KEYS) delete state[key];
+
+  // v5 へのマイグレーション: 既定のデザインスタイルを Carbon に変えたので、既存の設定も Carbon にそろえる。
+  // themePreset の 'default' はこの版から「スタイル標準のアクセント」を意味する（Indigo は 'indigo' で選ぶ）。
+  if (version < 5) {
+    state.designStyle = DEFAULT_DESIGN_STYLE;
+  }
 
   // 欠落プロパティのデフォルト値補完（浅いマージ + 安全なフォールバック）
   return {
