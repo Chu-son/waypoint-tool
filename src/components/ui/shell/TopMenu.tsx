@@ -8,6 +8,24 @@ import { cn } from '../../../utils/cn';
 import { confirmDiscardChanges } from '../../../services/projectGuard';
 import { extractProjectName } from '../../../utils/projectUtils';
 import { Kbd } from '../common/Kbd';
+import {
+  ATTRIBUTE_CARD_DENSITIES,
+  ATTRIBUTE_CARD_TARGETS,
+  type AttributeCardDensity,
+  type AttributeCardTarget,
+} from '../../../stores/slices/attributeCardSlice';
+
+const ATTRIBUTE_CARD_TARGET_LABELS: Record<AttributeCardTarget, string> = {
+  all: 'All Waypoints',
+  selected: 'Selected Only',
+  selected_hover: 'Selected + Hovered',
+};
+
+const ATTRIBUTE_CARD_DENSITY_LABELS: Record<AttributeCardDensity, string> = {
+  full: 'Show All Rows',
+  minimized: 'Header Only',
+  auto: 'Fit to Space',
+};
 
 import * as LucideIcons from 'lucide-react';
 
@@ -218,6 +236,12 @@ export function TopMenu() {
   const setRightPanelOpen = useAppStore((state) => state.setRightPanelOpen);
   const showProperties = useAppStore((state) => state.showProperties);
   const setShowProperties = useAppStore((state) => state.setShowProperties);
+  const attributeCardTarget = useAppStore((state) => state.attributeCardTarget);
+  const setAttributeCardTarget = useAppStore((state) => state.setAttributeCardTarget);
+  const attributeCardDensity = useAppStore((state) => state.attributeCardDensity);
+  const setAttributeCardDensity = useAppStore((state) => state.setAttributeCardDensity);
+  const movedCardCount = useAppStore((state) => Object.keys(state.attributeCardOffsets).length);
+  const resetAllAttributeCards = useAppStore((state) => state.resetAllAttributeCards);
   const resetWindowLayout = useAppStore((state) => state.resetWindowLayout);
   const triggerFitToMaps = useAppStore((state) => state.triggerFitToMaps);
   const loadProject = useAppStore((state) => state.loadProject);
@@ -412,6 +436,26 @@ export function TopMenu() {
             checked: showProperties,
             action: () => setShowProperties(!showProperties),
           },
+          ...ATTRIBUTE_CARD_TARGETS.map((target) => ({
+            id: `view_attribute_cards_${target}`,
+            label: `Cards: ${ATTRIBUTE_CARD_TARGET_LABELS[target]}`,
+            checked: attributeCardTarget === target,
+            disabled: !showProperties,
+            action: () => setAttributeCardTarget(target),
+          })),
+          ...ATTRIBUTE_CARD_DENSITIES.map((density) => ({
+            id: `view_attribute_card_density_${density}`,
+            label: `Card Detail: ${ATTRIBUTE_CARD_DENSITY_LABELS[density]}`,
+            checked: attributeCardDensity === density,
+            disabled: !showProperties,
+            action: () => setAttributeCardDensity(density),
+          })),
+          {
+            id: 'view_reset_attribute_cards',
+            label: `Reset All Card Positions${movedCardCount > 0 ? ` (${movedCardCount})` : ''}`,
+            disabled: movedCardCount === 0,
+            action: resetAllAttributeCards,
+          },
           { divider: true, label: '' },
           { id: 'view_show_paths', label: 'Show Paths', checked: showPaths, action: () => setShowPaths(!showPaths) },
           { id: 'view_show_grid', label: 'Show Grid (Axes)', checked: showGrid, action: () => setShowGrid(!showGrid) },
@@ -572,6 +616,12 @@ export function TopMenu() {
     canRedo,
     selectedNodeIds,
     showProperties,
+    attributeCardTarget,
+    setAttributeCardTarget,
+    attributeCardDensity,
+    setAttributeCardDensity,
+    movedCardCount,
+    resetAllAttributeCards,
     showPaths,
     showGrid,
     showFootprints,

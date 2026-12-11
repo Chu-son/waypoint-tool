@@ -36,6 +36,7 @@ import { moveClipWithPose } from '../../utils/mapClip';
 import { shallowEqual, updateById } from '../../utils/shallowChanges';
 import { setWithoutHistoryOf } from '../history/historyGuard';
 import { effectiveWaypointFlags, flagsOf } from '../../utils/waypointFlags';
+import { DEFAULT_ZOOM_REFERENCE_RESOLUTION, isValidZoomReferenceResolution } from '../../utils/zoomPercent';
 import {
   composeOffset,
   isIdentityTransform,
@@ -82,6 +83,12 @@ export type MapSlice = {
   enableSnapping: boolean;
   cursorPosition: { x: number; y: number } | null;
   mapScale: number;
+  /**
+   * App setting: map resolution (m/px) that the zoom readout counts from. 100% shows one pixel of such a map
+   * as one screen pixel.
+   */
+  zoomReferenceResolution: number;
+  setZoomReferenceResolution: (resolution: number) => void;
   showPaths: boolean;
   showGrid: boolean;
   showFootprints: boolean;
@@ -284,6 +291,10 @@ export const createMapSlice: StateCreator<AppState, [], [], MapSlice> = (set, ge
     enableSnapping: true,
     cursorPosition: null,
     mapScale: 1,
+    zoomReferenceResolution: DEFAULT_ZOOM_REFERENCE_RESOLUTION,
+    setZoomReferenceResolution: (resolution) => {
+      if (isValidZoomReferenceResolution(resolution)) set({ zoomReferenceResolution: resolution });
+    },
     showPaths: true,
     showGrid: true,
     showFootprints: false,

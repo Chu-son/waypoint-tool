@@ -1,13 +1,23 @@
 import { useMeasureAltSnap } from './hooks/useMeasureAltSnap';
 import { memo, useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { Application, extend, useApplication } from '@pixi/react';
-import { Container, Sprite, Graphics, Texture, Text, TextStyle, type FederatedPointerEvent } from 'pixi.js';
+import {
+  Container,
+  CullerPlugin,
+  extensions,
+  Sprite,
+  Graphics,
+  Texture,
+  Text,
+  TextStyle,
+  type FederatedPointerEvent,
+} from 'pixi.js';
 import type { ClipHandle } from '../../utils/mapClip';
 import { useAppStore } from '../../stores/appStore';
 import { wholeGroupSelected } from '../../utils/waypointGroupTransform';
 import { useResolvedMapLayers } from '../../hooks/useResolvedMapLayers';
 import { v4 as uuidv4 } from 'uuid';
-import { ManualCustomLayer, EditObject, WaypointNode } from '../../types/store';
+import { AttributeCardOffset, ManualCustomLayer, EditObject, WaypointNode } from '../../types/store';
 import { GridLayer } from './layers/GridLayer';
 import { PathLayer } from './layers/PathLayer';
 import { FootprintLayer } from './layers/FootprintLayer';
@@ -25,6 +35,7 @@ import { BasePoseMarkerLayer } from './layers/BasePoseMarkerLayer';
 import { useHistoryGesture } from './hooks/useHistoryGesture';
 import { useGeoMapAlign } from './hooks/useGeoMapAlign';
 import { useMapClipEdit } from './hooks/useMapClipEdit';
+import { useAttributeCardDrag } from './hooks/useAttributeCardDrag';
 import { MapClipEditLayer } from './layers/MapClipEditLayer';
 import { GeoAttribution } from '../ui/overlays/GeoAttribution';
 import { getAnnotationCenter } from '../../stores/slices/measureSlice';
@@ -60,6 +71,16 @@ import { CANVAS_ACCENT_COLOR } from './canvasConstants';
 
 /** Screen distance within which the second press of a double-click adds no polyline vertex of its own. */
 const POLYLINE_DOUBLE_CLICK_SLOP_PX = 4;
+/** A waypoint this close to the pointer shows its card while only hovered cards are shown. */
+const HOVER_RADIUS_PX = 20;
+/** How long a hovered card stays after the pointer has left its waypoint and card. */
+const HOVER_RELEASE_MS = 300;
+/** Two clicks on the same attribute card this close together are a double-click. */
+const DOUBLE_CLICK_MS = 400;
+
+// Skips drawing what is off screen: cards, leader lines and number badges say how much room they take
+// (`cullable`, `cullArea`), so a thousand cards cost little while most of them are out of view.
+extensions.add(CullerPlugin);
 
 extend({
   Container,
@@ -223,6 +244,7 @@ function MapCanvasView() {
     | 'marquee_select'
     | 'geo_align_drag'
     | 'map_clip_drag'
+    | 'drag_attribute_card'
   >('none');
   const lastMiddleClickTime = useRef<number>(0);
   const activeNodeId = useRef<string | null>(null);
@@ -282,6 +304,7 @@ function MapCanvasView() {
   const gesture = useHistoryGesture();
   const geoAlign = useGeoMapAlign();
   const mapClipEdit = useMapClipEdit();
+  const cardDrag = useAttributeCardDrag();
   const { isAltPressed, snappedMeasureTarget, setSnappedMeasureTarget } = useMeasureAltSnap({
     lastWorldPosRef,
     scaleRef,
@@ -396,6 +419,13 @@ function MapCanvasView() {
       justAbortedRef.current = true;
       return true;
     }
+    // 9d. Attribute card drag
+    if (interactionMode.current === 'drag_attribute_card') {
+      cardDrag.abort();
+      interactionMode.current = 'none';
+      justAbortedRef.current = true;
+      return true;
+    }
     // 10. Measure tool transient point abort
     if (activeTool === 'measure') {
       const state = useAppStore.getState();
@@ -406,7 +436,7 @@ function MapCanvasView() {
       }
     }
     return false;
-  }, [activeTool, resetMeasure, geoAlign, mapClipEdit]);
+  }, [activeTool, resetMeasure, geoAlign, mapClipEdit, cardDrag]);
 
   abortRef.current = abort;
 
@@ -1240,6 +1270,7 @@ function MapCanvasView() {
 
     setCursorPosition({ x: worldX, y: worldY });
     lastWorldPosRef.current = { x: worldX, y: worldY };
+    trackHoveredWaypoint(worldX, worldY);
 
     if (interactionMode.current === 'geo_align_drag') {
       geoAlign.update({ x: worldX, y: worldY });
@@ -1248,6 +1279,11 @@ function MapCanvasView() {
 
     if (interactionMode.current === 'map_clip_drag') {
       mapClipEdit.update({ x: worldX, y: worldY });
+      return;
+    }
+
+    if (interactionMode.current === 'drag_attribute_card') {
+      cardDrag.update({ x: e.clientX, y: e.clientY });
       return;
     }
 
@@ -1777,6 +1813,16 @@ function MapCanvasView() {
       return;
     }
 
+    if (interactionMode.current === 'drag_attribute_card') {
+      const clicked = cardDrag.end();
+      if (clicked) handleCardClick(clicked);
+      interactionMode.current = 'none';
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      return;
+    }
+
     if (isMapEditMode) {
       if (interactionMode.current === ('edit_map_draw_rect' as any)) {
         handleRectDrawEnd();
@@ -1957,6 +2003,23 @@ function MapCanvasView() {
     [],
   );
 
+  /** Selects a pressed waypoint (modifier keys add or remove it) and returns the selection. */
+  const selectPressedNode = (e: FederatedPointerEvent, nodeId: string): string[] => {
+    const isModifier =
+      (e.nativeEvent as any)?.shiftKey || (e.nativeEvent as any)?.metaKey || (e.nativeEvent as any)?.ctrlKey;
+    const currentSelected = useAppStore.getState().selectedNodeIds;
+    let targetIds = currentSelected;
+    if (isModifier) {
+      targetIds = currentSelected.includes(nodeId)
+        ? currentSelected.filter((id) => id !== nodeId)
+        : [...currentSelected, nodeId];
+    } else if (!currentSelected.includes(nodeId)) {
+      targetIds = [nodeId];
+    }
+    if (targetIds !== currentSelected) selectNodes(targetIds);
+    return targetIds;
+  };
+
   // Handlers for the canvas layers. Stable, so the memoized layers do not re-render for them.
   const handleNodePointerDown = useStableCallback((e: FederatedPointerEvent, nodeId: string) => {
     if (isMapEditMode) return;
@@ -1986,27 +2049,7 @@ function MapCanvasView() {
     }
     if (activeTool === 'select') {
       e.stopPropagation();
-      const isModifier =
-        (e.nativeEvent as any)?.shiftKey || (e.nativeEvent as any)?.metaKey || (e.nativeEvent as any)?.ctrlKey;
-      const currentSelected = useAppStore.getState().selectedNodeIds;
-      let targetIds: string[];
-
-      if (currentSelected.includes(nodeId)) {
-        if (isModifier) {
-          targetIds = currentSelected.filter((id) => id !== nodeId);
-          selectNodes(targetIds);
-        } else {
-          targetIds = currentSelected;
-        }
-      } else {
-        if (isModifier) {
-          targetIds = [...currentSelected, nodeId];
-          selectNodes(targetIds);
-        } else {
-          targetIds = [nodeId];
-          selectNodes([nodeId]);
-        }
-      }
+      const targetIds = selectPressedNode(e, nodeId);
 
       gesture.begin();
       interactionMode.current = 'drag_node';
@@ -2048,6 +2091,99 @@ function MapCanvasView() {
       }
     }
   });
+
+  /** Card under the pointer. Its waypoint stays hovered, so that the pointer can go from a marker to its card. */
+  const hoveredCardRef = useRef<string | null>(null);
+
+  /** Keeps `hoveredWaypointId` on the waypoint near the pointer, while only hovered cards are shown. */
+  const trackHoveredWaypoint = (worldX: number, worldY: number) => {
+    const { attributeCardTarget, showProperties, hoveredWaypointId, setHoveredWaypointId } = useAppStore.getState();
+    if (attributeCardTarget !== 'selected_hover' || !showProperties) {
+      cancelHoverRelease();
+      setHoveredWaypointId(null);
+      return;
+    }
+    if (interactionMode.current !== 'none') return;
+    if (hoveredCardRef.current) {
+      cancelHoverRelease();
+      setHoveredWaypointId(hoveredCardRef.current);
+      return;
+    }
+    const radius = HOVER_RADIUS_PX / scaleRef.current;
+    let closest: string | null = null;
+    let minDist = radius;
+    for (const item of getRenderableNodesList()) {
+      const t = item.node.transform;
+      if (!t) continue;
+      const dist = Math.hypot(t.x - worldX, t.y - worldY);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = item.id;
+      }
+    }
+    if (closest) {
+      cancelHoverRelease();
+      setHoveredWaypointId(closest);
+    } else if (hoveredWaypointId !== null && hoverReleaseTimer.current === null) {
+      // Not at once: the pointer may be on its way from the marker to the card.
+      hoverReleaseTimer.current = window.setTimeout(() => {
+        hoverReleaseTimer.current = null;
+        if (!hoveredCardRef.current) useAppStore.getState().setHoveredWaypointId(null);
+      }, HOVER_RELEASE_MS);
+    }
+  };
+
+  const hoverReleaseTimer = useRef<number | null>(null);
+  const cancelHoverRelease = () => {
+    if (hoverReleaseTimer.current === null) return;
+    window.clearTimeout(hoverReleaseTimer.current);
+    hoverReleaseTimer.current = null;
+  };
+  useEffect(() => cancelHoverRelease, []);
+
+  const handleCardHover = useStableCallback((nodeId: string, entered: boolean) => {
+    if (entered) {
+      hoveredCardRef.current = nodeId;
+      cancelHoverRelease();
+    } else if (hoveredCardRef.current === nodeId) {
+      hoveredCardRef.current = null;
+    }
+  });
+
+  /** Last click on an attribute card, to tell a double-click. */
+  const lastCardClick = useRef<{ nodeId: string; at: number } | null>(null);
+
+  /** A click on a card brings the Inspector forward; a second one soon after shows or hides all its rows. */
+  const handleCardClick = (nodeId: string) => {
+    const now = performance.now();
+    const last = lastCardClick.current;
+    if (last && last.nodeId === nodeId && now - last.at < DOUBLE_CLICK_MS) {
+      lastCardClick.current = null;
+      useAppStore.getState().toggleAttributeCardExpanded(nodeId);
+      return;
+    }
+    lastCardClick.current = { nodeId, at: now };
+    useAppStore.getState().activateTab('inspector');
+  };
+
+  /** Pressing an attribute card picks its waypoint; dragging it moves the card, not the waypoint. */
+  const handleCardPointerDown = useStableCallback(
+    (e: FederatedPointerEvent, nodeId: string, offset: AttributeCardOffset) => {
+      if (isMapEditMode || activeTool !== 'select') {
+        handleNodePointerDown(e, nodeId);
+        return;
+      }
+      // Let the canvas pan with the middle button.
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      selectPressedNode(e, nodeId);
+      cardDrag.start(nodeId, offset, { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY });
+      interactionMode.current = 'drag_attribute_card';
+      if (containerRef.current && e.nativeEvent instanceof PointerEvent) {
+        containerRef.current.setPointerCapture(e.nativeEvent.pointerId);
+      }
+    },
+  );
 
   const handleNodeHandlePointerDown = useStableCallback((e: FederatedPointerEvent, nodeId: string) => {
     if (isMapEditMode) return;
@@ -2169,6 +2305,9 @@ function MapCanvasView() {
       }}
       onPointerLeave={() => {
         setCursorPosition(null);
+        hoveredCardRef.current = null;
+        cancelHoverRelease();
+        useAppStore.getState().setHoveredWaypointId(null);
       }}
       onWheel={handleWheel}
       onContextMenu={(e) => e.preventDefault()}
@@ -2227,8 +2366,9 @@ function MapCanvasView() {
           {/* Render Waypoints (manual root nodes and children of generator nodes) */}
           <WaypointLayer
             scale={scale}
-            textStyle={textStyle}
             lockedWaypointId={snapState.lockedWaypointId}
+            onCardPointerDown={handleCardPointerDown}
+            onCardHover={handleCardHover}
             onNodeContextMenu={handleNodeContextMenu}
             onNodePointerDown={handleNodePointerDown}
             onNodeHandlePointerDown={handleNodeHandlePointerDown}

@@ -119,6 +119,19 @@ describe('buildProjectImportPlan: data gets fresh ids', () => {
     expect(plan.data.nodes[group.children_ids![0]]).toBeDefined();
   });
 
+  it('keeps the attribute cards where they were dragged, keyed by the new node ids', () => {
+    const incoming = project({
+      nodes: sharedTree.nodes,
+      root_node_ids: sharedTree.rootNodeIds,
+      attribute_card_offsets: { w2: { x: 40, y: -60 } },
+    });
+
+    const plan = buildProjectImportPlan(ctx(project()), incoming, select(['waypoints']));
+
+    const w2 = plan.data.rootNodeIds.find((id) => plan.data.nodes[id].type === 'manual')!;
+    expect(plan.data.attributeCardOffsets).toEqual({ [w2]: { x: 40, y: -60 } });
+  });
+
   it('brings the waypoint suppression sets along, keyed by the new node ids', () => {
     const incoming = project({
       nodes: sharedTree.nodes,

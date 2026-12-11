@@ -28,6 +28,7 @@ import {
   StatusModeVariant,
 } from '../../../utils/statusUtils';
 import { cn } from '../../../utils/cn';
+import { zoomPercent } from '../../../utils/zoomPercent';
 
 function ModeIcon({ icon }: { icon: StatusIconType }) {
   const size = 12;
@@ -75,6 +76,7 @@ function getModeBadgeClasses(variant: StatusModeVariant): string {
 export const StatusBar: React.FC = () => {
   const cursorPosition = useAppStore((state) => state.cursorPosition);
   const mapScale = useAppStore((state) => state.mapScale);
+  const zoomReferenceResolution = useAppStore((state) => state.zoomReferenceResolution);
   const nodes = useAppStore((state) => state.nodes);
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
   const selection = useAppStore((state) => state.selection);
@@ -346,8 +348,11 @@ export const StatusBar: React.FC = () => {
 
         {/* Zoom & Fit Controls */}
         <div className="flex items-center gap-1 shrink-0">
-          <span className="font-mono text-text-base text-[11px]" title="ズーム倍率">
-            {(mapScale * 100).toFixed(0)}%
+          <span
+            className="font-mono text-text-base text-[11px]"
+            title={`ズーム倍率（100% = ${zoomReferenceResolution} m/px の地図の 1 画素が画面の 1 px。基準は Settings > General で変更）`}
+          >
+            {zoomPercent(mapScale, zoomReferenceResolution).toFixed(0)}%
           </span>
           <button
             type="button"

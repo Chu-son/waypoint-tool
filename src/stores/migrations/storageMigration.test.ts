@@ -91,6 +91,22 @@ describe('storageMigration', () => {
     expect(migrateStorage({ enableBlendCache: 'nope' }, 3).enableBlendCache).toBe(true);
   });
 
+  it('shows the cards of all waypoints, as much as the room allows, unless stored otherwise', () => {
+    expect(migrateStorage({}, 4)).toMatchObject({ attributeCardTarget: 'all', attributeCardDensity: 'auto' });
+    expect(
+      migrateStorage({ attributeCardTarget: 'selected_hover', attributeCardDensity: 'minimized' }, 4),
+    ).toMatchObject({ attributeCardTarget: 'selected_hover', attributeCardDensity: 'minimized' });
+    expect(migrateStorage({ attributeCardTarget: 'nope' }, 4).attributeCardTarget).toBe('all');
+    expect(migrateStorage({ attributeCardDensity: 'nope' }, 4).attributeCardDensity).toBe('auto');
+  });
+
+  it('counts the zoom from 0.05 m/px maps unless another positive resolution is stored', () => {
+    expect(migrateStorage({}, 4).zoomReferenceResolution).toBe(0.05);
+    expect(migrateStorage({ zoomReferenceResolution: 0.1 }, 4).zoomReferenceResolution).toBe(0.1);
+    expect(migrateStorage({ zoomReferenceResolution: 0 }, 4).zoomReferenceResolution).toBe(0.05);
+    expect(migrateStorage({ zoomReferenceResolution: 'x' }, 4).zoomReferenceResolution).toBe(0.05);
+  });
+
   it('normalizes themeMode to dark or light correctly', () => {
     expect(migrateStorage({ themeMode: 'light' }, 2).themeMode).toBe('light');
     expect(migrateStorage({ themeMode: 'dark' }, 2).themeMode).toBe('dark');

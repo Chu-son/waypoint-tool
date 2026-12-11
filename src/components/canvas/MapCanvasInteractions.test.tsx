@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { MapCanvas } from './MapCanvas';
 import { ShortcutManager } from '../common/ShortcutManager';
 import { renderWithStore } from '../../test/render';
-import { getAppState, getEditObjects, PAST_WELCOME } from '../../test/store';
+import { getAppState, getEditObjects, getVisibleTabs, PAST_WELCOME } from '../../test/store';
 import {
   layerStackState,
   makeGenerator,
@@ -31,6 +31,7 @@ import { detectGeneratorModifications } from '../../utils/generatorStashUtils';
 import { CLIP_HANDLES } from '../../utils/mapClip';
 import type { AppState } from '../../stores/appStore';
 import type { PolylineEditObject } from '../../types/layer';
+import { MAX_FOCUSED_CARDS, ZOOM_SETTLE_MS } from './layers/WaypointLayer';
 
 vi.mock('@pixi/react', () => import('../../test/mocks/pixi').then((m) => m.pixiReactMock));
 vi.mock('pixi.js', () => import('../../test/mocks/pixi').then((m) => m.pixiJsMock));
@@ -642,6 +643,358 @@ describe('MapCanvas tools', () => {
         expect(getAppState().nodes.g.base_pose).toBeUndefined();
         expect(getAppState().nodes.gen.generator_params!.interaction_data.goal).toMatchObject({ x: 50 });
       });
+    });
+  });
+
+  describe('attribute cards', () => {
+    const state = () => ({
+      ...waypointTree([
+        makeWaypoint('a', { transform: makeTransform(10, 10, Math.PI / 2) }),
+        makeWaypoint('b', { transform: makeTransform(200, 50) }),
+      ]),
+      showProperties: true,
+      visibleAttributes: ['index'],
+      attributeCardDensity: 'full' as const,
+    });
+    /** The part of the card of the waypoint at (x, y) that the pointer grabs, and where it is shown. */
+    const cardAt = (container: HTMLElement, x: number, y: number) => {
+      const card = container.querySelector(`[label="attribute-card"][x="${x}"][y="${y}"] > pixicontainer`);
+      if (!card) throw new Error(`No card drawn for (${x}, ${y})`);
+      return {
+        grip: card.querySelector('pixigraphics')!,
+        position: { x: Number(card.getAttribute('x')), y: Number(card.getAttribute('y')) },
+      };
+    };
+    const press = (grip: Element) => fireEvent.pointerDown(grip, { button: 0, pointerId: 1, ...toScreen(30, 30) });
+
+    it('moves the card, not the waypoint, and undoes it in one step', () => {
+      const { container, pointer } = renderCanvas(state());
+      const before = cardAt(container, 10, 10).position;
+
+      press(cardAt(container, 10, 10).grip);
+      pointer.move(60, 80);
+      pointer.move(130, 130);
+      const other = cardAt(container, 200, 50).position;
+      pointer.up(130, 130);
+
+      // 100 px to the right and 100 px up the screen, whichever way the waypoint faces.
+      expect(cardAt(container, 10, 10).position).toEqual({ x: before.x + 100, y: before.y - 100 });
+      expect(cardAt(container, 200, 50).position).toEqual(other);
+      expect(getAppState().nodes.a.transform).toMatchObject({ x: 10, y: 10 });
+
+      act(() => getAppState().undo());
+      expect(cardAt(container, 10, 10).position).toEqual(before);
+    });
+
+    it('selects the waypoint on a click, leaving the card placed automatically', () => {
+      const { container, pointer } = renderCanvas(state());
+
+      press(cardAt(container, 10, 10).grip);
+      pointer.move(31, 31);
+      pointer.up(31, 31);
+
+      expect(getAppState().selectedNodeIds).toEqual(['a']);
+      expect(getAppState().attributeCardOffsets).toEqual({});
+    });
+
+    it('puts the card back when the drag is aborted with Escape', () => {
+      const { container, pointer } = renderCanvas(state());
+      const before = cardAt(container, 10, 10).position;
+
+      press(cardAt(container, 10, 10).grip);
+      pointer.move(130, 130);
+      expect(cardAt(container, 10, 10).position).not.toEqual(before);
+      escape();
+      pointer.up(130, 130);
+
+      expect(cardAt(container, 10, 10).position).toEqual(before);
+      expect(getAppState().attributeCardOffsets).toEqual({});
+    });
+
+    it('places a moved card automatically again from the context menu', () => {
+      const { container } = renderCanvas(state());
+      const before = cardAt(container, 10, 10).position;
+      act(() => getAppState().moveAttributeCard('a', { x: 150, y: 90 }));
+      expect(cardAt(container, 10, 10).position).toEqual({ x: 150, y: 90 });
+
+      fireEvent.pointerDown(cardAt(container, 10, 10).grip, { button: 2, pointerId: 1, ...toScreen(30, 30) });
+      fireEvent.click(screen.getByText('属性カードを自動配置に戻す'));
+
+      expect(cardAt(container, 10, 10).position).toEqual(before);
+    });
+
+    it('places every moved card of the selection automatically again in one step', () => {
+      const { container } = renderCanvas(state());
+      act(() => {
+        getAppState().moveAttributeCard('a', { x: 150, y: 90 });
+        getAppState().moveAttributeCard('b', { x: -150, y: 90 });
+        getAppState().selectNodes(['a', 'b']);
+      });
+
+      fireEvent.pointerDown(cardAt(container, 10, 10).grip, { button: 2, pointerId: 1, ...toScreen(30, 30) });
+      fireEvent.click(screen.getByText('選択中のカードを自動配置に戻す（2 枚）'));
+      expect(getAppState().attributeCardOffsets).toEqual({});
+
+      act(() => getAppState().undo());
+      expect(Object.keys(getAppState().attributeCardOffsets).sort()).toEqual(['a', 'b']);
+    });
+
+    it('brings the Inspector forward on a click on a card, even when selecting does not', () => {
+      const { container, pointer } = renderCanvas({ ...state(), autoFocusInspector: false });
+      expect(getVisibleTabs()).not.toContain('inspector');
+
+      press(cardAt(container, 10, 10).grip);
+      pointer.up(30, 30);
+
+      expect(getVisibleTabs()).toContain('inspector');
+    });
+
+    describe('with a long list', () => {
+      const listState = () => ({
+        ...state(),
+        optionsSchema: {
+          options: [{ name: 'stops', label: 'Stops', type: 'list' as const, item: { type: 'map' as const } }],
+          globals: [],
+        },
+        visibleAttributes: ['options.stops'],
+      });
+      const withStops = () => {
+        const s = listState();
+        s.nodes.a.options = { stops: Array.from({ length: 5 }, (_, i) => ({ at: i, wait: i * 2 })) };
+        return s;
+      };
+      const rest = (container: HTMLElement) => container.querySelector('pixitext[text="ほか 2 件"]');
+
+      it('shows every element after a double-click on the card, and the first ones again after another', () => {
+        const { container, pointer } = renderCanvas(withStops());
+        const click = () => {
+          press(cardAt(container, 10, 10).grip);
+          pointer.up(30, 30);
+        };
+        expect(rest(container)).not.toBeNull();
+
+        click();
+        click();
+        expect(rest(container)).toBeNull();
+
+        click();
+        click();
+        expect(rest(container)).not.toBeNull();
+      });
+
+      it('does not count a drag as a click of a double-click', () => {
+        const { container, pointer } = renderCanvas(withStops());
+        press(cardAt(container, 10, 10).grip);
+        pointer.move(130, 130);
+        pointer.up(130, 130);
+        press(cardAt(container, 10, 10).grip);
+        pointer.up(30, 30);
+
+        expect(rest(container)).not.toBeNull();
+      });
+    });
+
+    describe('which cards show', () => {
+      const cards = (container: HTMLElement) => container.querySelectorAll('[label="attribute-card"]');
+      const badge = (container: HTMLElement, number: string) => container.querySelector(`pixitext[text="${number}"]`);
+
+      it('shows the card of the selected waypoint only, and the number of the others', () => {
+        const { container } = renderCanvas({ ...state(), attributeCardTarget: 'selected' });
+        expect(cards(container)).toHaveLength(0);
+        expect(badge(container, '0')).not.toBeNull();
+        expect(badge(container, '1')).not.toBeNull();
+
+        act(() => getAppState().selectNodes(['a']));
+        expect(cards(container)).toHaveLength(1);
+        expect(cardAt(container, 10, 10)).toBeDefined();
+      });
+
+      it('shows the card of a hovered waypoint until the pointer has left it for a moment', () => {
+        vi.useFakeTimers();
+        try {
+          const { container, pointer } = renderCanvas({ ...state(), attributeCardTarget: 'selected_hover' });
+
+          pointer.move(205, 50);
+          expect(cardAt(container, 200, 50)).toBeDefined();
+
+          pointer.move(400, 300);
+          act(() => vi.advanceTimersByTime(1000));
+          expect(cards(container)).toHaveLength(0);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('keeps the card while the pointer crosses over to it, and pins it with a click', () => {
+        vi.useFakeTimers();
+        try {
+          const { container, pointer } = renderCanvas({
+            ...state(),
+            attributeCardTarget: 'selected_hover',
+            attributeCardOffsets: { b: { x: 150, y: -150 } },
+          });
+          pointer.move(205, 50);
+          const card = cardAt(container, 200, 50);
+
+          // Between the marker and its card, away from every marker.
+          pointer.move(260, 120);
+          act(() => vi.advanceTimersByTime(100));
+          fireEvent.pointerOver(card.grip);
+          act(() => vi.advanceTimersByTime(1000));
+          expect(cardAt(container, 200, 50)).toBeDefined();
+
+          press(cardAt(container, 200, 50).grip);
+          pointer.up(30, 30);
+          fireEvent.pointerOut(cardAt(container, 200, 50).grip);
+          pointer.move(400, 300);
+          act(() => vi.advanceTimersByTime(1000));
+
+          expect(getAppState().selectedNodeIds).toEqual(['b']);
+          expect(cardAt(container, 200, 50)).toBeDefined();
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('keeps the other cards where they are while a card shows for the hovered waypoint', () => {
+        const { container, pointer } = renderCanvas({ ...state(), attributeCardTarget: 'selected_hover' });
+        act(() => getAppState().selectNodes(['a']));
+        const before = cardAt(container, 10, 10).position;
+
+        pointer.move(205, 50);
+
+        expect(cards(container)).toHaveLength(2);
+        expect(cardAt(container, 10, 10).position).toEqual(before);
+      });
+
+      /** Waypoints `gap` m apart in a row; at the default zoom, 1 m is 1 px. */
+      const row = (gap: number) => ({
+        ...waypointTree(
+          ['a', 'b', 'c'].map((id, i) => makeWaypoint(id, { transform: makeTransform(10 + i * gap, 10) })),
+        ),
+        showProperties: true,
+        visibleAttributes: ['index', 'transform'],
+      });
+      /** Cards that show their rows, not only their header. */
+      const fullCards = (container: HTMLElement) => container.querySelectorAll('pixitext[text="Transform"]');
+
+      it('fits the detail of the cards to the room between waypoints', () => {
+        const { container } = renderCanvas({ ...row(200), attributeCardDensity: 'auto' });
+        expect(cards(container)).toHaveLength(3);
+        expect(fullCards(container)).toHaveLength(3);
+
+        act(() => useAppStore.setState(row(100)));
+        expect(cards(container)).toHaveLength(3);
+        expect(fullCards(container)).toHaveLength(0);
+
+        act(() => useAppStore.setState(row(30)));
+        expect(cards(container)).toHaveLength(0);
+        expect(badge(container, '0')).not.toBeNull();
+      });
+
+      it('shows every card in full, or every card minimized, whatever the room', () => {
+        const { container } = renderCanvas({ ...row(30), attributeCardDensity: 'full' });
+        expect(cards(container)).toHaveLength(3);
+        expect(fullCards(container)).toHaveLength(3);
+
+        act(() => useAppStore.setState(row(200)));
+        act(() => getAppState().setAttributeCardDensity('minimized'));
+        expect(cards(container)).toHaveLength(3);
+        expect(fullCards(container)).toHaveLength(0);
+      });
+
+      it('keeps the full card of the selected waypoint when there is no room', () => {
+        const { container } = renderCanvas({ ...row(30), attributeCardDensity: 'auto' });
+        act(() => getAppState().selectNodes(['a']));
+
+        expect(cards(container)).toHaveLength(1);
+        expect(fullCards(container)).toHaveLength(1);
+        expect(cardAt(container, 10, 10)).toBeDefined();
+      });
+    });
+
+    describe('while zooming', () => {
+      /** Whether the card of the waypoint at (x, y) can be seen and picked. */
+      const isShown = (container: HTMLElement, x: number, y: number) =>
+        container.querySelector(`[label="attribute-card"][x="${x}"][y="${y}"]`)!.getAttribute('eventmode') !== 'none';
+      const zoomIn = (viewport: HTMLElement) =>
+        act(() => void fireEvent.wheel(viewport, { deltaY: -500, ...toScreen(0, 0) }));
+
+      it('hides the cards until the zoom rests, except those of the selection', () => {
+        vi.useFakeTimers();
+        try {
+          const { container, viewport } = renderCanvas(state());
+          act(() => getAppState().selectNodes(['a']));
+
+          zoomIn(viewport);
+          expect(isShown(container, 10, 10)).toBe(true);
+          expect(isShown(container, 200, 50)).toBe(false);
+
+          zoomIn(viewport);
+          act(() => vi.advanceTimersByTime(ZOOM_SETTLE_MS - 1));
+          expect(isShown(container, 200, 50)).toBe(false);
+
+          act(() => vi.advanceTimersByTime(1));
+          expect(isShown(container, 10, 10)).toBe(true);
+          expect(isShown(container, 200, 50)).toBe(true);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('keeps the selected cards where they followed the zoom once it rests', () => {
+        vi.useFakeTimers();
+        try {
+          const { container, viewport } = renderCanvas(state());
+          act(() => getAppState().selectNodes(['a']));
+
+          zoomIn(viewport);
+          const whileZooming = cardAt(container, 10, 10).position;
+          act(() => vi.advanceTimersByTime(ZOOM_SETTLE_MS));
+          expect(cardAt(container, 10, 10).position).toEqual(whileZooming);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it(`hides every card when more than ${MAX_FOCUSED_CARDS} are selected`, () => {
+        vi.useFakeTimers();
+        try {
+          const ids = Array.from({ length: MAX_FOCUSED_CARDS + 1 }, (_, i) => `w${i}`);
+          const { container, viewport } = renderCanvas({
+            ...state(),
+            ...waypointTree(ids.map((id, i) => makeWaypoint(id, { transform: makeTransform(i * 300, 0) }))),
+          });
+          act(() => getAppState().selectNodes(ids));
+          act(() => vi.advanceTimersByTime(100));
+
+          zoomIn(viewport);
+          expect(isShown(container, 0, 0)).toBe(false);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
+    it('draws many cards a few per frame, showing the number of the waypoints whose card is still to come', () => {
+      vi.useFakeTimers();
+      try {
+        const ids = Array.from({ length: 100 }, (_, i) => `w${i}`);
+        const { container } = renderCanvas({
+          ...state(),
+          ...waypointTree(ids.map((id, i) => makeWaypoint(id, { transform: makeTransform(i * 300, 0) }))),
+        });
+        const drawn = () => container.querySelectorAll('[label="attribute-card"]').length;
+        const first = drawn();
+        expect(first).toBeGreaterThan(0);
+        expect(first).toBeLessThan(100);
+        expect(container.querySelector('pixitext[text="99"]')).not.toBeNull();
+
+        for (let frame = 0; frame < 5; frame++) act(() => vi.advanceTimersByTime(20));
+        expect(drawn()).toBe(100);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

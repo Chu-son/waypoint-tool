@@ -103,6 +103,12 @@ export interface WaypointSuppressionSet {
   suppressed: Record<string, boolean>;
 }
 
+/** Top-left corner of an attribute card from its waypoint, in screen pixels with Y pointing down. */
+export interface AttributeCardOffset {
+  x: number;
+  y: number;
+}
+
 export interface InsertionTarget {
   parentId: string | null;
   index: number;
