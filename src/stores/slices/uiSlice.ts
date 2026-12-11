@@ -2,6 +2,8 @@ import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
 import { v4 as uuidv4 } from 'uuid';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
+import { isDesignStyleId } from '../../utils/design/resolveDesign';
+import type { DesignStyleId } from '../../utils/design/types';
 import {
   activateTab as activateDockTab,
   clickTab,
@@ -57,6 +59,9 @@ export type UISlice = {
   setThemeMode: (mode: 'dark' | 'light') => void;
   themePreset: string;
   setThemePreset: (preset: string) => void;
+  /** デザインスタイル（形・密度・文字と配色の組み合わせ）。アプリ全体の設定。 */
+  designStyle: DesignStyleId;
+  setDesignStyle: (style: DesignStyleId) => void;
   isDirty: boolean;
   decimalPrecision: number;
   elementCopyState: ElementCopyState;
@@ -260,6 +265,10 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
             ? preset
             : 'default';
     set({ themePreset: normalized });
+  },
+  designStyle: 'linear',
+  setDesignStyle: (style) => {
+    if (isDesignStyleId(style)) set({ designStyle: style });
   },
   isDirty: false,
   decimalPrecision: 6,

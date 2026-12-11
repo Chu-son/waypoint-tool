@@ -92,6 +92,7 @@ export const useAppStore = create<AppState>()(
         enableBlendCache: state.enableBlendCache,
         themeMode: state.themeMode,
         themePreset: state.themePreset,
+        designStyle: state.designStyle,
         showProperties: state.showProperties,
         mapEditFillValue: state.mapEditFillValue,
         mapEditBrushSize: state.mapEditBrushSize,

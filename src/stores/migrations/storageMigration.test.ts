@@ -110,6 +110,12 @@ describe('storageMigration', () => {
     expect(migrateStorage({}, 2).themePreset).toBe('default');
   });
 
+  it('keeps a known design style and falls back to the default for anything else', () => {
+    expect(migrateStorage({ designStyle: 'fluent' }, 4).designStyle).toBe('fluent');
+    expect(migrateStorage({ designStyle: 'bootstrap' }, 4).designStyle).toBe(DEFAULT_STORAGE_STATE.designStyle);
+    expect(migrateStorage({}, 4).designStyle).toBe(DEFAULT_STORAGE_STATE.designStyle);
+  });
+
   it('fills missing default properties when partial state is provided', () => {
     const partialState = {
       lastDirectory: '/home/user/maps',
