@@ -80,6 +80,15 @@ class MockTexture {
   }
 }
 
+class MockRectangle {
+  constructor(
+    public x = 0,
+    public y = 0,
+    public width = 0,
+    public height = 0,
+  ) {}
+}
+
 export const pixiJsMock = {
   Container: vi.fn(() => ({ destroy: vi.fn() })),
   Sprite: vi.fn(() => ({ destroy: vi.fn() })),
@@ -88,7 +97,9 @@ export const pixiJsMock = {
   TextStyle: vi.fn(),
   Texture: MockTexture,
   BufferImageSource: MockBufferImageSource,
-  Rectangle: vi.fn((x = 0, y = 0, width = 0, height = 0) => ({ x, y, width, height })),
+  Rectangle: MockRectangle,
+  CullerPlugin: {},
+  extensions: { add: vi.fn() },
   Filter: MockFilter,
   GlProgram: { from: vi.fn(() => ({})) },
   UniformGroup: MockUniformGroup,

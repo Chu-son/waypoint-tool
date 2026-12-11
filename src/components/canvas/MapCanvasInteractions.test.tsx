@@ -31,6 +31,7 @@ import { detectGeneratorModifications } from '../../utils/generatorStashUtils';
 import { CLIP_HANDLES } from '../../utils/mapClip';
 import type { AppState } from '../../stores/appStore';
 import type { PolylineEditObject } from '../../types/layer';
+import { MAX_FOCUSED_CARDS, ZOOM_SETTLE_MS } from './layers/WaypointLayer';
 
 vi.mock('@pixi/react', () => import('../../test/mocks/pixi').then((m) => m.pixiReactMock));
 vi.mock('pixi.js', () => import('../../test/mocks/pixi').then((m) => m.pixiJsMock));
@@ -910,6 +911,90 @@ describe('MapCanvas tools', () => {
         expect(fullCards(container)).toHaveLength(1);
         expect(cardAt(container, 10, 10)).toBeDefined();
       });
+    });
+
+    describe('while zooming', () => {
+      /** Whether the card of the waypoint at (x, y) can be seen and picked. */
+      const isShown = (container: HTMLElement, x: number, y: number) =>
+        container.querySelector(`[label="attribute-card"][x="${x}"][y="${y}"]`)!.getAttribute('eventmode') !== 'none';
+      const zoomIn = (viewport: HTMLElement) =>
+        act(() => void fireEvent.wheel(viewport, { deltaY: -500, ...toScreen(0, 0) }));
+
+      it('hides the cards until the zoom rests, except those of the selection', () => {
+        vi.useFakeTimers();
+        try {
+          const { container, viewport } = renderCanvas(state());
+          act(() => getAppState().selectNodes(['a']));
+
+          zoomIn(viewport);
+          expect(isShown(container, 10, 10)).toBe(true);
+          expect(isShown(container, 200, 50)).toBe(false);
+
+          zoomIn(viewport);
+          act(() => vi.advanceTimersByTime(ZOOM_SETTLE_MS - 1));
+          expect(isShown(container, 200, 50)).toBe(false);
+
+          act(() => vi.advanceTimersByTime(1));
+          expect(isShown(container, 10, 10)).toBe(true);
+          expect(isShown(container, 200, 50)).toBe(true);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('keeps the selected cards where they followed the zoom once it rests', () => {
+        vi.useFakeTimers();
+        try {
+          const { container, viewport } = renderCanvas(state());
+          act(() => getAppState().selectNodes(['a']));
+
+          zoomIn(viewport);
+          const whileZooming = cardAt(container, 10, 10).position;
+          act(() => vi.advanceTimersByTime(ZOOM_SETTLE_MS));
+          expect(cardAt(container, 10, 10).position).toEqual(whileZooming);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it(`hides every card when more than ${MAX_FOCUSED_CARDS} are selected`, () => {
+        vi.useFakeTimers();
+        try {
+          const ids = Array.from({ length: MAX_FOCUSED_CARDS + 1 }, (_, i) => `w${i}`);
+          const { container, viewport } = renderCanvas({
+            ...state(),
+            ...waypointTree(ids.map((id, i) => makeWaypoint(id, { transform: makeTransform(i * 300, 0) }))),
+          });
+          act(() => getAppState().selectNodes(ids));
+          act(() => vi.advanceTimersByTime(100));
+
+          zoomIn(viewport);
+          expect(isShown(container, 0, 0)).toBe(false);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
+    it('draws many cards a few per frame, showing the number of the waypoints whose card is still to come', () => {
+      vi.useFakeTimers();
+      try {
+        const ids = Array.from({ length: 100 }, (_, i) => `w${i}`);
+        const { container } = renderCanvas({
+          ...state(),
+          ...waypointTree(ids.map((id, i) => makeWaypoint(id, { transform: makeTransform(i * 300, 0) }))),
+        });
+        const drawn = () => container.querySelectorAll('[label="attribute-card"]').length;
+        const first = drawn();
+        expect(first).toBeGreaterThan(0);
+        expect(first).toBeLessThan(100);
+        expect(container.querySelector('pixitext[text="99"]')).not.toBeNull();
+
+        for (let frame = 0; frame < 5; frame++) act(() => vi.advanceTimersByTime(20));
+        expect(drawn()).toBe(100);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

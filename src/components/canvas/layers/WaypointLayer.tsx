@@ -1,8 +1,9 @@
-import { memo, useCallback, useMemo, type ReactElement } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { FederatedPointerEvent, Graphics } from 'pixi.js';
 import { layoutAttributeCards } from '../utils/attributeCardLayout';
 import { medianNearestNeighbourDistance } from '../utils/waypointSpacing';
+import { useProgressiveCards } from '../hooks/useProgressiveCards';
 import { buildAttributeCardContent, type AttributeCardContent } from '../utils/attributeCardContent';
 import {
   arrangeAttributeCard,
@@ -137,6 +138,16 @@ type CardLevel = 'detail' | 'header' | 'badge';
  */
 const DETAIL_MIN_SPACING_PX = 160;
 const HEADER_MIN_SPACING_PX = 60;
+
+/** How long the zoom must rest before the cards are laid out again for it; until then most are hidden. */
+export const ZOOM_SETTLE_MS = 150;
+/**
+ * Most focused cards (selected, or showing every row) that keep showing, and follow the zoom, while zooming.
+ * With more, they are hidden like the others: following the zoom costs about as much per card as laying out.
+ */
+export const MAX_FOCUSED_CARDS = 20;
+/** Cards drawn for the first time, or redrawn, per frame; see `useProgressiveCards`. */
+const CARDS_PER_FRAME = 40;
 
 /** A card reduced to its header, with the count of the attributes it leaves out; null when it has no header. */
 function headerOnly(
@@ -317,12 +328,23 @@ export const WaypointLayer = memo(function WaypointLayer({
 
   const safeScale = Math.max(scale, 0.001);
 
+  // The zoom the cards were last laid out at. Laying out a thousand cards, and moving them, takes long enough
+  // to make zooming stutter: while the zoom changes, only the focused cards follow it, and the others are
+  // hidden until it rests.
+  const [settledScale, setSettledScale] = useState(safeScale);
+  useEffect(() => {
+    if (settledScale === safeScale) return;
+    const timer = setTimeout(() => setSettledScale(safeScale), ZOOM_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [safeScale, settledScale]);
+  const isZooming = settledScale !== safeScale;
+
   // Typical distance between waypoints in metres; only the zoom changes the room they have on screen.
   const spacing = useMemo(
     () => (cardDensity === 'auto' ? medianNearestNeighbourDistance(items.map(({ px, py }) => ({ x: px, y: py }))) : 0),
     [cardDensity, items],
   );
-  const roomPx = spacing * safeScale;
+  const roomPx = spacing * settledScale;
   const densityLevel: CardLevel =
     cardDensity === 'full'
       ? 'detail'
@@ -404,6 +426,46 @@ export const WaypointLayer = memo(function WaypointLayer({
     ({ px, py }: { px: number; py: number }) => ({ x: px * safeScale, y: -py * safeScale }),
     [safeScale],
   );
+  const toSettledScreen = useCallback(
+    ({ px, py }: { px: number; py: number }) => ({ x: px * settledScale, y: -py * settledScale }),
+    [settledScale],
+  );
+
+  /**
+   * Cards the user is looking at: those of the selection and those showing every row. They are laid out
+   * first, among themselves, so that they stay put when the zoom rests and the others are laid out around them.
+   * None when there are too many to follow the zoom.
+   */
+  const focusIds = useMemo(() => {
+    const ids = new Set<string>();
+    items.forEach(({ node, isSelected }) => {
+      if (isSelected && shown.cards.has(node.id)) ids.add(node.id);
+    });
+    expandedCardIds.forEach((id) => {
+      if (shown.cards.has(id)) ids.add(id);
+    });
+    return ids.size <= MAX_FOCUSED_CARDS ? ids : new Set<string>();
+  }, [items, expandedCardIds, shown]);
+
+  const layoutFocus = useCallback(
+    (project: (item: { px: number; py: number }) => { x: number; y: number }) => {
+      if (focusIds.size === 0) return new Map<string, AttributeCardOffset>();
+      const cards = items.flatMap((item) => {
+        const arrangement = shown.cards.get(item.node.id);
+        if (!arrangement || !focusIds.has(item.node.id)) return [];
+        const { width, height } = arrangement;
+        const id = item.node.id;
+        return [{ id, anchor: project(item), width, height, preferred: attributeCardOffsets[id] }];
+      });
+      return layoutAttributeCards(cards, items.map(project));
+    },
+    [focusIds, items, shown, attributeCardOffsets],
+  );
+  const settledFocusOffsets = useMemo(() => layoutFocus(toSettledScreen), [layoutFocus, toSettledScreen]);
+  const liveFocusOffsets = useMemo(
+    () => (isZooming ? layoutFocus(toScreen) : settledFocusOffsets),
+    [isZooming, layoutFocus, toScreen, settledFocusOffsets],
+  );
 
   const cardOffsets = useMemo(() => {
     if (shown.cards.size === 0) return new Map<string, AttributeCardOffset>();
@@ -412,12 +474,15 @@ export const WaypointLayer = memo(function WaypointLayer({
       if (!arrangement) return [];
       const { width, height } = arrangement;
       const id = item.node.id;
-      return [{ id, anchor: toScreen(item), width, height, preferred: attributeCardOffsets[id] }];
+      const preferred = settledFocusOffsets.get(id) ?? attributeCardOffsets[id];
+      return [{ id, anchor: toSettledScreen(item), width, height, preferred }];
     });
-    return layoutAttributeCards(cards, items.map(toScreen));
-  }, [items, shown, toScreen, attributeCardOffsets]);
+    // The focused cards go first, where they were laid out among themselves.
+    cards.sort((a, b) => Number(settledFocusOffsets.has(b.id)) - Number(settledFocusOffsets.has(a.id)));
+    return layoutAttributeCards(cards, items.map(toSettledScreen));
+  }, [items, shown, toSettledScreen, attributeCardOffsets, settledFocusOffsets]);
 
-  /** The card of the hovered waypoint, placed around the cards already there. */
+  /** The card of the hovered waypoint, placed around the cards already there (while zooming, the focused ones). */
   const hoverCard = useMemo(() => {
     if (attributeCardTarget !== 'selected_hover' || !hoveredWaypointId || shown.cards.has(hoveredWaypointId))
       return null;
@@ -427,8 +492,9 @@ export const WaypointLayer = memo(function WaypointLayer({
     const isExpanded = expandedCardIds.includes(item.node.id);
     const arrangement = arrangeCard(item, 'detail', isExpanded);
     if (!arrangement) return null;
+    const placedOffsets = isZooming ? liveFocusOffsets : cardOffsets;
     const placed = items.flatMap((other) => {
-      const offset = cardOffsets.get(other.node.id);
+      const offset = placedOffsets.get(other.node.id);
       const card = shown.cards.get(other.node.id);
       if (!offset || !card) return [];
       return [
@@ -455,21 +521,27 @@ export const WaypointLayer = memo(function WaypointLayer({
     resolvedStyleMap,
     expandedCardIds,
     arrangeCard,
+    isZooming,
+    liveFocusOffsets,
     cardOffsets,
     toScreen,
     attributeCardOffsets,
   ]);
 
-  /** Numbers shown beside markers, leaving out those that would cover another. */
+  // The cards drawn so far: new and changed ones come in a few per frame, the focused ones first.
+  const drawnCards = useProgressiveCards(shown.cards, focusIds, CARDS_PER_FRAME);
+
+  /** Numbers shown beside markers, leaving out those that would cover another; also for cards not drawn yet. */
   const badges = useMemo(() => {
     const kept = new Set<string>();
-    if (shown.badgeIds.length === 0) return kept;
+    const ids = [...shown.badgeIds, ...[...shown.cards.keys()].filter((id) => !drawnCards.has(id))];
+    if (ids.length === 0) return kept;
     const byId = new Map(items.map((item) => [item.node.id, item]));
     const taken: { x: number; y: number; width: number }[] = [];
-    shown.badgeIds.forEach((id) => {
+    ids.forEach((id) => {
       const item = byId.get(id);
       if (!item || item.number === null) return;
-      const anchor = toScreen(item);
+      const anchor = toSettledScreen(item);
       const box = { x: anchor.x + BADGE_OFFSET.x, y: anchor.y + BADGE_OFFSET.y, width: badgeWidth(item.number) };
       const overlaps = taken.some(
         (t) => box.x < t.x + t.width && t.x < box.x + box.width && Math.abs(box.y - t.y) < BADGE_HEIGHT,
@@ -479,7 +551,7 @@ export const WaypointLayer = memo(function WaypointLayer({
       kept.add(id);
     });
     return kept;
-  }, [shown, items, toScreen]);
+  }, [shown, drawnCards, items, toSettledScreen]);
 
   const leaders: ReactElement[] = [];
   const selectedLeaders: ReactElement[] = [];
@@ -549,8 +621,12 @@ export const WaypointLayer = memo(function WaypointLayer({
       );
 
       const isHoverPreview = hoverCard?.id === node.id;
-      const arrangement = isHoverPreview ? hoverCard.arrangement : shown.cards.get(node.id);
-      const offset = isHoverPreview ? hoverCard.offset : cardOffsets.get(node.id);
+      // Focused and hovered cards follow the zoom; the others keep where they were and hide while zooming.
+      const followsZoom = isHoverPreview || focusIds.has(node.id);
+      const arrangement = isHoverPreview ? hoverCard.arrangement : drawnCards.get(node.id);
+      const offset = isHoverPreview
+        ? hoverCard.offset
+        : (followsZoom && isZooming ? liveFocusOffsets : cardOffsets).get(node.id);
       if (!arrangement || !offset) {
         if (badges.has(node.id)) {
           numberBadges.push(
@@ -571,7 +647,8 @@ export const WaypointLayer = memo(function WaypointLayer({
         nodeId: node.id,
         px,
         py,
-        safeScale,
+        safeScale: followsZoom ? safeScale : settledScale,
+        hidden: isZooming && !followsZoom,
         offsetX: offset.x,
         offsetY: offset.y,
         width: arrangement.width,

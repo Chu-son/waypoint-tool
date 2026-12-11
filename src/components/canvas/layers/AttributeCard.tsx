@@ -1,5 +1,12 @@
-import { memo, useCallback, useEffect, useRef } from 'react';
-import { CanvasTextMetrics, TextStyle, type Container, type FederatedPointerEvent, type Graphics } from 'pixi.js';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  CanvasTextMetrics,
+  Rectangle,
+  TextStyle,
+  type Container,
+  type FederatedPointerEvent,
+  type Graphics,
+} from 'pixi.js';
 import { useAppStore } from '../../../stores/appStore';
 import type { AttributeCardOffset } from '../../../types/waypoint';
 import {
@@ -117,6 +124,17 @@ interface PlacementProps {
   color: number;
   alpha: number;
   isSelected: boolean;
+  /** Kept, with what it has drawn, but not shown (while zooming). */
+  hidden: boolean;
+}
+
+/**
+ * What a card or a leader line covers, in the screen pixels of its container, so that PixiJS skips drawing it
+ * while it is off screen without measuring it every frame. The margin takes in the outline and the line width.
+ */
+function cullAreaOf(left: number, top: number, width: number, height: number) {
+  const margin = 4;
+  return new Rectangle(left - margin, top - margin, width + margin * 2, height + margin * 2);
 }
 
 /** The line from a waypoint to its card. */
@@ -132,8 +150,13 @@ export const AttributeCardLeader = memo(function AttributeCardLeader({
   color,
   alpha,
   isSelected,
+  hidden,
 }: PlacementProps) {
   const { x, y } = useShownOffset(nodeId, offsetX, offsetY);
+  const cullArea = useMemo(() => {
+    const end = leaderEnd({ x, y }, { width, height });
+    return cullAreaOf(Math.min(0, end.x), Math.min(0, end.y), Math.abs(end.x), Math.abs(end.y));
+  }, [x, y, width, height]);
 
   const drawLine = useCallback(
     (g: Graphics) => {
@@ -151,7 +174,16 @@ export const AttributeCardLeader = memo(function AttributeCardLeader({
   );
 
   return (
-    <pixiContainer x={px} y={py} scale={{ x: 1 / safeScale, y: -1 / safeScale }} alpha={alpha}>
+    <pixiContainer
+      x={px}
+      y={py}
+      scale={{ x: 1 / safeScale, y: -1 / safeScale }}
+      alpha={alpha}
+      visible={!hidden}
+      cullable
+      cullArea={cullArea}
+      cullableChildren={false}
+    >
       <pixiGraphics eventMode="none" draw={drawLine} />
     </pixiContainer>
   );
@@ -184,6 +216,7 @@ export const AttributeCard = memo(function AttributeCard({
   color,
   alpha,
   isSelected,
+  hidden,
   arrangement,
   isHoverPreview,
   interactive,
@@ -193,6 +226,7 @@ export const AttributeCard = memo(function AttributeCard({
   onHover,
 }: AttributeCardProps) {
   const { x, y } = useShownOffset(nodeId, offsetX, offsetY);
+  const cullArea = useMemo(() => cullAreaOf(x, y, width, height), [x, y, width, height]);
   const handlePointerOver = useCallback(() => onHover(nodeId, true), [nodeId, onHover]);
   const handlePointerOut = useCallback(() => onHover(nodeId, false), [nodeId, onHover]);
   // A card taken away under the pointer gets no pointerout.
@@ -277,7 +311,11 @@ export const AttributeCard = memo(function AttributeCard({
       y={py}
       scale={{ x: 1 / safeScale, y: -1 / safeScale }}
       alpha={alpha}
-      eventMode={interactive ? 'passive' : 'none'}
+      visible={!hidden}
+      cullable
+      cullArea={cullArea}
+      cullableChildren={false}
+      eventMode={interactive && !hidden ? 'passive' : 'none'}
     >
       <pixiContainer ref={cardRef} x={x} y={y}>
         <pixiGraphics
@@ -335,6 +373,7 @@ export const WaypointNumberBadge = memo(function WaypointNumberBadge({
   alpha,
 }: WaypointNumberBadgeProps) {
   const width = badgeWidth(number);
+  const cullArea = useMemo(() => cullAreaOf(BADGE_OFFSET.x, BADGE_OFFSET.y, width, BADGE_HEIGHT), [width]);
   const draw = useCallback(
     (g: Graphics) => {
       g.clear();
@@ -345,7 +384,16 @@ export const WaypointNumberBadge = memo(function WaypointNumberBadge({
     [width, color],
   );
   return (
-    <pixiContainer x={px} y={py} scale={{ x: 1 / safeScale, y: -1 / safeScale }} alpha={alpha} eventMode="none">
+    <pixiContainer
+      x={px}
+      y={py}
+      scale={{ x: 1 / safeScale, y: -1 / safeScale }}
+      alpha={alpha}
+      eventMode="none"
+      cullable
+      cullArea={cullArea}
+      cullableChildren={false}
+    >
       <pixiContainer x={BADGE_OFFSET.x} y={BADGE_OFFSET.y}>
         <pixiGraphics draw={draw} />
         <pixiText text={number} style={cardTextStyle('index', null)} x={BADGE_PAD_X} y={-1} />

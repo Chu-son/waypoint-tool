@@ -1,7 +1,17 @@
 import { useMeasureAltSnap } from './hooks/useMeasureAltSnap';
 import { memo, useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { Application, extend, useApplication } from '@pixi/react';
-import { Container, Sprite, Graphics, Texture, Text, TextStyle, type FederatedPointerEvent } from 'pixi.js';
+import {
+  Container,
+  CullerPlugin,
+  extensions,
+  Sprite,
+  Graphics,
+  Texture,
+  Text,
+  TextStyle,
+  type FederatedPointerEvent,
+} from 'pixi.js';
 import type { ClipHandle } from '../../utils/mapClip';
 import { useAppStore } from '../../stores/appStore';
 import { wholeGroupSelected } from '../../utils/waypointGroupTransform';
@@ -67,6 +77,10 @@ const HOVER_RADIUS_PX = 20;
 const HOVER_RELEASE_MS = 300;
 /** Two clicks on the same attribute card this close together are a double-click. */
 const DOUBLE_CLICK_MS = 400;
+
+// Skips drawing what is off screen: cards, leader lines and number badges say how much room they take
+// (`cullable`, `cullArea`), so a thousand cards cost little while most of them are out of view.
+extensions.add(CullerPlugin);
 
 extend({
   Container,
