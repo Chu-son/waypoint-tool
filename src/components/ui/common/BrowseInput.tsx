@@ -67,13 +67,13 @@ export function BrowseInput({
         list={list}
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
-        className={cn(isSm ? 'h-7 text-xs' : 'h-8 text-[13px]', inputClassName)}
+        className={cn(isSm ? 'h-control-sm text-label' : 'h-control text-body', inputClassName)}
         placeholder={placeholder}
       />
       <Button
         variant="secondary"
         onClick={handleBrowse}
-        className={cn(isSm ? 'h-7 px-2.5 text-xs' : 'h-8 px-4 shrink-0 text-[13px]', buttonClassName)}
+        className={cn(isSm ? 'h-control-sm px-2.5 text-label' : 'h-control px-4 shrink-0 text-body', buttonClassName)}
       >
         Browse
       </Button>

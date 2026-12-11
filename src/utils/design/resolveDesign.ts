@@ -1,5 +1,6 @@
 import type { CustomUiTheme } from '../../types/customUi';
 import { applyThemeColorOverrides, themeColorVariables } from '../themePresets';
+import { readableTextOn } from './accent';
 import { CARBON_STYLE } from './styles/carbon';
 import { FLUENT_STYLE } from './styles/fluent';
 import { LINEAR_STYLE } from './styles/linear';
@@ -38,7 +39,9 @@ function designColorVariables(p: DesignPalette): Record<string, string> {
     '--color-border-field': p.borderField,
     '--color-border-field-bottom': p.borderFieldBottom,
     '--color-selection-bar': p.selectionBar,
+    '--color-border-selected': p.borderSelected,
     '--color-primary-text': p.primaryText,
+    '--color-text-on-danger': readableTextOn(p.dangerBase),
     '--shadow-group': p.shadowGroup,
     '--shadow-modal': p.shadowModal,
   };

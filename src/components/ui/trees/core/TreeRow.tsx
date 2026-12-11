@@ -106,12 +106,12 @@ export function TreeRow({
         onContextMenu={onContextMenu}
         style={{ paddingLeft: `${treeRowPadding(depth)}px` }}
         className={cn(
-          'group relative flex items-center justify-between gap-1 py-1 pr-1.5 rounded-md text-xs transition-colors cursor-pointer border overflow-hidden',
+          'group relative flex items-center justify-between gap-1 min-h-row py-0.5 pr-1.5 rounded-row text-body transition-colors cursor-pointer border overflow-hidden',
           isSelected
-            ? 'bg-primary-base/15 border-primary-base/50 text-text-base font-medium'
+            ? 'bg-surface-selected border-border-selected text-text-base font-medium shadow-[inset_3px_0_0_var(--color-selection-bar)]'
             : holdsSelection
-              ? 'bg-primary-base/10 border-primary-base/40 text-text-base'
-              : 'bg-surface-panel/40 hover:bg-surface-hover border-border-base/40 text-text-muted hover:text-text-base',
+              ? 'bg-primary-base/10 border-transparent text-text-base'
+              : 'border-transparent hover:bg-surface-hover text-text-muted hover:text-text-base',
           dropIndicator === 'inside' && 'ring-2 ring-primary-base bg-primary-base/10',
           isFlashing && 'ring-2 ring-primary-base ring-offset-1 shadow-lg bg-primary-base/25 animate-pulse',
           shownDimmed && 'opacity-60',
@@ -122,9 +122,9 @@ export function TreeRow({
             {...drag.attributes}
             {...drag.listeners}
             aria-label={`${name} をドラッグして移動`}
-            className="cursor-grab active:cursor-grabbing text-text-muted/40 hover:text-text-muted shrink-0 touch-none"
+            className="cursor-grab active:cursor-grabbing text-text-muted/50 hover:text-text-muted shrink-0 touch-none"
           >
-            <GripVertical size={13} />
+            <GripVertical className="size-icon-sm" />
           </div>
 
           {isContainer ? (
@@ -135,12 +135,14 @@ export function TreeRow({
                 onToggleExpand();
               }}
               aria-label={isExpanded ? `${name} を折りたたむ` : `${name} を展開`}
-              className="p-0.5 hover:bg-surface-hover rounded text-text-muted hover:text-text-base shrink-0"
+              className="p-0.5 hover:bg-surface-hover rounded-chip text-text-muted hover:text-text-base shrink-0"
             >
-              <ChevronRight size={13} className={cn('transition-transform duration-150', isExpanded && 'rotate-90')} />
+              <ChevronRight
+                className={cn('size-icon-sm transition-transform duration-150', isExpanded && 'rotate-90')}
+              />
             </button>
           ) : (
-            <span className="w-3 shrink-0" />
+            <span className="w-[calc(var(--spacing-icon-sm)+0.25rem)] shrink-0" />
           )}
 
           <span className="shrink-0 flex items-center">{icon}</span>

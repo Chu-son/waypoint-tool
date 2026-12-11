@@ -15,22 +15,22 @@ export function TabSectionHeader({ title, subtitle, icon: Icon, badge, actions, 
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-panel/80 p-4 rounded-xl border border-border-base/50 shadow-xs',
+        'flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-group p-4 rounded-group border border-border-group shadow-group',
         className,
       )}
     >
       <div className="flex items-center gap-3 min-w-0">
         {Icon && (
-          <div className="w-9 h-9 rounded-lg bg-primary-base/10 border border-primary-base/20 flex items-center justify-center text-primary-base shrink-0">
-            <Icon className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-control bg-primary-base/10 border border-primary-base/25 flex items-center justify-center text-primary-text shrink-0">
+            <Icon className="size-icon-lg" />
           </div>
         )}
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-base sm:text-lg font-bold text-text-base tracking-tight truncate">{title}</h3>
+            <h3 className="text-page font-bold text-text-base truncate">{title}</h3>
             {badge}
           </div>
-          <p className="text-xs text-text-muted mt-0.5 font-medium leading-relaxed">{subtitle}</p>
+          <p className="text-label text-text-muted mt-0.5 leading-relaxed">{subtitle}</p>
         </div>
       </div>
       {actions && <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">{actions}</div>}

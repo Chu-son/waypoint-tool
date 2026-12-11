@@ -22,9 +22,7 @@ export function PropertySectionHeader({
 
   return (
     <div className={cn('flex justify-between items-center', className)}>
-      <h3 className="text-xs font-semibold text-text-muted uppercase tracking-wider flex items-center gap-1.5 w-full">
-        {title}
-      </h3>
+      <h3 className="text-label group-heading text-text-base flex items-center gap-1.5 w-full">{title}</h3>
       {hasToggle && (
         <Button
           variant="ghost"
@@ -36,7 +34,7 @@ export function PropertySectionHeader({
           }}
           title={toggleTitle}
         >
-          {isVisible ? <Eye size={14} /> : <EyeOff size={14} />}
+          {isVisible ? <Eye className="size-icon-sm" /> : <EyeOff className="size-icon-sm" />}
         </Button>
       )}
     </div>

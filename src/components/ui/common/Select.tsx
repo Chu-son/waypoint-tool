@@ -7,7 +7,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({ classN
   return (
     <select
       className={cn(
-        'w-full h-8 cursor-pointer appearance-none rounded-md border border-border-base bg-surface-base px-2.5 text-[13px] text-text-base leading-relaxed outline-none transition-colors',
+        'w-full h-control cursor-pointer appearance-none rounded-control field-border bg-surface-field px-2.5 text-body text-text-base leading-relaxed outline-none transition-colors',
         'focus:border-border-focus focus:ring-2 focus:ring-border-focus/20',
         'disabled:cursor-not-allowed disabled:opacity-60',
         /* Default appearance reset if needed, but keeping simple for now */

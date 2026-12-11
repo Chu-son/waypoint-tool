@@ -43,6 +43,9 @@ describe('resolveDesignVariables', () => {
     expect(contrastRatio(variables['--color-text-inverse'], variables['--color-primary-base'])).toBeGreaterThanOrEqual(
       4.5,
     );
+    expect(contrastRatio(variables['--color-text-on-danger'], variables['--color-danger-base'])).toBeGreaterThanOrEqual(
+      4.5,
+    );
   });
 
   it("an accent preset recolors a style's accent but keeps its surfaces", () => {

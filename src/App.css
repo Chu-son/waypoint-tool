@@ -50,7 +50,9 @@
   --color-border-field: rgba(255, 255, 255, 0.14); /* 入力欄の枠 */
   --color-border-field-bottom: rgba(255, 255, 255, 0.14); /* 入力欄の下辺 */
   --color-selection-bar: transparent; /* 選択中の行の左端のバー */
+  --color-border-selected: rgba(94, 106, 210, 0.5); /* 選択中の行の枠 */
   --color-primary-text: #5e6ad2; /* 文字・アイコン・細い線に使うアクセント色 */
+  --color-text-on-danger: #ffffff; /* 危険操作のボタン上の文字 */
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 

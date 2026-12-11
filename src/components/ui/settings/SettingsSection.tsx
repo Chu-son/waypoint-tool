@@ -20,23 +20,23 @@ export function SettingsSection({
   className,
 }: SettingsSectionProps) {
   return (
-    <div
+    <section
       className={cn(
-        'bg-surface-panel/40 border border-border-base/50 rounded-xl p-4 sm:p-5 shadow-xs space-y-4',
+        'bg-surface-group border border-border-group rounded-group shadow-group overflow-hidden',
         className,
       )}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border-base/30 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-surface-group-head border-b border-border-base">
         <div className="flex items-center gap-2.5 min-w-0">
-          {Icon && <Icon className="w-4 h-4 text-primary-base shrink-0" />}
+          {Icon && <Icon className="size-icon-md text-primary-text shrink-0" />}
           <div>
-            <h4 className="text-sm font-semibold text-text-base tracking-tight">{title}</h4>
-            {description && <p className="text-[12px] text-text-muted mt-0.5 leading-normal">{description}</p>}
+            <h4 className="text-title group-heading text-text-base">{title}</h4>
+            {description && <p className="text-label text-text-muted mt-0.5 leading-normal">{description}</p>}
           </div>
         </div>
         {actions && <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">{actions}</div>}
       </div>
-      <div className="space-y-4">{children}</div>
-    </div>
+      <div className="p-4 sm:p-5 space-y-4">{children}</div>
+    </section>
   );
 }

@@ -32,6 +32,8 @@ export interface DesignPalette extends ThemeColorSet {
   borderFieldBottom: string;
   /** Bar on the leading edge of a selected row. May be transparent. */
   selectionBar: string;
+  /** Outline of a selected row. May be transparent. */
+  borderSelected: string;
   /** The accent used for text, icons and thin lines, readable on the panel surface. */
   primaryText: string;
   shadowGroup: string;

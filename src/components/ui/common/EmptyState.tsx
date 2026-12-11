@@ -9,7 +9,7 @@ export function EmptyState({ message, className }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'text-center py-8 px-4 text-text-muted text-xs bg-surface-panel/20 rounded-lg border border-border-base',
+        'text-center py-8 px-4 text-text-muted text-label bg-surface-group rounded-group border border-dashed border-border-strong',
         className,
       )}
     >
