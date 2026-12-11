@@ -67,7 +67,7 @@ export function AnchorTransformGroup({
       <PropertySectionHeader
         title={
           <span className="flex items-center gap-1">
-            <Anchor size={12} className="shrink-0" />
+            <Anchor className="size-icon-sm shrink-0" />
             Transform (From Anchor)
           </span>
         }

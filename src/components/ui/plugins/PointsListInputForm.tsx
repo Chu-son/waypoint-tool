@@ -25,7 +25,7 @@ export function PointsListForm({
   inputSize = 'sm',
 }: PointsListFormProps) {
   const points = Array.isArray(data) ? data : [];
-  const inputClassName = inputSize === 'md' ? 'h-7 text-xs' : 'h-6 text-[11px]';
+  const inputClassName = inputSize === 'md' ? 'h-7 text-label' : 'h-6 text-caption';
 
   const handleUpdatePoint = (idx: number, updated: any) => {
     const next = [...points];
@@ -59,9 +59,9 @@ export function PointsListForm({
   return (
     <div className="space-y-2">
       {/* Header Info & Actions */}
-      <div className="flex items-center justify-between text-[11px]">
+      <div className="flex items-center justify-between text-caption">
         <span className="text-text-muted font-medium flex items-center gap-1.5">
-          <Crosshair className="w-3.5 h-3.5 text-primary-base" />
+          <Crosshair className="w-3.5 h-3.5 text-primary-text" />
           <span>
             {points.length} {points.length === 1 ? 'point' : 'points'}
             {maxPoints && <span className="opacity-60"> / {maxPoints} max</span>}
@@ -73,7 +73,7 @@ export function PointsListForm({
               variant="ghost"
               size="sm"
               onClick={handleClearAll}
-              className="h-6 px-1.5 text-[10px] text-danger-base hover:bg-danger-base/10"
+              className="h-6 px-1.5 text-caption text-danger-base hover:bg-danger-base/10"
               title="Clear all points"
             >
               Clear All
@@ -84,7 +84,7 @@ export function PointsListForm({
               variant="secondary"
               size="sm"
               onClick={handleAddManualPoint}
-              className="h-6 px-2 text-[10px] flex items-center gap-1"
+              className="h-6 px-2 text-caption flex items-center gap-1"
               title="Add point manually"
             >
               <Plus className="w-3 h-3" />
@@ -95,14 +95,14 @@ export function PointsListForm({
       </div>
 
       {minPoints > 0 && points.length < minPoints && (
-        <p className="text-[10px] text-status-warning/90 font-medium">
+        <p className="text-caption text-status-warning/90 font-medium">
           At least {minPoints} {minPoints === 1 ? 'point is' : 'points are'} required.
         </p>
       )}
 
       {/* Points List */}
       {points.length === 0 ? (
-        <div className="py-2.5 text-center text-text-muted/60 italic text-[11px] border border-dashed border-border-base/50 rounded-md">
+        <div className="py-2.5 text-center text-text-muted/60 italic text-caption border border-dashed border-border-base rounded-control">
           Click on map to add points
         </div>
       ) : (
@@ -114,9 +114,9 @@ export function PointsListForm({
             return (
               <div
                 key={key}
-                className="flex items-center gap-1.5 p-1.5 rounded bg-surface-base/80 border border-border-base/40 hover:border-border-base transition-colors"
+                className="flex items-center gap-1.5 p-1.5 rounded-control bg-surface-field border border-border-base hover:border-border-base transition-colors"
               >
-                <span className="w-4 h-4 rounded-full bg-primary-base/20 text-primary-base text-[10px] flex items-center justify-center font-bold shrink-0">
+                <span className="w-4 h-4 rounded-full bg-primary-base/20 text-primary-text text-caption flex items-center justify-center font-bold shrink-0">
                   {idx + 1}
                 </span>
 

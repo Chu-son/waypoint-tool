@@ -11,7 +11,7 @@ import { useClampedMenuPosition } from '../../../hooks/useClampedMenuPosition';
  *
  *   {menu && (
  *     <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
- *       <ContextMenuItem icon={<Copy size={13} />} onSelect={copy}>Copy</ContextMenuItem>
+ *       <ContextMenuItem icon={<Copy className="size-icon-sm" />} onSelect={copy}>Copy</ContextMenuItem>
  *       <ContextMenuSeparator />
  *       <ContextMenuItem tone="danger" onSelect={remove}>Delete</ContextMenuItem>
  *     </ContextMenu>

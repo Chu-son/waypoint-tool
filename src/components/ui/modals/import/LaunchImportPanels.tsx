@@ -30,9 +30,9 @@ function LaunchImportPanel({ description, actionLabel, onLaunch, onClose }: Laun
   return (
     <>
       <ModalContent className="space-y-4 p-6">
-        <p className="text-[13px] leading-relaxed text-text-muted">{description}</p>
+        <p className="text-body leading-relaxed text-text-muted">{description}</p>
         <Button onClick={handleLaunch} disabled={isBusy}>
-          <FolderOpen size={14} className="mr-1.5" />
+          <FolderOpen className="size-icon-sm mr-1.5" />
           {actionLabel}
         </Button>
       </ModalContent>

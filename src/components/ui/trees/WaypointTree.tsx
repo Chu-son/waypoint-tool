@@ -404,8 +404,8 @@ export function WaypointTree() {
       {/* Header Bar */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-text-base uppercase tracking-wider">Waypoints</span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted font-bold">
+          <span className="text-label font-bold text-text-base uppercase tracking-wider">Waypoints</span>
+          <span className="text-caption px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted font-bold">
             {totalWaypointsCount}
           </span>
         </div>
@@ -474,7 +474,7 @@ export function WaypointTree() {
             </ul>
           </SortableContext>
           {rootNodeIds.length === 0 && (
-            <div className="text-sm text-text-muted/60 italic p-4 text-center">
+            <div className="text-title text-text-muted/60 italic p-4 text-center">
               No items yet. Drag to create points on the map.
             </div>
           )}
@@ -482,16 +482,16 @@ export function WaypointTree() {
 
         <DragOverlay>
           {activeDragId === INSERTION_BAR_ID ? (
-            <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-surface-panel/95 border border-primary-base shadow-xl text-primary-base w-48">
-              <GripVertical size={13} />
+            <div className="flex items-center gap-1.5 px-2 py-1 rounded-row bg-surface-raised border border-primary-base shadow-modal text-primary-text w-48">
+              <GripVertical className="size-icon-sm" />
               <div className="h-1.5 w-full bg-primary-base rounded-full" />
             </div>
           ) : activeDragNode ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-panel/90 border border-primary-base shadow-xl text-xs text-text-base">
-              <GripVertical size={13} className="text-primary-base" />
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-row bg-surface-raised border border-primary-base shadow-modal text-label text-text-base">
+              <GripVertical className="size-icon-sm text-primary-text" />
               <span className="font-semibold">{activeDragNode.name || 'Waypoint'}</span>
               {selectedNodeIds.length > 1 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-primary-base text-text-inverse font-bold text-[10px]">
+                <span className="px-1.5 py-0.2 rounded-full bg-primary-base text-text-inverse font-bold text-caption">
                   +{selectedNodeIds.length}
                 </span>
               )}
@@ -506,13 +506,13 @@ export function WaypointTree() {
           {contextMenu.nodeId === null ? (
             <>
               <ContextMenuItem
-                icon={<ClipboardPaste size={13} className="text-primary-base" />}
+                icon={<ClipboardPaste className="size-icon-sm text-primary-text" />}
                 onSelect={() => pasteMapElements({ asGroup: false })}
               >
                 貼り付け (Paste)
               </ContextMenuItem>
               <ContextMenuItem
-                icon={<FolderPlus size={13} className="text-primary-base" />}
+                icon={<FolderPlus className="size-icon-sm text-primary-text" />}
                 onSelect={() => pasteMapElements({ asGroup: true })}
               >
                 グループで貼り付け
@@ -538,27 +538,27 @@ export function WaypointTree() {
                 <>
                   <ContextMenuItem
                     emphasis="strong"
-                    icon={<FolderPlus size={13} className="text-accent-anchor" />}
+                    icon={<FolderPlus className="size-icon-sm text-accent-anchor" />}
                     onSelect={handleCreateGroup}
                   >
                     {targetIds.length > 1 ? `選択項目をグループ化 (${targetIds.length})` : 'グループ化 (Group)'}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Edit2 size={13} className="text-primary-base" />}
+                    icon={<Edit2 className="size-icon-sm text-primary-text" />}
                     onSelect={() => setEditingNodeId(contextNodeId)}
                   >
                     名前を変更 (Rename)
                   </ContextMenuItem>
                   {isContainer && (
                     <ContextMenuItem
-                      icon={<Unlink size={13} className="text-accent-anchor" />}
+                      icon={<Unlink className="size-icon-sm text-accent-anchor" />}
                       onSelect={() => ungroupNode(contextNodeId)}
                     >
                       グループ解除 (Ungroup)
                     </ContextMenuItem>
                   )}
                   <ContextMenuItem
-                    icon={<ArrowDownToLine size={13} className="text-primary-base" />}
+                    icon={<ArrowDownToLine className="size-icon-sm text-primary-text" />}
                     onSelect={() => {
                       let targetParentId = findNodeParentId(contextNodeId, rootNodeIds, nodes);
                       let refNodeId = contextNodeId;
@@ -575,7 +575,7 @@ export function WaypointTree() {
                   </ContextMenuItem>
                   {isInsertable && (
                     <ContextMenuItem
-                      icon={<ArrowDownToLine size={13} className="text-accent-anchor" />}
+                      icon={<ArrowDownToLine className="size-icon-sm text-accent-anchor" />}
                       onSelect={() => {
                         setInsertionTarget({ parentId: contextNodeId, index: 0 });
                         setExpandedNodes((prev) => new Set([...prev, contextNodeId]));
@@ -588,7 +588,7 @@ export function WaypointTree() {
                   <ContextMenuSeparator />
 
                   <ContextMenuItem
-                    icon={<Ban size={13} className="text-exclusion-suppressed" />}
+                    icon={<Ban className="size-icon-sm text-exclusion-suppressed" />}
                     onSelect={() => setNodesSuppressed(targetIds, !allSuppressed)}
                   >
                     {(allSuppressed ? '抑制を解除する' : '抑制する') + countSuffix}
@@ -596,9 +596,9 @@ export function WaypointTree() {
                   <ContextMenuItem
                     icon={
                       allHidden ? (
-                        <Eye size={13} className="text-exclusion-hidden" />
+                        <Eye className="size-icon-sm text-exclusion-hidden" />
                       ) : (
-                        <EyeOff size={13} className="text-exclusion-hidden" />
+                        <EyeOff className="size-icon-sm text-exclusion-hidden" />
                       )
                     }
                     onSelect={() => setNodesHidden(targetIds, !allHidden)}
@@ -609,37 +609,37 @@ export function WaypointTree() {
                   <ContextMenuSeparator />
 
                   <ContextMenuItem
-                    icon={<Scissors size={13} className="text-accent-automation" />}
+                    icon={<Scissors className="size-icon-sm text-accent-automation" />}
                     onSelect={() => cutSelectedMapElements()}
                   >
                     {isMultiSelected ? `選択項目を切り取り (${targetIds.length})` : '切り取り (Cut)'}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Copy size={13} className="text-accent-automation" />}
+                    icon={<Copy className="size-icon-sm text-accent-automation" />}
                     onSelect={() => copySelectedMapElements()}
                   >
                     {isMultiSelected ? `選択項目をコピー (${targetIds.length})` : 'コピー (Copy)'}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<ClipboardPaste size={13} className="text-primary-base" />}
+                    icon={<ClipboardPaste className="size-icon-sm text-primary-text" />}
                     onSelect={() => pasteMapElements({ asGroup: false })}
                   >
                     貼り付け (Paste)
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<FolderPlus size={13} className="text-primary-base" />}
+                    icon={<FolderPlus className="size-icon-sm text-primary-text" />}
                     onSelect={() => pasteMapElements({ asGroup: true })}
                   >
                     グループで貼り付け
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Copy size={13} className="text-accent-automation" />}
+                    icon={<Copy className="size-icon-sm text-accent-automation" />}
                     onSelect={() => duplicateNodes(targetIds)}
                   >
                     {isMultiSelected ? `選択項目を複製 (${targetIds.length})` : '複製 (Duplicate)'}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Code2 size={13} className="text-accent-automation" />}
+                    icon={<Code2 className="size-icon-sm text-accent-automation" />}
                     onSelect={() => {
                       const titleName =
                         targetNode?.name || (targetNode?.type === 'generator' ? 'Generator' : 'Waypoint');
@@ -653,7 +653,7 @@ export function WaypointTree() {
                     内部プロパティを表示
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Layers size={13} className="text-text-muted" />}
+                    icon={<Layers className="size-icon-sm text-text-muted" />}
                     onSelect={() => {
                       selectNodes([contextNodeId]);
                       activateTab('inspector');
@@ -663,7 +663,7 @@ export function WaypointTree() {
                   </ContextMenuItem>
                   {!isContainer && !isMultiSelected && (
                     <ContextMenuItem
-                      icon={<Anchor size={13} className="text-accent-anchor" />}
+                      icon={<Anchor className="size-icon-sm text-accent-anchor" />}
                       onSelect={() => setAnchorNode(anchorNodeId === contextNodeId ? null : contextNodeId)}
                     >
                       {anchorNodeId === contextNodeId ? 'アンカー設定を解除' : 'アンカーに設定'}
@@ -672,7 +672,11 @@ export function WaypointTree() {
 
                   <ContextMenuSeparator />
 
-                  <ContextMenuItem tone="danger" icon={<Trash2 size={13} />} onSelect={() => removeNodes(targetIds)}>
+                  <ContextMenuItem
+                    tone="danger"
+                    icon={<Trash2 className="size-icon-sm" />}
+                    onSelect={() => removeNodes(targetIds)}
+                  >
                     {isMultiSelected ? `選択項目を削除 (${targetIds.length})` : '削除 (Delete)'}
                   </ContextMenuItem>
                 </>

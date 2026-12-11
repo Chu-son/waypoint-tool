@@ -67,7 +67,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       </ModalHeader>
 
       <div className="flex flex-1 overflow-hidden">
-        <div className="w-40 sm:w-48 md:w-52 bg-surface-panel/40 border-r border-border-base/40 p-2 sm:p-2.5 shrink-0 space-y-1 overflow-y-auto">
+        <div className="w-40 sm:w-48 md:w-52 bg-surface-group border-r border-border-base p-2 sm:p-2.5 shrink-0 space-y-1 overflow-y-auto">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const isSelected = activeTab === tab.id;
@@ -77,16 +77,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 variant={isSelected ? 'secondary' : 'ghost'}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'w-full justify-start font-medium text-[13px] h-8.5 px-2.5 transition-colors truncate rounded-md group flex items-center gap-2.5',
+                  'w-full justify-start font-medium text-body h-8.5 px-2.5 transition-colors truncate rounded-control group flex items-center gap-2.5',
                   isSelected
-                    ? 'bg-primary-base/10 text-primary-base border border-primary-base/20 shadow-xs font-semibold'
-                    : 'text-text-muted hover:text-text-base hover:bg-surface-hover/50 border border-transparent',
+                    ? 'bg-primary-base/10 text-primary-text border border-primary-base/20 shadow-xs font-semibold'
+                    : 'text-text-muted hover:text-text-base hover:bg-surface-hover border border-transparent',
                 )}
               >
                 <Icon
                   className={cn(
                     'w-4 h-4 shrink-0 transition-colors',
-                    isSelected ? 'text-primary-base' : 'text-text-muted/80 group-hover:text-text-base',
+                    isSelected ? 'text-primary-text' : 'text-text-muted/80 group-hover:text-text-base',
                   )}
                 />
                 <span className="truncate">{tab.label}</span>

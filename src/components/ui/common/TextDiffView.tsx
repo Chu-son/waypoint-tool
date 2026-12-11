@@ -32,7 +32,7 @@ export function TextDiffView({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        'max-h-64 overflow-auto rounded-lg border border-border-base bg-surface-base/40 py-1 font-mono text-[11px] leading-snug',
+        'max-h-64 overflow-auto rounded-group border border-border-group bg-surface-group py-1 font-mono text-caption leading-snug',
         className,
       )}
     >

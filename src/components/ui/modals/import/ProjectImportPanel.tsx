@@ -80,7 +80,7 @@ export function ProjectImportPanel({ onClose }: ImportPanelProps) {
             <div key={group.kind} className="space-y-2">
               <div>
                 <FieldLabel>{group.title}</FieldLabel>
-                <p className="mt-0.5 text-[11px] text-text-muted">{group.hint}</p>
+                <p className="mt-0.5 text-caption text-text-muted">{group.hint}</p>
               </div>
               <ul className="space-y-1.5">
                 {PROJECT_IMPORT_CATEGORIES.filter((c) => c.kind === group.kind).map((c) => (

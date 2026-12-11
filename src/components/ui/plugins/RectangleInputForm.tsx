@@ -15,7 +15,7 @@ export function RectangleForm({
   showFooterHint = false,
   inputSize = 'sm',
 }: RectangleFormProps) {
-  const inputClassName = inputSize === 'md' ? 'h-8 text-xs' : 'h-7 text-[11px]';
+  const inputClassName = inputSize === 'md' ? 'h-8 text-label' : 'h-7 text-caption';
 
   return (
     <div className="space-y-2">
@@ -59,7 +59,7 @@ export function RectangleForm({
         </div>
       </div>
       {showFooterHint && (
-        <div className="text-center text-text-muted text-[9px] mt-1 font-sans border-t border-border-base/30 pt-1">
+        <div className="text-center text-text-muted text-caption mt-1 font-sans border-t border-border-base pt-1">
           Drag ◻ corners · Drag ↻ handle to rotate
         </div>
       )}

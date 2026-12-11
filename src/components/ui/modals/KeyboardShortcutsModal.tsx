@@ -59,13 +59,13 @@ const shortcuts = [
 
 function ShortcutRow({ action, keys }: { action: string; keys: string[] }) {
   return (
-    <div className="flex justify-between items-center py-2.5 border-b border-border-base/30 last:border-0 hover:bg-surface-hover/50 px-3 rounded-lg transition-colors">
-      <span className="text-text-base font-medium text-[14px]">{action}</span>
+    <div className="flex justify-between items-center py-2.5 border-b border-border-base last:border-0 hover:bg-surface-hover px-3 rounded-group transition-colors">
+      <span className="text-text-base font-medium text-title">{action}</span>
       <div className="flex items-center gap-1.5">
         {keys.map((key, keyIdx) => (
           <React.Fragment key={keyIdx}>
             {key === 'or' || key === '+' ? (
-              <span className="text-text-muted text-[12px] font-medium">{key}</span>
+              <span className="text-text-muted text-label font-medium">{key}</span>
             ) : (
               <Kbd>{key}</Kbd>
             )}
@@ -93,7 +93,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
     <Modal isOpen={isOpen} onClose={onClose} size="3xl" className="h-[85vh]">
       <ModalHeader
         onClose={onClose}
-        icon={<Keyboard size={20} className="text-primary-base" />}
+        icon={<Keyboard className="size-icon-lg text-primary-text" />}
         title="Keyboard Shortcuts"
       />
 

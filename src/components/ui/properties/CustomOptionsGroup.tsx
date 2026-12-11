@@ -24,7 +24,7 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
       <PropertySectionHeader title="Custom Options" />
 
       {!optionsSchema ? (
-        <div className="text-xs text-text-muted italic p-2 bg-surface-panel rounded border border-border-base">
+        <div className="text-label text-text-muted italic p-2 bg-surface-panel rounded-control border border-border-base">
           No schema loaded. Load a schema (YAML) from the Toolbar.
         </div>
       ) : (
@@ -62,7 +62,7 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
                             *
                           </span>
                         )}
-                        <span className="opacity-50 text-[10px] ml-1 uppercase font-normal">({opt.type})</span>
+                        <span className="opacity-50 text-caption ml-1 uppercase font-normal">({opt.type})</span>
                       </>
                     }
                     isVisible={visibleAttributes.includes(`options.${opt.name}`)}

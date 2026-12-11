@@ -21,7 +21,7 @@ const ElapsedTime: React.FC<{ since: number }> = ({ since }) => {
 
   const seconds = Math.floor((now - since) / 1000);
   if (seconds < ELAPSED_VISIBLE_AFTER_SECONDS) return null;
-  return <div className="text-[11px] text-text-muted tabular-nums">{seconds} 秒経過</div>;
+  return <div className="text-caption text-text-muted tabular-nums">{seconds} 秒経過</div>;
 };
 
 /**
@@ -50,12 +50,12 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ className }) => 
         className,
       )}
     >
-      <div className="bg-surface-panel/95 border border-border-base/80 rounded-xl p-6 shadow-2xl flex flex-col items-center gap-3 min-w-[280px] max-w-sm text-center">
-        <Loader2 size={32} className="animate-spin text-primary-base" />
+      <div className="bg-surface-group border border-border-group rounded-group p-6 shadow-2xl flex flex-col items-center gap-3 min-w-[280px] max-w-sm text-center">
+        <Loader2 className="size-8 animate-spin text-primary-text" />
         <div className="space-y-1">
-          <div className="text-sm font-semibold text-text-base">{currentTask.message}</div>
+          <div className="text-title font-semibold text-text-base">{currentTask.message}</div>
           {currentTask.detail && (
-            <div className="text-xs text-text-muted whitespace-pre-line">{currentTask.detail}</div>
+            <div className="text-label text-text-muted whitespace-pre-line">{currentTask.detail}</div>
           )}
           <ElapsedTime key={currentTask.id} since={currentTask.createdAt} />
         </div>

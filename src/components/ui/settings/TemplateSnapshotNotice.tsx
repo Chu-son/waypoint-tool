@@ -22,17 +22,17 @@ export function TemplateSnapshotNotice({ template }: TemplateSnapshotNoticeProps
     return (
       <div
         role="status"
-        className="flex flex-col gap-2 rounded-md border border-status-warning/30 bg-status-warning/10 p-2 text-[11px] text-status-warning"
+        className="flex flex-col gap-2 rounded-control border border-status-warning/30 bg-status-warning/10 p-2 text-caption text-status-warning"
       >
         <p className="flex items-start gap-1">
-          <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+          <AlertTriangle className="size-icon-sm shrink-0 mt-0.5" />
           テンプレート「{template.name}」はこのPCに登録されていないため、プロジェクトに保存された写しを使っています。
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="xs"
-            className="h-6 text-[11px]"
+            className="h-6 text-caption"
             onClick={() => setExportTemplateScope(template.id, 'global')}
           >
             このPCのグローバルに登録
@@ -40,7 +40,7 @@ export function TemplateSnapshotNotice({ template }: TemplateSnapshotNoticeProps
           <Button
             variant="outline"
             size="xs"
-            className="h-6 text-[11px]"
+            className="h-6 text-caption"
             onClick={() => setExportTemplateScope(template.id, 'local')}
           >
             このプロジェクト専用にする
@@ -52,8 +52,8 @@ export function TemplateSnapshotNotice({ template }: TemplateSnapshotNoticeProps
 
   if (isMismatched) {
     return (
-      <p role="note" className="flex items-start gap-1 text-[11px] text-text-muted">
-        <Info size={12} className="shrink-0 mt-0.5" />
+      <p role="note" className="flex items-start gap-1 text-caption text-text-muted">
+        <Info className="size-icon-sm shrink-0 mt-0.5" />
         このPCのテンプレート「{template.name}
         」は、プロジェクトを保存したときの内容と異なります。このPCのテンプレートで出力します。
       </p>

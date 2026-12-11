@@ -28,13 +28,13 @@ export function InternalPropertiesSection({
   if (!hasData && hideWhenEmpty) return null;
 
   return (
-    <div className="space-y-2 pt-3 border-t border-border-base/40">
+    <div className="space-y-2 pt-3 border-t border-border-base">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <Code2 size={13} className="text-accent-automation" />
-          <span className="text-[11px] font-bold text-text-base">内部プロパティ (Internal Properties)</span>
+          <Code2 className="size-icon-sm text-accent-automation" />
+          <span className="text-caption font-bold text-text-base">内部プロパティ (Internal Properties)</span>
         </div>
-        <span className="text-[9px] px-1.5 py-0.2 rounded bg-surface-hover text-text-muted border border-border-base/30 font-mono">
+        <span className="text-caption px-1.5 py-0.2 rounded-control bg-surface-hover text-text-muted border border-border-base font-mono">
           Read-only
         </span>
       </div>
@@ -46,14 +46,14 @@ export function InternalPropertiesSection({
             variant="ghost"
             size="sm"
             onClick={() => openPluginDataModal(modalTitle, data, modalSubtitle)}
-            className="w-full text-[10px] text-accent-automation hover:bg-accent-automation/10 gap-1 h-6"
+            className="w-full text-caption text-accent-automation hover:bg-accent-automation/10 gap-1 h-6"
           >
-            <Maximize2 size={11} />
+            <Maximize2 className="size-icon-sm" />
             <span>全画面ダイアログで開く</span>
           </Button>
         </div>
       ) : (
-        <p className="text-[10px] text-text-muted/60 bg-surface-base/30 p-2 rounded-lg border border-border-base/20 italic">
+        <p className="text-caption text-text-muted/60 bg-surface-group p-2 rounded-group border border-border-group italic">
           内部プロパティ（plugin_data）はありません。
         </p>
       )}

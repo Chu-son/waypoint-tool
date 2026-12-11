@@ -82,14 +82,14 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
     <div
       ref={menuRef}
       style={position}
-      className="fixed z-[9999] bg-surface-panel/95 border border-border-base rounded-xl shadow-2xl py-1 min-w-[210px] text-xs text-text-base select-none backdrop-blur-md flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+      className="fixed z-[9999] bg-surface-raised border border-border-strong rounded-group shadow-modal py-1 min-w-[210px] text-label text-text-base select-none flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Header Info */}
-      <div className="px-3 py-1 text-[11px] font-semibold text-text-muted border-b border-border-base/30 flex items-center justify-between">
+      <div className="px-3 py-1 text-caption font-semibold text-text-muted border-b border-border-base flex items-center justify-between">
         <span className="truncate max-w-[170px]">
           {target.name || (target.type === 'node' ? 'Waypoint' : 'Annotation')}
         </span>
-        <span className="text-[10px] uppercase tracking-wider px-1 py-0.2 bg-surface-hover rounded text-text-muted">
+        <span className="text-caption uppercase tracking-wider px-1 py-0.2 bg-surface-hover rounded-control text-text-muted">
           {target.type === 'node' ? 'WP' : 'ROI'}
         </span>
       </div>
@@ -98,9 +98,9 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
       <button
         type="button"
         onClick={handleReveal}
-        className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-surface-hover text-left w-full transition-colors text-text-base font-medium"
+        className="flex items-center gap-2.5 px-3 py-1.5 rounded-group hover:bg-surface-hover text-left w-full transition-colors text-text-base font-medium"
       >
-        <ListTree size={14} className="text-primary-base" />
+        <ListTree className="size-icon-sm text-primary-text" />
         <span>一覧リストで位置を表示</span>
       </button>
 
@@ -110,21 +110,21 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
         disabled={!hasParent}
         onClick={handleSelectParent}
         className={cn(
-          'flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-left w-full transition-colors font-medium',
+          'flex items-center gap-2.5 px-3 py-1.5 rounded-group text-left w-full transition-colors font-medium',
           hasParent ? 'hover:bg-surface-hover text-text-base cursor-pointer' : 'text-text-muted/40 cursor-not-allowed',
         )}
       >
         {isGenerator ? (
-          <Layers size={14} className={hasParent ? 'text-accent-generator' : 'text-text-muted/40'} />
+          <Layers className={`size-icon-sm ${hasParent ? 'text-accent-generator' : 'text-text-muted/40'}`} />
         ) : (
-          <Folder size={14} className={hasParent ? 'text-accent-anchor' : 'text-text-muted/40'} />
+          <Folder className={`size-icon-sm ${hasParent ? 'text-accent-anchor' : 'text-text-muted/40'}`} />
         )}
         <div className="flex flex-col min-w-0">
           <span>所属{parentLabel}全体を選択</span>
           {hasParent && target.parentContainerName && (
-            <span className="text-[10px] text-text-muted truncate max-w-[150px]">({target.parentContainerName})</span>
+            <span className="text-caption text-text-muted truncate max-w-[150px]">({target.parentContainerName})</span>
           )}
-          {!hasParent && <span className="text-[10px] text-text-muted/50">(グループ未所属)</span>}
+          {!hasParent && <span className="text-caption text-text-muted/50">(グループ未所属)</span>}
         </div>
       </button>
     </div>

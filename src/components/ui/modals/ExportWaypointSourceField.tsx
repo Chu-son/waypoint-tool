@@ -37,7 +37,7 @@ export function ExportWaypointSourceField({
             onChange({ type: 'waypoint_default', sourceId: val.replace('def:', '') });
           }
         }}
-        className="h-8 text-xs rounded-md bg-surface-base border border-border-base/40 text-text-base px-2"
+        className="h-8 text-label rounded-control bg-surface-base border border-border-base text-text-base px-2"
       >
         <optgroup label="標準フォーマット">
           {defaultExportFormats.map((f) => (
@@ -58,8 +58,8 @@ export function ExportWaypointSourceField({
         )}
       </select>
       {missing && (
-        <p role="alert" className="flex items-start gap-1 text-[11px] text-text-danger">
-          <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+        <p role="alert" className="flex items-start gap-1 text-caption text-text-danger">
+          <AlertTriangle className="size-icon-sm shrink-0 mt-0.5" />
           選択していたカスタムテンプレートがこのPCにありません。テンプレートを選び直さないとエクスポートできません。
         </p>
       )}

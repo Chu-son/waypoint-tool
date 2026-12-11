@@ -28,7 +28,7 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
           id={kindId}
           value={origin.kind}
           onChange={(e) => onChangeKind(e.target.value as GeoOrigin['kind'])}
-          className="text-xs border-border-base/50 h-7"
+          className="text-label border-border-base h-7"
         >
           <option value="latlon">Latitude / Longitude</option>
           <option value="utm">UTM</option>
@@ -75,7 +75,7 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
               id={hemisphereId}
               value={origin.hemisphere}
               onChange={(e) => onChange({ ...origin, hemisphere: e.target.value === 'S' ? 'S' : 'N' })}
-              className="text-xs border-border-base/50 h-7"
+              className="text-label border-border-base h-7"
             >
               <option value="N">North</option>
               <option value="S">South</option>
@@ -99,7 +99,7 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
       )}
 
       {origin.kind === 'utm' && naturalZone !== origin.zone && (
-        <p className="text-[10px] text-text-muted px-0.5">
+        <p className="text-caption text-text-muted px-0.5">
           These coordinates lie in zone {naturalZone}; check the zone number.
         </p>
       )}

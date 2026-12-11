@@ -74,7 +74,7 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
 
   return (
     <div className={cn('space-y-2', className)}>
-      <div className="flex items-center justify-between gap-2 text-[11px] text-text-muted">
+      <div className="flex items-center justify-between gap-2 text-caption text-text-muted">
         <span>
           {selectable.filter((r) => accepted.has(r.id)).length} of {selectable.length} selected
         </span>
@@ -106,7 +106,7 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
             const isOpen = expanded.has(row.id);
             const canExpand = !!row.lines && row.lines.length > 0;
             return (
-              <li key={row.id} className="rounded-lg border border-border-base bg-surface-panel/40">
+              <li key={row.id} className="rounded-group border border-border-group bg-surface-group">
                 <div className="flex items-center gap-3 px-3 py-2">
                   <Checkbox
                     checked={accepted.has(row.id)}
@@ -115,12 +115,12 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
                     aria-label={row.actionLabel ?? `Import ${row.label}`}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-text-base">{row.label}</p>
-                    {row.description && <p className="truncate text-[11px] text-text-muted">{row.description}</p>}
+                    <p className="truncate text-body font-semibold text-text-base">{row.label}</p>
+                    {row.description && <p className="truncate text-caption text-text-muted">{row.description}</p>}
                   </div>
                   <span
                     className={cn(
-                      'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold',
+                      'shrink-0 rounded-control border px-1.5 py-0.5 text-caption font-bold',
                       STATUS_STYLES[row.status],
                     )}
                   >
@@ -135,12 +135,12 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
                       aria-label={`${isOpen ? 'Hide' : 'Show'} changes of ${row.label}`}
                       title={isOpen ? 'Hide changes' : 'Show changes'}
                     >
-                      {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      {isOpen ? <ChevronDown className="size-icon-sm" /> : <ChevronRight className="size-icon-sm" />}
                     </Button>
                   )}
                 </div>
                 {isOpen && canExpand && (
-                  <div className="border-t border-border-base/60 p-2">
+                  <div className="border-t border-border-base p-2">
                     <TextDiffView lines={row.lines!} aria-label={`Changes of ${row.label}`} />
                   </div>
                 )}

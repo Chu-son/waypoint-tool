@@ -76,14 +76,14 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-border-base/40">
+      <div className="flex items-center justify-between pb-3 border-b border-border-base">
         <div className="flex items-center gap-2">
-          <div className="p-2 rounded-xl bg-primary-base/10 text-primary-base border border-primary-base/20">
-            {isGenerator ? <Wand2 size={18} /> : <Folder size={18} />}
+          <div className="p-2 rounded-group bg-primary-base/10 text-primary-text border border-primary-base/20">
+            {isGenerator ? <Wand2 className="size-icon-lg" /> : <Folder className="size-icon-lg" />}
           </div>
           <div>
-            <h3 className="font-bold text-sm text-text-base leading-tight">{group.name}</h3>
-            <span className="text-[11px] text-text-muted font-mono">
+            <h3 className="font-bold text-title text-text-base leading-tight">{group.name}</h3>
+            <span className="text-caption text-text-muted font-mono">
               {isGenerator ? 'Generator Group' : 'Manual Group'} ({group.children_ids?.length || 0} items)
             </span>
           </div>
@@ -96,7 +96,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
             className="w-7 h-7 p-0"
             title="グループ削除"
           >
-            <Trash2 size={14} />
+            <Trash2 className="size-icon-sm" />
           </Button>
         </div>
       </div>
@@ -115,14 +115,14 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
 
       {/* Generator Controls */}
       {isGenerator && plugin && (
-        <div className="space-y-5 bg-surface-panel/40 p-3.5 rounded-xl border border-border-base/30">
+        <div className="space-y-5 bg-surface-group p-3.5 rounded-group border border-border-group">
           <div className="space-y-1">
-            <span className="text-xs font-bold text-text-base flex items-center gap-1.5">
-              <Wand2 size={13} className="text-primary-base" />
+            <span className="text-label font-bold text-text-base flex items-center gap-1.5">
+              <Wand2 className="size-icon-sm text-primary-text" />
               プラグイン: {plugin.manifest.name}
             </span>
             {plugin.manifest.description && (
-              <p className="text-[11px] text-text-muted">{plugin.manifest.description}</p>
+              <p className="text-caption text-text-muted">{plugin.manifest.description}</p>
             )}
           </div>
 
@@ -158,9 +158,9 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
             variant="primary"
             onClick={handleRegenerate}
             disabled={isExecuting}
-            className="w-full gap-2 shadow-xs text-xs font-bold"
+            className="w-full gap-2 shadow-xs text-label font-bold"
           >
-            <RefreshCcw size={14} className={isExecuting ? 'animate-spin' : ''} />
+            <RefreshCcw className={`size-icon-sm ${isExecuting ? 'animate-spin' : ''}`} />
             <span>{isExecuting ? '再生成中...' : 'アノテーションを再生成'}</span>
           </Button>
         </div>
@@ -175,9 +175,13 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
       />
 
       {/* Group Operations */}
-      <div className="space-y-2 pt-2 border-t border-border-base/30">
-        <Button variant="secondary" onClick={() => explodeAnnotationGroup(group.id)} className="w-full gap-2 text-xs">
-          <Unlink size={13} className="text-accent-anchor" />
+      <div className="space-y-2 pt-2 border-t border-border-base">
+        <Button
+          variant="secondary"
+          onClick={() => explodeAnnotationGroup(group.id)}
+          className="w-full gap-2 text-label"
+        >
+          <Unlink className="size-icon-sm text-accent-anchor" />
           <span>グループ解除 (Explode)</span>
         </Button>
       </div>

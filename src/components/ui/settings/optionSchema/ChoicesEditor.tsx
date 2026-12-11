@@ -32,7 +32,7 @@ export function ChoicesEditor({
           {values.map((v) => (
             <span
               key={v}
-              className="inline-flex items-center gap-1 text-[11px] font-mono bg-surface-hover px-2 py-0.5 rounded-full border border-border-base/40"
+              className="inline-flex items-center gap-1 text-caption font-mono bg-surface-hover px-2 py-0.5 rounded-full border border-border-base"
             >
               {v}
               <button
@@ -41,7 +41,7 @@ export function ChoicesEditor({
                 onClick={() => onChange(values.filter((x) => x !== v))}
                 className="text-text-muted hover:text-danger-base"
               >
-                <X size={10} />
+                <X className="size-icon-sm" />
               </button>
             </span>
           ))}
@@ -60,16 +60,16 @@ export function ChoicesEditor({
             }
           }}
           placeholder="例: normal"
-          className="h-7 text-[12px] font-mono flex-1"
+          className="h-7 text-label font-mono flex-1"
         />
         <Button
           variant="ghost"
           size="xs"
           disabled={!draft.trim()}
           onClick={handleAdd}
-          className="text-primary-base hover:bg-primary-base/10"
+          className="text-primary-text hover:bg-primary-base/10"
         >
-          <Plus size={12} className="mr-1" /> Add Choice
+          <Plus className="size-icon-sm mr-1" /> Add Choice
         </Button>
       </div>
     </div>

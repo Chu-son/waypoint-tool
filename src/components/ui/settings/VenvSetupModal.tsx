@@ -176,7 +176,7 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
     <Modal isOpen={isOpen} onClose={isRunning ? () => {} : onClose} size="lg">
       <ModalHeader
         title={`Virtual Environment Setup - ${plugin.manifest?.name || plugin.id}`}
-        icon={<Terminal size={18} className="text-primary-base" />}
+        icon={<Terminal className="size-icon-lg text-primary-text" />}
         onClose={isRunning ? undefined : onClose}
       />
 
@@ -190,12 +190,12 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
               onChange={(e) => setBasePython(e.target.value)}
               placeholder="e.g. /usr/bin/python3 or python3"
               disabled={isRunning}
-              className="font-mono text-xs"
+              className="font-mono text-label"
             />
             {detectedEnvs.length > 0 && (
               <select
                 aria-label="Select Detected Python Environment"
-                className="text-xs bg-surface-panel border border-border-base rounded-md px-2 text-text-muted focus:text-text-base cursor-pointer"
+                className="text-label bg-surface-panel border border-border-base rounded-control px-2 text-text-muted focus:text-text-base cursor-pointer"
                 disabled={isRunning}
                 value=""
                 onChange={(e) => {
@@ -211,7 +211,7 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
               </select>
             )}
           </div>
-          <p className="text-[11px] text-text-muted">
+          <p className="text-caption text-text-muted">
             仮想環境の作成元となるPython実行可能ファイルのパスを指定します。
           </p>
         </div>
@@ -224,10 +224,10 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
               value={targetDir}
               onChange={(e) => setTargetDir(e.target.value)}
               disabled={isRunning}
-              className="font-mono text-xs"
+              className="font-mono text-label"
             />
           </div>
-          <p className="text-[11px] text-text-muted">
+          <p className="text-caption text-text-muted">
             プラグインフォルダ直下の <code>.venv</code> に作成することを推奨します。
           </p>
         </div>
@@ -237,20 +237,20 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
           <div className="flex justify-between items-center">
             <FieldLabel className="mb-0">Packages to Install ({dependencies.length})</FieldLabel>
             {hasDependencies && (
-              <span className="text-[10px] text-text-muted font-mono">plugin.manifest.python_dependencies</span>
+              <span className="text-caption text-text-muted font-mono">plugin.manifest.python_dependencies</span>
             )}
           </div>
 
           {!hasDependencies ? (
-            <div className="text-xs text-text-muted/70 italic p-3 rounded-lg bg-surface-base/30 border border-border-base/30">
+            <div className="text-label text-text-muted/70 italic p-3 rounded-group bg-surface-group border border-border-group">
               このプラグインには追加の Python 依存パッケージは定義されていません。
             </div>
           ) : (
-            <div className="space-y-1.5 max-h-36 overflow-y-auto p-2 rounded-lg bg-surface-base/30 border border-border-base/30">
+            <div className="space-y-1.5 max-h-36 overflow-y-auto p-2 rounded-group bg-surface-group border border-border-group">
               {dependencies.map((dep) => (
                 <label
                   key={dep.name}
-                  className="flex items-center justify-between p-1.5 rounded hover:bg-surface-hover/50 transition-colors cursor-pointer select-none"
+                  className="flex items-center justify-between p-1.5 rounded-row hover:bg-surface-hover transition-colors cursor-pointer select-none"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Checkbox
@@ -259,12 +259,14 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
                       disabled={isRunning}
                     />
                     <div className="truncate">
-                      <span className="text-xs font-mono font-medium text-text-base">{dep.spec}</span>
-                      {dep.description && <span className="text-[11px] text-text-muted ml-2">- {dep.description}</span>}
+                      <span className="text-label font-mono font-medium text-text-base">{dep.spec}</span>
+                      {dep.description && (
+                        <span className="text-caption text-text-muted ml-2">- {dep.description}</span>
+                      )}
                     </div>
                   </div>
                   {dep.optional && (
-                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-surface-hover text-text-muted border border-border-base/30">
+                    <span className="text-caption px-1.5 py-0.2 rounded-control bg-surface-hover text-text-muted border border-border-base">
                       optional
                     </span>
                   )}
@@ -291,17 +293,17 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
         {/* Real-time Output Log */}
         <div className="space-y-1">
           <div className="flex justify-between items-center">
-            <span className="text-[11px] font-semibold text-text-muted">Execution Output</span>
+            <span className="text-caption font-semibold text-text-muted">Execution Output</span>
             {isRunning && (
-              <span className="text-[10px] text-primary-base flex items-center gap-1 font-medium">
-                <Loader2 size={11} className="animate-spin" />
+              <span className="text-caption text-primary-text flex items-center gap-1 font-medium">
+                <Loader2 className="size-icon-sm animate-spin" />
                 {status === 'creating' ? 'Creating venv...' : 'Installing packages...'}
               </span>
             )}
           </div>
           <pre
             aria-label="Execution Output Log"
-            className="bg-surface-canvas text-text-muted font-mono text-[11px] p-3 rounded-lg border border-border-base/40 overflow-y-auto max-h-36 whitespace-pre-wrap select-text leading-relaxed"
+            className="bg-surface-canvas text-text-muted font-mono text-caption p-3 rounded-group border border-border-base overflow-y-auto max-h-36 whitespace-pre-wrap select-text leading-relaxed"
           >
             {logs.length === 0
               ? '準備完了。「Create & Install」をクリックすると実行ログがここに表示されます。'
@@ -329,12 +331,12 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
             >
               {isRunning ? (
                 <>
-                  <Loader2 size={13} className="animate-spin" />
+                  <Loader2 className="size-icon-sm animate-spin" />
                   <span>Processing...</span>
                 </>
               ) : (
                 <>
-                  <Terminal size={13} />
+                  <Terminal className="size-icon-sm" />
                   <span>Create & Install</span>
                 </>
               )}

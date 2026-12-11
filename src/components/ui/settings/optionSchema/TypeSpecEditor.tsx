@@ -56,7 +56,7 @@ export function TypeSpecEditor({
           aria-label={`${fieldName} type`}
           value={spec.type}
           onChange={(e) => onChange(mergeTypeSpec(spec, { type: e.target.value as ValueType }))}
-          className="h-8 text-[13px]"
+          className="h-8 text-body"
         >
           <option value="string">String</option>
           <option value="float">Float</option>
@@ -89,7 +89,7 @@ export function TypeSpecEditor({
             aria-label={`${fieldName} ref target`}
             value={spec.ref || ''}
             onChange={(e) => onChange({ ...spec, ref: e.target.value })}
-            className="h-8 text-[13px]"
+            className="h-8 text-body"
           >
             <option value="" disabled hidden>
               (select)
@@ -104,7 +104,7 @@ export function TypeSpecEditor({
       )}
 
       {spec.type === 'list' && (
-        <div className="pl-3 border-l-2 border-border-base/30 space-y-2">
+        <div className="pl-3 border-l-2 border-border-base space-y-2">
           <FieldLabel className="ml-1">List Item Type</FieldLabel>
           <TypeSpecEditor
             spec={spec.item ?? { type: 'string' }}
@@ -118,7 +118,7 @@ export function TypeSpecEditor({
       )}
 
       {spec.type === 'object' && (
-        <div className="pl-3 border-l-2 border-border-base/30">
+        <div className="pl-3 border-l-2 border-border-base">
           <FieldListEditor
             fields={spec.fields ?? []}
             onChange={(fields) => onChange({ ...spec, fields })}
@@ -130,7 +130,7 @@ export function TypeSpecEditor({
       )}
 
       {spec.type === 'map' && (
-        <div className="pl-3 border-l-2 border-border-base/30 space-y-2">
+        <div className="pl-3 border-l-2 border-border-base space-y-2">
           <FieldLabel className="ml-1">Map Value Type</FieldLabel>
           <TypeSpecEditor
             spec={spec.value_type ?? { type: 'any' }}
@@ -151,7 +151,7 @@ export function TypeSpecEditor({
               aria-label={`${fieldName} discriminator`}
               value={spec.discriminator || 'type'}
               onChange={(e) => onChange({ ...spec, discriminator: e.target.value.trim() || 'type' })}
-              className="h-8 text-[13px] font-mono"
+              className="h-8 text-body font-mono"
               placeholder="type"
             />
           </SchemaFieldCell>

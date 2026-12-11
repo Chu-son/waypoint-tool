@@ -61,7 +61,7 @@ export function ProjectImportCategoryRow({ id, state }: ProjectImportCategoryRow
   const syncCategory = (next: ReadonlySet<string>) => state.toggleCategory(id, next.size > 0);
 
   return (
-    <li className="rounded-lg border border-border-base bg-surface-panel/40">
+    <li className="rounded-group border border-border-group bg-surface-group">
       <div className="flex items-center gap-3 px-3 py-2.5">
         <Checkbox
           checked={state.categories.has(id)}
@@ -70,14 +70,14 @@ export function ProjectImportCategoryRow({ id, state }: ProjectImportCategoryRow
           aria-label={`Import ${category.label}`}
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-text-base">{category.label}</p>
-          <p className="truncate text-[11px] text-text-muted">{category.description}</p>
+          <p className="text-body font-semibold text-text-base">{category.label}</p>
+          <p className="truncate text-caption text-text-muted">{category.description}</p>
         </div>
         <span
           className={cn(
-            'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold',
+            'shrink-0 rounded-control border px-1.5 py-0.5 text-caption font-bold',
             available
-              ? 'border-primary-base/30 bg-primary-base/10 text-primary-base'
+              ? 'border-primary-base/30 bg-primary-base/10 text-primary-text'
               : 'border-border-base bg-surface-hover text-text-muted',
           )}
         >
@@ -92,13 +92,13 @@ export function ProjectImportCategoryRow({ id, state }: ProjectImportCategoryRow
             aria-label={`${isOpen ? 'Hide' : 'Show'} details of ${category.label}`}
             title={isOpen ? 'Hide details' : 'Show details'}
           >
-            {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            {isOpen ? <ChevronDown className="size-icon-sm" /> : <ChevronRight className="size-icon-sm" />}
           </Button>
         )}
       </div>
 
       {isOpen && hasDetails && (
-        <div className="border-t border-border-base/60 p-3">
+        <div className="border-t border-border-base p-3">
           {id === 'optionSchema' && (
             <ItemDiffList
               rows={schemaDiffRows(loaded.schemaDiffs)}

@@ -55,15 +55,15 @@ export const ExportTreePane = memo(function ExportTreePane({
   onSetSelectedItemFolder,
 }: ExportTreePaneProps) {
   return (
-    <div className="w-1/2 border-r border-border-base/40 flex flex-col bg-surface-base/20">
-      <div className="p-3 border-b border-border-base/30 flex items-center justify-between bg-surface-panel/40">
-        <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
-          <FolderOpen size={14} />
+    <div className="w-1/2 border-r border-border-base flex flex-col">
+      <div className="p-3 border-b border-border-base flex items-center justify-between bg-surface-group-head">
+        <span className="text-caption font-bold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
+          <FolderOpen className="size-icon-sm" />
           出力ツリープレビュー (Virtual Directory)
         </span>
         <div className="flex items-center gap-1">
           <span
-            className="text-[10px] font-mono text-text-muted"
+            className="text-caption font-mono text-text-muted"
             title="ファイル名の {{YYYYMMDD}} などと、バックアップ名に使う日時（この画面を開いた時刻）"
           >
             基準時刻 {formatSessionTimestamp(sessionDate)}
@@ -76,17 +76,17 @@ export const ExportTreePane = memo(function ExportTreePane({
             title="基準時刻を現在時刻に更新"
             onClick={onRefreshSessionDate}
           >
-            <RefreshCw size={12} />
+            <RefreshCw className="size-icon-sm" />
           </Button>
-          <Button variant="ghost" size="xs" className="h-6 text-[10px] px-1.5" onClick={onToggleAllEnabled}>
+          <Button variant="ghost" size="xs" className="h-6 text-caption px-1.5" onClick={onToggleAllEnabled}>
             {allEnabled ? '全解除' : '全選択'}
           </Button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-1 text-xs">
+      <div className="flex-1 overflow-y-auto p-3 space-y-1 text-label">
         {!hasItems ? (
-          <div className="p-6 text-center text-text-muted/60 text-xs">
+          <div className="p-6 text-center text-text-muted/60 text-label">
             エクスポート項目がありません。下部のボタンから追加してください。
           </div>
         ) : (
@@ -104,22 +104,22 @@ export const ExportTreePane = memo(function ExportTreePane({
         )}
       </div>
 
-      <div className="p-2.5 border-t border-border-base/30 bg-surface-panel/30 flex items-center gap-2">
+      <div className="p-2.5 border-t border-border-base bg-surface-group-head flex items-center gap-2">
         <Button
           variant="outline"
           size="sm"
           onClick={() => onAddItem('waypoint_default')}
-          className="flex-1 text-xs h-7 flex items-center justify-center gap-1"
+          className="flex-1 text-label h-7 flex items-center justify-center gap-1"
         >
-          <FileText size={12} className="text-primary-base" />＋ Waypoint出力
+          <FileText className="size-icon-sm text-primary-text" />＋ Waypoint出力
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => onAddItem('map_all_regions')}
-          className="flex-1 text-xs h-7 flex items-center justify-center gap-1"
+          className="flex-1 text-label h-7 flex items-center justify-center gap-1"
         >
-          <MapIcon size={12} className="text-accent-generator" />＋ マップ領域出力
+          <MapIcon className="size-icon-sm text-accent-generator" />＋ マップ領域出力
         </Button>
       </div>
     </div>
@@ -176,10 +176,10 @@ function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFo
 
   return (
     <div
-      className="group relative flex items-center gap-1.5 py-1 px-2 rounded hover:bg-surface-panel/50 text-text-muted select-none"
+      className="group relative flex items-center gap-1.5 py-1 px-2 rounded-row hover:bg-surface-hover text-text-muted select-none"
       style={{ paddingLeft: `${depth * 16 + 8}px` }}
     >
-      <Folder size={14} className="text-primary-base/80" />
+      <Folder className="size-icon-sm text-primary-text/80" />
       <span className="font-semibold text-text-base">{name}/</span>
       {directoryPatterns.length > 0 && (
         <div ref={menuRef} className="ml-auto">
@@ -200,13 +200,13 @@ function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFo
               else setChoosing((open) => !open);
             }}
           >
-            <FolderInput size={12} />
+            <FolderInput className="size-icon-sm" />
           </Button>
           {choosing && (
             <div
               role="menu"
               aria-label={`フォルダ「${name}」のパターン`}
-              className="absolute right-0 top-full z-10 mt-1 min-w-48 rounded-md border border-border-base bg-surface-panel py-1 shadow-lg"
+              className="absolute right-0 top-full z-10 mt-1 min-w-48 rounded-control border border-border-base bg-surface-panel py-1 shadow-lg"
             >
               {directoryPatterns.map((pattern) => (
                 <button
@@ -217,7 +217,7 @@ function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFo
                     e.stopPropagation();
                     apply(pattern);
                   }}
-                  className="block w-full px-3 py-1 text-left font-mono text-[11px] text-text-base hover:bg-primary-base/15"
+                  className="block w-full px-3 py-1 text-left font-mono text-caption text-text-base hover:bg-primary-base/15"
                 >
                   {pattern}
                 </button>
@@ -310,10 +310,10 @@ const TreeFileRow = memo(function TreeFileRow({
     <div
       onClick={() => onSelectItem(itemId)}
       className={cn(
-        'flex items-center justify-between py-1 px-2 rounded cursor-pointer transition-colors select-none group',
+        'flex items-center justify-between py-1 px-2 rounded-control cursor-pointer transition-colors select-none group',
         isSelected
-          ? 'bg-primary-base/15 text-primary-base font-semibold border border-primary-base/30'
-          : 'hover:bg-surface-panel/40 text-text-base border border-transparent',
+          ? 'bg-primary-base/15 text-primary-text font-semibold border border-primary-base/30'
+          : 'hover:bg-surface-hover text-text-base border border-transparent',
       )}
       style={{ paddingLeft: `${depth * 16 + 8}px` }}
     >
@@ -331,14 +331,14 @@ const TreeFileRow = memo(function TreeFileRow({
         )}
 
         {name.endsWith('.png') ? (
-          <ImageIcon size={13} className="text-text-muted shrink-0" />
+          <ImageIcon className="size-icon-sm text-text-muted shrink-0" />
         ) : name.endsWith('.pgm') ? (
-          <MapIcon size={13} className="text-accent-generator shrink-0" />
+          <MapIcon className="size-icon-sm text-accent-generator shrink-0" />
         ) : (
-          <FileText size={13} className="text-primary-base shrink-0" />
+          <FileText className="size-icon-sm text-primary-text shrink-0" />
         )}
 
-        <span className="font-mono text-[11px] truncate" title={fullPath}>
+        <span className="font-mono text-caption truncate" title={fullPath}>
           {name}
         </span>
       </div>
@@ -346,15 +346,17 @@ const TreeFileRow = memo(function TreeFileRow({
       <div className="flex items-center gap-1.5 shrink-0 ml-2">
         {alertMessage && (
           <span role="img" aria-label={alertMessage} title={alertMessage} className="flex">
-            <AlertTriangle size={12} className={alertLevel === 'error' ? 'text-text-danger' : 'text-status-warning'} />
+            <AlertTriangle
+              className={`size-icon-sm ${alertLevel === 'error' ? 'text-text-danger' : 'text-status-warning'}`}
+            />
           </span>
         )}
         {isConflict && (
-          <span className="text-[10px] px-1.5 py-0.2 rounded bg-status-warning/20 text-status-warning font-bold">
+          <span className="text-caption px-1.5 py-0.2 rounded-control bg-status-warning/20 text-status-warning font-bold">
             既存
           </span>
         )}
-        <span className="text-[10px] text-text-muted font-normal">{sourceLabel}</span>
+        <span className="text-caption text-text-muted font-normal">{sourceLabel}</span>
       </div>
     </div>
   );

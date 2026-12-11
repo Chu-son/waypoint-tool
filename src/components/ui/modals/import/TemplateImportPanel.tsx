@@ -119,7 +119,7 @@ export function TemplateImportPanel({ onClose }: ImportPanelProps) {
             {match && !isIdentical && (
               <fieldset className="space-y-1.5">
                 <legend className="sr-only">Import action</legend>
-                <label className="flex items-center gap-2 cursor-pointer text-[13px] text-text-base">
+                <label className="flex items-center gap-2 cursor-pointer text-body text-text-base">
                   <input
                     type="radio"
                     name="templateImportAction"
@@ -128,7 +128,7 @@ export function TemplateImportPanel({ onClose }: ImportPanelProps) {
                   />
                   Overwrite the existing template
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer text-[13px] text-text-base">
+                <label className="flex items-center gap-2 cursor-pointer text-body text-text-base">
                   <input
                     type="radio"
                     name="templateImportAction"

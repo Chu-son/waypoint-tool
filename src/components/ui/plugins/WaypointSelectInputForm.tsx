@@ -26,7 +26,7 @@ export function WaypointSelectForm({
           const val = e.target.value === '' ? null : parseInt(e.target.value);
           onChange(val);
         }}
-        className="h-8 text-[11px] mb-2"
+        className="h-8 text-caption mb-2"
       >
         <option value="">-- Select Waypoint --</option>
         {rootNodeIds.map((id, idx) => {
@@ -43,7 +43,7 @@ export function WaypointSelectForm({
       </Select>
       {showDirectInput && (
         <div className="flex items-center gap-2">
-          <label className="text-[10px] text-text-muted shrink-0">Index:</label>
+          <label className="text-caption text-text-muted shrink-0">Index:</label>
           <Input
             type="number"
             min={indexStartIndex}
@@ -60,7 +60,7 @@ export function WaypointSelectForm({
                 onChange(null);
               }
             }}
-            className="h-7 text-[11px]"
+            className="h-7 text-caption"
             placeholder="Direct Input"
           />
         </div>

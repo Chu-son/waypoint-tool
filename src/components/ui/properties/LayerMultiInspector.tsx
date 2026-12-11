@@ -21,36 +21,36 @@ export function LayerMultiInspector({ ids }: { ids: string[] }) {
 
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
-      <div className="pb-3 border-b border-border-base/50">
-        <h2 className="text-sm font-bold text-text-base flex items-center gap-2">
-          <Layers size={16} className="text-primary-base" />
+      <div className="pb-3 border-b border-border-base">
+        <h2 className="text-title font-bold text-text-base flex items-center gap-2">
+          <Layers className="size-icon-md text-primary-text" />
           {`${ids.length} 項目を選択中`}
         </h2>
-        <p className="text-[11px] text-text-muted mt-1">
+        <p className="text-caption text-text-muted mt-1">
           {`マップ ${maps}・カスタム ${ids.length - maps - groups}・グループ ${groups}`}
         </p>
       </div>
       <div className="grid grid-cols-1 gap-1.5">
-        <Button variant="secondary" size="sm" className="h-7 text-[11px] gap-1.5" onClick={() => groupLayerItems(ids)}>
-          <FolderPlus size={12} />
+        <Button variant="secondary" size="sm" className="h-7 text-caption gap-1.5" onClick={() => groupLayerItems(ids)}>
+          <FolderPlus className="size-icon-sm" />
           グループ化 (Ctrl+G)
         </Button>
         <Button
           variant="secondary"
           size="sm"
-          className="h-7 text-[11px] gap-1.5"
+          className="h-7 text-caption gap-1.5"
           onClick={() => setLayerItemsVisible(ids, !allVisible)}
         >
-          {allVisible ? <EyeOff size={12} /> : <Eye size={12} />}
+          {allVisible ? <EyeOff className="size-icon-sm" /> : <Eye className="size-icon-sm" />}
           {allVisible ? 'すべて非表示' : 'すべて表示'}
         </Button>
         <Button
           variant="secondary"
           size="sm"
-          className="h-7 text-[11px] gap-1.5 hover:text-danger-base"
+          className="h-7 text-caption gap-1.5 hover:text-danger-base"
           onClick={() => void confirmRemoveLayerItems(ids)}
         >
-          <Trash2 size={12} />
+          <Trash2 className="size-icon-sm" />
           削除 (Delete)
         </Button>
       </div>

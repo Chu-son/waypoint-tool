@@ -86,7 +86,7 @@ export function GeneralTab() {
           label="Last Used Directory"
           description="Remembered file system location for Open/Save dialogs across sessions."
         >
-          <div className="p-3 bg-surface-base/50 border border-border-base/50 rounded-lg text-xs text-text-muted font-mono break-all line-clamp-2 shadow-inner">
+          <div className="p-3 bg-surface-group border border-border-group rounded-group text-label text-text-muted font-mono break-all line-clamp-2 shadow-inner">
             {lastDirectory || 'None'}
           </div>
         </FormField>

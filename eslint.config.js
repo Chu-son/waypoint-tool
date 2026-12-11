@@ -13,6 +13,29 @@ const noHistoryRecordingInUi = {
   message: 'Record undo steps in store actions. UI code only marks operations, e.g. with historyEditHandlers.',
 };
 
+// Sizes, accent text and borders come from the design style's tokens (docs/DESIGN_SYSTEM.md), so that
+// switching the style or the UI size reaches every screen.
+const classPattern = (pattern) => [`Literal[value=${pattern}]`, `TemplateElement[value.raw=${pattern}]`];
+const designTokenRules = [
+  {
+    selector: classPattern(String.raw`/(^|[\s:])text-\[\d+(\.\d+)?px\]/`).join(', '),
+    message:
+      'Use a text role token (text-caption / text-label / text-body / text-title / text-page) instead of a pixel size.',
+  },
+  {
+    selector: classPattern(String.raw`/(^|[\s:])text-primary-base(?![\w-])/`).join(', '),
+    message: 'Use text-primary-text for accent-colored text and icons; primary-base is for fills.',
+  },
+  {
+    selector: classPattern(String.raw`/(^|[\s:])(border|divide)(-[trblxy])?-border-base\/\d/`).join(', '),
+    message: 'Do not fade border-base with an alpha; pick border-border-base / -group / -strong instead.',
+  },
+  {
+    selector: "JSXAttribute[name.name='size'] > JSXExpressionContainer > Literal[raw=/^\\d+$/]",
+    message: 'Size icons with className="size-icon-sm | size-icon-md | size-icon-lg" so they follow the UI size.',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: ['dist/**', 'src-tauri/**', 'rust_plugins/**', 'python_sdk/**', 'node_modules/**', 'coverage/**'],
@@ -111,7 +134,7 @@ export default tseslint.config(
     files: ['src/components/**/*.{ts,tsx}', 'src/hooks/**/*.{ts,tsx}'],
     ignores: ['src/**/*.test.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', noHistoryRecordingInUi],
+      'no-restricted-syntax': ['error', noHistoryRecordingInUi, ...designTokenRules],
     },
   },
   {
@@ -123,6 +146,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         noHistoryRecordingInUi,
+        ...designTokenRules,
         {
           selector: 'Literal[raw=/^0x[0-9a-fA-F]{6}$/]',
           message: 'Use a named color from canvas/canvasConstants.ts instead of a hex literal.',

@@ -50,7 +50,7 @@ export function DefinitionListEditor({
         // 直接の自己参照は明らかな誤りなので候補から外す（間接的な循環は validateSchema が検出する）。
         const definitionNamesForThis = allNames.filter((n) => n !== d.name);
         return (
-          <div key={i} className="bg-surface-panel/40 p-4 rounded-xl border border-border-base/30 space-y-3">
+          <div key={i} className="bg-surface-group p-4 rounded-group border border-border-group space-y-3">
             <div className="flex gap-3 items-start">
               <SchemaFieldCell label="Type Name" className="flex-1">
                 <Input
@@ -61,7 +61,7 @@ export function DefinitionListEditor({
                     handleUpdate(i, { name: e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() })
                   }
                   className={cn(
-                    'h-8 text-[13px] font-mono',
+                    'h-8 text-body font-mono',
                     isDuplicateName || d.name.trim() === ''
                       ? 'border-danger-base focus:border-danger-base ring-danger-base/20'
                       : '',
@@ -75,7 +75,7 @@ export function DefinitionListEditor({
                   aria-label={`${d.name} definition label`}
                   value={d.label || ''}
                   onChange={(e) => handleUpdate(i, { label: e.target.value || undefined })}
-                  className="h-8 text-[13px]"
+                  className="h-8 text-body"
                   placeholder="e.g. Action"
                 />
               </SchemaFieldCell>
@@ -86,7 +86,7 @@ export function DefinitionListEditor({
                 onClick={() => handleRemove(i)}
                 className="mt-6 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
               >
-                <Trash2 size={16} />
+                <Trash2 className="size-icon-md" />
               </Button>
             </div>
             <SchemaFieldCell label="Description (optional)">
@@ -95,7 +95,7 @@ export function DefinitionListEditor({
                 aria-label={`${d.name} definition description`}
                 value={d.description || ''}
                 onChange={(e) => handleUpdate(i, { description: e.target.value || undefined })}
-                className="h-8 text-[13px]"
+                className="h-8 text-body"
                 placeholder="この型が何を表すかの補足説明"
               />
             </SchemaFieldCell>
@@ -111,7 +111,7 @@ export function DefinitionListEditor({
         );
       })}
       <Button variant="secondary" size="sm" onClick={handleAdd}>
-        <Plus size={14} className="mr-1" /> Add Definition
+        <Plus className="size-icon-sm mr-1" /> Add Definition
       </Button>
     </div>
   );

@@ -118,7 +118,7 @@ export function TransformGroup({
           title="Rotate 90° Left (+90°)"
           aria-label="Rotate 90° Left"
         >
-          <RotateCcw size={15} />
+          <RotateCcw className="size-icon-md" />
         </Button>
         <Button
           type="button"
@@ -129,7 +129,7 @@ export function TransformGroup({
           title="Rotate 180° (Mirror Reverse)"
           aria-label="Rotate 180°"
         >
-          <FlipHorizontal2 size={15} />
+          <FlipHorizontal2 className="size-icon-md" />
         </Button>
         <Button
           type="button"
@@ -140,7 +140,7 @@ export function TransformGroup({
           title="Rotate 90° Right (-90°)"
           aria-label="Rotate 90° Right"
         >
-          <RotateCw size={15} />
+          <RotateCw className="size-icon-md" />
         </Button>
       </div>
 

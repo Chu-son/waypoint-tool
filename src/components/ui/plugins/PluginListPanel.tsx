@@ -20,37 +20,30 @@ import { resolvePluginDependencies } from '../../../utils/dependencyResolver';
 
 type FilterCategory = 'all' | 'waypoints' | 'custom_layer' | 'annotations' | 'path_calculator' | 'pipelines';
 
-function PluginIcon({ iconStr, size, className }: { iconStr: string; size: number; className?: string }) {
+function PluginIcon({ iconStr, className }: { iconStr: string; className?: string }) {
   if (iconStr.startsWith('data:image/')) {
-    return (
-      <img
-        src={iconStr}
-        alt="plugin-icon"
-        style={{ width: size, height: size, objectFit: 'contain' }}
-        className={className}
-      />
-    );
+    return <img src={iconStr} alt="plugin-icon" className={cn('object-contain', className)} />;
   }
 
   switch (iconStr) {
     case 'Sparkles':
-      return <Sparkles size={size} className={className} />;
+      return <Sparkles className={className} />;
     case 'Map':
-      return <Map size={size} className={className} />;
+      return <Map className={className} />;
     case 'PenTool':
-      return <PenTool size={size} className={className} />;
+      return <PenTool className={className} />;
     case 'Wand2':
-      return <Wand2 size={size} className={className} />;
+      return <Wand2 className={className} />;
     case 'ImageIcon':
-      return <ImageIcon size={size} className={className} />;
+      return <ImageIcon className={className} />;
     case 'Route':
-      return <Route size={size} className={className} />;
+      return <Route className={className} />;
     case 'Tag':
-      return <Tag size={size} className={className} />;
+      return <Tag className={className} />;
     case 'Workflow':
-      return <Workflow size={size} className={className} />;
+      return <Workflow className={className} />;
     default:
-      return <Puzzle size={size} className={className} />;
+      return <Puzzle className={className} />;
   }
 }
 
@@ -89,43 +82,43 @@ function PluginCard({
   return (
     <div
       className={cn(
-        'group flex items-center gap-3 p-2 rounded-lg border transition-all cursor-pointer',
+        'group flex items-center gap-3 p-2 rounded-group border transition-all cursor-pointer',
         isActive
           ? 'bg-primary-base/20 border-primary-base shadow-lg shadow-primary-base/10'
-          : 'bg-surface-base/40 border-border-base hover:border-border-base/60 hover:bg-surface-hover',
+          : 'bg-surface-group border-border-group hover:border-border-base hover:bg-surface-hover',
       )}
       onClick={onSelect}
     >
       <div
         className={cn(
-          'p-2 rounded-lg shrink-0',
+          'p-2 rounded-group shrink-0',
           isActive ? 'bg-primary-base text-text-inverse' : 'bg-surface-hover text-text-muted',
         )}
       >
-        <PluginIcon iconStr={iconStr} size={18} />
+        <PluginIcon iconStr={iconStr} className="size-icon-lg" />
       </div>
 
       <div className="flex-1 overflow-hidden">
         <div className="flex items-center justify-between gap-2">
-          <span className={cn('text-xs font-bold truncate', isActive ? 'text-primary-base' : 'text-text-base')}>
+          <span className={cn('text-label font-bold truncate', isActive ? 'text-primary-text' : 'text-text-base')}>
             {plugin.manifest.name}
           </span>
           <div className="flex items-center gap-1">
             {hasDepIssues && (
               <span
-                className="flex items-center gap-0.5 text-[9px] px-1 py-0.2 rounded bg-status-warning/15 text-status-warning border border-status-warning/30 font-medium"
+                className="flex items-center gap-0.5 text-caption px-1 py-0.2 rounded-control bg-status-warning/15 text-status-warning border border-status-warning/30 font-medium"
                 title={depReport?.issues.map((i) => i.message).join('\n')}
               >
-                <AlertTriangle size={10} />
+                <AlertTriangle className="size-icon-sm" />
                 <span>Issue</span>
               </span>
             )}
             <span
               className={cn(
-                'text-[9px] px-1.5 py-0.2 rounded font-mono border',
+                'text-caption px-1.5 py-0.2 rounded-control font-mono border',
                 isPipeline
-                  ? 'bg-primary-base/15 text-primary-base border-primary-base/30 font-semibold'
-                  : 'bg-surface-hover text-text-muted border-border-base/30',
+                  ? 'bg-primary-base/15 text-primary-text border-primary-base/30 font-semibold'
+                  : 'bg-surface-hover text-text-muted border-border-base',
               )}
             >
               {primaryOutput}
@@ -138,12 +131,12 @@ function PluginCard({
               className="opacity-0 group-hover:opacity-100 text-text-muted hover:text-text-base transition-all p-0.5"
               title="Plugin Details"
             >
-              <ExternalLink size={11} />
+              <ExternalLink className="size-icon-sm" />
             </button>
           </div>
         </div>
         {plugin.manifest.description && (
-          <p className="text-[10px] text-text-muted/70 truncate mt-0.5">{plugin.manifest.description}</p>
+          <p className="text-caption text-text-muted/70 truncate mt-0.5">{plugin.manifest.description}</p>
         )}
       </div>
     </div>
@@ -216,20 +209,20 @@ export function PluginListPanel() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto w-full flex flex-col bg-surface-panel/30">
-      <div className="p-3 shrink-0 border-b border-border-base/30 flex justify-between items-center bg-surface-panel/50">
-        <span className="text-xs font-semibold text-text-muted">Available Plugins</span>
+    <div className="flex-1 overflow-y-auto w-full flex flex-col">
+      <div className="p-3 shrink-0 border-b border-border-base flex justify-between items-center bg-surface-group-head">
+        <span className="text-label font-semibold text-text-muted">Available Plugins</span>
         <button
           onClick={() => setSettingsModalOpen(true, 'plugins')}
           className="text-text-muted hover:text-text-base transition-colors"
           title="Open Settings"
         >
-          <Settings size={14} />
+          <Settings className="size-icon-sm" />
         </button>
       </div>
 
       {/* Category Tabs */}
-      <div className="p-2 border-b border-border-base/20 flex items-center gap-1 overflow-x-auto">
+      <div className="p-2 border-b border-border-base flex items-center gap-1 overflow-x-auto">
         {(
           [
             { id: 'all', label: 'All' },
@@ -246,13 +239,13 @@ export function PluginListPanel() {
               key={tab.id}
               onClick={() => setFilterCategory(tab.id)}
               className={cn(
-                'px-2 py-1 rounded-md text-[10px] font-semibold whitespace-nowrap transition-colors flex items-center gap-1',
+                'px-2 py-1 rounded-control text-caption font-semibold whitespace-nowrap transition-colors flex items-center gap-1',
                 filterCategory === tab.id
                   ? 'bg-primary-base text-text-inverse shadow-xs'
-                  : 'bg-surface-panel/60 text-text-muted hover:text-text-base hover:bg-surface-hover',
+                  : 'bg-surface-group text-text-muted hover:text-text-base hover:bg-surface-hover',
               )}
             >
-              {Icon && <Icon size={11} className="shrink-0" />}
+              {Icon && <Icon className="size-icon-sm shrink-0" />}
               <span>{tab.label}</span>
             </button>
           );

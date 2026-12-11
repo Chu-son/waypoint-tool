@@ -35,8 +35,8 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <FieldLabel className="text-[10px]">Vector Drawing Tools</FieldLabel>
-        <div className="grid grid-cols-3 gap-1.5 bg-surface-base/60 p-1 rounded-xl border border-border-base/40">
+        <FieldLabel className="text-caption">Vector Drawing Tools</FieldLabel>
+        <div className="grid grid-cols-3 gap-1.5 bg-surface-group p-1 rounded-group border border-border-group">
           {DRAW_TOOLS.map(({ tool, label, Icon }) => (
             <button
               key={tool}
@@ -46,13 +46,13 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
                 setMapEditMode(true);
               }}
               className={cn(
-                'flex flex-col items-center justify-center py-2 px-1 rounded-lg text-[10px] font-semibold gap-1 transition-all',
+                'flex flex-col items-center justify-center py-2 px-1 rounded-group text-caption font-semibold gap-1 transition-all',
                 isMapEditMode && mapEditSubTool === tool
                   ? 'bg-primary-base text-text-inverse shadow-sm'
-                  : 'text-text-muted hover:text-text-base hover:bg-surface-hover/50',
+                  : 'text-text-muted hover:text-text-base hover:bg-surface-hover',
               )}
             >
-              <Icon size={14} />
+              <Icon className="size-icon-sm" />
               <span>{label}</span>
             </button>
           ))}
@@ -64,7 +64,7 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
 
       {mapEditSubTool === 'freehand' && (
         <div className="space-y-1">
-          <div className="flex justify-between items-center text-[10px] text-text-muted font-medium">
+          <div className="flex justify-between items-center text-caption text-text-muted font-medium">
             <span>Brush Radius</span>
             <span>{mapEditBrushSize} px</span>
           </div>
@@ -78,13 +78,13 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
         </div>
       )}
 
-      <div className="space-y-2 pt-2 border-t border-border-base/30">
+      <div className="space-y-2 pt-2 border-t border-border-base">
         <div className="flex justify-between items-center">
-          <FieldLabel className="text-[10px]">Drawn Objects</FieldLabel>
-          <span className="text-[10px] text-text-muted">{layer.editObjects.length} objects</span>
+          <FieldLabel className="text-caption">Drawn Objects</FieldLabel>
+          <span className="text-caption text-text-muted">{layer.editObjects.length} objects</span>
         </div>
         {layer.editObjects.length === 0 ? (
-          <p className="text-[11px] text-text-muted bg-surface-base/40 p-2.5 rounded-xl text-center border border-border-base/20">
+          <p className="text-caption text-text-muted bg-surface-group p-2.5 rounded-group text-center border border-border-group">
             No objects drawn yet. Drag on canvas to draw.
           </p>
         ) : (
@@ -100,19 +100,19 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
                     setSelectedEditObjectId(obj.id);
                   }}
                   className={cn(
-                    'p-2 rounded-xl border text-xs flex items-center justify-between cursor-pointer transition-all',
+                    'p-2 rounded-group border text-label flex items-center justify-between cursor-pointer transition-all',
                     selectedEditObjectId === obj.id
                       ? 'bg-primary-base/10 border-primary-base/50 text-text-base'
-                      : 'bg-surface-base/40 border-border-base/30 text-text-muted hover:bg-surface-hover/40',
+                      : 'bg-surface-group border-border-group text-text-muted hover:bg-surface-hover',
                   )}
                 >
                   <div className="flex items-center gap-2">
-                    <ObjectIcon size={13} />
+                    <ObjectIcon className="size-icon-sm" />
                     <span className="font-medium capitalize">
                       {obj.type} #{idx + 1}
                     </span>
                     <span
-                      className="text-[9px] px-1 py-0.5 rounded bg-surface-panel/80 text-text-muted font-mono"
+                      className="text-caption px-1 py-0.5 rounded-chip bg-surface-field text-text-muted font-mono"
                       title="塗りの値 (0 = 障害物, 255 = 自由領域)"
                     >
                       {obj.fillValue}
@@ -127,7 +127,7 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
                       removeEditObject(layer.id, obj.id);
                     }}
                   >
-                    <Trash2 size={12} />
+                    <Trash2 className="size-icon-sm" />
                   </Button>
                 </div>
               );

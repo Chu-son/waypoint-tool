@@ -38,16 +38,16 @@ export function LayerInspectorHeader({
   };
 
   return (
-    <div className="space-y-2 pb-3 border-b border-border-base/50">
+    <div className="space-y-2 pb-3 border-b border-border-base">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-text-base flex items-center gap-2 min-w-0">
+        <h2 className="text-title font-bold text-text-base flex items-center gap-2 min-w-0">
           {icon}
           <span className="truncate">{kind}</span>
         </h2>
         <div className="flex items-center gap-1 shrink-0">
           {onDuplicate && (
             <Button variant="ghost" size="icon-sm" onClick={onDuplicate} aria-label="複製" title="複製 (Ctrl+D)">
-              <Copy size={14} />
+              <Copy className="size-icon-sm" />
             </Button>
           )}
           <Button
@@ -59,7 +59,7 @@ export function LayerInspectorHeader({
             title={hiddenByAncestor ? '上のグループが非表示のため表示されていません' : undefined}
             className={hiddenByAncestor ? 'text-text-muted/50' : undefined}
           >
-            {visible ? <Eye size={14} /> : <EyeOff size={14} />}
+            {visible ? <Eye className="size-icon-sm" /> : <EyeOff className="size-icon-sm" />}
           </Button>
           <Button
             variant="ghost"
@@ -69,7 +69,7 @@ export function LayerInspectorHeader({
             title="削除 (Delete)"
             className="hover:text-danger-base hover:bg-danger-base/10"
           >
-            <Trash2 size={14} />
+            <Trash2 className="size-icon-sm" />
           </Button>
         </div>
       </div>
@@ -83,7 +83,7 @@ export function LayerInspectorHeader({
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit();
           }}
-          className="h-7 text-xs"
+          className="h-7 text-label"
         />
       </div>
     </div>

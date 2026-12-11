@@ -35,16 +35,16 @@ export function InsertionBarItem({ depth = 0, isAtEnd = false, onReset }: Insert
     >
       <div
         style={{ marginLeft: `${depth * 16}px` }}
-        className="group relative flex items-center gap-1.5 py-1 px-1 rounded transition-all"
+        className="group relative flex items-center gap-1.5 py-1 px-1 rounded-control transition-all"
       >
         {/* Grip Handle for Dragging */}
         <div
           {...attributes}
           {...listeners}
-          className="cursor-grab active:cursor-grabbing text-primary-base hover:text-primary-base/80 p-0.5 rounded hover:bg-primary-base/10 shrink-0 touch-none transition-colors"
+          className="cursor-grab active:cursor-grabbing text-primary-text hover:text-primary-text/80 p-0.5 rounded-row hover:bg-primary-base/10 shrink-0 touch-none transition-colors"
           title="ドラッグして挿入位置を移動"
         >
-          <GripVertical size={13} />
+          <GripVertical className="size-icon-sm" />
         </div>
 
         {/* Accent Insertion Line Bar */}
@@ -60,10 +60,10 @@ export function InsertionBarItem({ depth = 0, isAtEnd = false, onReset }: Insert
               e.stopPropagation();
               onReset();
             }}
-            className="shrink-0 p-0.5 rounded text-text-muted hover:text-text-base hover:bg-surface-hover transition-colors"
+            className="shrink-0 p-0.5 rounded-row text-text-muted hover:text-text-base hover:bg-surface-hover transition-colors"
             title="末尾に戻す"
           >
-            <X size={12} />
+            <X className="size-icon-sm" />
           </button>
         )}
       </div>

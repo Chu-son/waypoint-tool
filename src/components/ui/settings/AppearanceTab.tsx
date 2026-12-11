@@ -61,10 +61,10 @@ export function AppearanceTab() {
               onClick={() => setThemeMode('light')}
               aria-pressed={themeMode === 'light'}
               className={cn(
-                'h-8 text-[13px] font-medium justify-center rounded-md border flex items-center gap-2 transition-all',
+                'h-8 text-body font-medium justify-center rounded-control border flex items-center gap-2 transition-all',
                 themeMode === 'light'
-                  ? 'bg-primary-base/15 border-primary-base text-primary-base shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                  : 'border-border-base/50 text-text-muted hover:text-text-base hover:bg-surface-hover',
+                  ? 'bg-primary-base/15 border-primary-base text-primary-text shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
+                  : 'border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover',
               )}
             >
               <Sun className="w-4 h-4 shrink-0" />
@@ -76,10 +76,10 @@ export function AppearanceTab() {
               onClick={() => setThemeMode('dark')}
               aria-pressed={themeMode === 'dark'}
               className={cn(
-                'h-8 text-[13px] font-medium justify-center rounded-md border flex items-center gap-2 transition-all',
+                'h-8 text-body font-medium justify-center rounded-control border flex items-center gap-2 transition-all',
                 themeMode === 'dark'
-                  ? 'bg-primary-base/15 border-primary-base text-primary-base shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                  : 'border-border-base/50 text-text-muted hover:text-text-base hover:bg-surface-hover',
+                  ? 'bg-primary-base/15 border-primary-base text-primary-text shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
+                  : 'border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover',
               )}
             >
               <Moon className="w-4 h-4 shrink-0" />
@@ -87,8 +87,8 @@ export function AppearanceTab() {
             </Button>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-border-base/40 space-y-2">
-            <div className="text-[11px] font-medium text-text-muted">Accent Theme</div>
+          <div className="mt-4 pt-3 border-t border-border-base space-y-2">
+            <div className="text-caption font-medium text-text-muted">Accent Theme</div>
             <div
               className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2"
               role="group"
@@ -106,10 +106,10 @@ export function AppearanceTab() {
                     onClick={() => setThemePreset(preset.id)}
                     aria-pressed={isSelected}
                     className={cn(
-                      'h-8 text-xs font-medium justify-start px-2.5 rounded-md border flex items-center gap-2 transition-all',
+                      'h-8 text-label font-medium justify-start px-2.5 rounded-control border flex items-center gap-2 transition-all',
                       isSelected
                         ? 'bg-primary-base/15 border-primary-base text-text-base shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                        : 'border-border-base/50 text-text-muted hover:text-text-base hover:bg-surface-hover',
+                        : 'border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover',
                     )}
                   >
                     <span
@@ -124,7 +124,7 @@ export function AppearanceTab() {
           </div>
 
           {isCustomUiMode && customUiConfig?.theme && (
-            <p className="text-[11px] text-text-muted/80 mt-2">
+            <p className="text-caption text-text-muted/80 mt-2">
               Custom UI theme is active and overriding default appearance.
             </p>
           )}
@@ -167,14 +167,14 @@ export function AppearanceTab() {
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-border-base/30">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-border-base">
           <FormField label="Path Color" description="Color used to render paths across the canvas.">
             <div className="flex items-center gap-3">
               <input
                 type="color"
                 value={pathColor || DEFAULT_PATH_COLOR}
                 onChange={(e) => setPathColor(e.target.value)}
-                className="w-8 h-8 rounded-md border border-border-base cursor-pointer bg-transparent p-0 shrink-0"
+                className="w-8 h-8 rounded-control border border-border-base cursor-pointer bg-transparent p-0 shrink-0"
               />
               <Input
                 value={pathColor || DEFAULT_PATH_COLOR}
@@ -189,7 +189,7 @@ export function AppearanceTab() {
             description="Width of the path corridor in meters. When synced, path width matches robot dimensions."
           >
             <div className="space-y-2">
-              <label className="flex items-center gap-2 text-xs text-text-muted cursor-pointer hover:text-text-base">
+              <label className="flex items-center gap-2 text-label text-text-muted cursor-pointer hover:text-text-base">
                 <Checkbox
                   checked={syncPathWidthWithFootprint}
                   onChange={(e) => setSyncPathWidthWithFootprint(e.target.checked)}
@@ -204,9 +204,9 @@ export function AppearanceTab() {
                   value={pathWidth ?? 0.1}
                   disabled={syncPathWidthWithFootprint}
                   onChange={(val) => setPathWidth(val)}
-                  className="w-32 h-8 text-xs font-mono"
+                  className="w-32 h-8 text-label font-mono"
                 />
-                <span className="text-xs text-text-muted font-mono">meters</span>
+                <span className="text-label text-text-muted font-mono">meters</span>
               </div>
             </div>
           </FormField>
@@ -219,8 +219,8 @@ export function AppearanceTab() {
         description="Probability boundaries for classifying ROS 2D occupancy grid cells."
       >
         {/* Visual Threshold Bar */}
-        <div className="p-3 bg-surface-base/60 border border-border-base/40 rounded-xl space-y-2">
-          <div className="flex justify-between text-[11px] font-semibold text-text-muted">
+        <div className="p-3 bg-surface-group border border-border-group rounded-group space-y-2">
+          <div className="flex justify-between text-caption font-semibold text-text-muted">
             <span className="text-occupancy-free flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-occupancy-free inline-block" />
               Free Space (&lt;= {occupancySettings.defaultFreeThresh.toFixed(2)})
@@ -235,7 +235,7 @@ export function AppearanceTab() {
             </span>
           </div>
 
-          <div className="h-4 w-full rounded-md overflow-hidden flex border border-border-base/40 text-[9px] font-bold text-text-inverse text-center leading-4">
+          <div className="h-4 w-full rounded-control overflow-hidden flex border border-border-base text-caption font-bold text-text-inverse text-center leading-4">
             <div
               style={{
                 width: `${Math.min(100, Math.max(0, occupancySettings.defaultFreeThresh * 100))}%`,

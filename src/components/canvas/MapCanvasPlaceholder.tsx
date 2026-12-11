@@ -38,14 +38,14 @@ export function MapCanvasPlaceholder() {
         ${activeTool === 'add_point' ? 'cursor-crosshair' : 'cursor-default'}`}
       onClick={handleCanvasClick}
     >
-      <div className="text-text-muted border-2 border-dashed border-border-base rounded-xl p-8 max-w-md text-center pointer-events-none bg-surface-panel/50 backdrop-blur-sm">
+      <div className="text-text-muted border-2 border-dashed border-border-base rounded-group p-8 max-w-md text-center pointer-events-none bg-surface-panel/50 backdrop-blur-sm">
         <p className="mb-4 text-text-base font-medium">Map Viewport Placeholder</p>
-        <p className="text-sm text-text-muted mb-2">PixiJS / WebGL canvas will be mounted here.</p>
-        <div className="text-xs text-accent-anchor font-mono bg-surface-base p-2 rounded">
+        <p className="text-title text-text-muted mb-2">PixiJS / WebGL canvas will be mounted here.</p>
+        <div className="text-label text-accent-anchor font-mono bg-surface-base p-2 rounded-control">
           Active Tool: {activeTool}
         </div>
         {activeTool === 'add_point' && (
-          <p className="mt-4 text-sm text-primary-base animate-pulse">
+          <p className="mt-4 text-title text-primary-text animate-pulse">
             Click anywhere in the black area to add a dummy waypoint!
           </p>
         )}

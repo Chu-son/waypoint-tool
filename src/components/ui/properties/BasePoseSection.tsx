@@ -84,7 +84,7 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
       <PropertySectionHeader
         title={
           <>
-            <Move size={12} />
+            <Move className="size-icon-sm" />
             <span title="中身と一緒に動く基準点。書き換えると、中身ごとその位置・向きへ動きます。">基準位置</span>
           </>
         }
@@ -122,22 +122,22 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
           type="button"
           variant="secondary"
           size="sm"
-          className="h-7 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => turn(-90)}
           title="基準位置を中心に、中身ごと反時計回りに 90° 回す"
         >
-          <RotateCcw size={12} />
+          <RotateCcw className="size-icon-sm" />
           <span>-90°</span>
         </Button>
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          className="h-7 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => turn(90)}
           title="基準位置を中心に、中身ごと時計回りに 90° 回す"
         >
-          <RotateCw size={12} />
+          <RotateCw className="size-icon-sm" />
           <span>+90°</span>
         </Button>
       </div>
@@ -150,12 +150,12 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
         type="button"
         variant="ghost"
         size="sm"
-        className="h-6 w-full text-[10px] text-text-muted hover:text-text-base gap-1"
+        className="h-6 w-full text-caption text-text-muted hover:text-text-base gap-1"
         disabled={!isStored}
         onClick={recenter}
         title="中身は動かさず、基準位置を中身の中心（向き 0°）に戻す"
       >
-        <Crosshair size={11} />
+        <Crosshair className="size-icon-sm" />
         <span>基準位置を中身の中心に置き直す</span>
       </Button>
 

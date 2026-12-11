@@ -30,11 +30,11 @@ export function ExportSetField({
   const isMissing = value !== undefined && !sets.some((s) => s.id === value);
 
   return (
-    <div className="space-y-1.5 pt-2 border-t border-border-base/30">
-      <Label className="text-xs font-bold text-text-muted">{label}</Label>
+    <div className="space-y-1.5 pt-2 border-t border-border-base">
+      <Label className="text-label font-bold text-text-muted">{label}</Label>
       <Select
         aria-label={label}
-        className="h-8 text-xs"
+        className="h-8 text-label"
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || undefined)}
       >
@@ -47,9 +47,9 @@ export function ExportSetField({
         ))}
       </Select>
       {isMissing ? (
-        <p className="text-[11px] text-status-warning">{missingMessage}</p>
+        <p className="text-caption text-status-warning">{missingMessage}</p>
       ) : (
-        <p className="text-[11px] text-text-muted">{help}</p>
+        <p className="text-caption text-text-muted">{help}</p>
       )}
     </div>
   );

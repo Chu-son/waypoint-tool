@@ -61,8 +61,8 @@ export function FieldListEditor({
           onRemove={() => handleRemove(i)}
         />
       ))}
-      <Button variant="ghost" size="xs" onClick={handleAdd} className="text-primary-base hover:bg-primary-base/10">
-        <Plus size={12} className="mr-1" /> {addLabel}
+      <Button variant="ghost" size="xs" onClick={handleAdd} className="text-primary-text hover:bg-primary-base/10">
+        <Plus className="size-icon-sm mr-1" /> {addLabel}
       </Button>
     </div>
   );

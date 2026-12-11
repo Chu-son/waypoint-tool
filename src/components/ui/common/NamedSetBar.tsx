@@ -63,7 +63,7 @@ export function NamedSetBar<T extends NamedSet>({
   };
 
   return (
-    <div className="p-2.5 space-y-2 bg-surface-panel/40 border border-border-base/40 rounded-lg">
+    <div className="p-2.5 space-y-2 bg-surface-group border border-border-group rounded-group">
       <div className="flex items-center gap-1.5">
         <Select
           aria-label={texts.selectLabel}
@@ -87,7 +87,7 @@ export function NamedSetBar<T extends NamedSet>({
           aria-label={`Save ${stateNoun} as new set`}
           onClick={() => setEditing('new')}
         >
-          <Plus size={14} />
+          <Plus className="size-icon-sm" />
         </Button>
         <Button
           variant="ghost"
@@ -97,7 +97,7 @@ export function NamedSetBar<T extends NamedSet>({
           disabled={!active}
           onClick={() => active && onOverwrite(active.id)}
         >
-          <Save size={14} />
+          <Save className="size-icon-sm" />
         </Button>
         <Button
           variant="ghost"
@@ -107,7 +107,7 @@ export function NamedSetBar<T extends NamedSet>({
           disabled={!active}
           onClick={() => setEditing('rename')}
         >
-          <Pencil size={14} />
+          <Pencil className="size-icon-sm" />
         </Button>
         <Button
           variant="ghost"
@@ -117,7 +117,7 @@ export function NamedSetBar<T extends NamedSet>({
           disabled={!active}
           onClick={handleDelete}
         >
-          <Trash2 size={14} />
+          <Trash2 className="size-icon-sm" />
         </Button>
       </div>
 

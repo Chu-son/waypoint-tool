@@ -40,18 +40,20 @@ export function AnnotationInspector() {
     return (
       <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-bold text-text-base">複数アノテーション選択中</span>
+          <span className="text-title font-bold text-text-base">複数アノテーション選択中</span>
           <Button
             variant="danger"
             size="sm"
             onClick={() => removeAnnotationObjects(selectedAnnotationIds)}
-            className="gap-1 text-xs"
+            className="gap-1 text-label"
           >
-            <Trash2 size={12} />
+            <Trash2 className="size-icon-sm" />
             <span>一括削除 ({selectedAnnotationIds.length})</span>
           </Button>
         </div>
-        <p className="text-xs text-text-muted">{selectedAnnotationIds.length} 個のアノテーションが選択されています。</p>
+        <p className="text-label text-text-muted">
+          {selectedAnnotationIds.length} 個のアノテーションが選択されています。
+        </p>
       </div>
     );
   }
@@ -102,26 +104,26 @@ export function AnnotationInspector() {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-6">
       {/* Header Info */}
-      <div className="flex items-center justify-between pb-3 border-b border-border-base/40">
+      <div className="flex items-center justify-between pb-3 border-b border-border-base">
         <div className="flex items-center gap-2">
-          {obj.type === 'point' && <CircleDot size={18} className="text-primary-base" />}
-          {obj.type === 'oriented_point' && <Navigation size={18} className="text-accent-generator" />}
-          {obj.type === 'line' && <Minus size={18} className="text-accent-anchor" />}
-          {obj.type === 'rect' && <Square size={18} className="text-accent-reference" />}
-          {obj.type === 'circle' && <Circle size={18} className="text-accent-reference" />}
+          {obj.type === 'point' && <CircleDot className="size-icon-lg text-primary-text" />}
+          {obj.type === 'oriented_point' && <Navigation className="size-icon-lg text-accent-generator" />}
+          {obj.type === 'line' && <Minus className="size-icon-lg text-accent-anchor" />}
+          {obj.type === 'rect' && <Square className="size-icon-lg text-accent-reference" />}
+          {obj.type === 'circle' && <Circle className="size-icon-lg text-accent-reference" />}
           <div>
-            <span className="text-xs font-bold text-text-base block">Annotation Inspector</span>
-            <span className="text-[10px] text-text-muted font-mono uppercase">{obj.type}</span>
+            <span className="text-label font-bold text-text-base block">Annotation Inspector</span>
+            <span className="text-caption text-text-muted font-mono uppercase">{obj.type}</span>
           </div>
         </div>
         <Button
           variant="ghost"
           size="sm"
           onClick={handleDelete}
-          className="text-danger-base hover:bg-danger-base/10 h-7 px-2 text-xs gap-1"
+          className="text-danger-base hover:bg-danger-base/10 h-7 px-2 text-label gap-1"
           title="アノテーションを削除"
         >
-          <Trash2 size={12} />
+          <Trash2 className="size-icon-sm" />
           <span>削除</span>
         </Button>
       </div>
@@ -130,20 +132,20 @@ export function AnnotationInspector() {
       <div className="space-y-3">
         <FieldLabel>General</FieldLabel>
         <div>
-          <Label className="text-[11px] mb-1">名前 (Name)</Label>
+          <Label className="text-caption mb-1">名前 (Name)</Label>
           <Input
             value={obj.name}
             onChange={(e) => handleNameChange(e.target.value)}
-            className="h-8 text-xs"
+            className="h-8 text-label"
             placeholder="Annotation Name"
           />
         </div>
 
         {/* Visibility Toggles */}
-        <div className="bg-surface-panel/40 p-3 rounded-xl border border-border-base/30 space-y-2.5">
+        <div className="bg-surface-group p-3 rounded-group border border-border-group space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-text-muted flex items-center gap-1.5">
-              <Eye size={13} />
+            <span className="text-label text-text-muted flex items-center gap-1.5">
+              <Eye className="size-icon-sm" />
               <span>図形の表示</span>
             </span>
             <ToggleSwitch
@@ -152,8 +154,8 @@ export function AnnotationInspector() {
             />
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-xs text-text-muted flex items-center gap-1.5">
-              <Tag size={13} />
+            <span className="text-label text-text-muted flex items-center gap-1.5">
+              <Tag className="size-icon-sm" />
               <span>ラベル（名前）の表示</span>
             </span>
             <ToggleSwitch
@@ -165,8 +167,8 @@ export function AnnotationInspector() {
 
         {/* Color Palette */}
         <div>
-          <Label className="text-[11px] mb-1.5 flex items-center gap-1">
-            <Palette size={12} />
+          <Label className="text-caption mb-1.5 flex items-center gap-1">
+            <Palette className="size-icon-sm" />
             <span>カラー (Color)</span>
           </Label>
           <div className="flex items-center gap-1.5">
@@ -194,7 +196,7 @@ export function AnnotationInspector() {
                 onChange={(e) => handleColorChange(e.target.value)}
                 className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
               />
-              <Palette size={12} className="text-text-muted" />
+              <Palette className="size-icon-sm text-text-muted" />
             </label>
           </div>
         </div>
@@ -293,12 +295,12 @@ export function AnnotationInspector() {
               const dy = ln.y2 - ln.y1;
               const len = Math.sqrt(dx * dx + dy * dy);
               return (
-                <div className="space-y-2 pt-1 border-t border-border-base/20">
-                  <div className="flex items-center justify-between text-xs text-text-muted px-1">
+                <div className="space-y-2 pt-1 border-t border-border-base">
+                  <div className="flex items-center justify-between text-label text-text-muted px-1">
                     <span>線分長 (Length):</span>
                     <span className="font-mono text-text-base font-semibold">{len.toFixed(decimalPrecision)} m</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-text-muted px-1">
+                  <div className="flex items-center justify-between text-label text-text-muted px-1">
                     <span>線分長ラベルを表示:</span>
                     <ToggleSwitch
                       checked={ln.showLength ?? false}
@@ -387,7 +389,7 @@ export function AnnotationInspector() {
                 min={0.01}
                 onChange={(val) => updateAnnotationObject(obj.id, { radius: Math.max(0.01, val) })}
               />
-              <div className="flex flex-col justify-center text-xs text-text-muted px-1">
+              <div className="flex flex-col justify-center text-label text-text-muted px-1">
                 <span>直径 (Diameter):</span>
                 <span className="font-mono text-text-base">
                   {((obj as CircleAnnotation).radius * 2).toFixed(decimalPrecision)} m

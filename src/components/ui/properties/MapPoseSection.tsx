@@ -47,18 +47,18 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold text-text-base flex items-center gap-1.5">
-          <Move size={12} className="text-accent-generator" />
+        <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
+          <Move className="size-icon-sm text-accent-generator" />
           Relative Pose (from YAML)
         </span>
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 px-1.5 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-6 px-1.5 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => onSetOrigin([...initialOrigin])}
           title="Reset pose to YAML origin"
         >
-          <RotateCcw size={11} />
+          <RotateCcw className="size-icon-sm" />
           <span>Reset</span>
         </Button>
       </div>
@@ -66,7 +66,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
       {(sharedCount > 1 || poseUnlinked) && (
         <div className="flex items-center justify-between gap-2">
           <span
-            className="text-[10px] text-text-muted font-medium"
+            className="text-caption text-text-muted font-medium"
             title="On: moving this layer moves the other linked layers of this map. Off: this layer moves alone."
           >
             Link pose with other layers
@@ -87,33 +87,33 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
           type="button"
           variant="secondary"
           size="sm"
-          className="h-7 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => rotateBy(-90)}
           title="Rotate -90° (Counter-clockwise)"
         >
-          <RotateCcw size={12} />
+          <RotateCcw className="size-icon-sm" />
           <span>-90°</span>
         </Button>
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          className="h-7 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => rotateBy(180)}
           title="Rotate 180°"
         >
-          <FlipHorizontal2 size={12} />
+          <FlipHorizontal2 className="size-icon-sm" />
           <span>180°</span>
         </Button>
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          className="h-7 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => rotateBy(90)}
           title="Rotate +90° (Clockwise)"
         >
-          <RotateCw size={12} />
+          <RotateCw className="size-icon-sm" />
           <span>+90°</span>
         </Button>
       </div>
@@ -153,7 +153,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
       />
 
       <div
-        className="text-[9px] text-text-muted truncate font-mono px-0.5"
+        className="text-caption text-text-muted truncate font-mono px-0.5"
         title={`YAML Origin: [${initialOrigin[0]}, ${initialOrigin[1]}, ${initialOrigin[2]}]`}
       >
         YAML Origin: [{initialOrigin[0].toFixed(2)}, {initialOrigin[1].toFixed(2)},{' '}

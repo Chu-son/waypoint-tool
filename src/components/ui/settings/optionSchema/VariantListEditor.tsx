@@ -38,7 +38,7 @@ export function VariantListEditor({
       {variants.map((variant, i) => {
         const isDuplicate = variants.filter((v) => v.value === variant.value).length > 1;
         return (
-          <div key={i} className="bg-surface-panel/30 border border-border-base/30 rounded-lg p-3 space-y-2">
+          <div key={i} className="bg-surface-group border border-border-group rounded-group p-3 space-y-2">
             <div className="flex gap-2 items-center">
               <div className="flex-1 space-y-1">
                 <FieldLabel>Variant Value</FieldLabel>
@@ -48,7 +48,7 @@ export function VariantListEditor({
                   value={variant.value}
                   onChange={(e) => handleUpdate(i, { value: e.target.value.trim() })}
                   className={cn(
-                    'h-7 text-[12px] font-mono',
+                    'h-7 text-label font-mono',
                     isDuplicate || variant.value.trim() === '' ? 'border-danger-base ring-danger-base/20' : '',
                   )}
                   placeholder="e.g. wait"
@@ -61,7 +61,7 @@ export function VariantListEditor({
                   aria-label={`${variant.value} label`}
                   value={variant.label || ''}
                   onChange={(e) => handleUpdate(i, { label: e.target.value })}
-                  className="h-7 text-[12px]"
+                  className="h-7 text-label"
                   placeholder="e.g. Wait"
                 />
               </div>
@@ -72,7 +72,7 @@ export function VariantListEditor({
                 onClick={() => handleRemove(i)}
                 className="mt-4 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
               >
-                <Trash2 size={13} />
+                <Trash2 className="size-icon-sm" />
               </Button>
             </div>
             <FieldListEditor
@@ -87,7 +87,7 @@ export function VariantListEditor({
         );
       })}
       <Button variant="secondary" size="xs" onClick={handleAdd}>
-        <Plus size={12} className="mr-1" /> Add Variant
+        <Plus className="size-icon-sm mr-1" /> Add Variant
       </Button>
     </div>
   );

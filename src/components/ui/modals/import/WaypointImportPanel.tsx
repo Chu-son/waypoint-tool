@@ -169,16 +169,16 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
           </div>
 
           {isCustomTemplate && (
-            <div className="space-y-4 bg-surface-base/30 p-4 rounded-xl border border-border-base/40 shadow-inner">
+            <div className="space-y-4 bg-surface-group p-4 rounded-group border border-border-group shadow-inner">
               <div className="flex items-center justify-between">
                 <FieldLabel>Field Mapping</FieldLabel>
                 <Button
                   variant="ghost"
                   onClick={() => selectedTemplate && autoDetectMapping(selectedTemplate)}
                   disabled={isBusy}
-                  className="text-[11px] px-3 py-1"
+                  className="text-caption px-3 py-1"
                 >
-                  <Wand2 size={14} className="mr-1.5" />
+                  <Wand2 className="size-icon-sm mr-1.5" />
                   Auto-detect from Template
                 </Button>
               </div>
@@ -190,7 +190,7 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
               <div className="grid grid-cols-2 gap-3">
                 {MAPPING_FIELDS.map(({ key, label, hint }) => (
                   <div key={key} className="space-y-1">
-                    <Label className="text-[11px] text-text-muted">{label}</Label>
+                    <Label className="text-caption text-text-muted">{label}</Label>
                     <Input
                       value={mapping[key] ?? ''}
                       placeholder={hint}
@@ -202,7 +202,7 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
             </div>
           )}
 
-          <div className="pt-2 border-t border-border-base/30">
+          <div className="pt-2 border-t border-border-base">
             <OptionCard
               checked={applyOptionsSchema}
               onChange={setApplyOptionsSchema}

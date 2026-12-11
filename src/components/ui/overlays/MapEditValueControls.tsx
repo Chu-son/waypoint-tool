@@ -42,8 +42,8 @@ export function MapEditValueControls({ variant, compact = false }: MapEditValueC
       {!(isBanner && compact) && (
         <span
           className={cn(
-            'text-[11px] font-semibold whitespace-nowrap',
-            target.kind === 'object' ? 'text-primary-base' : 'text-text-muted',
+            'text-caption font-semibold whitespace-nowrap',
+            target.kind === 'object' ? 'text-primary-text' : 'text-text-muted',
           )}
         >
           {isBanner ? `${targetLabel}:` : `Fill — ${targetLabel}`}
@@ -57,7 +57,7 @@ export function MapEditValueControls({ variant, compact = false }: MapEditValueC
             size="sm"
             onClick={() => setFillValue(p.value)}
             className={cn(
-              'h-6 text-[10px] px-1 font-bold',
+              'h-6 text-caption px-1 font-bold',
               fillValue === p.value &&
                 (p.value === 0
                   ? 'bg-surface-base text-text-inverse border border-border-base'
@@ -90,7 +90,7 @@ export function MapEditValueControls({ variant, compact = false }: MapEditValueC
         precision={0}
         {...historyEditHandlers}
         onChange={setFillValue}
-        className="h-6 w-12 text-[11px] font-mono px-1 text-right"
+        className="h-6 w-12 text-caption font-mono px-1 text-right"
       />
     </div>
   );
@@ -130,26 +130,30 @@ function MapEditPaletteSlots({ fillValue, onPick }: { fillValue: number; onPick:
               setMenu({ index, x: e.clientX, y: e.clientY });
             }}
             className={cn(
-              'h-6 w-6 rounded-md border flex items-center justify-center text-[9px] font-mono shrink-0 transition-all',
+              'h-6 w-6 rounded-control border flex items-center justify-center text-caption font-mono shrink-0 transition-all',
               isEmpty
-                ? 'border-dashed border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover/50'
+                ? 'border-dashed border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover'
                 : 'border-border-base shadow-sm',
               !isEmpty && value === fillValue && 'ring-2 ring-primary-base',
             )}
             // The swatch is the stored grey itself, so it is drawn from the value rather than a theme colour.
             style={isEmpty ? undefined : { backgroundColor: `rgb(${value}, ${value}, ${value})` }}
           >
-            {isEmpty && <Plus size={11} />}
+            {isEmpty && <Plus className="size-icon-sm" />}
           </button>
         );
       })}
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
-          <ContextMenuItem icon={<Pipette size={13} />} onSelect={() => setSlot(menu.index, fillValue)}>
+          <ContextMenuItem icon={<Pipette className="size-icon-sm" />} onSelect={() => setSlot(menu.index, fillValue)}>
             現在の値 ({fillValue}) を登録
           </ContextMenuItem>
           {palette[menu.index] !== null && (
-            <ContextMenuItem icon={<Eraser size={13} />} tone="danger" onSelect={() => setSlot(menu.index, null)}>
+            <ContextMenuItem
+              icon={<Eraser className="size-icon-sm" />}
+              tone="danger"
+              onSelect={() => setSlot(menu.index, null)}
+            >
               クリア
             </ContextMenuItem>
           )}
@@ -176,7 +180,7 @@ export function MapEditLineWidthControl({ variant, compact = false }: MapEditVal
       aria-label={`線の幅（${targetLabel}）`}
     >
       {!(isBanner && compact) && (
-        <span className="text-[11px] font-semibold text-text-muted whitespace-nowrap">
+        <span className="text-caption font-semibold text-text-muted whitespace-nowrap">
           {isBanner ? '幅:' : 'Line Width (m)'}
         </span>
       )}
@@ -200,9 +204,9 @@ export function MapEditLineWidthControl({ variant, compact = false }: MapEditVal
         precision={3}
         {...historyEditHandlers}
         onChange={setLineWidth}
-        className="h-6 w-14 text-[11px] font-mono px-1 text-right"
+        className="h-6 w-14 text-caption font-mono px-1 text-right"
       />
-      {isBanner && !compact && <span className="text-[11px] text-text-muted">m</span>}
+      {isBanner && !compact && <span className="text-caption text-text-muted">m</span>}
     </div>
   );
 }

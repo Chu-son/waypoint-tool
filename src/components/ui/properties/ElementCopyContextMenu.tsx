@@ -34,7 +34,7 @@ function CopyMenuItem({
       variant="ghost"
       onClick={onClick}
       className={cn(
-        'w-full text-left justify-between px-2.5 py-1.5 h-8 text-[13px] hover:bg-surface-hover transition-colors rounded-md',
+        'w-full text-left justify-between px-2.5 py-1.5 h-8 text-body hover:bg-surface-hover transition-colors rounded-row',
         isAnchor ? 'text-accent-anchor' : 'text-text-base',
       )}
     >
@@ -89,7 +89,7 @@ export function ElementCopyContextMenu({
     <div
       ref={menuRef}
       style={clamped}
-      className="fixed z-[9999] bg-surface-panel border border-border-base rounded-lg shadow-xl py-1 min-w-[220px] text-xs text-text-base select-none"
+      className="fixed z-[9999] bg-surface-panel border border-border-base rounded-group shadow-xl py-1 min-w-[220px] text-label text-text-base select-none"
     >
       <div className="px-3 py-1.5 border-b border-border-base mb-1">
         <FieldLabel>{fieldUpper} の要素コピー</FieldLabel>
@@ -109,7 +109,7 @@ export function ElementCopyContextMenu({
       />
       {anchorAvailable && anchorRelValue !== undefined && (
         <CopyMenuItem
-          icon={<Anchor size={12} className="shrink-0" />}
+          icon={<Anchor className="size-icon-sm shrink-0" />}
           label="アンカー相対値でコピー"
           value={anchorRelValue}
           isAnchor

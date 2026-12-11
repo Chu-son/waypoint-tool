@@ -18,7 +18,9 @@ export function CustomLayerSelectForm({ input, value, onChange }: CustomLayerSel
 
   if (customLayers.length === 0) {
     return (
-      <div className="text-xs text-text-muted/60 italic py-1 text-center">利用可能なカスタムレイヤーがありません</div>
+      <div className="text-label text-text-muted/60 italic py-1 text-center">
+        利用可能なカスタムレイヤーがありません
+      </div>
     );
   }
 
@@ -44,9 +46,9 @@ export function CustomLayerSelectForm({ input, value, onChange }: CustomLayerSel
     return (
       <div className="space-y-2">
         {/* Selected custom layers list */}
-        <div className="space-y-1 max-h-36 overflow-y-auto p-1 bg-surface-base/40 rounded border border-border-base/30">
+        <div className="space-y-1 max-h-36 overflow-y-auto p-1 bg-surface-field rounded-control border border-border-base">
           {selectedList.length === 0 ? (
-            <div className="text-xs text-text-muted/50 italic py-1 text-center">レイヤーが選択されていません</div>
+            <div className="text-label text-text-muted/50 italic py-1 text-center">レイヤーが選択されていません</div>
           ) : (
             selectedList.map((item) => {
               const layerId = typeof item === 'string' ? item : item?.id;
@@ -56,22 +58,22 @@ export function CustomLayerSelectForm({ input, value, onChange }: CustomLayerSel
               return (
                 <div
                   key={layerId}
-                  className="flex items-center justify-between gap-2 px-2 py-1 bg-surface-base rounded border border-border-base/40 text-xs"
+                  className="flex items-center justify-between gap-2 px-2 py-1 bg-surface-base rounded-control border border-border-base text-label"
                 >
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <Layers size={12} className="text-primary-base shrink-0" />
+                    <Layers className="size-icon-sm text-primary-text shrink-0" />
                     <span className="truncate font-medium">{layer.name || 'Unnamed Layer'}</span>
-                    <span className="text-[10px] text-text-muted uppercase font-mono px-1 py-0.5 rounded bg-surface-hover">
+                    <span className="text-caption text-text-muted uppercase font-mono px-1 py-0.5 rounded-control bg-surface-hover">
                       {layer.type}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleRemove(layerId)}
-                    className="text-text-muted hover:text-danger-base p-0.5 rounded transition-colors"
+                    className="text-text-muted hover:text-danger-base p-0.5 rounded-row transition-colors"
                     title="削除"
                   >
-                    <X size={12} />
+                    <X className="size-icon-sm" />
                   </button>
                 </div>
               );
@@ -85,7 +87,7 @@ export function CustomLayerSelectForm({ input, value, onChange }: CustomLayerSel
             <Select
               value={selectedLayerToAdd}
               onChange={(e) => setSelectedLayerToAdd(e.target.value)}
-              className="h-7 text-xs flex-1"
+              className="h-7 text-label flex-1"
             >
               <option value="">-- レイヤーを選択 --</option>
               {availableToAdd.map((layer) => (
@@ -100,9 +102,9 @@ export function CustomLayerSelectForm({ input, value, onChange }: CustomLayerSel
               variant="secondary"
               disabled={!selectedLayerToAdd}
               onClick={handleAdd}
-              className="h-7 px-2 text-xs font-bold gap-1 shrink-0"
+              className="h-7 px-2 text-label font-bold gap-1 shrink-0"
             >
-              <Plus size={12} />
+              <Plus className="size-icon-sm" />
               Add
             </Button>
           </div>
@@ -121,7 +123,7 @@ export function CustomLayerSelectForm({ input, value, onChange }: CustomLayerSel
         const found = customLayers.find((l) => l.id === e.target.value);
         onChange(found || null);
       }}
-      className="h-8 text-xs w-full"
+      className="h-8 text-label w-full"
     >
       <option value="">-- カスタムレイヤーを選択 --</option>
       {customLayers.map((layer) => (

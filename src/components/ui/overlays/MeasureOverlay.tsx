@@ -104,7 +104,7 @@ export function MeasureOverlay() {
   const actions: FloatingBannerAction[] = [
     {
       label: savedSuccess ? '保存完了' : '保存',
-      icon: <BookmarkPlus size={14} />,
+      icon: <BookmarkPlus className="size-icon-sm" />,
       variant: savedSuccess ? 'primary' : 'secondary',
       disabled: !isCommitted,
       onClick: handleManualSave,
@@ -112,14 +112,14 @@ export function MeasureOverlay() {
     },
     {
       label: 'クリア',
-      icon: <RotateCcw size={14} />,
+      icon: <RotateCcw className="size-icon-sm" />,
       variant: 'ghost',
       onClick: resetMeasure,
       title: '計測をクリアしてやり直す',
     },
     {
       label: '完了',
-      icon: <Check size={14} />,
+      icon: <Check className="size-icon-sm" />,
       variant: 'primary',
       onClick: handleClose,
       title: '計測を終了して選択ツールに戻る',
@@ -129,7 +129,7 @@ export function MeasureOverlay() {
   return (
     <FloatingActionBanner
       ref={containerRef}
-      icon={<Ruler size={16} className="text-primary-base animate-pulse" />}
+      icon={<Ruler className="size-icon-md text-primary-text animate-pulse" />}
       title={
         isAltPressed
           ? isCompact
@@ -142,9 +142,9 @@ export function MeasureOverlay() {
       subtitle={subtitle}
       valueDisplay={distance !== null ? `${distance.toFixed(decimalPrecision)} m` : '--- m'}
       statusText={
-        <div className="flex items-center gap-2 border-l border-border-base/30 pl-2">
+        <div className="flex items-center gap-2 border-l border-border-base pl-2">
           {isAltPressed && (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 animate-pulse whitespace-nowrap">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded-control text-caption font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 animate-pulse whitespace-nowrap">
               Alt 吸着中
             </span>
           )}
@@ -157,7 +157,7 @@ export function MeasureOverlay() {
               onChange={setAutoSaveMeasureAnnotation}
               title="2点確定時にアノテーション(Line)として自動保存"
             />
-            <span className="text-[11px] text-text-muted whitespace-nowrap">
+            <span className="text-caption text-text-muted whitespace-nowrap">
               {isCompact ? '自動保存' : 'アノテーション保存'}
             </span>
           </div>

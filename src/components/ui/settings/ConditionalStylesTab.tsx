@@ -127,7 +127,7 @@ export function ConditionalStylesTab() {
   return (
     <div className="space-y-6">
       {/* Header & Global Master Controls */}
-      <div className="space-y-3 pb-4 border-b border-border-base/40">
+      <div className="space-y-3 pb-4 border-b border-border-base">
         <TabSectionHeader
           title="Conditional Styles"
           subtitle="Dynamically decorate waypoints, paths, footprints, and annotations based on custom options and conditions."
@@ -135,9 +135,9 @@ export function ConditionalStylesTab() {
         />
 
         {/* Master Control Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-surface-panel/40 rounded-xl border border-border-base/40">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-surface-group rounded-group border border-border-group">
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-semibold text-text-base">書式オーバーレイを適用:</span>
+            <span className="text-label font-semibold text-text-base">書式オーバーレイを適用:</span>
             <ToggleSwitch
               checked={conditionalStylesEnabled}
               onChange={(checked) => setConditionalStylesEnabled(checked)}
@@ -149,20 +149,20 @@ export function ConditionalStylesTab() {
               variant="secondary"
               size="sm"
               onClick={handleExportJson}
-              className="gap-1 text-xs h-8"
+              className="gap-1 text-label h-8"
               title="全ルールをJSON形式でクリップボードにコピー"
             >
-              {copySuccess ? <Check size={13} className="text-success-base" /> : <Copy size={13} />}
+              {copySuccess ? <Check className="size-icon-sm text-success-base" /> : <Copy className="size-icon-sm" />}
               <span>{copySuccess ? 'コピー完了' : 'JSONエクスポート'}</span>
             </Button>
             <Button
               variant="secondary"
               size="sm"
               onClick={handleImportJson}
-              className="gap-1 text-xs h-8"
+              className="gap-1 text-label h-8"
               title="JSONからルールを一括インポート"
             >
-              <Upload size={13} />
+              <Upload className="size-icon-sm" />
               <span>インポート</span>
             </Button>
           </div>
@@ -182,50 +182,50 @@ export function ConditionalStylesTab() {
                 variant="secondary"
                 size="sm"
                 onClick={() => handleAddRule('waypoint')}
-                className="text-[11px] h-7 px-2 text-primary-base hover:bg-primary-base/10 border-border-base/40 gap-1 justify-start"
+                className="text-caption h-7 px-2 text-primary-text hover:bg-primary-base/10 border-border-base gap-1 justify-start"
                 title="ウェイポイント用ルールを追加"
               >
-                <Plus size={12} className="shrink-0" />
+                <Plus className="size-icon-sm shrink-0" />
                 <span className="truncate">Waypoint</span>
               </Button>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => handleAddRule('path')}
-                className="text-[11px] h-7 px-2 text-accent-generator hover:bg-accent-generator/10 border-border-base/40 gap-1 justify-start"
+                className="text-caption h-7 px-2 text-accent-generator hover:bg-accent-generator/10 border-border-base gap-1 justify-start"
                 title="パス線分用ルールを追加"
               >
-                <Plus size={12} className="shrink-0" />
+                <Plus className="size-icon-sm shrink-0" />
                 <span className="truncate">Path</span>
               </Button>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => handleAddRule('footprint')}
-                className="text-[11px] h-7 px-2 text-accent-anchor hover:bg-accent-anchor/10 border-border-base/40 gap-1 justify-start"
+                className="text-caption h-7 px-2 text-accent-anchor hover:bg-accent-anchor/10 border-border-base gap-1 justify-start"
                 title="フットプリント用ルールを追加"
               >
-                <Plus size={12} className="shrink-0" />
+                <Plus className="size-icon-sm shrink-0" />
                 <span className="truncate">Footprint</span>
               </Button>
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => handleAddRule('annotation')}
-                className="text-[11px] h-7 px-2 text-accent-reference hover:bg-accent-reference/10 border-border-base/40 gap-1 justify-start"
+                className="text-caption h-7 px-2 text-accent-reference hover:bg-accent-reference/10 border-border-base gap-1 justify-start"
                 title="アノテーション用ルールを追加"
               >
-                <Plus size={12} className="shrink-0" />
+                <Plus className="size-icon-sm shrink-0" />
                 <span className="truncate">Annotation</span>
               </Button>
             </div>
           </div>
 
           {conditionalStyles.length === 0 ? (
-            <div className="text-center py-8 bg-surface-panel/20 border border-dashed border-border-base/40 rounded-xl space-y-2">
-              <Sparkles size={24} className="mx-auto text-primary-base opacity-40" />
-              <p className="text-xs text-text-muted">登録されているルールはありません。</p>
-              <p className="text-[11px] text-text-muted/70">
+            <div className="text-center py-8 bg-surface-group border border-dashed border-border-group rounded-group space-y-2">
+              <Sparkles className="size-6 mx-auto text-primary-text opacity-40" />
+              <p className="text-label text-text-muted">登録されているルールはありません。</p>
+              <p className="text-caption text-text-muted/70">
                 上の追加ボタンから目的の要素に合わせたルールを作成してください。
               </p>
             </div>
@@ -235,7 +235,7 @@ export function ConditionalStylesTab() {
                 const isSelected = rule.id === selectedRuleId;
 
                 const targetBadgeColor: Record<TargetElementType, string> = {
-                  waypoint: 'bg-primary-base/15 text-primary-base border-primary-base/30',
+                  waypoint: 'bg-primary-base/15 text-primary-text border-primary-base/30',
                   path: 'bg-accent-generator/15 text-accent-generator border-accent-generator/30',
                   footprint: 'bg-accent-anchor/15 text-accent-anchor border-accent-anchor/30',
                   annotation: 'bg-accent-reference/15 text-accent-reference border-accent-reference/30',
@@ -246,10 +246,10 @@ export function ConditionalStylesTab() {
                     key={rule.id}
                     onClick={() => setSelectedRuleId(rule.id)}
                     className={cn(
-                      'flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-all cursor-pointer text-xs select-none',
+                      'flex items-center justify-between gap-2 p-2.5 rounded-group border transition-all cursor-pointer text-label select-none',
                       isSelected
                         ? 'bg-surface-panel border-primary-base/50 shadow-xs'
-                        : 'bg-surface-panel/40 border-border-base/40 hover:bg-surface-panel/70',
+                        : 'bg-surface-group border-border-group hover:bg-surface-hover',
                     )}
                   >
                     <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -260,13 +260,13 @@ export function ConditionalStylesTab() {
                           e.stopPropagation();
                           updateConditionalStyleRule(rule.id, { enabled: e.target.checked });
                         }}
-                        className="rounded border-border-base text-primary-base focus:ring-0 cursor-pointer shrink-0"
+                        className="rounded-control border-border-base text-primary-text focus:ring-0 cursor-pointer shrink-0"
                       />
 
                       <div className="flex items-center gap-1.5 min-w-0 flex-1">
                         <span
                           className={cn(
-                            'text-[9px] uppercase px-1.5 py-0.5 rounded font-mono font-bold border shrink-0',
+                            'text-caption uppercase px-1.5 py-0.5 rounded-control font-mono font-bold border shrink-0',
                             targetBadgeColor[rule.targetElement],
                           )}
                         >
@@ -296,7 +296,7 @@ export function ConditionalStylesTab() {
                         className="h-6 w-6 p-0 text-text-muted hover:text-text-base disabled:opacity-20"
                         title="上へ移動"
                       >
-                        <ChevronUp size={13} />
+                        <ChevronUp className="size-icon-sm" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -309,7 +309,7 @@ export function ConditionalStylesTab() {
                         className="h-6 w-6 p-0 text-text-muted hover:text-text-base disabled:opacity-20"
                         title="下へ移動"
                       >
-                        <ChevronDown size={13} />
+                        <ChevronDown className="size-icon-sm" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -321,7 +321,7 @@ export function ConditionalStylesTab() {
                         className="h-6 w-6 p-0 text-text-muted hover:text-text-base"
                         title="複製"
                       >
-                        <Copy size={12} />
+                        <Copy className="size-icon-sm" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -336,7 +336,7 @@ export function ConditionalStylesTab() {
                         className="h-6 w-6 p-0 text-text-muted hover:text-danger-base"
                         title="削除"
                       >
-                        <Trash2 size={12} />
+                        <Trash2 className="size-icon-sm" />
                       </Button>
                     </div>
                   </div>
@@ -345,9 +345,9 @@ export function ConditionalStylesTab() {
             </div>
           )}
 
-          <div className="p-3 bg-surface-panel/20 rounded-xl border border-border-base/30 text-[11px] text-text-muted space-y-1">
+          <div className="p-3 bg-surface-group rounded-group border border-border-group text-caption text-text-muted space-y-1">
             <div className="flex items-center gap-1 text-text-base font-semibold">
-              <Info size={13} className="text-primary-base shrink-0" />
+              <Info className="size-icon-sm text-primary-text shrink-0" />
               <span>優先順位と評価ルール</span>
             </div>
             <p>
@@ -359,13 +359,13 @@ export function ConditionalStylesTab() {
         {/* Right Column: Rule Editor (8 cols on lg) */}
         <div className="lg:col-span-8">
           {selectedRule ? (
-            <div className="space-y-4 bg-surface-panel/30 p-4 rounded-xl border border-border-base/40">
+            <div className="space-y-4 bg-surface-group p-4 rounded-group border border-border-group">
               {/* Rule Basic Settings */}
-              <div className="space-y-3 pb-3 border-b border-border-base/30">
+              <div className="space-y-3 pb-3 border-b border-border-base">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-text-base">ルール設定 (Rule Details)</span>
+                  <span className="text-label font-bold text-text-base">ルール設定 (Rule Details)</span>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-text-muted">一致時に以降の評価を停止:</span>
+                    <span className="text-label text-text-muted">一致時に以降の評価を停止:</span>
                     <ToggleSwitch
                       checked={selectedRule.stopIfMatched || false}
                       onChange={(checked) => updateConditionalStyleRule(selectedRule.id, { stopIfMatched: checked })}
@@ -375,17 +375,17 @@ export function ConditionalStylesTab() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-xs mb-1">ルール名</Label>
+                    <Label className="text-label mb-1">ルール名</Label>
                     <Input
                       type="text"
                       value={selectedRule.name}
                       onChange={(e) => updateConditionalStyleRule(selectedRule.id, { name: e.target.value })}
-                      className="h-8 text-xs font-medium"
+                      className="h-8 text-label font-medium"
                     />
                   </div>
 
                   <div>
-                    <Label className="text-xs mb-1">対象要素 (Target Element)</Label>
+                    <Label className="text-label mb-1">対象要素 (Target Element)</Label>
                     <Select
                       value={selectedRule.targetElement}
                       onChange={(e) => {
@@ -403,7 +403,7 @@ export function ConditionalStylesTab() {
                           },
                         });
                       }}
-                      className="h-8 text-xs"
+                      className="h-8 text-label"
                     >
                       <option value="waypoint">ウェイポイント (Waypoint)</option>
                       <option value="path">パス線分 (Path)</option>
@@ -425,7 +425,7 @@ export function ConditionalStylesTab() {
               </div>
 
               {/* Style Overrides Editor */}
-              <div className="space-y-2 pt-2 border-t border-border-base/30">
+              <div className="space-y-2 pt-2 border-t border-border-base">
                 <FieldLabel>スタイル装飾 (Style Overrides)</FieldLabel>
                 <StyleOverrideEditor
                   rule={selectedRule}
@@ -435,9 +435,9 @@ export function ConditionalStylesTab() {
               </div>
             </div>
           ) : (
-            <div className="text-center py-16 bg-surface-panel/20 border border-dashed border-border-base/40 rounded-xl space-y-2">
-              <Layers size={28} className="mx-auto text-text-muted opacity-30" />
-              <p className="text-xs text-text-muted">左のリストからルールを選択して編集してください。</p>
+            <div className="text-center py-16 bg-surface-group border border-dashed border-border-group rounded-group space-y-2">
+              <Layers className="size-7 mx-auto text-text-muted opacity-30" />
+              <p className="text-label text-text-muted">左のリストからルールを選択して編集してください。</p>
             </div>
           )}
         </div>

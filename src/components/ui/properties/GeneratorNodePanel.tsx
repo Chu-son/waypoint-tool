@@ -59,7 +59,7 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
       className="w-full gap-2"
       title="Replace this generator with the original waypoints (groups included)"
     >
-      <Undo2 size={14} />
+      <Undo2 className="size-icon-sm" />
       元に戻す (Restore Original)
     </Button>
   );
@@ -122,16 +122,18 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
 
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 flex flex-col h-full">
-      <div className="mb-4 pb-3 border-b border-border-base/50">
-        <h2 className="text-sm font-bold text-accent-generator mb-1 flex items-center gap-2">
-          <Settings2 size={16} /> Generator Node
+      <div className="mb-4 pb-3 border-b border-border-base">
+        <h2 className="text-title font-bold text-accent-generator mb-1 flex items-center gap-2">
+          <Settings2 className="size-icon-md" /> Generator Node
         </h2>
-        <p className="text-[11px] text-text-muted font-mono break-all">{node.id}</p>
+        <p className="text-caption text-text-muted font-mono break-all">{node.id}</p>
       </div>
 
       {plugin ? (
         <div className="space-y-4 flex-1">
-          <h3 className="text-xs font-semibold text-text-base bg-surface-panel p-2 rounded">{plugin.manifest.name}</h3>
+          <h3 className="text-label font-semibold text-text-base bg-surface-panel p-2 rounded-control">
+            {plugin.manifest.name}
+          </h3>
 
           {plugin.manifest.properties?.map((prop, idx) => {
             const key = prop.name;
@@ -148,7 +150,7 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
           })}
 
           {rangeFrozen && (
-            <p className="text-[11px] text-text-muted">
+            <p className="text-caption text-text-muted">
               元の点: {sourcePointCount} 点（固定。「元に戻す」でグループごと元の状態に戻せます）
             </p>
           )}
@@ -186,9 +188,9 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
           <div className="pt-4 mt-6 border-t border-border-base space-y-2">
             <Button variant="primary" disabled={isExecuting} onClick={handleRegenerateClick} className="w-full gap-2">
               {isExecuting ? (
-                <RefreshCcw size={14} className="animate-spin" />
+                <RefreshCcw className="size-icon-sm animate-spin" />
               ) : (
-                <Play size={14} className="fill-current" />
+                <Play className="size-icon-sm fill-current" />
               )}
               {isExecuting ? 'Re-Generating...' : 'Re-Generate Path'}
             </Button>
@@ -208,7 +210,7 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
               className="w-full gap-2"
               title="Explode into individual manual waypoints"
             >
-              <BoxSelect size={14} />
+              <BoxSelect className="size-icon-sm" />
               Explode to Waypoints
             </Button>
           </div>
@@ -241,7 +243,7 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
               className="w-full gap-2"
               title="個別ウェイポイントに展開"
             >
-              <BoxSelect size={14} />
+              <BoxSelect className="size-icon-sm" />
               個別ウェイポイントに展開 (Explode to Waypoints)
             </Button>
           </div>

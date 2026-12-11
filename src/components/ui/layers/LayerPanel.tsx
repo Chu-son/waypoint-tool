@@ -34,25 +34,25 @@ export function LayerPanel() {
   };
 
   return (
-    <div className="flex-1 overflow-hidden w-full flex flex-col bg-surface-base/20">
+    <div className="flex-1 overflow-hidden w-full flex flex-col">
       {/* Top Action Buttons */}
-      <div className="p-4 shrink-0 border-b border-border-base/30 bg-surface-panel/30 backdrop-blur-md flex flex-col gap-2">
+      <div className="p-4 shrink-0 border-b border-border-base bg-surface-group-head flex flex-col gap-2">
         <Button
           onClick={() => importMapFromDialog({ atSelection: true })}
           variant="secondary"
-          className="w-full shadow-xs border-border-base/50 font-medium"
+          className="w-full shadow-xs border-border-base font-medium"
         >
-          <FolderOpen size={16} className="text-accent-generator" />
+          <FolderOpen className="size-icon-md text-accent-generator" />
           <span>Load Map</span>
         </Button>
 
         <Button
           onClick={() => setIsNewCustomLayerModalOpen(true)}
           variant="secondary"
-          className="w-full shadow-xs border-border-base/50 font-medium"
+          className="w-full shadow-xs border-border-base font-medium"
           title="Create Custom Layer (Manual vector drawing or plugin generator)"
         >
-          <Plus size={16} className="text-primary-base" />
+          <Plus className="size-icon-md text-primary-text" />
           <span>Custom Layer</span>
         </Button>
       </div>
@@ -65,8 +65,8 @@ export function LayerPanel() {
 
         {/* Global Composite Preview & Highlight Controls */}
         {hasLayers && (
-          <div className="flex items-center justify-between px-2.5 py-1.5 bg-surface-panel/40 border border-border-base/40 rounded-lg shadow-sm">
-            <span className="text-[11px] font-bold text-text-muted flex items-center gap-1.5">
+          <div className="flex items-center justify-between px-2.5 py-1.5 bg-surface-group border border-border-group rounded-group shadow-sm">
+            <span className="text-caption font-bold text-text-muted flex items-center gap-1.5">
               <span>Preview</span>
             </span>
             <div className="flex items-center gap-1.5">
@@ -74,10 +74,10 @@ export function LayerPanel() {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  'h-7 px-2 text-[11px] font-semibold gap-1.5 transition-all',
+                  'h-7 px-2 text-caption font-semibold gap-1.5 transition-all',
                   showOccupancyHighlight
                     ? 'text-accent-reference bg-accent-reference/20 hover:bg-accent-reference/30 border border-accent-reference/40 shadow-sm'
-                    : 'text-text-muted hover:text-text-base hover:bg-surface-hover/50',
+                    : 'text-text-muted hover:text-text-base hover:bg-surface-hover',
                 )}
                 onClick={() => setShowOccupancyHighlight(!showOccupancyHighlight)}
                 title={
@@ -86,7 +86,7 @@ export function LayerPanel() {
                     : 'Occupancy Highlight: OFF (3値色分けプレビュー表示)'
                 }
               >
-                <Palette size={13} />
+                <Palette className="size-icon-sm" />
                 <span>Occupancy</span>
               </Button>
 
@@ -94,10 +94,10 @@ export function LayerPanel() {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  'h-7 px-2 text-[11px] font-semibold gap-1.5 transition-all',
+                  'h-7 px-2 text-caption font-semibold gap-1.5 transition-all',
                   isExportPreview
                     ? 'text-accent-generator bg-accent-generator/20 hover:bg-accent-generator/30 border border-accent-generator/40 shadow-sm'
-                    : 'text-text-muted hover:text-text-base hover:bg-surface-hover/50',
+                    : 'text-text-muted hover:text-text-base hover:bg-surface-hover',
                 )}
                 onClick={() => setIsExportPreview(!isExportPreview)}
                 title={
@@ -106,7 +106,7 @@ export function LayerPanel() {
                     : 'Merged Map Preview: OFF (クリックで有効化)'
                 }
               >
-                <ScanEye size={13} />
+                <ScanEye className="size-icon-sm" />
                 <span>Merged</span>
               </Button>
             </div>
@@ -129,7 +129,7 @@ export function LayerPanel() {
                 aria-label="グループ"
                 title="選択した項目をグループ化（未選択なら空のグループを追加） Ctrl+G"
               >
-                <FolderPlus size={14} />
+                <FolderPlus className="size-icon-sm" />
               </Button>
             </div>
           )}
@@ -138,22 +138,22 @@ export function LayerPanel() {
 
         {/* Export Regions Section */}
         {(exportRegions || []).length > 0 && (
-          <div className="space-y-4 pt-4 border-t border-border-base/20">
+          <div className="space-y-4 pt-4 border-t border-border-base">
             <div className="flex items-center justify-between ml-1 mb-2">
               <button
                 onClick={() => setIsExportRegionsOpen(!isExportRegionsOpen)}
                 className="flex items-center gap-1.5 flex-1 text-left cursor-pointer group select-none py-0.5"
               >
                 <ChevronDown
-                  size={13}
                   className={cn(
+                    'size-icon-sm',
                     'text-text-muted group-hover:text-text-base transition-transform shrink-0',
                     !isExportRegionsOpen && '-rotate-90',
                   )}
                 />
                 <FieldLabel className="flex items-center gap-2 flex-1 cursor-pointer">
                   Export Regions
-                  <span className="text-[10px] font-normal text-text-muted bg-surface-hover/80 px-1.5 py-0.2 rounded-full">
+                  <span className="text-caption font-normal text-text-muted bg-surface-hover px-1.5 py-0.2 rounded-full">
                     {exportRegions.length}
                   </span>
                   <div className="h-px flex-1 bg-border-base/20" />
@@ -162,7 +162,7 @@ export function LayerPanel() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 ml-2 text-text-muted hover:text-primary-base hover:bg-primary-base/10"
+                className="h-6 w-6 ml-2 text-text-muted hover:text-primary-text hover:bg-primary-base/10"
                 onClick={() => {
                   const allVisible = exportRegions.every((r) => r.visible);
                   useAppStore
@@ -173,7 +173,11 @@ export function LayerPanel() {
                 }}
                 title={exportRegions.every((r) => r.visible) ? 'Hide All Regions' : 'Show All Regions'}
               >
-                {exportRegions.every((r) => r.visible) ? <Eye size={14} /> : <EyeOff size={14} />}
+                {exportRegions.every((r) => r.visible) ? (
+                  <Eye className="size-icon-sm" />
+                ) : (
+                  <EyeOff className="size-icon-sm" />
+                )}
               </Button>
             </div>
             {isExportRegionsOpen &&

@@ -7,8 +7,8 @@ export function InspectorFocusToggle() {
   const setAutoFocusInspector = useAppStore((state) => state.setAutoFocusInspector);
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-border-base/40 px-3 py-2">
-      <span className="text-[11px] text-text-muted" title="オフにすると、項目を選んでも今のパネルのままになります">
+    <div className="flex items-center justify-between gap-3 rounded-control border border-border-base px-3 py-2">
+      <span className="text-caption text-text-muted" title="オフにすると、項目を選んでも今のパネルのままになります">
         選択したら Inspector に切り替える
       </span>
       <ToggleSwitch

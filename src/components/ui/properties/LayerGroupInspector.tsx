@@ -28,7 +28,7 @@ export function LayerGroupInspector({ id }: { id: string }) {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
       <LayerInspectorHeader
-        icon={<Folder size={16} className="text-accent-anchor" />}
+        icon={<Folder className="size-icon-md text-accent-anchor" />}
         kind="Layer Group"
         name={group.name}
         onRename={(name) => renameLayerGroup(id, name)}
@@ -39,31 +39,31 @@ export function LayerGroupInspector({ id }: { id: string }) {
       />
 
       <div className="space-y-2">
-        <p className="text-[11px] text-text-muted">
+        <p className="text-caption text-text-muted">
           {`レイヤー ${contents.length} 枚（マップ ${mapCount}・カスタム ${contents.length - mapCount}）`}
           {subgroupCount > 0 && ` / サブグループ ${subgroupCount}`}
         </p>
-        <p className="text-[10px] text-text-muted/80">
+        <p className="text-caption text-text-muted/80">
           グループを非表示にすると、中のレイヤーは描画・プレビュー・エクスポートから外れます。各レイヤーの表示設定は保たれます。
         </p>
         <div className="grid grid-cols-2 gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            className="h-7 text-[11px] gap-1"
+            className="h-7 text-caption gap-1"
             disabled={contents.length === 0}
             onClick={() => setSelection({ type: 'layers', ids: contents, selectedObjectId: null })}
           >
-            <BoxSelect size={12} />
+            <BoxSelect className="size-icon-sm" />
             中のレイヤーを選択
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            className="h-7 text-[11px] gap-1"
+            className="h-7 text-caption gap-1"
             onClick={() => ungroupLayerItems([id])}
           >
-            <Unlink size={12} />
+            <Unlink className="size-icon-sm" />
             グループ解除
           </Button>
         </div>

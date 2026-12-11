@@ -129,10 +129,10 @@ export function RobotFootprintTab() {
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={handleReset} title="Reset to Default (0.3m Radius Circle)">
-              <RotateCcw size={14} className="mr-1" /> Reset
+              <RotateCcw className="size-icon-sm mr-1" /> Reset
             </Button>
             <Button variant="primary" size="sm" onClick={handleApply}>
-              <Save size={14} className="mr-1" /> Apply
+              <Save className="size-icon-sm mr-1" /> Apply
             </Button>
           </>
         }
@@ -158,10 +158,10 @@ export function RobotFootprintTab() {
                   variant={footprint.type === item.type ? 'secondary' : 'ghost'}
                   onClick={() => handleTypeChange(item.type as any)}
                   className={cn(
-                    'h-8 text-[13px] font-medium justify-center rounded-md border',
+                    'h-8 text-body font-medium justify-center rounded-control border',
                     footprint.type === item.type
-                      ? 'bg-primary-base/15 border-primary-base text-primary-base shadow-sm'
-                      : 'border-border-base/50 text-text-muted hover:text-text-base hover:bg-surface-hover',
+                      ? 'bg-primary-base/15 border-primary-base text-primary-text shadow-sm'
+                      : 'border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover',
                   )}
                 >
                   {item.label}
@@ -199,17 +199,17 @@ export function RobotFootprintTab() {
 
         {/* Right column: SVG Visual Preview */}
         <div className="col-span-5">
-          <div className="bg-surface-panel/50 border border-border-base/40 rounded-lg p-4 flex flex-col items-center sticky top-0">
+          <div className="bg-surface-group border border-border-group rounded-group p-4 flex flex-col items-center sticky top-0">
             <div className="w-full flex items-center justify-between mb-2">
-              <FieldLabel className="text-xs font-bold text-text-base">Footprint Preview</FieldLabel>
-              <span className="text-[10px] text-text-muted font-mono">X: Red (Forward), Y: Green</span>
+              <FieldLabel className="text-label font-bold text-text-base">Footprint Preview</FieldLabel>
+              <span className="text-caption text-text-muted font-mono">X: Red (Forward), Y: Green</span>
             </div>
 
-            <div className="w-full aspect-square bg-surface-base rounded-md border border-border-base/50 relative overflow-hidden flex items-center justify-center shadow-inner">
+            <div className="w-full aspect-square bg-surface-base rounded-control border border-border-base relative overflow-hidden flex items-center justify-center shadow-inner">
               <FootprintSvgPreview footprint={footprint} />
             </div>
 
-            <div className="mt-3 text-[11px] text-text-muted text-center leading-tight">
+            <div className="mt-3 text-caption text-text-muted text-center leading-tight">
               {footprint.type === 'circular' &&
                 `Circular: Radius ${footprint.radius.toFixed(3)} m (Diameter ${(footprint.radius * 2).toFixed(3)} m)`}
               {footprint.type === 'rectangular' &&
@@ -229,7 +229,7 @@ export function RobotFootprintTab() {
 
 function CircularEditor({ footprint, onChange }: { footprint: CircularFootprint; onChange: (radius: number) => void }) {
   return (
-    <div className="p-4 bg-surface-panel/30 border border-border-base/30 rounded-xl space-y-4">
+    <div className="p-4 bg-surface-group border border-border-group rounded-group space-y-4">
       <FormField label="Radius (m)" description="The distance from the robot center to its outer circular boundary.">
         <NumericInput
           step={0.01}
@@ -254,7 +254,7 @@ function RectangularEditor({
   onChange: (updates: Partial<RectangularFootprint>) => void;
 }) {
   return (
-    <div className="p-4 bg-surface-panel/30 border border-border-base/30 rounded-xl space-y-4">
+    <div className="p-4 bg-surface-group border border-border-group rounded-group space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <FormField label="Length (X direction / meters)" description="Front-to-back dimension.">
           <NumericInput
@@ -280,7 +280,7 @@ function RectangularEditor({
         </FormField>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border-base/30">
+      <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border-base">
         <FormField label="Offset X (meters)" description="Offset of center from robot origin.">
           <NumericInput
             step={0.01}
@@ -328,11 +328,11 @@ function PolygonEditor({
   setIsCopied: (v: boolean) => void;
 }) {
   return (
-    <div className="p-4 bg-surface-panel/30 border border-border-base/30 rounded-xl space-y-4">
+    <div className="p-4 bg-surface-group border border-border-group rounded-group space-y-4">
       <div className="flex items-center justify-between">
-        <FieldLabel className="text-xs font-bold text-text-base">Polygon Vertices (Robot Frame / m)</FieldLabel>
-        <Button size="sm" variant="secondary" onClick={onAddPoint} className="h-7 text-xs">
-          <Plus size={12} className="mr-1" /> Add Vertex
+        <FieldLabel className="text-label font-bold text-text-base">Polygon Vertices (Robot Frame / m)</FieldLabel>
+        <Button size="sm" variant="secondary" onClick={onAddPoint} className="h-7 text-label">
+          <Plus className="size-icon-sm mr-1" /> Add Vertex
         </Button>
       </div>
 
@@ -341,27 +341,27 @@ function PolygonEditor({
         {footprint.points.map((pt, idx) => (
           <div
             key={idx}
-            className="flex items-center gap-2 bg-surface-panel/50 p-1.5 rounded-lg border border-border-base/30"
+            className="flex items-center gap-2 bg-surface-group p-1.5 rounded-group border border-border-group"
           >
-            <span className="w-6 text-[10px] text-text-muted font-mono text-center">{idx + 1}</span>
+            <span className="w-6 text-caption text-text-muted font-mono text-center">{idx + 1}</span>
             <div className="flex-1 flex items-center gap-1">
-              <span className="text-[10px] text-text-muted font-mono">X:</span>
+              <span className="text-caption text-text-muted font-mono">X:</span>
               <NumericInput
                 step={0.01}
                 precision={3}
                 value={pt[0]}
                 onChange={(val) => onUpdatePoint(idx, val, pt[1])}
-                className="h-7 text-xs font-mono px-2"
+                className="h-7 text-label font-mono px-2"
               />
             </div>
             <div className="flex-1 flex items-center gap-1">
-              <span className="text-[10px] text-text-muted font-mono">Y:</span>
+              <span className="text-caption text-text-muted font-mono">Y:</span>
               <NumericInput
                 step={0.01}
                 precision={3}
                 value={pt[1]}
                 onChange={(val) => onUpdatePoint(idx, pt[0], val)}
-                className="h-7 text-xs font-mono px-2"
+                className="h-7 text-label font-mono px-2"
               />
             </div>
             <Button
@@ -372,27 +372,31 @@ function PolygonEditor({
               className="h-7 w-7 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
               title="Delete vertex"
             >
-              <Trash2 size={13} />
+              <Trash2 className="size-icon-sm" />
             </Button>
           </div>
         ))}
       </div>
 
       {/* JSON / Text Quick Import & Export */}
-      <div className="pt-3 border-t border-border-base/30 space-y-2">
+      <div className="pt-3 border-t border-border-base space-y-2">
         <div className="flex items-center justify-between">
-          <FieldLabel className="text-[11px]">ROS Nav2 Footprint Format</FieldLabel>
+          <FieldLabel className="text-caption">ROS Nav2 Footprint Format</FieldLabel>
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 text-[10px] px-2 text-text-muted hover:text-text-base"
+            className="h-6 text-caption px-2 text-text-muted hover:text-text-base"
             onClick={() => {
               navigator.clipboard.writeText(polygonText);
               setIsCopied(true);
               setTimeout(() => setIsCopied(false), 2000);
             }}
           >
-            {isCopied ? <Check size={11} className="mr-1 text-status-success" /> : <Copy size={11} className="mr-1" />}
+            {isCopied ? (
+              <Check className="size-icon-sm mr-1 text-status-success" />
+            ) : (
+              <Copy className="size-icon-sm mr-1" />
+            )}
             {isCopied ? 'Copied' : 'Copy'}
           </Button>
         </div>
@@ -402,9 +406,9 @@ function PolygonEditor({
             value={polygonText}
             onChange={(e) => setPolygonText(e.target.value)}
             placeholder="[[0.3, 0.2], [-0.3, 0.2], [-0.3, -0.2], [0.3, -0.2]]"
-            className="h-8 text-[11px] font-mono"
+            className="h-8 text-caption font-mono"
           />
-          <Button size="sm" variant="secondary" onClick={onApplyText} className="h-8 text-xs shrink-0">
+          <Button size="sm" variant="secondary" onClick={onApplyText} className="h-8 text-label shrink-0">
             Import
           </Button>
         </div>

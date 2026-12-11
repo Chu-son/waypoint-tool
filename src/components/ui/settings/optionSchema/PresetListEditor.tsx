@@ -119,7 +119,7 @@ export function PresetListEditor({
           return (
             <div
               key={i}
-              className="flex gap-2 items-start bg-surface-base/40 p-2.5 rounded-lg border border-border-base/20"
+              className="flex gap-2 items-start bg-surface-group p-2.5 rounded-group border border-border-group"
             >
               <div className="flex-1 space-y-2">
                 <div className="grid grid-cols-2 gap-2">
@@ -130,7 +130,7 @@ export function PresetListEditor({
                     onChange={(e) =>
                       handleUpdate(i, { name: e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() })
                     }
-                    className="h-7 text-[12px] font-mono"
+                    className="h-7 text-label font-mono"
                     placeholder="e.g. small"
                   />
                   <Input
@@ -138,7 +138,7 @@ export function PresetListEditor({
                     aria-label={`${scope} preset[${i}] label`}
                     value={p.label || ''}
                     onChange={(e) => handleUpdate(i, { label: e.target.value || undefined })}
-                    className="h-7 text-[12px]"
+                    className="h-7 text-label"
                     placeholder="e.g. Small"
                   />
                 </div>
@@ -150,7 +150,7 @@ export function PresetListEditor({
                   showResetControl={false}
                 />
                 {count !== null && (
-                  <p className="text-[10px] text-text-muted">
+                  <p className="text-caption text-text-muted">
                     使用中: {count}件
                     {matchCount > 0 && (
                       <>
@@ -158,17 +158,17 @@ export function PresetListEditor({
                         （一致する未参照の値: {matchCount}件）{' '}
                         <button
                           type="button"
-                          className="inline-flex items-center gap-0.5 underline text-primary-base hover:text-primary-hover"
+                          className="inline-flex items-center gap-0.5 underline text-primary-text hover:text-primary-hover"
                           onClick={() => handleReplace(p)}
                         >
-                          <Replace size={10} /> 一致する値を参照に置換
+                          <Replace className="size-icon-sm" /> 一致する値を参照に置換
                         </button>
                       </>
                     )}
                   </p>
                 )}
                 {!canCountUsage && (
-                  <p className="text-[10px] text-text-muted italic">Apply 後に使用件数・一括置換を利用できます。</p>
+                  <p className="text-caption text-text-muted italic">Apply 後に使用件数・一括置換を利用できます。</p>
                 )}
               </div>
               <Button
@@ -178,17 +178,17 @@ export function PresetListEditor({
                 onClick={() => handleRemove(i)}
                 className="text-text-muted hover:text-danger-base hover:bg-danger-base/10"
               >
-                <Trash2 size={13} />
+                <Trash2 className="size-icon-sm" />
               </Button>
             </div>
           );
         })}
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="xs" onClick={handleAdd} className="text-primary-base hover:bg-primary-base/10">
-            <Plus size={12} className="mr-1" /> Add Preset
+          <Button variant="ghost" size="xs" onClick={handleAdd} className="text-primary-text hover:bg-primary-base/10">
+            <Plus className="size-icon-sm mr-1" /> Add Preset
           </Button>
           {presets.length > 0 && (
-            <label className="flex items-center gap-1.5 text-[11px] text-text-muted">
+            <label className="flex items-center gap-1.5 text-caption text-text-muted">
               <Checkbox
                 aria-label={`${scope} preset only`}
                 checked={!!spec.preset_only}

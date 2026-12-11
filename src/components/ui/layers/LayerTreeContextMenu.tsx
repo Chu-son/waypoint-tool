@@ -58,7 +58,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
     return (
       <ContextMenu x={menu.x} y={menu.y} onClose={onClose}>
         <ContextMenuItem
-          icon={<FolderPlus size={13} className="text-accent-anchor" />}
+          icon={<FolderPlus className="size-icon-sm text-accent-anchor" />}
           onSelect={() => state.addLayerGroup()}
         >
           新しいグループ
@@ -95,7 +95,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
       {/* Main action */}
       {!isMulti && map && (
         <ContextMenuItem
-          icon={<Crop size={13} className="text-primary-base" />}
+          icon={<Crop className="size-icon-sm text-primary-text" />}
           onSelect={() => state.setActiveMapLayerId(map.id)}
         >
           編集対象マップに設定
@@ -103,7 +103,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
       )}
       {!isMulti && custom?.type === 'manual' && (
         <ContextMenuItem
-          icon={<Pencil size={13} className="text-primary-base" />}
+          icon={<Pencil className="size-icon-sm text-primary-text" />}
           onSelect={() => onToggleVectorEdit(custom.id)}
         >
           {state.isMapEditMode && state.activeCustomLayerId === custom.id ? 'ベクター編集を終了' : 'ベクター編集を開始'}
@@ -112,13 +112,13 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
       {!isMulti && custom?.type === 'plugin' && (
         <>
           <ContextMenuItem
-            icon={<Settings2 size={13} className="text-text-muted" />}
+            icon={<Settings2 className="size-icon-sm text-text-muted" />}
             onSelect={() => state.setSelection({ type: 'layers', ids: [custom.id], selectedObjectId: null })}
           >
             パラメータ編集 / 再生成
           </ContextMenuItem>
           <ContextMenuItem
-            icon={<Code2 size={13} className="text-accent-automation" />}
+            icon={<Code2 className="size-icon-sm text-accent-automation" />}
             onSelect={() =>
               state.openPluginDataModal(
                 `カスタムレイヤー: ${custom.name}`,
@@ -134,13 +134,13 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
 
       {/* Rename, duplicate */}
       {!isMulti && (
-        <ContextMenuItem icon={<Pencil size={13} className="text-text-muted" />} onSelect={() => onRename(id)}>
+        <ContextMenuItem icon={<Pencil className="size-icon-sm text-text-muted" />} onSelect={() => onRename(id)}>
           名前を変更 (F2)
         </ContextMenuItem>
       )}
       {canDuplicate && (
         <ContextMenuItem
-          icon={<Copy size={13} className="text-text-muted" />}
+          icon={<Copy className="size-icon-sm text-text-muted" />}
           onSelect={() => state.duplicateLayerItems(ids)}
         >
           {map && !isMulti ? '複製（別の領域を使う）' : `複製${count}`}
@@ -150,9 +150,9 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
         <ContextMenuItem
           icon={
             map.origin_override ? (
-              <Link2 size={13} className="text-text-muted" />
+              <Link2 className="size-icon-sm text-text-muted" />
             ) : (
-              <Unlink2 size={13} className="text-text-muted" />
+              <Unlink2 className="size-icon-sm text-text-muted" />
             )
           }
           onSelect={() => state.setMapLayerPoseLinked(map.id, !!map.origin_override)}
@@ -164,8 +164,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
         <ContextMenuItem
           icon={
             <Bookmark
-              size={13}
-              className={custom.is_reference ? 'fill-accent-reference text-accent-reference' : 'text-text-muted'}
+              className={`size-icon-sm ${custom.is_reference ? 'fill-accent-reference text-accent-reference' : 'text-text-muted'}`}
             />
           }
           onSelect={() => state.updateCustomLayer(custom.id, { is_reference: !custom.is_reference })}
@@ -179,14 +178,14 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
       {/* Grouping */}
       <ContextMenuItem
         emphasis="strong"
-        icon={<FolderPlus size={13} className="text-accent-anchor" />}
+        icon={<FolderPlus className="size-icon-sm text-accent-anchor" />}
         onSelect={() => groupLayerItems(ids)}
       >
         {`グループ化${count} (Ctrl+G)`}
       </ContextMenuItem>
       {hasGroups && (
         <ContextMenuItem
-          icon={<Unlink size={13} className="text-accent-anchor" />}
+          icon={<Unlink className="size-icon-sm text-accent-anchor" />}
           onSelect={() => ungroupLayerItems(ids)}
         >
           グループ解除 (Ctrl+Shift+G)
@@ -194,7 +193,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
       )}
       {!isMulti && parentId && (
         <ContextMenuItem
-          icon={<FolderOutput size={13} className="text-text-muted" />}
+          icon={<FolderOutput className="size-icon-sm text-text-muted" />}
           onSelect={() => state.moveLayerItems([id], parentId, 'before')}
         >
           グループから出す
@@ -204,7 +203,11 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
       {/* Visibility */}
       <ContextMenuItem
         icon={
-          allVisible ? <EyeOff size={13} className="text-text-muted" /> : <Eye size={13} className="text-text-base" />
+          allVisible ? (
+            <EyeOff className="size-icon-sm text-text-muted" />
+          ) : (
+            <Eye className="size-icon-sm text-text-base" />
+          )
         }
         onSelect={() => state.setLayerItemsVisible(ids, !allVisible)}
       >
@@ -213,7 +216,11 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
 
       <ContextMenuSeparator />
 
-      <ContextMenuItem tone="danger" icon={<Trash2 size={13} />} onSelect={() => void confirmRemoveLayerItems(ids)}>
+      <ContextMenuItem
+        tone="danger"
+        icon={<Trash2 className="size-icon-sm" />}
+        onSelect={() => void confirmRemoveLayerItems(ids)}
+      >
         {group && !isMulti ? 'グループごと削除 (Delete)' : `削除${count} (Delete)`}
       </ContextMenuItem>
     </ContextMenu>

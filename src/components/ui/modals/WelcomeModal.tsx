@@ -73,19 +73,19 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
     >
       <ModalHeader onClose={isInitialLaunch ? undefined : handleClose}>
         <div className="flex items-center gap-2">
-          <MousePointer2 size={18} className="text-primary-base rotate-45 transform fill-primary-base" />
+          <MousePointer2 className="size-icon-lg text-primary-text rotate-45 transform fill-primary-base" />
           <span className="font-bold text-text-base">Waypoint Tool</span>
-          {version && <span className="text-xs text-text-muted font-mono font-normal ml-1">v{version}</span>}
+          {version && <span className="text-label text-text-muted font-mono font-normal ml-1">v{version}</span>}
         </div>
       </ModalHeader>
 
       <ModalContent className="p-0 flex flex-1 overflow-hidden">
         {/* Left Pane: Actions */}
-        <div className="w-64 bg-surface-panel/50 border-r border-border-base flex flex-col justify-between p-6 shrink-0">
+        <div className="w-64 bg-surface-group border-r border-border-base flex flex-col justify-between p-6 shrink-0">
           <div className="space-y-6">
             <div className="space-y-1">
               <h2 className="text-base font-bold text-text-base">ようこそ</h2>
-              <p className="text-xs text-text-muted leading-relaxed">
+              <p className="text-label text-text-muted leading-relaxed">
                 プロジェクトを新規作成するか、既存のプロジェクトを開いて作業を開始してください。
               </p>
             </div>
@@ -94,34 +94,36 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
               <Button
                 variant="primary"
                 onClick={handleNewProject}
-                className="w-full justify-start gap-2.5 h-11 px-4 text-sm font-semibold shadow-md shadow-primary-base/10"
+                className="w-full justify-start gap-2.5 h-11 px-4 text-title font-semibold shadow-md shadow-primary-base/10"
               >
-                <Plus size={18} />
+                <Plus className="size-icon-lg" />
                 <span>新規プロジェクト</span>
               </Button>
 
               <Button
                 variant="secondary"
                 onClick={handleOpenProject}
-                className="w-full justify-start gap-2.5 h-11 px-4 text-sm font-medium"
+                className="w-full justify-start gap-2.5 h-11 px-4 text-title font-medium"
               >
-                <FolderOpen size={18} />
+                <FolderOpen className="size-icon-lg" />
                 <span>プロジェクトを開く...</span>
               </Button>
             </div>
           </div>
 
-          <div className="text-[11px] text-text-muted/60 text-center font-mono">ROS 2 Waypoint & Path Planning</div>
+          <div className="text-caption text-text-muted/60 text-center font-mono">ROS 2 Waypoint & Path Planning</div>
         </div>
 
         {/* Right Pane: Recent Projects */}
-        <div className="flex-1 flex flex-col bg-surface-base/40 overflow-hidden">
-          <div className="px-6 py-4 border-b border-border-base/50 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold text-text-base">
-              <Clock size={15} className="text-text-muted" />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="px-6 py-4 border-b border-border-base flex items-center justify-between">
+            <div className="flex items-center gap-2 text-title font-bold text-text-base">
+              <Clock className="size-icon-md text-text-muted" />
               <span>最近開いたプロジェクト</span>
             </div>
-            {recentProjects.length > 0 && <span className="text-xs text-text-muted">{recentProjects.length} 件</span>}
+            {recentProjects.length > 0 && (
+              <span className="text-label text-text-muted">{recentProjects.length} 件</span>
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-2">
@@ -135,17 +137,17 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
                   key={item.path}
                   onClick={() => handleOpenRecent(item.path)}
                   className={cn(
-                    'w-full text-left p-3.5 rounded-lg border border-border-base/40 bg-surface-panel/40 hover:bg-surface-hover hover:border-primary-base/40 transition-all flex items-start gap-3 group shadow-sm',
+                    'w-full text-left p-3.5 rounded-group border border-border-group bg-surface-group hover:bg-surface-hover hover:border-primary-base/40 transition-all flex items-start gap-3 group shadow-sm',
                   )}
                 >
-                  <div className="p-2 rounded bg-surface-base/60 text-text-muted group-hover:text-primary-base transition-colors shrink-0 mt-0.5">
-                    <FileText size={16} />
+                  <div className="p-2 rounded-control bg-surface-field text-text-muted group-hover:text-primary-text transition-colors shrink-0 mt-0.5">
+                    <FileText className="size-icon-md" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-sm text-text-base group-hover:text-primary-base transition-colors truncate">
+                    <div className="font-semibold text-title text-text-base group-hover:text-primary-text transition-colors truncate">
                       {item.name}
                     </div>
-                    <div className="text-xs text-text-muted truncate mt-0.5" title={item.path}>
+                    <div className="text-label text-text-muted truncate mt-0.5" title={item.path}>
                       {item.path}
                     </div>
                   </div>

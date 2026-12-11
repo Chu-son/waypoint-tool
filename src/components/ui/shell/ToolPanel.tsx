@@ -23,7 +23,7 @@ function ToolIconButton({
       variant={isActive ? 'primary' : 'icon'}
       size="icon"
       className={cn(
-        'rounded-md transition-colors flex-shrink-0',
+        'rounded-control transition-colors flex-shrink-0',
         isActive ? 'bg-primary-base text-text-inverse border-primary-base shadow-xs' : 'hover:border-border-focus/60',
       )}
     >
@@ -72,7 +72,7 @@ export function ToolPanel() {
 
   return (
     <Panel className="w-12 flex flex-col items-center py-3 px-1 gap-2 z-10 transition-all duration-200 relative border-r border-border-base shrink-0 select-none">
-      <FieldLabel className="mb-0.5 text-[10px] tracking-wider uppercase">Tools</FieldLabel>
+      <FieldLabel className="mb-0.5 text-caption tracking-wider uppercase">Tools</FieldLabel>
 
       {visibleTools.map((tool) => {
         const Icon = tool.icon;
@@ -88,7 +88,7 @@ export function ToolPanel() {
               setActivePlugin(null);
             }}
           >
-            <Icon size={16} />
+            <Icon className="size-icon-md" />
           </ToolIconButton>
         );
       })}
@@ -96,8 +96,8 @@ export function ToolPanel() {
       {hasBottomActions && (
         <div className="mt-auto mb-2 border-t border-border-base pt-2 flex flex-col items-center w-full gap-2">
           {allowImport && (
-            <Button onClick={handleImportClick} title="Import" variant="icon" size="icon" className="rounded-md">
-              <Upload size={16} className="text-primary-base" />
+            <Button onClick={handleImportClick} title="Import" variant="icon" size="icon" className="rounded-control">
+              <Upload className="size-icon-md text-primary-text" />
             </Button>
           )}
 
@@ -107,9 +107,9 @@ export function ToolPanel() {
               title="Export Waypoints"
               variant="icon"
               size="icon"
-              className="rounded-md"
+              className="rounded-control"
             >
-              <Download size={16} className="text-primary-base" />
+              <Download className="size-icon-md text-primary-text" />
             </Button>
           )}
 
@@ -119,9 +119,9 @@ export function ToolPanel() {
               title="Settings & Plugins"
               variant="icon"
               size="icon"
-              className="rounded-md mt-1"
+              className="rounded-control mt-1"
             >
-              <Settings size={16} className="text-text-muted hover:text-text-base transition-colors" />
+              <Settings className="size-icon-md text-text-muted hover:text-text-base transition-colors" />
             </Button>
           )}
         </div>

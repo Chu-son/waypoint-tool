@@ -220,17 +220,17 @@ export function PropertiesPanel() {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4">
       <div className="mb-4">
-        <h2 className="text-sm font-bold text-text-base mb-1">
+        <h2 className="text-title font-bold text-text-base mb-1">
           {isMultiSelection
             ? `Multiple Selected (${selectedNodeIds.length})`
             : `Waypoint [${nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—'}]`}
         </h2>
         {!isMultiSelection && (
-          <p className="text-xs text-text-muted font-mono break-all flex items-center gap-1">
+          <p className="text-label text-text-muted font-mono break-all flex items-center gap-1">
             {node?.id}
             {anchorNodeId === node?.id && (
-              <span className="text-accent-anchor font-sans text-xs bg-accent-anchor/20 border border-accent-anchor/40 px-1.5 py-0.5 rounded flex items-center gap-1">
-                <Anchor size={11} className="shrink-0" />
+              <span className="text-accent-anchor font-sans text-label bg-accent-anchor/20 border border-accent-anchor/40 px-1.5 py-0.5 rounded-control flex items-center gap-1">
+                <Anchor className="size-icon-sm shrink-0" />
                 Anchor
               </span>
             )}

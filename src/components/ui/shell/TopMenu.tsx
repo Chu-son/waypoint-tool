@@ -46,7 +46,7 @@ function DropdownMenu({
         onClick={onClick}
         onMouseEnter={onMouseEnter}
         className={cn(
-          'px-3 py-1.5 text-[13px] font-medium transition-colors rounded-md',
+          'px-3 py-1.5 text-body font-medium transition-colors rounded-control',
           isOpen
             ? 'bg-surface-hover text-text-base shadow-inner'
             : 'text-text-muted hover:bg-surface-hover hover:text-text-base',
@@ -56,7 +56,7 @@ function DropdownMenu({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 min-w-56 bg-surface-panel/95 backdrop-blur-md border border-border-base shadow-2xl rounded-lg py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-100">
+        <div className="absolute left-0 top-full mt-1 min-w-56 bg-surface-raised border border-border-strong shadow-modal rounded-group py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-100">
           {options.map((opt, i) =>
             opt.divider ? (
               <div key={i} className="h-px bg-border-base/50 my-1 mx-2" />
@@ -70,7 +70,7 @@ function DropdownMenu({
                   onClose();
                 }}
                 className={cn(
-                  'w-[calc(100%-0.5rem)] mx-1 text-left px-2.5 py-1.5 text-[13px] flex justify-between items-center transition-colors group rounded-md',
+                  'w-[calc(100%-0.5rem)] mx-1 text-left px-2.5 py-1.5 text-body flex justify-between items-center transition-colors group rounded-control',
                   opt.disabled
                     ? 'text-text-muted/40 cursor-not-allowed hover:bg-transparent hover:text-text-muted/40'
                     : opt.danger
@@ -81,14 +81,14 @@ function DropdownMenu({
                 <div className="flex items-center gap-2 min-w-0">
                   {opt.checked !== undefined ? (
                     opt.checked ? (
-                      <Check size={14} className="text-primary-base shrink-0" />
+                      <Check className="size-icon-sm text-primary-text shrink-0" />
                     ) : (
                       <span className="w-3.5 shrink-0" />
                     )
                   ) : null}
                   <span className="truncate text-text-base">{opt.label}</span>
                 </div>
-                {opt.shortcut && <Kbd className="text-[10px] ml-3 shrink-0">{opt.shortcut}</Kbd>}
+                {opt.shortcut && <Kbd className="text-caption ml-3 shrink-0">{opt.shortcut}</Kbd>}
               </button>
             ),
           )}
@@ -119,9 +119,9 @@ function AppBrand() {
       {isCustomUiMode && customUiConfig?.brand?.logoUrl ? (
         <img src={customUiConfig.brand.logoUrl} alt="Logo" className="w-4 h-4 object-contain" />
       ) : (
-        <IconComponent size={16} className="text-primary-base rotate-45 transform fill-primary-base" />
+        <IconComponent className="size-icon-md text-primary-text rotate-45 transform fill-primary-base" />
       )}
-      <span className="text-[14px]">{brandName}</span>
+      <span className="text-title">{brandName}</span>
     </div>
   );
 }
@@ -133,14 +133,14 @@ function ProjectTitleBadge() {
 
   return (
     <div
-      className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 max-w-[32%] sm:max-w-[42%] md:max-w-[50%] rounded-md text-[12px] font-medium text-text-muted hover:text-text-base hover:bg-surface-hover/60 transition-colors pointer-events-auto cursor-default select-none group"
+      className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 max-w-[32%] sm:max-w-[42%] md:max-w-[50%] rounded-row text-label font-medium text-text-muted hover:text-text-base hover:bg-surface-hover transition-colors pointer-events-auto cursor-default select-none group"
       title={
         currentProjectPath ? `${currentProjectPath}${isDirty ? ' (未保存の変更あり)' : ''}` : '未保存のプロジェクト'
       }
       data-tauri-drag-region
       data-testid="project-title-badge"
     >
-      <FolderOpen size={13} className="shrink-0 text-text-muted/70 group-hover:text-text-base transition-colors" />
+      <FolderOpen className="size-icon-sm shrink-0 text-text-muted/70 group-hover:text-text-base transition-colors" />
       <span className="truncate text-text-base/90">{projectName}</span>
       {isDirty && (
         <span
@@ -158,21 +158,21 @@ function WindowControls({ onExit }: { onExit: () => void }) {
     <div className="flex items-center ml-auto">
       <button
         onClick={() => void AppAPI.minimizeWindow()}
-        className="p-1 hover:bg-surface-hover text-text-muted transition-colors rounded-md"
+        className="p-1 hover:bg-surface-hover text-text-muted transition-colors rounded-row"
       >
-        <Minus size={16} />
+        <Minus className="size-icon-md" />
       </button>
       <button
         onClick={() => void AppAPI.toggleMaximizeWindow()}
-        className="p-1 hover:bg-surface-hover text-text-muted transition-colors rounded-md mx-1"
+        className="p-1 hover:bg-surface-hover text-text-muted transition-colors rounded-row mx-1"
       >
-        <Square size={14} />
+        <Square className="size-icon-sm" />
       </button>
       <button
         onClick={onExit}
-        className="p-1 hover:bg-danger-base hover:text-text-inverse text-text-muted transition-colors rounded-md"
+        className="p-1 hover:bg-danger-base hover:text-text-inverse text-text-muted transition-colors rounded-row"
       >
-        <X size={16} />
+        <X className="size-icon-md" />
       </button>
     </div>
   );

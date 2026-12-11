@@ -47,12 +47,17 @@ export function AnnotationEditOverlay() {
   };
 
   const allSubtools: { type: AnnotationToolType; label: string; shortLabel: string; icon: React.ReactNode }[] = [
-    { type: 'point', label: '丸 (Point)', shortLabel: 'Point', icon: <CircleDot size={14} /> },
-    { type: 'oriented_point', label: '三角 (Oriented)', shortLabel: 'Oriented', icon: <Navigation size={14} /> },
-    { type: 'line', label: '線分 (Line)', shortLabel: 'Line', icon: <Minus size={14} /> },
-    { type: 'rect', label: '矩形 (Rect)', shortLabel: 'Rect', icon: <Square size={14} /> },
-    { type: 'circle', label: '円形 (Circle)', shortLabel: 'Circle', icon: <Circle size={14} /> },
-    { type: 'select', label: '選択', shortLabel: '選択', icon: <MousePointer size={14} /> },
+    { type: 'point', label: '丸 (Point)', shortLabel: 'Point', icon: <CircleDot className="size-icon-sm" /> },
+    {
+      type: 'oriented_point',
+      label: '三角 (Oriented)',
+      shortLabel: 'Oriented',
+      icon: <Navigation className="size-icon-sm" />,
+    },
+    { type: 'line', label: '線分 (Line)', shortLabel: 'Line', icon: <Minus className="size-icon-sm" /> },
+    { type: 'rect', label: '矩形 (Rect)', shortLabel: 'Rect', icon: <Square className="size-icon-sm" /> },
+    { type: 'circle', label: '円形 (Circle)', shortLabel: 'Circle', icon: <Circle className="size-icon-sm" /> },
+    { type: 'select', label: '選択', shortLabel: '選択', icon: <MousePointer className="size-icon-sm" /> },
   ];
 
   const subtools =
@@ -63,7 +68,7 @@ export function AnnotationEditOverlay() {
   return (
     <FloatingActionBanner
       ref={containerRef}
-      icon={<Palette size={16} className="animate-pulse text-primary-base" />}
+      icon={<Palette className="size-icon-md animate-pulse text-primary-text" />}
       title={isCompact ? 'アノテーション' : 'アノテーション配置・編集モード'}
       subtitle={
         selectedObj
@@ -75,14 +80,14 @@ export function AnnotationEditOverlay() {
       statusText={
         <div className="flex items-center gap-1.5 sm:gap-2 px-1 flex-nowrap shrink-0">
           {/* Subtool Selector */}
-          <div className="flex items-center gap-0.5 bg-surface-base/60 p-0.5 rounded-lg border border-border-base/30 flex-shrink-0">
+          <div className="flex items-center gap-0.5 bg-surface-group p-0.5 rounded-group border border-border-group flex-shrink-0">
             {subtools.map((st) => (
               <Button
                 key={st.type}
                 variant={activeAnnotationSubTool === st.type ? 'primary' : 'ghost'}
                 size="sm"
                 onClick={() => setActiveAnnotationSubTool(st.type)}
-                className={`h-7 text-xs ${isCompact ? 'w-7 p-0 justify-center' : 'px-2 gap-1'}`}
+                className={`h-7 text-label ${isCompact ? 'w-7 p-0 justify-center' : 'px-2 gap-1'}`}
                 title={`${st.label}ツールを選択`}
               >
                 {st.icon}
@@ -92,8 +97,8 @@ export function AnnotationEditOverlay() {
           </div>
 
           {/* Color Presets & Picker */}
-          <div className="flex items-center gap-1 border-l border-border-base/30 pl-1.5 sm:pl-2 flex-shrink-0">
-            {!isCompact && <span className="text-[11px] font-semibold text-text-muted">カラー:</span>}
+          <div className="flex items-center gap-1 border-l border-border-base pl-1.5 sm:pl-2 flex-shrink-0">
+            {!isCompact && <span className="text-caption font-semibold text-text-muted">カラー:</span>}
             <div className="flex items-center gap-0.5">
               {ANNOTATION_COLOR_PRESETS.map((preset) => (
                 <button
@@ -119,7 +124,7 @@ export function AnnotationEditOverlay() {
                   onChange={(e) => handleColorChange(e.target.value)}
                   className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                 />
-                <Palette size={9} className="text-text-muted" />
+                <Palette className="size-icon-sm text-text-muted" />
               </label>
             </div>
           </div>
@@ -130,7 +135,7 @@ export function AnnotationEditOverlay() {
           ? [
               {
                 label: '削除',
-                icon: <Trash2 size={14} />,
+                icon: <Trash2 className="size-icon-sm" />,
                 variant: 'danger' as const,
                 onClick: handleDeleteSelected,
                 title: '選択中のアノテーションを削除 (Delete)',
@@ -139,7 +144,7 @@ export function AnnotationEditOverlay() {
           : []),
         {
           label: '完了',
-          icon: <Check size={14} />,
+          icon: <Check className="size-icon-sm" />,
           variant: 'primary' as const,
           onClick: () => setAnnotationEditMode(false),
           title: '配置モードを終了',

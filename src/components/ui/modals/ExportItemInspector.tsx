@@ -38,14 +38,14 @@ export const ExportItemInspector = memo(function ExportItemInspector({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between pb-3 border-b border-border-base/30">
+      <div className="flex items-center justify-between pb-3 border-b border-border-base">
         <div className="flex items-center gap-2">
           {isMap ? (
-            <MapIcon size={16} className="text-accent-generator" />
+            <MapIcon className="size-icon-md text-accent-generator" />
           ) : (
-            <FileText size={16} className="text-primary-base" />
+            <FileText className="size-icon-md text-primary-text" />
           )}
-          <span className="font-bold text-sm text-text-base">
+          <span className="font-bold text-title text-text-base">
             {isMap ? 'マップ出力設定' : 'ウェイポイント出力設定'}
           </span>
         </div>
@@ -53,16 +53,16 @@ export const ExportItemInspector = memo(function ExportItemInspector({
           variant="ghost"
           size="sm"
           onClick={() => onDeleteItem(item.id)}
-          className="h-7 text-xs text-text-danger hover:bg-status-danger/10 px-2"
+          className="h-7 text-label text-text-danger hover:bg-status-danger/10 px-2"
         >
-          <Trash2 size={13} className="mr-1" />
+          <Trash2 className="size-icon-sm mr-1" />
           この項目を削除
         </Button>
       </div>
 
       {/* Source Selection */}
       <div className="space-y-1.5">
-        <Label className="text-xs font-bold text-text-muted">出力ソース (データ元)</Label>
+        <Label className="text-label font-bold text-text-muted">出力ソース (データ元)</Label>
         {isMap ? (
           <div className="flex flex-col gap-2">
             <select
@@ -74,7 +74,7 @@ export const ExportItemInspector = memo(function ExportItemInspector({
                   update({ type: 'map_region', sourceId: e.target.value });
                 }
               }}
-              className="h-8 text-xs rounded-md bg-surface-base border border-border-base/40 text-text-base px-2"
+              className="h-8 text-label rounded-control bg-surface-base border border-border-base text-text-base px-2"
             >
               <option value="__all__">{'全マップ領域を一括出力 ({{name}}置換)'}</option>
               {exportRegions.map((r) => (
@@ -84,7 +84,7 @@ export const ExportItemInspector = memo(function ExportItemInspector({
               ))}
             </select>
             {exportRegions.length === 0 && (
-              <p className="text-[11px] text-accent-generator/80">
+              <p className="text-caption text-accent-generator/80">
                 ※ マップ領域が未作成です。ツールバーの「Export Region」ツールで領域を作成してください。
               </p>
             )}
@@ -124,9 +124,9 @@ export const ExportItemInspector = memo(function ExportItemInspector({
 
       {/* Map Format Options */}
       {isMap && (
-        <div className="space-y-1.5 pt-2 border-t border-border-base/30">
-          <Label className="text-xs font-bold text-text-muted">マップ出力フォーマット</Label>
-          <div className="flex gap-4 text-xs">
+        <div className="space-y-1.5 pt-2 border-t border-border-base">
+          <Label className="text-label font-bold text-text-muted">マップ出力フォーマット</Label>
+          <div className="flex gap-4 text-label">
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="radio"
@@ -172,15 +172,15 @@ export const ExportItemInspector = memo(function ExportItemInspector({
 
       {/* Waypoint High-Res Image Option */}
       {!isMap && (
-        <div className="pt-2 border-t border-border-base/30">
-          <label className="flex items-center gap-2 cursor-pointer text-xs">
+        <div className="pt-2 border-t border-border-base">
+          <label className="flex items-center gap-2 cursor-pointer text-label">
             <Checkbox
               checked={item.includeMapImage || false}
               onChange={(e) => update({ includeMapImage: e.target.checked })}
             />
             <span className="font-semibold text-text-base">High-Res Map Shot (.png) を同梱出力</span>
           </label>
-          <p className="text-[11px] text-text-muted mt-1 ml-6">
+          <p className="text-caption text-text-muted mt-1 ml-6">
             ウェイポイントが配置されたキャンバス画像（.png）を同名で出力します。
           </p>
         </div>

@@ -24,14 +24,14 @@ export function MapThresholdSection({ layer, onUpdate }: MapThresholdSectionProp
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold text-text-base flex items-center gap-1.5">
+        <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-occupancy-unknown inline-block" />
           Occupancy Thresholds
         </span>
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 px-1.5 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-6 px-1.5 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() =>
             onUpdate({
               occupied_thresh: occupancySettings?.defaultOccupiedThresh ?? 0.65,
@@ -41,12 +41,12 @@ export function MapThresholdSection({ layer, onUpdate }: MapThresholdSectionProp
           }
           title="Reset thresholds to project defaults"
         >
-          <RotateCcw size={11} />
+          <RotateCcw className="size-icon-sm" />
           <span>Reset</span>
         </Button>
       </div>
 
-      <div className="h-2 w-full rounded overflow-hidden flex border border-border-base/40">
+      <div className="h-2 w-full rounded-control overflow-hidden flex border border-border-base">
         <div
           style={{ width: `${Math.min(100, Math.max(0, freeThresh * 100))}%` }}
           className="bg-occupancy-free/80"
@@ -85,11 +85,11 @@ export function MapThresholdSection({ layer, onUpdate }: MapThresholdSectionProp
         onChange={(e) => onUpdate({ free_thresh: Math.min(parseFloat(e.target.value), occThresh) })}
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] text-text-muted font-medium">Negate</span>
+        <span className="text-caption text-text-muted font-medium">Negate</span>
         <Select
           value={negate}
           onChange={(e) => onUpdate({ negate: parseInt(e.target.value) as 0 | 1 })}
-          className="h-6 text-[11px] bg-surface-base border-border-base/50 w-32 py-0"
+          className="h-6 text-caption bg-surface-base border-border-base w-32 py-0"
         >
           <option value={0}>0 (Standard)</option>
           <option value={1}>1 (Inverted)</option>

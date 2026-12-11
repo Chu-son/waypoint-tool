@@ -79,13 +79,13 @@ export function DockRail({ side, groups, onTabClick, onTabContextMenu }: DockRai
                     onClick={() => onTabClick(tab.id)}
                     onContextMenu={onTabContextMenu ? (e) => onTabContextMenu(tab.id, e) : undefined}
                     className={cn(
-                      'py-2 px-1 rounded-md flex items-center gap-1.5 cursor-pointer select-none transition-colors',
-                      'text-[11px] font-semibold tracking-wide',
+                      'py-2 px-1 rounded-control flex items-center gap-1.5 cursor-pointer select-none transition-colors',
+                      'text-caption font-semibold tracking-wide',
                       // Left rail: the label reads bottom to top, so its icon goes next to the start of the text.
                       side === 'left' ? 'flex-col-reverse' : 'flex-col',
                       isShown
-                        ? 'text-primary-base bg-primary-base/15 font-bold shadow-sm'
-                        : 'text-text-muted hover:text-text-base hover:bg-surface-hover/60',
+                        ? 'text-primary-text bg-primary-base/15 font-bold shadow-sm'
+                        : 'text-text-muted hover:text-text-base hover:bg-surface-hover',
                     )}
                   >
                     <span className="shrink-0">{tab.icon}</span>

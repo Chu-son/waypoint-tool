@@ -61,18 +61,18 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
       <div
         onClick={onSelect}
         className={cn(
-          'space-y-2 rounded-lg p-2.5 transition-all border',
+          'space-y-2 rounded-group p-2.5 transition-all border',
           onSelect && 'cursor-pointer',
           isActive
             ? 'bg-primary-base/10 border-primary-base ring-2 ring-primary-base/30 shadow-sm'
-            : 'bg-surface-base/40 border-border-base/40 hover:bg-surface-hover/60',
+            : 'bg-surface-group border-border-group hover:bg-surface-hover',
         )}
       >
-        <Label className="text-[13px] font-semibold text-text-base flex items-center gap-2 cursor-pointer">
+        <Label className="text-body font-semibold text-text-base flex items-center gap-2 cursor-pointer">
           {totalSteps > 1 && (
             <span
               className={cn(
-                'w-5 h-5 rounded-full text-[10px] flex items-center justify-center font-bold shrink-0',
+                'w-5 h-5 rounded-full text-caption flex items-center justify-center font-bold shrink-0',
                 isActive
                   ? 'bg-primary-base text-text-inverse shadow-sm'
                   : hasData
@@ -87,7 +87,7 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
         </Label>
 
         {isActive && !hasData && (
-          <p className="text-[10px] text-primary-base font-medium opacity-80">
+          <p className="text-caption text-primary-text font-medium opacity-80">
             {input.type === 'rectangle'
               ? '▶ Click and drag on map to draw'
               : isPointsType
@@ -102,20 +102,20 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
           </p>
         )}
 
-        {input.description && <p className="text-[10px] text-text-muted/70 leading-tight mb-1">{input.description}</p>}
+        {input.description && <p className="text-caption text-text-muted/70 leading-tight mb-1">{input.description}</p>}
 
         {input.type === 'point' && (
-          <div className="bg-surface-base p-2 rounded-md border border-border-base/50">
+          <div className="bg-surface-base p-2 rounded-control border border-border-base">
             {interactionData ? (
               <PointForm data={interactionData} onChange={onUpdate} precision={decimalPrecision} />
             ) : (
-              <div className="py-1 text-center text-text-muted/50 italic text-[11px]">Click on map to define</div>
+              <div className="py-1 text-center text-text-muted/50 italic text-caption">Click on map to define</div>
             )}
           </div>
         )}
 
         {isPointsType && (
-          <div className="bg-surface-base p-2 rounded-md border border-border-base/50">
+          <div className="bg-surface-base p-2 rounded-control border border-border-base">
             <PointsListForm
               data={Array.isArray(interactionData) ? interactionData : []}
               onChange={onUpdate}
@@ -128,11 +128,11 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
         )}
 
         {input.type === 'rectangle' && (
-          <div className="bg-surface-base p-2 rounded-md border border-border-base/50">
+          <div className="bg-surface-base p-2 rounded-control border border-border-base">
             {interactionData?.center ? (
               <RectangleForm data={interactionData} onChange={onUpdate} precision={decimalPrecision} showFooterHint />
             ) : (
-              <div className="py-1 text-center text-text-muted/50 italic text-[11px]">
+              <div className="py-1 text-center text-text-muted/50 italic text-caption">
                 Click and drag on map to draw
               </div>
             )}
@@ -140,7 +140,7 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
         )}
 
         {input.type === 'waypoint' && (
-          <div className="bg-surface-base border border-border-base/50 rounded-md p-2">
+          <div className="bg-surface-base border border-border-base rounded-control p-2">
             <WaypointSelectForm
               value={interactionData}
               onChange={onUpdate}
@@ -153,13 +153,13 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
         )}
 
         {input.type === 'annotation' && (
-          <div className="bg-surface-base border border-border-base/50 rounded-md p-2">
+          <div className="bg-surface-base border border-border-base rounded-control p-2">
             <AnnotationSelectForm input={input} value={interactionData} onChange={onUpdate} />
           </div>
         )}
 
         {input.type === 'custom_layer' && (
-          <div className="bg-surface-base border border-border-base/50 rounded-md p-2">
+          <div className="bg-surface-base border border-border-base rounded-control p-2">
             <CustomLayerSelectForm input={input} value={interactionData} onChange={onUpdate} />
           </div>
         )}
@@ -169,10 +169,10 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
 
   // Edit Mode (PropertiesPanel)
   return (
-    <div className="space-y-2 pt-3 border-t border-border-base/50">
-      <Label className="text-[13px] font-bold text-primary-base flex items-center justify-between uppercase tracking-tight">
+    <div className="space-y-2 pt-3 border-t border-border-base">
+      <Label className="text-body font-bold text-primary-text flex items-center justify-between uppercase tracking-tight">
         <span>{label}</span>
-        <span className="text-[10px] text-text-muted font-normal opacity-70 normal-case">
+        <span className="text-caption text-text-muted font-normal opacity-70 normal-case">
           (
           {input.type === 'point'
             ? 'Point'

@@ -117,7 +117,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
         onContextMenu={(e) => onContextMenu(e, id)}
         style={{ paddingLeft: `${Math.min(depth * 10 + 6, 32)}px` }}
         className={cn(
-          'group relative flex items-center justify-between gap-1 py-1 pr-1.5 rounded-md text-xs transition-colors cursor-pointer border overflow-hidden',
+          'group relative flex items-center justify-between gap-1 py-1 pr-1.5 rounded-control text-label transition-colors cursor-pointer border overflow-hidden',
           isSelected
             ? isGenerator
               ? 'bg-accent-generator/15 border-accent-generator/50 text-text-base'
@@ -126,7 +126,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
               ? isGenerator
                 ? 'bg-accent-generator/10 border-accent-generator/40 ring-1 ring-accent-generator/25 text-text-base'
                 : 'bg-primary-base/10 border-primary-base/40 ring-1 ring-primary-base/25 text-text-base'
-              : 'bg-surface-panel/40 hover:bg-surface-hover border-border-base/40 text-text-muted hover:text-text-base',
+              : 'bg-surface-group hover:bg-surface-hover border-border-group text-text-muted hover:text-text-base',
           isFlashing && 'ring-2 ring-primary-base ring-offset-1 shadow-lg bg-primary-base/25 animate-pulse',
           isAnchor && 'border-accent-anchor/60 bg-accent-anchor/20',
           flags.hidden && 'opacity-70',
@@ -142,7 +142,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
             {...listeners}
             className="cursor-grab active:cursor-grabbing text-text-muted/40 hover:text-text-muted shrink-0 touch-none"
           >
-            <GripVertical size={13} />
+            <GripVertical className="size-icon-sm" />
           </div>
 
           {/* Expand/Collapse Chevron for Groups/Generators */}
@@ -154,11 +154,10 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
               }}
               aria-label={isExpanded ? 'Collapse' : 'Expand'}
               aria-expanded={!!isExpanded}
-              className="p-0.5 hover:bg-surface-hover rounded text-text-muted hover:text-text-base transition-transform shrink-0"
+              className="p-0.5 hover:bg-surface-hover rounded-row text-text-muted hover:text-text-base transition-transform shrink-0"
             >
               <ChevronRight
-                size={13}
-                className={cn('transition-transform duration-150', isExpanded ? 'rotate-90' : '')}
+                className={cn('size-icon-sm', 'transition-transform duration-150', isExpanded ? 'rotate-90' : '')}
               />
             </button>
           ) : (
@@ -168,11 +167,11 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
           {/* Node Icon */}
           <div className="shrink-0 flex items-center">
             {isGenerator ? (
-              <Layers size={13} className="text-accent-generator" />
+              <Layers className="size-icon-sm text-accent-generator" />
             ) : isGroup ? (
-              <Folder size={13} className="text-accent-anchor" />
+              <Folder className="size-icon-sm text-accent-anchor" />
             ) : (
-              <Target size={13} className="text-primary-base" />
+              <Target className="size-icon-sm text-primary-text" />
             )}
           </div>
 
@@ -187,7 +186,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
             <div className="flex items-center gap-1 min-w-0 flex-1 truncate">
               {!isContainer && (
                 <span
-                  className="opacity-60 font-mono text-[11px] shrink-0"
+                  className="opacity-60 font-mono text-caption shrink-0"
                   title={globalIndex === undefined ? '抑制中のため番号はありません' : undefined}
                 >
                   [{globalIndex === undefined ? '—' : globalIndex + indexStartIndex}]
@@ -201,7 +200,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
               </span>
               {isAnchor && (
                 <span title="Anchor Point" className="shrink-0 flex items-center">
-                  <Anchor size={12} className="text-accent-anchor" />
+                  <Anchor className="size-icon-sm text-accent-anchor" />
                 </span>
               )}
             </div>
@@ -220,7 +219,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
 
           {/* Item Count Badge for Groups/Generators */}
           {isContainer && (
-            <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted border border-border-base/30 shrink-0 font-mono font-bold">
+            <span className="text-caption px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted border border-border-base shrink-0 font-mono font-bold">
               {childCount}
             </span>
           )}
@@ -229,7 +228,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
         <div className="flex items-center gap-0.5 shrink-0 ml-1">
           <TreeToggleButton
             pressed={ownSuppressed}
-            icon={<Ban size={11} />}
+            icon={<Ban className="size-icon-sm" />}
             label={ownSuppressed ? `${rowName} の抑制を解除する` : `${rowName} を抑制する`}
             title={
               flags.suppressedByAncestor
@@ -246,7 +245,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
           />
           <TreeToggleButton
             pressed={ownHidden}
-            icon={flags.hidden ? <EyeOff size={11} /> : <Eye size={11} />}
+            icon={flags.hidden ? <EyeOff className="size-icon-sm" /> : <Eye className="size-icon-sm" />}
             label={ownHidden ? `${rowName} を表示する` : `${rowName} を非表示にする`}
             title={
               flags.hiddenByAncestor

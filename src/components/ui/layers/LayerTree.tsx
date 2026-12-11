@@ -18,7 +18,7 @@ const Badge = ({ children, title, className }: { children: React.ReactNode; titl
   <span
     title={title}
     className={cn(
-      'text-[9px] font-bold uppercase px-1 rounded shrink-0 hidden xs:inline-block sm:inline-block',
+      'text-caption font-bold uppercase px-1 rounded-control shrink-0 hidden xs:inline-block sm:inline-block',
       className,
     )}
   >
@@ -81,12 +81,12 @@ export function LayerTree() {
       return {
         name: group.name,
         icon: row.isExpanded ? (
-          <FolderOpen size={13} className="text-accent-anchor" />
+          <FolderOpen className="size-icon-sm text-accent-anchor" />
         ) : (
-          <Folder size={13} className="text-accent-anchor" />
+          <Folder className="size-icon-sm text-accent-anchor" />
         ),
         badges: (
-          <span className="text-[9px] px-1.5 rounded-full bg-surface-hover text-text-muted border border-border-base/30 shrink-0 font-mono font-bold">
+          <span className="text-caption px-1.5 rounded-full bg-surface-hover text-text-muted border border-border-base shrink-0 font-mono font-bold">
             {group.children_ids.length}
           </span>
         ),
@@ -101,11 +101,11 @@ export function LayerTree() {
       const isTarget = isMapEditMode && activeMapLayerId === map.id;
       return {
         name: map.name,
-        icon: <MapIcon size={13} className="text-accent-generator" />,
+        icon: <MapIcon className="size-icon-sm text-accent-generator" />,
         badges: (
           <>
             {shared > 1 && (
-              <Badge title="同じマップを他のレイヤーと共有しています" className="bg-primary-base/15 text-primary-base">
+              <Badge title="同じマップを他のレイヤーと共有しています" className="bg-primary-base/15 text-primary-text">
                 ×{shared}
               </Badge>
             )}
@@ -137,7 +137,7 @@ export function LayerTree() {
             }}
             className={cn('w-5 h-5 p-0', isTarget ? 'text-accent-generator' : 'text-text-muted/50')}
           >
-            <Crop size={11} />
+            <Crop className="size-icon-sm" />
           </Button>
         ) : undefined,
         visible: map.visible,
@@ -152,16 +152,16 @@ export function LayerTree() {
     return {
       name: layer.name,
       icon: isManual ? (
-        <Pencil size={13} className="text-primary-base" />
+        <Pencil className="size-icon-sm text-primary-text" />
       ) : (
-        <Sparkles size={13} className="text-accent-automation" />
+        <Sparkles className="size-icon-sm text-accent-automation" />
       ),
       badges: layer.is_reference ? (
         <Badge
           title="参照レイヤー（合成・エクスポートしない）"
           className="bg-accent-reference/20 text-accent-reference"
         >
-          <Bookmark size={9} className="inline fill-accent-reference" /> Ref
+          <Bookmark className="size-icon-sm inline fill-accent-reference" /> Ref
         </Badge>
       ) : undefined,
       actions: (
@@ -181,9 +181,9 @@ export function LayerTree() {
             if (isManual) toggleVectorEdit(layer.id);
             else select([layer.id]);
           }}
-          className={cn('w-5 h-5 p-0', isEditing ? 'text-primary-base bg-primary-base/15' : 'text-text-muted/60')}
+          className={cn('w-5 h-5 p-0', isEditing ? 'text-primary-text bg-primary-base/15' : 'text-text-muted/60')}
         >
-          {isManual ? <Pencil size={11} /> : <Settings2 size={11} />}
+          {isManual ? <Pencil className="size-icon-sm" /> : <Settings2 className="size-icon-sm" />}
         </Button>
       ),
       visible: layer.visible,

@@ -44,7 +44,7 @@ export function MapLayerInspector({ id }: { id: string }) {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
       <LayerInspectorHeader
-        icon={<MapIcon size={16} className="text-accent-generator" />}
+        icon={<MapIcon className="size-icon-md text-accent-generator" />}
         kind={sharedCount > 1 ? `Map Layer (shared ×${sharedCount})` : 'Map Layer'}
         name={layer.name}
         onRename={(name) => updateMapLayer(id, { name })}
@@ -68,8 +68,8 @@ export function MapLayerInspector({ id }: { id: string }) {
         onSetPoseLinked={(linked) => setMapLayerPoseLinked(id, linked)}
       />
 
-      <div className="space-y-2 pt-3 border-t border-border-base/30">
-        <span className="text-[11px] font-bold text-text-base">Display</span>
+      <div className="space-y-2 pt-3 border-t border-border-base">
+        <span className="text-caption font-bold text-text-base">Display</span>
         <Slider
           {...historyEditHandlers}
           label="Layer Opacity"
@@ -86,7 +86,7 @@ export function MapLayerInspector({ id }: { id: string }) {
             aria-label="Blend Mode"
             value={layer.blend_mode || 'overwrite'}
             onChange={(e) => updateMapLayer(id, { blend_mode: e.target.value as MapBlendMode })}
-            className="text-xs border-border-base/50 h-7"
+            className="text-label border-border-base h-7"
           >
             {BLEND_MODE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -97,11 +97,11 @@ export function MapLayerInspector({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="pt-3 border-t border-border-base/30">
+      <div className="pt-3 border-t border-border-base">
         <MapClipEditor layer={layer} onChange={(clip) => updateMapLayer(id, { clip })} />
       </div>
 
-      <div className="pt-3 border-t border-border-base/30">
+      <div className="pt-3 border-t border-border-base">
         <MapThresholdSection
           layer={layer}
           onUpdate={(updates) => {

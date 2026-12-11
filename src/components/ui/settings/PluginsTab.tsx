@@ -71,15 +71,15 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
                   void notify(`リロードに失敗しました: ${String(err)}`);
                 }
               }}
-              className="text-text-muted hover:text-text-base border-border-base/30"
+              className="text-text-muted hover:text-text-base border-border-base"
             >
-              <RefreshCw size={14} className="mr-1" /> Reload All
+              <RefreshCw className="size-icon-sm mr-1" /> Reload All
             </Button>
             <Button variant="secondary" size="sm" onClick={() => importPluginFolders(lastDirectory)}>
-              <Plus size={14} className="mr-1" /> Add Folder
+              <Plus className="size-icon-sm mr-1" /> Add Folder
             </Button>
             <Button variant="primary" size="sm" onClick={() => scaffoldNewPlugin(lastDirectory)}>
-              <Plus size={14} className="mr-1" /> Create New
+              <Plus className="size-icon-sm mr-1" /> Create New
             </Button>
           </>
         }

@@ -30,7 +30,7 @@ export function ElementCopyOverlay() {
 
   return (
     <FloatingActionBanner
-      icon={<Copy size={16} className="animate-pulse" />}
+      icon={<Copy className="size-icon-md animate-pulse" />}
       title={`${elementCopyState.field.toUpperCase()} コピー中`}
       subtitle={elementCopyState.coordSystem === 'world' ? 'World' : 'Anchor 相対'}
       valueDisplay={elementCopyState.value}
@@ -38,7 +38,7 @@ export function ElementCopyOverlay() {
         <div className="truncate min-w-0">
           {targetNode ? (
             <span className="text-accent-generator font-medium flex items-center gap-1.5 truncate">
-              <Target size={13} className="shrink-0" />
+              <Target className="size-icon-sm shrink-0" />
               Waypoint [{targetIndex >= 0 ? targetIndex + indexStartIndex : '?'}] に適用中
             </span>
           ) : (
@@ -49,7 +49,7 @@ export function ElementCopyOverlay() {
       actions={[
         {
           label: 'ペースト確定',
-          icon: <Check size={14} />,
+          icon: <Check className="size-icon-sm" />,
           variant: 'primary',
           disabled: !targetNode,
           onClick: handleConfirmPaste,
@@ -57,7 +57,7 @@ export function ElementCopyOverlay() {
         },
         {
           label: '完了',
-          icon: <X size={14} />,
+          icon: <X className="size-icon-sm" />,
           variant: 'secondary',
           onClick: clearElementCopyState,
           title: 'コピーモードを終了',

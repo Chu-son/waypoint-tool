@@ -10,7 +10,7 @@ export function GeoAttribution() {
   if (!attribution) return null;
 
   return (
-    <div className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-surface-panel/80 text-[10px] text-text-muted pointer-events-none select-none">
+    <div className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded-control bg-surface-panel/80 text-caption text-text-muted pointer-events-none select-none">
       {attribution}
     </div>
   );

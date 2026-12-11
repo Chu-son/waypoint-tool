@@ -38,17 +38,17 @@ import type { TreeRowContent } from './core/TreeRow';
 function annotationIcon(type: AnnotationType) {
   switch (type) {
     case 'point':
-      return <CircleDot size={13} className="text-primary-base" />;
+      return <CircleDot className="size-icon-sm text-primary-text" />;
     case 'oriented_point':
-      return <Navigation size={13} className="text-accent-generator" />;
+      return <Navigation className="size-icon-sm text-accent-generator" />;
     case 'line':
-      return <Minus size={13} className="text-accent-anchor" />;
+      return <Minus className="size-icon-sm text-accent-anchor" />;
     case 'rect':
-      return <Square size={13} className="text-accent-reference" />;
+      return <Square className="size-icon-sm text-accent-reference" />;
     case 'circle':
-      return <Circle size={13} className="text-accent-reference" />;
+      return <Circle className="size-icon-sm text-accent-reference" />;
     default:
-      return <CircleDot size={13} />;
+      return <CircleDot className="size-icon-sm" />;
   }
 }
 
@@ -127,14 +127,14 @@ export function AnnotationTree() {
       return {
         name: group.name,
         icon: isGenerator ? (
-          <Wand2 size={13} className="text-primary-base" />
+          <Wand2 className="size-icon-sm text-primary-text" />
         ) : row.isExpanded ? (
-          <FolderOpen size={13} className="text-accent-anchor" />
+          <FolderOpen className="size-icon-sm text-accent-anchor" />
         ) : (
-          <Folder size={13} className="text-accent-anchor" />
+          <Folder className="size-icon-sm text-accent-anchor" />
         ),
         badges: (
-          <span className="text-[9px] px-1.5 rounded-full bg-surface-hover text-text-muted border border-border-base/30 shrink-0 font-mono font-bold">
+          <span className="text-caption px-1.5 rounded-full bg-surface-hover text-text-muted border border-border-base shrink-0 font-mono font-bold">
             {group.children_ids?.length ?? 0}
           </span>
         ),
@@ -159,7 +159,7 @@ export function AnnotationTree() {
         </span>
       ),
       badges: (
-        <span className="text-[9px] px-1 rounded bg-surface-hover/80 text-text-muted border border-border-base/30 shrink-0 font-mono hidden xs:inline-block sm:inline-block">
+        <span className="text-caption px-1 rounded-control bg-surface-hover text-text-muted border border-border-base shrink-0 font-mono hidden xs:inline-block sm:inline-block">
           {TYPE_LABELS[obj.type] ?? obj.type}
         </span>
       ),
@@ -174,12 +174,12 @@ export function AnnotationTree() {
             }}
             className={cn(
               'w-5 h-5 p-0 hover:bg-surface-hover',
-              obj.labelVisible ? 'text-primary-base' : 'text-text-muted/40 hover:text-text-muted',
+              obj.labelVisible ? 'text-primary-text' : 'text-text-muted/40 hover:text-text-muted',
             )}
             title={obj.labelVisible ? 'ラベル: 表示中' : 'ラベル: 非表示中'}
             aria-label={`${obj.name} のラベルを${obj.labelVisible ? '隠す' : '表示する'}`}
           >
-            <Tag size={11} />
+            <Tag className="size-icon-sm" />
           </Button>
           <DeleteButton name={obj.name} onDelete={() => removeAnnotationObjects([row.id])} />
         </>
@@ -223,8 +223,8 @@ export function AnnotationTree() {
       {/* Header Bar */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-text-base uppercase tracking-wider">Annotations</span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted font-bold">
+          <span className="text-label font-bold text-text-base uppercase tracking-wider">Annotations</span>
+          <span className="text-caption px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted font-bold">
             {Object.keys(annotationObjects).length}
           </span>
         </div>
@@ -236,12 +236,12 @@ export function AnnotationTree() {
             size="sm"
             onClick={() => setShowAnnotationLabels(!showAnnotationLabels)}
             className={cn(
-              'h-6 px-1.5 text-[11px] gap-1',
-              showAnnotationLabels ? 'text-primary-base' : 'text-text-muted',
+              'h-6 px-1.5 text-caption gap-1',
+              showAnnotationLabels ? 'text-primary-text' : 'text-text-muted',
             )}
             title={showAnnotationLabels ? '全ラベル非表示' : '全ラベル表示'}
           >
-            <Tag size={12} />
+            <Tag className="size-icon-sm" />
           </Button>
 
           {/* Toggle All Annotations */}
@@ -249,10 +249,10 @@ export function AnnotationTree() {
             variant="ghost"
             size="sm"
             onClick={() => setShowAnnotations(!showAnnotations)}
-            className={cn('h-6 px-1.5 text-[11px] gap-1', showAnnotations ? 'text-text-base' : 'text-text-muted')}
+            className={cn('h-6 px-1.5 text-caption gap-1', showAnnotations ? 'text-text-base' : 'text-text-muted')}
             title={showAnnotations ? '全アノテーション非表示' : '全アノテーション表示'}
           >
-            {showAnnotations ? <Eye size={12} /> : <EyeOff size={12} />}
+            {showAnnotations ? <Eye className="size-icon-sm" /> : <EyeOff className="size-icon-sm" />}
           </Button>
 
           {/* Add Annotation Button */}
@@ -260,10 +260,10 @@ export function AnnotationTree() {
             variant={isAnnotationEditMode ? 'primary' : 'secondary'}
             size="sm"
             onClick={() => setAnnotationEditMode(true)}
-            className="h-6 px-2 text-[11px] font-bold gap-1 shadow-xs"
+            className="h-6 px-2 text-caption font-bold gap-1 shadow-xs"
             title="アノテーション配置モードを開始"
           >
-            <Plus size={12} />
+            <Plus className="size-icon-sm" />
             <span>Add</span>
           </Button>
         </div>
@@ -288,7 +288,7 @@ export function AnnotationTree() {
         }}
         flashingId={flashingId}
         emptyState={
-          <div className="text-center py-4 text-xs text-text-muted/60 italic bg-surface-panel/20 rounded-xl border border-border-base/20">
+          <div className="text-center py-4 text-label text-text-muted/60 italic bg-surface-group rounded-group border border-border-group">
             アノテーションがありません。「+ Add」ボタンから配置できます。
           </div>
         }
@@ -299,13 +299,13 @@ export function AnnotationTree() {
           {contextMenu.id === null ? (
             <>
               <ContextMenuItem
-                icon={<ClipboardPaste size={13} className="text-primary-base" />}
+                icon={<ClipboardPaste className="size-icon-sm text-primary-text" />}
                 onSelect={() => pasteMapElements({ asGroup: false })}
               >
                 貼り付け (Paste)
               </ContextMenuItem>
               <ContextMenuItem
-                icon={<FolderPlus size={13} className="text-primary-base" />}
+                icon={<FolderPlus className="size-icon-sm text-primary-text" />}
                 onSelect={() => pasteMapElements({ asGroup: true })}
               >
                 グループで貼り付け
@@ -324,7 +324,7 @@ export function AnnotationTree() {
                 <>
                   <ContextMenuItem
                     emphasis="strong"
-                    icon={<FolderPlus size={13} className="text-accent-anchor" />}
+                    icon={<FolderPlus className="size-icon-sm text-accent-anchor" />}
                     onSelect={handleCreateGroup}
                   >
                     {targetIds.length > 1
@@ -332,14 +332,14 @@ export function AnnotationTree() {
                       : 'グループ化 (Ctrl+G)'}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Edit2 size={13} className="text-primary-base" />}
+                    icon={<Edit2 className="size-icon-sm text-primary-text" />}
                     onSelect={() => setEditingId(contextId)}
                   >
                     名前を変更 (F2)
                   </ContextMenuItem>
                   {isGroup && (
                     <ContextMenuItem
-                      icon={<Unlink size={13} className="text-accent-anchor" />}
+                      icon={<Unlink className="size-icon-sm text-accent-anchor" />}
                       onSelect={() => ungroupAnnotationItems([contextId])}
                     >
                       グループ解除 (Ctrl+Shift+G)
@@ -349,37 +349,37 @@ export function AnnotationTree() {
                   <ContextMenuSeparator />
 
                   <ContextMenuItem
-                    icon={<Scissors size={13} className="text-accent-automation" />}
+                    icon={<Scissors className="size-icon-sm text-accent-automation" />}
                     onSelect={() => cutSelectedMapElements()}
                   >
                     {isMultiSelected ? `選択項目を切り取り (${targetIds.length})` : '切り取り (Cut)'}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Copy size={13} className="text-accent-automation" />}
+                    icon={<Copy className="size-icon-sm text-accent-automation" />}
                     onSelect={() => copySelectedMapElements()}
                   >
                     {isMultiSelected ? `選択項目をコピー (${targetIds.length})` : 'コピー (Copy)'}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<ClipboardPaste size={13} className="text-primary-base" />}
+                    icon={<ClipboardPaste className="size-icon-sm text-primary-text" />}
                     onSelect={() => pasteMapElements({ asGroup: false })}
                   >
                     貼り付け (Paste)
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<FolderPlus size={13} className="text-primary-base" />}
+                    icon={<FolderPlus className="size-icon-sm text-primary-text" />}
                     onSelect={() => pasteMapElements({ asGroup: true })}
                   >
                     グループで貼り付け
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Copy size={13} className="text-accent-automation" />}
+                    icon={<Copy className="size-icon-sm text-accent-automation" />}
                     onSelect={() => duplicateAnnotations(targetIds)}
                   >
                     {isMultiSelected ? `選択項目を複製 (${targetIds.length})` : '複製 (Duplicate)'}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Code2 size={13} className="text-accent-automation" />}
+                    icon={<Code2 className="size-icon-sm text-accent-automation" />}
                     onSelect={() => {
                       if (isGroup) {
                         openPluginDataModal(
@@ -399,7 +399,7 @@ export function AnnotationTree() {
                     内部プロパティを表示
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Folder size={13} className="text-text-muted" />}
+                    icon={<Folder className="size-icon-sm text-text-muted" />}
                     onSelect={() => select([contextId])}
                   >
                     インスペクターを開く
@@ -409,7 +409,7 @@ export function AnnotationTree() {
 
                   <ContextMenuItem
                     tone="danger"
-                    icon={<Trash2 size={13} />}
+                    icon={<Trash2 className="size-icon-sm" />}
                     onSelect={() => removeAnnotationObjects(targetIds)}
                   >
                     {isMultiSelected ? `選択項目を削除 (${targetIds.length})` : '削除 (Delete)'}
@@ -437,7 +437,7 @@ function DeleteButton({ name, onDelete }: { name: string; onDelete: () => void }
       title="削除"
       aria-label={`${name} を削除`}
     >
-      <Trash2 size={11} />
+      <Trash2 className="size-icon-sm" />
     </Button>
   );
 }

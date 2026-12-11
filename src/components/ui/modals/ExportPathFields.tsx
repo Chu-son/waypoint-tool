@@ -69,7 +69,7 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
 
   const textField = (field: TextField, label: string, placeholder: string) => (
     <div className="flex flex-col gap-1 min-w-0">
-      <span className="text-[10px] text-text-muted">{label}</span>
+      <span className="text-caption text-text-muted">{label}</span>
       <Input
         ref={inputs[field]}
         aria-label={label}
@@ -77,32 +77,32 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
         onChange={(e) => update({ [field]: e.target.value })}
         onSelect={rememberCaret(field)}
         placeholder={placeholder}
-        className="h-8 text-xs font-mono"
+        className="h-8 text-label font-mono"
       />
     </div>
   );
 
   return (
     <div className="space-y-2">
-      <Label className="text-xs font-bold text-text-muted">出力パス (出力ルートからの相対パス)</Label>
+      <Label className="text-label font-bold text-text-muted">出力パス (出力ルートからの相対パス)</Label>
       <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
         {textField('directory', 'フォルダ', 'waypoints/{{YYYYMMDD}}')}
         {textField('fileName', 'ファイル名', '{{project_name}}_waypoints')}
         <div className="flex flex-col gap-1">
-          <span className="text-[10px] text-text-muted">拡張子</span>
+          <span className="text-caption text-text-muted">拡張子</span>
           {isMap ? (
-            <span className="h-8 flex items-center text-xs font-mono text-text-muted px-2">
+            <span className="h-8 flex items-center text-label font-mono text-text-muted px-2">
               {item.mapFormat === 'png_only' ? '.png' : '.pgm + .yaml'}
             </span>
           ) : (
             <div className="flex items-center gap-1">
-              <span className="text-xs font-mono text-text-muted">.</span>
+              <span className="text-label font-mono text-text-muted">.</span>
               <Input
                 aria-label="拡張子"
                 value={parts.extensionMode === 'format' ? formatExtension : parts.customExtension}
                 disabled={parts.extensionMode === 'format'}
                 onChange={(e) => update({ customExtension: e.target.value })}
-                className="h-8 w-20 text-xs font-mono"
+                className="h-8 w-20 text-label font-mono"
               />
             </div>
           )}
@@ -110,7 +110,7 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
       </div>
 
       {!isMap && (
-        <label className="flex items-center gap-2 cursor-pointer text-[11px] text-text-base">
+        <label className="flex items-center gap-2 cursor-pointer text-caption text-text-base">
           <Checkbox
             checked={parts.extensionMode === 'format'}
             onChange={(e) =>
@@ -127,7 +127,7 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
       )}
 
       <div className="space-y-1.5">
-        <span className="text-[10px] text-text-muted block">
+        <span className="text-caption text-text-muted block">
           クリックしてフォルダかファイル名に変数を挿入 (大文字MM=月, 小文字mm=分):
         </span>
         <div className="flex flex-wrap gap-1.5">
@@ -137,10 +137,10 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
               type="button"
               onClick={() => insertVariable(chip.var)}
               title={`${chip.var} (${chip.label})`}
-              className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-panel hover:bg-primary-base/20 border border-border-base/40 hover:border-primary-base/40 text-text-muted hover:text-primary-base transition-colors flex items-center gap-1"
+              className="text-caption font-mono px-2 py-0.5 rounded-row bg-surface-panel hover:bg-primary-base/20 border border-border-base hover:border-primary-base/40 text-text-muted hover:text-primary-text transition-colors flex items-center gap-1"
             >
               <span>{chip.var}</span>
-              <span className="text-[9px] opacity-60 font-sans">({chip.label})</span>
+              <span className="text-caption opacity-60 font-sans">({chip.label})</span>
             </button>
           ))}
         </div>

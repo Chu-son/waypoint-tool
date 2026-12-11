@@ -18,7 +18,7 @@ export function PointForm({
   columns = 2,
   inputSize = 'sm',
 }: PointFormProps) {
-  const inputClassName = inputSize === 'md' ? 'h-8 text-xs' : 'h-7 text-[11px]';
+  const inputClassName = inputSize === 'md' ? 'h-8 text-label' : 'h-7 text-caption';
   const gridClass = columns === 3 ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2';
 
   return (

@@ -258,30 +258,34 @@ export function CustomLayerInspector() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto w-full flex flex-col bg-surface-panel/30 divide-y divide-border-base/30">
+    <div className="flex-1 overflow-y-auto w-full flex flex-col divide-y divide-border-base">
       {/* Header */}
-      <div className="p-4 bg-surface-panel/50 flex justify-between items-start">
+      <div className="p-4 bg-surface-group-head flex justify-between items-start">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <div
               className={cn(
-                'p-1.5 rounded-lg',
+                'p-1.5 rounded-group',
                 isNewPluginLayer || existingLayer?.type === 'plugin'
                   ? 'bg-accent-automation/10 text-accent-automation'
-                  : 'bg-primary-base/10 text-primary-base',
+                  : 'bg-primary-base/10 text-primary-text',
               )}
             >
-              {isNewPluginLayer || existingLayer?.type === 'plugin' ? <Sparkles size={16} /> : <Pencil size={16} />}
+              {isNewPluginLayer || existingLayer?.type === 'plugin' ? (
+                <Sparkles className="size-icon-md" />
+              ) : (
+                <Pencil className="size-icon-md" />
+              )}
             </div>
             <div>
-              <span className="text-xs font-bold text-text-base">
+              <span className="text-label font-bold text-text-base">
                 {isNewPluginLayer
                   ? 'Generate Plugin Layer'
                   : existingLayer?.type === 'manual'
                     ? 'Manual Custom Layer'
                     : 'Plugin Custom Layer'}
               </span>
-              <p className="text-[10px] text-text-muted">
+              <p className="text-caption text-text-muted">
                 {isNewPluginLayer
                   ? 'Configure and generate an overlay layer'
                   : existingLayer?.type === 'manual'
@@ -298,7 +302,7 @@ export function CustomLayerInspector() {
           className="h-7 w-7 text-text-muted hover:text-text-base"
           title="Close Inspector"
         >
-          <X size={14} />
+          <X className="size-icon-sm" />
         </Button>
       </div>
 
@@ -307,12 +311,12 @@ export function CustomLayerInspector() {
         {/* Layer Name */}
         {!isNewPluginLayer && existingLayer && (
           <div className="space-y-1.5">
-            <Label className="text-[11px] font-semibold text-text-muted">Layer Name</Label>
+            <Label className="text-caption font-semibold text-text-muted">Layer Name</Label>
             <Input
               value={layerName}
               {...historyEditHandlers}
               onChange={(e) => updateCustomLayer(existingLayer.id, { name: e.target.value })}
-              className="h-8 text-xs bg-surface-base"
+              className="h-8 text-label bg-surface-base"
               placeholder="Layer Name"
             />
           </div>
@@ -326,12 +330,12 @@ export function CustomLayerInspector() {
           <div className="space-y-4">
             {isNewPluginLayer && (
               <div className="space-y-1.5">
-                <Label className="text-[11px] font-semibold text-text-muted">Layer Plugin</Label>
+                <Label className="text-caption font-semibold text-text-muted">Layer Plugin</Label>
                 {layerPlugins.length > 0 ? (
                   <Select
                     value={selectedPluginId}
                     onChange={(e) => handlePluginChange(e.target.value)}
-                    className="w-full text-xs h-8"
+                    className="w-full text-label h-8"
                   >
                     {layerPlugins.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -348,15 +352,15 @@ export function CustomLayerInspector() {
             )}
 
             {activePlugin?.manifest.description && (
-              <p className="text-[11px] text-text-muted bg-surface-base/50 p-2.5 rounded-xl border border-border-base/30">
+              <p className="text-caption text-text-muted bg-surface-group p-2.5 rounded-group border border-border-group">
                 {activePlugin.manifest.description}
               </p>
             )}
 
             {/* Interactive Inputs */}
             {activePlugin?.manifest.inputs && activePlugin.manifest.inputs.length > 0 && (
-              <div className="space-y-2.5 pt-2 border-t border-border-base/30">
-                <FieldLabel className="text-[10px]">Interactive Inputs</FieldLabel>
+              <div className="space-y-2.5 pt-2 border-t border-border-base">
+                <FieldLabel className="text-caption">Interactive Inputs</FieldLabel>
                 {activePlugin.manifest.inputs.map((inp, idx) => {
                   const key = inp.name || inp.id;
                   return (
@@ -375,8 +379,8 @@ export function CustomLayerInspector() {
 
             {/* Parameters */}
             {activePlugin?.manifest.properties && activePlugin.manifest.properties.length > 0 && (
-              <div className="space-y-2.5 pt-2 border-t border-border-base/30">
-                <FieldLabel className="text-[10px]">Parameters</FieldLabel>
+              <div className="space-y-2.5 pt-2 border-t border-border-base">
+                <FieldLabel className="text-caption">Parameters</FieldLabel>
                 {activePlugin.manifest.properties.map((prop, idx) => {
                   const key = prop.name;
                   return (
@@ -404,18 +408,17 @@ export function CustomLayerInspector() {
         )}
 
         {/* --- SECTION C: Common Settings (Reference Layer, Opacity & Blend Mode) --- */}
-        <div className="space-y-3 pt-2 border-t border-border-base/30">
-          <FieldLabel className="text-[10px]">Layer Properties</FieldLabel>
+        <div className="space-y-3 pt-2 border-t border-border-base">
+          <FieldLabel className="text-caption">Layer Properties</FieldLabel>
 
           {/* Reference Layer Setting */}
-          <div className="p-3 rounded-xl bg-surface-base/50 border border-border-base/40 space-y-1.5">
+          <div className="p-3 rounded-group bg-surface-group border border-border-group space-y-1.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Bookmark
-                  size={15}
-                  className={isReference ? 'text-accent-reference fill-accent-reference' : 'text-text-muted'}
+                  className={`size-icon-md ${isReference ? 'text-accent-reference fill-accent-reference' : 'text-text-muted'}`}
                 />
-                <span className="text-xs font-bold text-text-base">Reference Layer</span>
+                <span className="text-label font-bold text-text-base">Reference Layer</span>
               </div>
               <Checkbox
                 checked={isReference}
@@ -426,13 +429,13 @@ export function CustomLayerInspector() {
                 }}
               />
             </div>
-            <p className="text-[10px] text-text-muted">
+            <p className="text-caption text-text-muted">
               マップ合成（Merge）やエクスポートから除外され、下絵・参考情報としてオーバーレイ表示されます。
             </p>
           </div>
 
           <div className="space-y-1">
-            <div className="flex justify-between items-center text-[10px] text-text-muted font-medium">
+            <div className="flex justify-between items-center text-caption text-text-muted font-medium">
               <span>Opacity</span>
               <span>{Math.round(layerOpacity * 100)}%</span>
             </div>
@@ -452,7 +455,7 @@ export function CustomLayerInspector() {
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] text-text-muted font-medium">Blend Mode</span>
+              <span className="text-caption text-text-muted font-medium">Blend Mode</span>
               <Select
                 value={blendMode}
                 disabled={isReference}
@@ -462,8 +465,8 @@ export function CustomLayerInspector() {
                   else setDraftBlendMode(val);
                 }}
                 className={cn(
-                  'h-7 text-xs bg-surface-base border-border-base/50 w-52',
-                  isReference && 'opacity-50 cursor-not-allowed bg-surface-base/30',
+                  'h-7 text-label bg-surface-base border-border-base w-52',
+                  isReference && 'opacity-50 cursor-not-allowed bg-surface-field',
                 )}
               >
                 {BLEND_MODE_OPTIONS.map((o) => (
@@ -474,14 +477,14 @@ export function CustomLayerInspector() {
               </Select>
             </div>
             {isReference && (
-              <p className="text-[9px] text-accent-reference/80 text-right">※ 参照レイヤーのため合成されません</p>
+              <p className="text-caption text-accent-reference/80 text-right">※ 参照レイヤーのため合成されません</p>
             )}
           </div>
         </div>
 
         {errorInfo && (
           <AlertBox variant="danger" title="Generation Error">
-            <div className="font-mono text-[10px] whitespace-pre-wrap break-all max-h-28 overflow-auto">
+            <div className="font-mono text-caption whitespace-pre-wrap break-all max-h-28 overflow-auto">
               {errorInfo}
             </div>
           </AlertBox>
@@ -498,12 +501,12 @@ export function CustomLayerInspector() {
             >
               {isExecuting ? (
                 <>
-                  <RefreshCcw size={14} className="animate-spin" />
+                  <RefreshCcw className="size-icon-sm animate-spin" />
                   <span>Generating Layer...</span>
                 </>
               ) : (
                 <>
-                  <Play size={14} className="fill-current" />
+                  <Play className="size-icon-sm fill-current" />
                   <span>{isNewPluginLayer ? 'Generate Layer' : 'Re-generate Layer'}</span>
                 </>
               )}
@@ -514,9 +517,9 @@ export function CustomLayerInspector() {
             <Button
               variant="secondary"
               onClick={handleDelete}
-              className="w-full h-8 text-xs text-danger-base hover:bg-danger-base/10 border-danger-base/30 gap-1.5"
+              className="w-full h-8 text-label text-danger-base hover:bg-danger-base/10 border-danger-base/30 gap-1.5"
             >
-              <Trash2 size={13} />
+              <Trash2 className="size-icon-sm" />
               <span>Delete Layer</span>
             </Button>
           )}

@@ -263,19 +263,19 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 flex flex-col h-full bg-surface-base border-l border-border-base">
       {/* Header */}
-      <div className="flex justify-between items-start mb-4 border-b border-border-base/50 pb-3 shrink-0">
+      <div className="flex justify-between items-start mb-4 border-b border-border-base pb-3 shrink-0">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-md bg-primary-base/15 text-primary-base">
-              <Workflow size={16} />
+            <div className="p-1.5 rounded-control bg-primary-base/15 text-primary-text">
+              <Workflow className="size-icon-md" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-text-base leading-none">{plugin.manifest.name}</h2>
-              <span className="text-[10px] text-primary-base font-medium">Pipeline Workflow</span>
+              <h2 className="text-title font-bold text-text-base leading-none">{plugin.manifest.name}</h2>
+              <span className="text-caption text-primary-text font-medium">Pipeline Workflow</span>
             </div>
           </div>
           {plugin.manifest.description && (
-            <p className="text-[11px] text-text-muted mt-1.5 leading-tight">{plugin.manifest.description}</p>
+            <p className="text-caption text-text-muted mt-1.5 leading-tight">{plugin.manifest.description}</p>
           )}
         </div>
         <Button
@@ -285,7 +285,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
           className="h-7 w-7 text-text-muted hover:text-text-base"
           title="Close Pipeline Setup"
         >
-          <X size={14} />
+          <X className="size-icon-sm" />
         </Button>
       </div>
 
@@ -308,8 +308,8 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
         )}
 
         {missingRequiredInputs.length > 0 && (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-status-warning/10 border border-status-warning/20 text-status-warning text-xs">
-            <AlertCircle size={14} className="shrink-0" />
+          <div className="flex items-center gap-2 px-3 py-2 rounded-group bg-status-warning/10 border border-status-warning/20 text-status-warning text-label">
+            <AlertCircle className="size-icon-sm shrink-0" />
             <span>Required inputs need setup: {missingRequiredInputs.map((i) => i.label).join(', ')}</span>
           </div>
         )}
@@ -338,20 +338,20 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
           return (
             <div
               key={stepId}
-              className="bg-surface-panel/50 border border-border-base/40 rounded-xl overflow-hidden shadow-subtle transition-all"
+              className="bg-surface-group border border-border-group rounded-group overflow-hidden shadow-subtle transition-all"
             >
               {/* Step Card Header */}
               <div
-                className="p-3 flex items-center justify-between cursor-pointer hover:bg-surface-hover/40 transition-colors bg-surface-panel/80 select-none"
+                className="p-3 flex items-center justify-between cursor-pointer hover:bg-surface-hover transition-colors bg-surface-group-head select-none"
                 onClick={() => toggleStepCollapse(stepId)}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-5 h-5 rounded-full bg-primary-base/20 text-primary-base text-[11px] font-bold flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-primary-base/20 text-primary-text text-caption font-bold flex items-center justify-center shrink-0">
                     {stepIndex + 1}
                   </span>
                   <div className="truncate">
-                    <span className="text-xs font-bold text-text-base">{step.name || stepId}</span>
-                    <span className="text-[10px] text-text-muted ml-2 font-mono">
+                    <span className="text-label font-bold text-text-base">{step.name || stepId}</span>
+                    <span className="text-caption text-text-muted ml-2 font-mono">
                       ({targetPlugin?.manifest.name || step.plugin_id})
                     </span>
                   </div>
@@ -362,31 +362,31 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                     (i) =>
                       !i.inputDef.required ||
                       (manualInputs[stepId]?.[i.inputId] !== undefined && manualInputs[stepId]?.[i.inputId] !== ''),
-                  ) && <CheckCircle2 size={13} className="text-status-success shrink-0" />}
+                  ) && <CheckCircle2 className="size-icon-sm text-status-success shrink-0" />}
                   {isCollapsed ? (
-                    <ChevronRight size={14} className="text-text-muted" />
+                    <ChevronRight className="size-icon-sm text-text-muted" />
                   ) : (
-                    <ChevronDown size={14} className="text-text-muted" />
+                    <ChevronDown className="size-icon-sm text-text-muted" />
                   )}
                 </div>
               </div>
 
               {/* Step Card Content */}
               {!isCollapsed && (
-                <div className="p-3 border-t border-border-base/20 space-y-3">
+                <div className="p-3 border-t border-border-base space-y-3">
                   {/* Auto-wired bindings */}
                   {boundInputEntries.length > 0 && (
                     <div className="space-y-1.5">
-                      <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+                      <span className="text-caption font-semibold text-text-muted uppercase tracking-wider">
                         Auto-wired Inputs
                       </span>
                       <div className="space-y-1">
                         {boundInputEntries.map(([k, expr]) => (
                           <div
                             key={k}
-                            className="flex items-center gap-1.5 text-[11px] text-text-muted bg-surface-base/40 px-2.5 py-1.5 rounded border border-border-base/20"
+                            className="flex items-center gap-1.5 text-caption text-text-muted bg-surface-field px-2.5 py-1.5 rounded-control border border-border-base"
                           >
-                            <ArrowRightLeft size={11} className="text-primary-base shrink-0" />
+                            <ArrowRightLeft className="size-icon-sm text-primary-text shrink-0" />
                             <span className="font-mono text-text-base">{k.replace('inputs.', '')}</span>
                             <span className="italic text-text-muted/80">(Auto-wired from {expr})</span>
                           </div>
@@ -398,7 +398,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                   {/* Manual Inputs */}
                   {stepManualInputs.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+                      <span className="text-caption font-semibold text-text-muted uppercase tracking-wider">
                         Step Inputs
                       </span>
                       <div className="space-y-2">
@@ -436,10 +436,10 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                   {/* Manual Properties */}
                   {stepManualProperties.length > 0 && (
                     <div className="space-y-2 pt-1">
-                      <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+                      <span className="text-caption font-semibold text-text-muted uppercase tracking-wider">
                         Step Properties
                       </span>
-                      <div className="space-y-2 bg-surface-base/30 p-2.5 rounded-lg border border-border-base/20">
+                      <div className="space-y-2 bg-surface-group p-2.5 rounded-group border border-border-group">
                         {stepManualProperties.map((item) => (
                           <PluginPropertyEditor
                             key={item.propertyName}
@@ -454,13 +454,13 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
 
                   {/* Overridden / Fixed Properties */}
                   {(boundPropEntries.length > 0 || propOverrides.length > 0) && (
-                    <div className="text-[10px] text-text-muted space-y-1">
+                    <div className="text-caption text-text-muted space-y-1">
                       <span className="font-semibold uppercase tracking-wider">Preset Overrides</span>
                       <div className="flex flex-wrap gap-1">
                         {propOverrides.map(([k, v]) => (
                           <span
                             key={k}
-                            className="px-1.5 py-0.5 rounded bg-surface-base/60 border border-border-base/30 font-mono text-[10px]"
+                            className="px-1.5 py-0.5 rounded-chip bg-surface-field border border-border-base font-mono text-caption"
                           >
                             {k}: {String(v)}
                           </span>
@@ -468,7 +468,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                         {boundPropEntries.map(([k, expr]) => (
                           <span
                             key={k}
-                            className="px-1.5 py-0.5 rounded bg-surface-base/60 border border-border-base/30 font-mono text-[10px]"
+                            className="px-1.5 py-0.5 rounded-chip bg-surface-field border border-border-base font-mono text-caption"
                           >
                             {k.replace('properties.', '')} ← {expr}
                           </span>
@@ -478,7 +478,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                   )}
 
                   {!hasItems && (
-                    <div className="text-[11px] text-text-muted/60 italic py-1">
+                    <div className="text-caption text-text-muted/60 italic py-1">
                       No parameters required for this step.
                     </div>
                   )}
@@ -490,7 +490,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
       </div>
 
       {/* Footer / Run Button */}
-      <div className="pt-3 mt-3 border-t border-border-base/40 shrink-0">
+      <div className="pt-3 mt-3 border-t border-border-base shrink-0">
         <Button
           variant="primary"
           size="default"
@@ -500,12 +500,12 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
         >
           {isExecuting ? (
             <>
-              <Loader2 size={16} className="animate-spin" />
+              <Loader2 className="size-icon-md animate-spin" />
               <span>Running Pipeline...</span>
             </>
           ) : (
             <>
-              <Play size={16} />
+              <Play className="size-icon-md" />
               <span>Run Pipeline</span>
             </>
           )}

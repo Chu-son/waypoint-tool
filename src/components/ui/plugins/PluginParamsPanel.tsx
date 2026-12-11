@@ -180,13 +180,13 @@ export function PluginParamsPanel() {
 
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 flex flex-col h-full bg-surface-base border-l border-border-base">
-      <div className="flex justify-between items-start mb-4 border-b border-border-base/50 pb-3">
+      <div className="flex justify-between items-start mb-4 border-b border-border-base pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <Settings2 size={16} className="text-primary-base" />
-            <h2 className="text-sm font-bold text-text-base leading-none">{plugin.manifest.name}</h2>
+            <Settings2 className="size-icon-md text-primary-text" />
+            <h2 className="text-title font-bold text-text-base leading-none">{plugin.manifest.name}</h2>
           </div>
-          <p className="text-[11px] text-text-muted mt-1 leading-tight">
+          <p className="text-caption text-text-muted mt-1 leading-tight">
             {plugin.manifest.description || 'No description provided'}
           </p>
         </div>
@@ -203,9 +203,9 @@ export function PluginParamsPanel() {
                 void notify(`プラグインのリロードに失敗しました: ${String(err)}`);
               }
             }}
-            className="h-7 w-7 text-text-muted hover:text-primary-base"
+            className="h-7 w-7 text-text-muted hover:text-primary-text"
           >
-            <RefreshCcw size={14} />
+            <RefreshCcw className="size-icon-sm" />
           </Button>
           <Button
             variant="ghost"
@@ -218,7 +218,7 @@ export function PluginParamsPanel() {
             }}
             className="h-7 w-7"
           >
-            <X size={14} />
+            <X className="size-icon-sm" />
           </Button>
         </div>
       </div>
@@ -228,8 +228,8 @@ export function PluginParamsPanel() {
         {inputs.length > 1 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Input Steps</Label>
-              <span className="text-[10px] text-text-muted">
+              <Label className="text-caption font-semibold text-text-muted uppercase tracking-wider">Input Steps</Label>
+              <span className="text-caption text-text-muted">
                 {activeInputIndex + 1} / {inputs.length}
               </span>
             </div>
@@ -245,19 +245,19 @@ export function PluginParamsPanel() {
                     variant={isActive ? 'primary' : hasData ? 'secondary' : 'ghost'}
                     onClick={() => setActiveInputIndex(idx)}
                     className={cn(
-                      'flex-1 py-1 px-1 h-auto text-[10px]',
-                      isActive && 'bg-primary-base/20 border-primary-base text-primary-base',
+                      'flex-1 py-1 px-1 h-auto text-caption',
+                      isActive && 'bg-primary-base/20 border-primary-base text-primary-text',
                       hasData && !isActive && 'bg-status-success/10 border-status-success/30 text-status-success',
                       !isActive &&
                         !hasData &&
-                        'bg-surface-panel/50 border-border-base/50 text-text-muted hover:border-border-base',
+                        'bg-surface-group border-border-group text-text-muted hover:border-border-base',
                     )}
                     title={inp.label || key}
                   >
                     <div className="flex items-center justify-center gap-1">
                       <span
                         className={cn(
-                          'w-4 h-4 rounded-full text-[9px] flex items-center justify-center font-bold',
+                          'w-4 h-4 rounded-full text-caption flex items-center justify-center font-bold',
                           isActive
                             ? 'bg-primary-base text-text-inverse'
                             : hasData
@@ -314,7 +314,7 @@ export function PluginParamsPanel() {
             const key = prop.name;
             if (!key) return null;
             return (
-              <div key={`prop-container-${idx}`} className="mt-3 pt-3 border-t border-border-base/50">
+              <div key={`prop-container-${idx}`} className="mt-3 pt-3 border-t border-border-base">
                 <PluginPropertyEditor
                   property={prop}
                   value={params[key]}
@@ -326,7 +326,7 @@ export function PluginParamsPanel() {
 
         {needsSelection && (
           <AlertBox title="Requires Waypoint Selection" className="mt-4">
-            You currently have <strong className="text-primary-base">{selectedNodeIds.length}</strong> points selected.
+            You currently have <strong className="text-primary-text">{selectedNodeIds.length}</strong> points selected.
           </AlertBox>
         )}
 
@@ -337,7 +337,7 @@ export function PluginParamsPanel() {
         )}
       </div>
 
-      <div className="mt-auto pt-4 border-t border-border-base/50">
+      <div className="mt-auto pt-4 border-t border-border-base">
         <Button
           disabled={isExecuting || (needsSelection && selectedNodeIds.length === 0)}
           onClick={handleExecute}
@@ -345,11 +345,14 @@ export function PluginParamsPanel() {
           className="w-full"
         >
           {isExecuting ? (
-            <RefreshCcw size={14} className="animate-spin mr-2" />
+            <RefreshCcw className="size-icon-sm animate-spin mr-2" />
           ) : (
             <Play
-              size={14}
-              className={cn('mr-2', !(needsSelection && selectedNodeIds.length === 0) && 'fill-current')}
+              className={cn(
+                'size-icon-sm',
+                'mr-2',
+                !(needsSelection && selectedNodeIds.length === 0) && 'fill-current',
+              )}
             />
           )}
           {isExecuting ? 'Executing...' : 'Generate Path'}

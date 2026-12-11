@@ -26,7 +26,7 @@ function resolveLucideIcon(name: string | undefined, defaultIcon: ReactNode): Re
   if (!name) return defaultIcon;
   const IconComponent = (LucideIcons as any)[name];
   if (IconComponent) {
-    return <IconComponent size={14} />;
+    return <IconComponent className="size-icon-sm" />;
   }
   return defaultIcon;
 }
@@ -165,42 +165,42 @@ export function resolveBuiltinPanelTab(
       return {
         id: 'waypoints',
         title: customTitle || 'Waypoints',
-        icon: resolveLucideIcon(customIcon, <ListOrdered size={14} />),
+        icon: resolveLucideIcon(customIcon, <ListOrdered className="size-icon-sm" />),
         component: <WaypointTreePanel />,
       };
     case 'annotations':
       return {
         id: 'annotations',
         title: customTitle || 'Annotations',
-        icon: resolveLucideIcon(customIcon, <Bookmark size={14} />),
+        icon: resolveLucideIcon(customIcon, <Bookmark className="size-icon-sm" />),
         component: <AnnotationTreePanel />,
       };
     case 'project':
       return {
         id: 'project',
         title: customTitle || 'Objects',
-        icon: resolveLucideIcon(customIcon, <Box size={14} />),
+        icon: resolveLucideIcon(customIcon, <Box className="size-icon-sm" />),
         component: <ObjectsPanel />,
       };
     case 'plugins':
       return {
         id: 'plugins',
         title: customTitle || 'Plugins',
-        icon: resolveLucideIcon(customIcon, <Puzzle size={14} />),
+        icon: resolveLucideIcon(customIcon, <Puzzle className="size-icon-sm" />),
         component: <PluginListPanel />,
       };
     case 'layers':
       return {
         id: 'layers',
         title: customTitle || 'Layers',
-        icon: resolveLucideIcon(customIcon, <Layers size={14} />),
+        icon: resolveLucideIcon(customIcon, <Layers className="size-icon-sm" />),
         component: <LayerPanel />,
       };
     case 'inspector':
       return {
         id: 'inspector',
         title: customTitle || 'Inspector',
-        icon: resolveLucideIcon(customIcon, <Settings2 size={14} />),
+        icon: resolveLucideIcon(customIcon, <Settings2 className="size-icon-sm" />),
         component: inspectorComponent || <PropertiesPanel />,
       };
     default:
@@ -226,8 +226,8 @@ export function resolvePanelTabs(
       return {
         id: tab.id,
         title: tab.title || tab.id,
-        icon: resolveLucideIcon(tab.icon, <Box size={14} />),
-        component: <div className="p-4 text-xs text-text-muted">Unknown panel: {tab.id}</div>,
+        icon: resolveLucideIcon(tab.icon, <Box className="size-icon-sm" />),
+        component: <div className="p-4 text-label text-text-muted">Unknown panel: {tab.id}</div>,
       };
     }
 
@@ -235,7 +235,7 @@ export function resolvePanelTabs(
       return {
         id: tab.id || 'workflow',
         title: tab.title || 'Workflow Guide',
-        icon: resolveLucideIcon(tab.icon, <ListOrdered size={14} />),
+        icon: resolveLucideIcon(tab.icon, <ListOrdered className="size-icon-sm" />),
         component: <WorkflowPanel />,
       };
     }
@@ -244,7 +244,7 @@ export function resolvePanelTabs(
       return {
         id: tab.id,
         title: tab.title || 'Custom Panel',
-        icon: resolveLucideIcon(tab.icon, <Code size={14} />),
+        icon: resolveLucideIcon(tab.icon, <Code className="size-icon-sm" />),
         component: <CustomHtmlPanel tabDef={tab} />,
       };
     }
@@ -253,7 +253,7 @@ export function resolvePanelTabs(
       return {
         id: tab.id,
         title: tab.title || 'Web Panel',
-        icon: resolveLucideIcon(tab.icon, <Globe size={14} />),
+        icon: resolveLucideIcon(tab.icon, <Globe className="size-icon-sm" />),
         component: <CustomHtmlPanel tabDef={tab} />,
       };
     }
@@ -261,8 +261,8 @@ export function resolvePanelTabs(
     return {
       id: tab.id,
       title: tab.title || tab.id,
-      icon: resolveLucideIcon(tab.icon, <Box size={14} />),
-      component: <div className="p-4 text-xs text-text-muted">Unknown panel type: {tab.type}</div>,
+      icon: resolveLucideIcon(tab.icon, <Box className="size-icon-sm" />),
+      component: <div className="p-4 text-label text-text-muted">Unknown panel type: {tab.type}</div>,
     };
   });
 }

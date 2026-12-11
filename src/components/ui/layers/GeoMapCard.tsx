@@ -54,8 +54,8 @@ export function GeoMapCard() {
   return (
     <CardFrame visible={enabled} className="cursor-default">
       <div className="flex items-center justify-between gap-2 relative z-10">
-        <span className="text-sm font-bold text-text-base flex items-center gap-1.5">
-          <Globe size={14} className="text-accent-reference" />
+        <span className="text-title font-bold text-text-base flex items-center gap-1.5">
+          <Globe className="size-icon-sm text-accent-reference" />
           Geo Base Map
         </span>
         <div className="flex items-center gap-1.5">
@@ -68,7 +68,7 @@ export function GeoMapCard() {
               aria-expanded={isOpen}
               title={isOpen ? 'Collapse settings' : 'Expand settings'}
             >
-              {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              {isOpen ? <ChevronUp className="size-icon-md" /> : <ChevronDown className="size-icon-md" />}
             </Button>
           )}
           <ToggleSwitch checked={enabled} onChange={setGeoMapEnabled} title="Show geo base map" />
@@ -76,7 +76,7 @@ export function GeoMapCard() {
       </div>
 
       {enabled && isOpen && (
-        <div className="relative z-10 mt-2.5 pt-2.5 border-t border-border-base/40 space-y-3">
+        <div className="relative z-10 mt-2.5 pt-2.5 border-t border-border-base space-y-3">
           <div className="space-y-2">
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor={basemapId}>Base map</FieldLabel>
@@ -84,7 +84,7 @@ export function GeoMapCard() {
                 id={basemapId}
                 value={geoMap.basemapId}
                 onChange={(e) => setBasemap(e.target.value as BasemapId)}
-                className="text-xs border-border-base/50 h-7"
+                className="text-label border-border-base h-7"
               >
                 {BASEMAP_CHOICES.map((choice) => (
                   <option key={choice.id} value={choice.id}>
@@ -103,12 +103,12 @@ export function GeoMapCard() {
                     id={urlId}
                     value={customBasemap.urlTemplate}
                     onChange={(e) => updateCustomBasemap({ urlTemplate: e.target.value })}
-                    className="h-7 text-[11px] font-mono"
+                    className="h-7 text-caption font-mono"
                     placeholder="https://example.com/{z}/{x}/{y}.png"
                     spellCheck={false}
                   />
                   {!isValidTileTemplate(customBasemap.urlTemplate) && (
-                    <p role="alert" className="text-[10px] text-danger-base">
+                    <p role="alert" className="text-caption text-danger-base">
                       Use an http(s) URL containing {'{z}'}, {'{x}'} and {'{y}'}.
                     </p>
                   )}
@@ -132,7 +132,7 @@ export function GeoMapCard() {
                       id={attributionId}
                       value={customBasemap.attribution}
                       onChange={(e) => updateCustomBasemap({ attribution: e.target.value })}
-                      className="h-7 text-[11px]"
+                      className="h-7 text-caption"
                     />
                   </div>
                 </div>
@@ -150,31 +150,31 @@ export function GeoMapCard() {
               aria-label="Base map opacity"
               onChange={(e) => setGeoMapOpacity(parseFloat(e.target.value))}
             />
-            <p className="text-[10px] text-text-muted px-0.5">
+            <p className="text-caption text-text-muted px-0.5">
               {source.attribution || 'No attribution set'} — tiles are downloaded from the provider; follow its usage
               policy.
             </p>
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-border-base/30">
-            <span className="text-[11px] font-bold text-text-base">World origin (0, 0) is at</span>
+          <div className="space-y-2 pt-2 border-t border-border-base">
+            <span className="text-caption font-bold text-text-base">World origin (0, 0) is at</span>
             <GeoOriginFields origin={geoMap.origin} onChange={setGeoOrigin} onChangeKind={setGeoOriginKind} />
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-border-base/30">
+          <div className="space-y-2 pt-2 border-t border-border-base">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-text-base flex items-center gap-1.5">
-                <Move size={12} className="text-accent-generator" />
+              <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
+                <Move className="size-icon-sm text-accent-generator" />
                 Alignment
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 px-1.5 text-[10px] text-text-muted hover:text-text-base gap-1"
+                className="h-6 px-1.5 text-caption text-text-muted hover:text-text-base gap-1"
                 onClick={resetGeoAlignment}
                 title="Reset offset and rotation"
               >
-                <RotateCcw size={11} />
+                <RotateCcw className="size-icon-sm" />
                 <span>Reset</span>
               </Button>
             </div>
@@ -203,7 +203,7 @@ export function GeoMapCard() {
               onClick={() => setActiveTool(isAligning ? 'select' : 'geo_align')}
               title="Drag on the canvas to move the map, Shift+drag to rotate it about the origin"
             >
-              <Move size={13} />
+              <Move className="size-icon-sm" />
               <span>{isAligning ? 'Done aligning' : 'Align on canvas'}</span>
             </Button>
           </div>

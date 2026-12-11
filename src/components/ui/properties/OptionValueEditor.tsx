@@ -126,11 +126,11 @@ function ValueWithResetControl({
           onClick={() => transactions.run(() => onChange(undefined))}
           className="mt-1 text-text-muted hover:text-text-base shrink-0"
         >
-          <RotateCcw size={12} />
+          <RotateCcw className="size-icon-sm" />
         </Button>
       ) : defaultValue !== undefined ? (
         <span
-          className="mt-1.5 text-[9px] px-1 py-0.5 rounded bg-surface-hover text-text-muted shrink-0 leading-none"
+          className="mt-1.5 text-caption px-1 py-0.5 rounded-control bg-surface-hover text-text-muted shrink-0 leading-none"
           title={defaultGlobal ? `既定値を使用中（グローバル ${defaultGlobal} に連動）` : '既定値を使用中'}
         >
           既定
@@ -183,7 +183,7 @@ function PresetSelector({
             transactions.run(() => onChange({ $preset: nextName }));
           }
         }}
-        className="h-7 text-xs"
+        className="h-7 text-label"
       >
         {!spec.preset_only && <option value="">カスタム値</option>}
         {presets.map((p) => (
@@ -192,7 +192,7 @@ function PresetSelector({
           </option>
         ))}
       </Select>
-      {isUnresolvedRef && <p className="text-[10px] text-danger-base">未定義のプリセットです: {currentRefName}</p>}
+      {isUnresolvedRef && <p className="text-caption text-danger-base">未定義のプリセットです: {currentRefName}</p>}
     </div>
   );
 }
@@ -250,7 +250,7 @@ export function OptionValueEditor({
     return (
       <div className="space-y-1">
         {presetSelector}
-        <p className="text-xs text-text-muted italic p-2 bg-surface-panel/40 rounded border border-border-base/30">
+        <p className="text-label text-text-muted italic p-2 bg-surface-group rounded-control border border-border-group">
           Mixed — select a single waypoint to edit.
         </p>
       </div>
@@ -281,7 +281,7 @@ export function OptionValueEditor({
                   value={displayValue !== undefined ? String(displayValue) : ''}
                   disabled={disabled}
                   onChange={(e) => emit(e.target.value === '' ? undefined : e.target.value)}
-                  className="h-8 text-xs"
+                  className="h-8 text-label"
                 >
                   <option value="">
                     {mixed
@@ -308,7 +308,7 @@ export function OptionValueEditor({
                 onFocus={transactions.begin}
                 onBlur={transactions.end}
                 onChange={(e) => emit(e.target.value === '' ? undefined : e.target.value)}
-                className="h-8 text-xs"
+                className="h-8 text-label"
               />
             );
           case 'integer':
@@ -331,7 +331,7 @@ export function OptionValueEditor({
                   const n = spec.type === 'float' ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
                   if (!isNaN(n)) emit(n);
                 }}
-                className="h-8 text-xs font-mono"
+                className="h-8 text-label font-mono"
               />
             );
           case 'boolean':
@@ -344,7 +344,7 @@ export function OptionValueEditor({
                   onChange={(e) => emit(e.target.checked)}
                 />
                 {!mixed && displayValue === undefined && defaultValue !== undefined && (
-                  <span className="text-[10px] text-text-muted">{defaultLabel(defaultValue, defaultGlobal)}</span>
+                  <span className="text-caption text-text-muted">{defaultLabel(defaultValue, defaultGlobal)}</span>
                 )}
               </span>
             );
@@ -407,11 +407,11 @@ export function OptionValueEditor({
         {presetSelector}
         {control}
         {matchingPreset && (
-          <p className="text-[10px] text-text-muted">
+          <p className="text-caption text-text-muted">
             プリセット「{matchingPreset.label ?? matchingPreset.name}」と同じ値です。{' '}
             <button
               type="button"
-              className="underline text-primary-base hover:text-primary-hover"
+              className="underline text-primary-text hover:text-primary-hover"
               onClick={() => emit({ $preset: matchingPreset.name })}
             >
               参照にする
@@ -484,7 +484,7 @@ function ListValueEditor({
       {value.map((item, i) => (
         <div
           key={itemKey(i)}
-          className="flex gap-1.5 items-start bg-surface-base/40 p-2 rounded-lg border border-border-base/20"
+          className="flex gap-1.5 items-start bg-surface-group p-2 rounded-group border border-border-group"
         >
           <div className="flex-1">
             <OptionValueEditor
@@ -505,7 +505,7 @@ function ListValueEditor({
               onClick={() => handleMove(i, -1)}
               className="text-text-muted hover:text-text-base"
             >
-              <ChevronUp size={12} />
+              <ChevronUp className="size-icon-sm" />
             </Button>
             <Button
               variant="ghost"
@@ -515,7 +515,7 @@ function ListValueEditor({
               onClick={() => handleMove(i, 1)}
               className="text-text-muted hover:text-text-base"
             >
-              <ChevronDown size={12} />
+              <ChevronDown className="size-icon-sm" />
             </Button>
           </div>
           <Button
@@ -526,7 +526,7 @@ function ListValueEditor({
             onClick={() => handleRemove(i)}
             className="text-text-muted hover:text-danger-base hover:bg-danger-base/10"
           >
-            <Trash2 size={13} />
+            <Trash2 className="size-icon-sm" />
           </Button>
         </div>
       ))}
@@ -535,9 +535,9 @@ function ListValueEditor({
         size="xs"
         disabled={disabled}
         onClick={handleAdd}
-        className="text-primary-base hover:bg-primary-base/10"
+        className="text-primary-text hover:bg-primary-base/10"
       >
-        <Plus size={12} className="mr-1" /> Add Item
+        <Plus className="size-icon-sm mr-1" /> Add Item
       </Button>
     </div>
   );
@@ -599,7 +599,7 @@ function ScalarListEditor({
               onFocus={transactions.begin}
               onBlur={transactions.end}
               onChange={(e) => handleItemChange(i, e.target.value)}
-              className="h-7 text-xs font-mono flex-1"
+              className="h-7 text-label font-mono flex-1"
             />
           )}
           <Button
@@ -610,7 +610,7 @@ function ScalarListEditor({
             onClick={() => handleRemove(i)}
             className="text-text-muted hover:text-danger-base hover:bg-danger-base/10 shrink-0"
           >
-            <Trash2 size={12} />
+            <Trash2 className="size-icon-sm" />
           </Button>
         </div>
       ))}
@@ -631,7 +631,7 @@ function ScalarListEditor({
             }}
             onBlur={() => transactions.run(commitPaste)}
             placeholder="1, 2, 3"
-            className="h-7 text-xs font-mono flex-1"
+            className="h-7 text-label font-mono flex-1"
           />
         </div>
       ) : (
@@ -641,9 +641,9 @@ function ScalarListEditor({
             size="xs"
             disabled={disabled}
             onClick={() => transactions.run(handleAdd)}
-            className="text-primary-base hover:bg-primary-base/10"
+            className="text-primary-text hover:bg-primary-base/10"
           >
-            <Plus size={12} className="mr-1" /> Add Item
+            <Plus className="size-icon-sm mr-1" /> Add Item
           </Button>
           <Button
             variant="ghost"
@@ -653,7 +653,7 @@ function ScalarListEditor({
             className="text-text-muted hover:bg-surface-hover"
             title="カンマ区切りのテキストから複数件まとめて追加する"
           >
-            <ClipboardPaste size={12} className="mr-1" /> カンマ区切りで貼り付け
+            <ClipboardPaste className="size-icon-sm mr-1" /> カンマ区切りで貼り付け
           </Button>
         </div>
       )}
@@ -681,7 +681,7 @@ function ObjectValueEditor({
 }) {
   const fields = spec.fields ?? [];
   return (
-    <div className="space-y-2 pl-2 border-l-2 border-border-base/30">
+    <div className="space-y-2 pl-2 border-l-2 border-border-base">
       {fields.map((field) => (
         <FieldValueRow
           key={field.name}
@@ -731,7 +731,7 @@ function UnionValueEditor({
         onChange={(e) =>
           transactions.run(() => onChange(switchUnionVariant(spec, obj, e.target.value) as Record<string, OptionValue>))
         }
-        className="h-8 text-xs"
+        className="h-8 text-label"
       >
         <option value="" disabled hidden>
           (select)
@@ -793,7 +793,7 @@ function MapValueEditor({
   };
 
   return (
-    <div className="space-y-1.5 pl-2 border-l-2 border-border-base/30">
+    <div className="space-y-1.5 pl-2 border-l-2 border-border-base">
       {entries.map(([key, v]) => (
         <MapEntryRow
           key={key}
@@ -831,16 +831,16 @@ function MapValueEditor({
           disabled={disabled}
           onChange={(e) => setNewKey(e.target.value)}
           placeholder="key"
-          className="h-7 text-xs font-mono w-32"
+          className="h-7 text-label font-mono w-32"
         />
         <Button
           variant="ghost"
           size="xs"
           disabled={disabled || !newKey.trim()}
           onClick={() => transactions.run(handleAddKey)}
-          className="text-primary-base hover:bg-primary-base/10"
+          className="text-primary-text hover:bg-primary-base/10"
         >
-          <Plus size={12} className="mr-1" /> Add Key
+          <Plus className="size-icon-sm mr-1" /> Add Key
         </Button>
       </div>
     </div>
@@ -890,7 +890,7 @@ function MapEntryRow({
   };
 
   return (
-    <div className="flex gap-1.5 items-start bg-surface-base/40 p-2 rounded-lg border border-border-base/20">
+    <div className="flex gap-1.5 items-start bg-surface-group p-2 rounded-group border border-border-group">
       <Input
         type="text"
         aria-label={`${name} key`}
@@ -906,7 +906,7 @@ function MapEntryRow({
           transactions.run(commitRename);
           transactions.end();
         }}
-        className="h-8 text-xs font-mono w-32 shrink-0"
+        className="h-8 text-label font-mono w-32 shrink-0"
       />
       <div className="flex-1">
         <OptionValueEditor
@@ -926,7 +926,7 @@ function MapEntryRow({
         onClick={() => transactions.run(onRemove)}
         className="text-text-muted hover:text-danger-base hover:bg-danger-base/10"
       >
-        <Trash2 size={13} />
+        <Trash2 className="size-icon-sm" />
       </Button>
     </div>
   );
@@ -999,8 +999,8 @@ function AnyValueEditor({
         transactions.end();
       }}
       className={cn(
-        'w-full h-16 bg-surface-base/50 border rounded-lg p-2 text-[11px] font-mono resize-none',
-        isValid ? 'border-border-base/50' : 'border-danger-base ring-1 ring-danger-base/30',
+        'w-full h-16 bg-surface-group border border-border-group rounded-group p-2 text-caption font-mono resize-none',
+        isValid ? 'border-border-base' : 'border-danger-base ring-1 ring-danger-base/30',
       )}
       placeholder="JSON"
     />
@@ -1028,7 +1028,7 @@ function FieldValueRow({
   const isMissingRequired = field.required && value === undefined && field.default === undefined;
   return (
     <div className="space-y-1">
-      <FieldLabel className="text-[10px] flex items-center gap-1">
+      <FieldLabel className="text-caption flex items-center gap-1">
         <span>{field.label || field.name}</span>
         {field.required && (
           <span className="text-danger-base" title="必須項目">
@@ -1037,11 +1037,11 @@ function FieldValueRow({
         )}
         {field.description && (
           <span title={field.description} className="text-text-muted normal-case">
-            <Info size={10} />
+            <Info className="size-icon-sm" />
           </span>
         )}
       </FieldLabel>
-      <div className={cn(isMissingRequired && 'rounded-md ring-1 ring-danger-base/40')}>
+      <div className={cn(isMissingRequired && 'rounded-control ring-1 ring-danger-base/40')}>
         <OptionValueEditor
           spec={field}
           value={value}

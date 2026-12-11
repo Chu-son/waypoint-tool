@@ -60,15 +60,15 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
       <ModalContent className="space-y-6">
         {/* Option 1: Manual Vector Layer */}
         <div className="space-y-3">
-          <FieldLabel className="text-xs">Option 1: Manual Vector Drawing</FieldLabel>
-          <div className="p-4 rounded-lg border border-border-base/50 bg-surface-panel/40 hover:border-primary-base/50 transition-all space-y-3">
+          <FieldLabel className="text-label">Option 1: Manual Vector Drawing</FieldLabel>
+          <div className="p-4 rounded-group border border-border-group bg-surface-group hover:border-primary-base/50 transition-all space-y-3">
             <div className="flex items-start gap-3">
-              <div className="p-2 rounded-md bg-primary-base/10 text-primary-base">
-                <Pencil size={18} />
+              <div className="p-2 rounded-control bg-primary-base/10 text-primary-text">
+                <Pencil className="size-icon-lg" />
               </div>
               <div className="flex-1 space-y-1">
-                <h4 className="text-sm font-bold text-text-base">Manual Vector Layer</h4>
-                <p className="text-xs text-text-muted">
+                <h4 className="text-title font-bold text-text-base">Manual Vector Layer</h4>
+                <p className="text-label text-text-muted">
                   Draw obstacle boxes, circular forbidden zones, or freehand erase/paint brush strokes directly onto the
                   canvas.
                 </p>
@@ -80,7 +80,7 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
                 value={manualLayerName}
                 onChange={(e) => setManualLayerName(e.target.value)}
                 placeholder={defaultManualName}
-                className="h-8 text-xs bg-surface-base flex-1"
+                className="h-8 text-label bg-surface-base flex-1"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleCreateManual();
                 }}
@@ -88,19 +88,18 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
               <Button
                 variant="primary"
                 onClick={handleCreateManual}
-                className="h-8 text-xs font-medium gap-1.5 shrink-0"
+                className="h-8 text-label font-medium gap-1.5 shrink-0"
               >
-                <Plus size={14} />
+                <Plus className="size-icon-sm" />
                 <span>Create Manual Layer</span>
               </Button>
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-text-muted hover:text-text-base select-none pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-label text-text-muted hover:text-text-base select-none pt-1">
               <Checkbox checked={isReferenceManual} onChange={(e) => setIsReferenceManual(e.target.checked)} />
               <span className="flex items-center gap-1.5">
                 <Bookmark
-                  size={13}
-                  className={isReferenceManual ? 'text-accent-reference fill-accent-reference' : ''}
+                  className={`size-icon-sm ${isReferenceManual ? 'text-accent-reference fill-accent-reference' : ''}`}
                 />
                 参照用レイヤーとして作成（マップ合成・エクスポートから除外）
               </span>
@@ -110,9 +109,9 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
 
         {/* Option 2: Generator Plugins */}
         <div className="space-y-3">
-          <FieldLabel className="text-xs">Option 2: Plugin Generator</FieldLabel>
+          <FieldLabel className="text-label">Option 2: Plugin Generator</FieldLabel>
           {layerPlugins.length === 0 ? (
-            <div className="p-4 rounded-lg border border-border-base/30 bg-surface-panel/20 text-center text-xs text-text-muted">
+            <div className="p-4 rounded-group border border-border-group bg-surface-group text-center text-label text-text-muted">
               No <code>map_layer_generator</code> plugins currently installed.
             </div>
           ) : (
@@ -122,21 +121,21 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
                   key={plugin.id}
                   onClick={() => handleSelectPlugin(plugin.id)}
                   className={cn(
-                    'p-3 rounded-lg border border-border-base/40 bg-surface-panel/30',
+                    'p-3 rounded-group border border-border-group bg-surface-group',
                     'hover:border-accent-automation/50 hover:bg-accent-automation/5 transition-colors cursor-pointer',
                     'flex items-center justify-between gap-3 group',
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-md bg-accent-automation/10 text-accent-automation">
-                      <Sparkles size={16} />
+                    <div className="p-2 rounded-control bg-accent-automation/10 text-accent-automation">
+                      <Sparkles className="size-icon-md" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold text-text-base group-hover:text-accent-automation transition-colors">
+                      <h4 className="text-label font-bold text-text-base group-hover:text-accent-automation transition-colors">
                         {plugin.manifest.name}
                       </h4>
                       {plugin.manifest.description && (
-                        <p className="text-[11px] text-text-muted line-clamp-1">{plugin.manifest.description}</p>
+                        <p className="text-caption text-text-muted line-clamp-1">{plugin.manifest.description}</p>
                       )}
                     </div>
                   </div>
@@ -144,7 +143,7 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
                   <Button
                     variant="secondary"
                     size="sm"
-                    className="h-7 text-xs font-semibold group-hover:border-accent-automation/40 text-accent-automation shrink-0"
+                    className="h-7 text-label font-semibold group-hover:border-accent-automation/40 text-accent-automation shrink-0"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleSelectPlugin(plugin.id);

@@ -47,8 +47,8 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold text-text-base flex items-center gap-1.5">
-          <Crop size={12} className="text-primary-base" />
+        <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
+          <Crop className="size-icon-sm text-primary-text" />
           Use Area
         </span>
         <ToggleSwitch
@@ -72,7 +72,7 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
             onClick={toggleDrawing}
             title="Drag on the canvas to draw the area (Shift+drag adds another area). Drag the handles to resize."
           >
-            <SquareDashedMousePointer size={13} />
+            <SquareDashedMousePointer className="size-icon-sm" />
             <span>{isDrawing ? 'Done drawing' : 'Draw on canvas'}</span>
           </Button>
 
@@ -83,7 +83,7 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="h-7 text-[10px] text-text-muted hover:text-text-base"
+                className="h-7 text-caption text-text-muted hover:text-text-base"
                 onClick={() => setRects([halfOfBounds(bounds, side)])}
               >
                 {label}
@@ -96,10 +96,10 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
               key={index}
               role="group"
               aria-label={`Area ${index + 1}`}
-              className="space-y-1 rounded-md border border-border-base/30 p-1.5"
+              className="space-y-1 rounded-control border border-border-base p-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium text-text-muted">Area {index + 1} (m)</span>
+                <span className="text-caption font-medium text-text-muted">Area {index + 1} (m)</span>
                 <Button
                   type="button"
                   variant="ghost"
@@ -109,7 +109,7 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
                   onClick={() => setRects(rects.filter((_, i) => i !== index))}
                   title={`Remove area ${index + 1}`}
                 >
-                  <Trash2 size={12} />
+                  <Trash2 className="size-icon-sm" />
                 </Button>
               </div>
               <div className="grid grid-cols-4 gap-1">
@@ -151,10 +151,10 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-1.5 text-[10px] text-text-muted hover:text-text-base gap-1"
+            className="h-6 px-1.5 text-caption text-text-muted hover:text-text-base gap-1"
             onClick={() => setRects([...rects, boundsToRect(bounds)])}
           >
-            <Plus size={11} />
+            <Plus className="size-icon-sm" />
             <span>Add area</span>
           </Button>
         </>

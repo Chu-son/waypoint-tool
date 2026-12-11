@@ -45,20 +45,20 @@ function JsonNode({
     const count = keys.length;
 
     return (
-      <div className="text-xs font-mono select-text" style={{ paddingLeft: depth > 0 ? 14 : 0 }}>
+      <div className="text-label font-mono select-text" style={{ paddingLeft: depth > 0 ? 14 : 0 }}>
         <div
-          className="flex items-center gap-1 py-0.5 px-1 rounded hover:bg-surface-hover/60 cursor-pointer text-text-base"
+          className="flex items-center gap-1 py-0.5 px-1 rounded-row hover:bg-surface-hover cursor-pointer text-text-base"
           onClick={() => setIsExpanded(!isExpanded)}
         >
           <span className="text-text-muted hover:text-text-base">
-            {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+            {isExpanded ? <ChevronDown className="size-icon-sm" /> : <ChevronRight className="size-icon-sm" />}
           </span>
-          {keyName && <span className="text-primary-base font-semibold">{keyName}: </span>}
-          <span className="text-text-muted/80 text-[11px]">{isArray ? `Array(${count})` : `Object{${count}}`}</span>
+          {keyName && <span className="text-primary-text font-semibold">{keyName}: </span>}
+          <span className="text-text-muted/80 text-caption">{isArray ? `Array(${count})` : `Object{${count}}`}</span>
         </div>
 
         {isExpanded && (
-          <div className="border-l border-border-base/40 ml-2 pl-1 space-y-0.5">
+          <div className="border-l border-border-base ml-2 pl-1 space-y-0.5">
             {keys.map((k: string) => (
               <JsonNode
                 key={k}
@@ -91,7 +91,7 @@ function JsonNode({
 
   return (
     <div
-      className="flex items-baseline gap-1.5 py-0.5 px-1 text-xs font-mono hover:bg-surface-hover/40 rounded select-text"
+      className="flex items-baseline gap-1.5 py-0.5 px-1 text-label font-mono hover:bg-surface-hover rounded-row select-text"
       style={{ paddingLeft: depth > 0 ? 14 : 0 }}
     >
       {keyName && <span className="text-text-muted">{keyName}:</span>}
@@ -114,7 +114,7 @@ export function PluginDataViewer({
     return (
       <div
         className={cn(
-          'bg-surface-panel/30 border border-border-base/30 rounded-xl p-3 text-xs text-text-muted/70 italic text-center',
+          'bg-surface-group border border-border-group rounded-group p-3 text-label text-text-muted/70 italic text-center',
           className,
         )}
       >
@@ -130,15 +130,15 @@ export function PluginDataViewer({
   };
 
   return (
-    <div className={cn('bg-surface-panel/40 border border-border-base/40 rounded-xl overflow-hidden', className)}>
+    <div className={cn('bg-surface-group border border-border-group rounded-group overflow-hidden', className)}>
       {/* Header */}
       <div
         onClick={() => setIsSectionOpen(!isSectionOpen)}
-        className="flex items-center justify-between px-3 py-2 bg-surface-panel/80 border-b border-border-base/30 cursor-pointer select-none"
+        className="flex items-center justify-between px-3 py-2 bg-surface-group-head border-b border-border-base cursor-pointer select-none"
       >
         <div className="flex items-center gap-1.5 min-w-0">
-          <Code2 size={14} className="text-primary-base shrink-0" />
-          <span className="text-xs font-bold text-text-base truncate">{title}</span>
+          <Code2 className="size-icon-sm text-primary-text shrink-0" />
+          <span className="text-label font-bold text-text-base truncate">{title}</span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -146,18 +146,18 @@ export function PluginDataViewer({
             variant="ghost"
             size="sm"
             onClick={handleCopy}
-            className="h-6 px-1.5 text-[11px] gap-1 text-text-muted hover:text-text-base"
+            className="h-6 px-1.5 text-caption gap-1 text-text-muted hover:text-text-base"
             title="JSONをクリップボードにコピー"
           >
-            {copied ? <Check size={12} className="text-status-success" /> : <Copy size={12} />}
+            {copied ? <Check className="size-icon-sm text-status-success" /> : <Copy className="size-icon-sm" />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </Button>
 
           <button
             onClick={() => setIsSectionOpen(!isSectionOpen)}
-            className="p-1 hover:bg-surface-hover rounded text-text-muted"
+            className="p-1 hover:bg-surface-hover rounded-row text-text-muted"
           >
-            {isSectionOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            {isSectionOpen ? <ChevronDown className="size-icon-sm" /> : <ChevronRight className="size-icon-sm" />}
           </button>
         </div>
       </div>
@@ -167,18 +167,18 @@ export function PluginDataViewer({
         <div className="p-2 space-y-2">
           {/* Search bar */}
           <div className="relative">
-            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted/60" />
+            <Search className="size-icon-sm absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted/60" />
             <input
               type="text"
               placeholder="Filter keys or values..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-surface-base border border-border-base/40 rounded-lg pl-7 pr-2 py-1 text-xs text-text-base placeholder:text-text-muted/40 focus:outline-none focus:border-primary-base/70"
+              className="w-full bg-surface-base border border-border-base rounded-group pl-7 pr-2 py-1 text-label text-text-base placeholder:text-text-muted/40 focus:outline-none focus:border-primary-base/70"
             />
           </div>
 
           {/* JSON Tree */}
-          <div className="max-h-60 overflow-y-auto p-1.5 bg-surface-base/80 rounded-lg border border-border-base/30 font-mono">
+          <div className="max-h-60 overflow-y-auto p-1.5 bg-surface-group rounded-group border border-border-group font-mono">
             <JsonNode value={data} depth={0} searchTerm={searchTerm} />
           </div>
         </div>

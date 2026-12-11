@@ -170,7 +170,7 @@ export function TreeRow({
             <TreeToggleButton
               pressed={visible}
               toneClassName={visible && !hiddenByAncestor ? 'text-text-base' : TREE_TOGGLE_MUTED}
-              icon={visible ? <Eye size={11} /> : <EyeOff size={11} />}
+              icon={visible ? <Eye className="size-icon-sm" /> : <EyeOff className="size-icon-sm" />}
               label={visible ? `${name} を非表示にする` : `${name} を表示する`}
               title={
                 hiddenByAncestor ? '上のグループが非表示のため表示されていません' : visible ? '表示中' : '非表示中'

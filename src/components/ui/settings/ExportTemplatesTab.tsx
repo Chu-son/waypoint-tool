@@ -98,7 +98,7 @@ function TemplateCreateModal({
     <Modal isOpen={isOpen} onClose={onClose} size="sm">
       <ModalHeader
         onClose={onClose}
-        icon={<Save size={20} className="text-primary-base" />}
+        icon={<Save className="size-icon-lg text-primary-text" />}
         title={initialData ? 'Copy Template' : 'New Template'}
       />
       <ModalContent className="space-y-4 p-4">
@@ -136,7 +136,7 @@ function TemplateCreateModal({
             <option value="global">Global (Available in all projects)</option>
             <option value="local">Local (This project only)</option>
           </Select>
-          <p className="text-[10px] text-text-muted mt-1">
+          <p className="text-caption text-text-muted mt-1">
             Once created, the scope cannot be directly changed. You can copy the template later if needed.
           </p>
         </div>
@@ -261,22 +261,24 @@ export function ExportTemplatesTab() {
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={handleImportTemplate}>
-              <Upload size={14} className="mr-1" /> Import
+              <Upload className="size-icon-sm mr-1" /> Import
             </Button>
             <Button variant="secondary" size="sm" onClick={openNewModal}>
-              <Plus size={14} className="mr-1" /> New Template
+              <Plus className="size-icon-sm mr-1" /> New Template
             </Button>
           </>
         }
       />
 
       {/* Export Configuration Info Card */}
-      <div className="bg-primary-base/5 border border-primary-base/25 rounded-xl p-4 flex items-center justify-between gap-4 shadow-xs">
+      <div className="bg-primary-base/5 border border-primary-base/25 rounded-group p-4 flex items-center justify-between gap-4 shadow-xs">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-primary-base">エクスポート構成（プロファイル）の設定について</span>
+            <span className="text-label font-bold text-primary-text">
+              エクスポート構成（プロファイル）の設定について
+            </span>
           </div>
-          <p className="text-xs text-text-muted">
+          <p className="text-label text-text-muted">
             どのテンプレートやマップを、どのフォルダ階層（例:{' '}
             <code>waypoints/&#123;&#123;yyyymmdd&#125;&#125;_waypoints.yaml</code>
             ）や名称・変数で出力するかという構成設定は、エクスポート画面で直接設定・編集・保存できます。
@@ -288,9 +290,9 @@ export function ExportTemplatesTab() {
           onClick={() => {
             useAppStore.setState({ isExportModalOpen: true });
           }}
-          className="shrink-0 text-xs flex items-center gap-1.5"
+          className="shrink-0 text-label flex items-center gap-1.5"
         >
-          <FolderOpen size={14} className="text-primary-base" />
+          <FolderOpen className="size-icon-sm text-primary-text" />
           エクスポート画面を開く
         </Button>
       </div>
@@ -301,11 +303,11 @@ export function ExportTemplatesTab() {
           {defaultExportFormats.map((format) => (
             <div
               key={format.id}
-              className="bg-surface-panel/30 rounded-xl border border-border-base/30 flex items-center justify-between p-4 px-5 hover:border-border-base/60 transition-colors"
+              className="bg-surface-group rounded-group border border-border-group flex items-center justify-between p-4 px-5 hover:border-border-base transition-colors"
             >
               <div className="flex items-center gap-3">
-                <span className="text-sm font-bold text-text-base">{format.name}</span>
-                <span className="text-[10px] bg-surface-base/50 px-2 py-0.5 rounded-full border border-border-base/50 text-text-muted font-mono">
+                <span className="text-title font-bold text-text-base">{format.name}</span>
+                <span className="text-caption bg-surface-field px-2 py-0.5 rounded-full border border-border-base text-text-muted font-mono">
                   .{format.extension}
                 </span>
               </div>
@@ -319,7 +321,7 @@ export function ExportTemplatesTab() {
                         suffix: e.target.value,
                       } as any)
                     }
-                    className="h-8 text-[11px] w-28 font-mono"
+                    className="h-8 text-caption w-28 font-mono"
                     placeholder="_yaml"
                   />
                 </InlineFieldRow>
@@ -330,14 +332,14 @@ export function ExportTemplatesTab() {
       </div>
 
       <AlertBox variant="info" title="Template Engines">
-        <span className="font-bold text-primary-base">Jinja</span> (recommended for new templates) supports{' '}
-        <code className="bg-surface-base/50 px-1 py-0.5 rounded font-mono">{'{% for wp in waypoints %}'}</code>,{' '}
-        <code className="bg-surface-base/50 px-1 py-0.5 rounded font-mono">{'{% if %}'}</code>, arithmetic and filters
-        such as <code className="bg-surface-base/50 px-1 py-0.5 rounded font-mono">tojson</code> /{' '}
-        <code className="bg-surface-base/50 px-1 py-0.5 rounded font-mono">toyaml</code>.{' '}
+        <span className="font-bold text-primary-text">Jinja</span> (recommended for new templates) supports{' '}
+        <code className="bg-surface-field px-1 py-0.5 rounded-chip font-mono">{'{% for wp in waypoints %}'}</code>,{' '}
+        <code className="bg-surface-field px-1 py-0.5 rounded-chip font-mono">{'{% if %}'}</code>, arithmetic and
+        filters such as <code className="bg-surface-field px-1 py-0.5 rounded-chip font-mono">tojson</code> /{' '}
+        <code className="bg-surface-field px-1 py-0.5 rounded-chip font-mono">toyaml</code>.{' '}
         <span className="font-bold">Handlebars</span> templates keep working with{' '}
-        <code className="bg-surface-base/50 px-1 py-0.5 rounded font-mono">{'{{#each waypoints}}'}</code> for backward
-        compatibility.
+        <code className="bg-surface-field px-1 py-0.5 rounded-chip font-mono">{'{{#each waypoints}}'}</code> for
+        backward compatibility.
       </AlertBox>
 
       <div className="space-y-5">
@@ -345,9 +347,9 @@ export function ExportTemplatesTab() {
         {globalExportTemplates.map((template) => (
           <div
             key={template.id}
-            className="bg-surface-panel/40 rounded-xl border border-border-base/30 flex flex-col overflow-hidden shadow-subtle hover:border-border-base/60 transition-all group"
+            className="bg-surface-group rounded-group border border-border-group flex flex-col overflow-hidden shadow-subtle hover:border-border-base transition-all group"
           >
-            <div className="flex items-center gap-3 p-3 px-4 border-b border-border-base/30 bg-surface-base/30">
+            <div className="flex items-center gap-3 p-3 px-4 border-b border-border-base bg-surface-group-head">
               <Input
                 type="text"
                 value={template.name}
@@ -356,7 +358,7 @@ export function ExportTemplatesTab() {
                     name: e.target.value,
                   } as any)
                 }
-                className="h-8 text-[13px] font-medium flex-1 border-transparent hover:border-border-base focus:border-primary-base bg-transparent focus:bg-surface-base shadow-none hover:shadow-subtle"
+                className="h-8 text-body font-medium flex-1 border-transparent hover:border-border-base focus:border-primary-base bg-transparent focus:bg-surface-base shadow-none hover:shadow-subtle"
                 placeholder="Template Name"
               />
               <div className="flex items-center gap-4">
@@ -369,7 +371,7 @@ export function ExportTemplatesTab() {
                         suffix: e.target.value,
                       } as any)
                     }
-                    className="h-8 text-[11px] w-24 font-mono"
+                    className="h-8 text-caption w-24 font-mono"
                     placeholder="_custom"
                   />
                 </InlineFieldRow>
@@ -382,7 +384,7 @@ export function ExportTemplatesTab() {
                         extension: e.target.value,
                       } as any)
                     }
-                    className="h-8 text-[11px] w-16 font-mono"
+                    className="h-8 text-caption w-16 font-mono"
                     placeholder="yaml"
                   />
                 </InlineFieldRow>
@@ -390,32 +392,32 @@ export function ExportTemplatesTab() {
                   <Select
                     value={template.engine || 'handlebars'}
                     onChange={(e) => updateExportTemplate(template.id, { engine: e.target.value as TemplateEngine })}
-                    className="h-8 text-[11px] w-28"
+                    className="h-8 text-caption w-28"
                   >
                     <option value="jinja">Jinja</option>
                     <option value="handlebars">Handlebars</option>
                   </Select>
                 </InlineFieldRow>
-                <div className="flex items-center gap-1 bg-surface-base px-2 py-1 rounded border border-border-base/50 text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                <div className="flex items-center gap-1 bg-surface-base px-2 py-1 rounded-control border border-border-base text-caption font-bold uppercase tracking-wider text-text-muted">
                   {templateScopeLabel(template)}
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => openCopyModal(template)}
-                  className="h-8 w-8 text-text-muted hover:text-primary-base hover:bg-primary-base/10"
+                  className="h-8 w-8 text-text-muted hover:text-primary-text hover:bg-primary-base/10"
                   title="Copy Template"
                 >
-                  <Copy size={16} />
+                  <Copy className="size-icon-md" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => handleExportTemplate(template)}
-                  className="h-8 w-8 text-text-muted hover:text-primary-base hover:bg-primary-base/10"
+                  className="h-8 w-8 text-text-muted hover:text-primary-text hover:bg-primary-base/10"
                   title="Export Template"
                 >
-                  <Download size={16} />
+                  <Download className="size-icon-md" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -424,11 +426,11 @@ export function ExportTemplatesTab() {
                   className="h-8 w-8 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
                   title="Delete Template"
                 >
-                  <Trash2 size={16} />
+                  <Trash2 className="size-icon-md" />
                 </Button>
               </div>
             </div>
-            <div className="p-4 space-y-4 bg-surface-base/10">
+            <div className="p-4 space-y-4">
               <TemplateSnapshotNotice template={template} />
               <textarea
                 id={`template-${template.id}`}
@@ -438,7 +440,7 @@ export function ExportTemplatesTab() {
                     content: e.target.value,
                   })
                 }
-                className="w-full h-48 bg-surface-base/50 border border-border-base/50 rounded-lg p-4 text-[11px] font-mono text-text-base focus:ring-2 focus:ring-primary-base/20 focus:border-primary-base outline-none transition-all resize-none shadow-inner"
+                className="w-full h-48 bg-surface-group border border-border-group rounded-group p-4 text-caption font-mono text-text-base focus:ring-2 focus:ring-primary-base/20 focus:border-primary-base outline-none transition-all resize-none shadow-inner"
                 placeholder={
                   (template.engine || 'handlebars') === 'jinja'
                     ? '{% for wp in waypoints %}...{% endfor %}'
@@ -453,14 +455,14 @@ export function ExportTemplatesTab() {
                     <button
                       key={v}
                       onClick={() => insertTemplateVar(template.id, v)}
-                      className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-md text-[10px] font-mono text-primary-base border border-border-base/50 transition-all font-bold shadow-sm"
+                      className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-row text-caption font-mono text-primary-text border border-border-base transition-all font-bold shadow-sm"
                     >
                       {v}
                     </button>
                   ))}
                 </div>
                 {globalOptionsSchema && globalOptionsSchema.globals.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 items-center pt-1 border-t border-border-base/20">
+                  <div className="flex flex-wrap gap-1.5 items-center pt-1 border-t border-border-base">
                     <FieldLabel className="mr-2">Global Fields</FieldLabel>
                     {globalOptionsSchema.globals.map((g) => {
                       const chip = globalFieldChip(template.engine || 'handlebars', g.name);
@@ -468,7 +470,7 @@ export function ExportTemplatesTab() {
                         <button
                           key={g.name}
                           onClick={() => insertTemplateVar(template.id, chip)}
-                          className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-md text-[10px] font-mono text-accent-automation border border-border-base/50 transition-all font-bold shadow-sm"
+                          className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-row text-caption font-mono text-accent-automation border border-border-base transition-all font-bold shadow-sm"
                         >
                           {chip}
                         </button>
@@ -476,7 +478,7 @@ export function ExportTemplatesTab() {
                     })}
                   </div>
                 )}
-                <div className="flex flex-wrap gap-1.5 items-center pt-1 border-t border-border-base/20">
+                <div className="flex flex-wrap gap-1.5 items-center pt-1 border-t border-border-base">
                   <FieldLabel
                     className="mr-2"
                     title="位置合わせ後のマップ原点（ワールド座標 (0,0)）の緯度経度・UTM。heading はワールド X 軸が東から反時計回りに何度回っているか"
@@ -487,14 +489,14 @@ export function ExportTemplatesTab() {
                     <button
                       key={chip}
                       onClick={() => insertTemplateVar(template.id, chip)}
-                      className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-md text-[10px] font-mono text-accent-automation border border-border-base/50 transition-all font-bold shadow-sm"
+                      className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-row text-caption font-mono text-accent-automation border border-border-base transition-all font-bold shadow-sm"
                     >
                       {chip}
                     </button>
                   ))}
                 </div>
                 {globalOptionsSchema?.options && globalOptionsSchema.options.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 items-center pt-1 border-t border-border-base/20">
+                  <div className="flex flex-wrap gap-1.5 items-center pt-1 border-t border-border-base">
                     <FieldLabel className="mr-2">Custom Options</FieldLabel>
                     {globalOptionsSchema.options.map((o) => {
                       const chip = optionChip(template.engine || 'handlebars', o.name);
@@ -502,7 +504,7 @@ export function ExportTemplatesTab() {
                         <button
                           key={o.name}
                           onClick={() => insertTemplateVar(template.id, chip)}
-                          className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-md text-[10px] font-mono text-accent-automation border border-border-base/50 transition-all font-bold shadow-sm"
+                          className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-row text-caption font-mono text-accent-automation border border-border-base transition-all font-bold shadow-sm"
                         >
                           {chip}
                         </button>
@@ -511,7 +513,7 @@ export function ExportTemplatesTab() {
                   </div>
                 )}
                 {globalOptionsSchema?.options && globalOptionsSchema.options.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 items-center pt-1 border-t border-border-base/20">
+                  <div className="flex flex-wrap gap-1.5 items-center pt-1 border-t border-border-base">
                     <FieldLabel className="mr-2" title="値を明示的に入力したフィールドのみ（未設定は含まない）">
                       Raw Options
                     </FieldLabel>
@@ -521,7 +523,7 @@ export function ExportTemplatesTab() {
                         <button
                           key={o.name}
                           onClick={() => insertTemplateVar(template.id, chip)}
-                          className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-md text-[10px] font-mono text-text-muted border border-border-base/50 transition-all font-bold shadow-sm"
+                          className="bg-surface-base hover:bg-surface-hover hover:scale-105 active:scale-95 px-2 py-1 rounded-row text-caption font-mono text-text-muted border border-border-base transition-all font-bold shadow-sm"
                         >
                           {chip}
                         </button>

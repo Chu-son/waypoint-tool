@@ -179,7 +179,7 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
       onKeyUp={handleKeyUp}
       onBlur={endEdit}
       className={cn(
-        'space-y-1.5 rounded-md p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-base/60',
+        'space-y-1.5 rounded-control p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-base/60',
         className,
       )}
     >
@@ -190,13 +190,13 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
             type="button"
             size="sm"
             variant={p.id === presetId ? 'primary' : 'secondary'}
-            className="h-auto flex-col gap-0 px-1 py-0.5 text-[10px] leading-tight"
+            className="h-auto flex-col gap-0 px-1 py-0.5 text-caption leading-tight"
             aria-pressed={p.id === presetId}
             title={`${p.label}: ${p.move} m / ${p.rotate}°`}
             onClick={() => setPresetId(p.id)}
           >
             <span>{p.label}</span>
-            <span className="text-[9px] font-normal opacity-70">
+            <span className="text-caption font-normal opacity-70">
               {p.move} m · {p.rotate}°
             </span>
           </Button>
@@ -204,20 +204,20 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
       </div>
 
       <div className="mx-auto grid max-w-44 grid-cols-3 gap-1">
-        {padButton('ccw', 'Rotate counter-clockwise (Q)', <RotateCcw size={14} />)}
-        {padButton('up', 'Move up (↑)', <ArrowUp size={14} />)}
-        {padButton('cw', 'Rotate clockwise (E)', <RotateCw size={14} />)}
-        {padButton('left', 'Move left (←)', <ArrowLeft size={14} />)}
+        {padButton('ccw', 'Rotate counter-clockwise (Q)', <RotateCcw className="size-icon-sm" />)}
+        {padButton('up', 'Move up (↑)', <ArrowUp className="size-icon-sm" />)}
+        {padButton('cw', 'Rotate clockwise (E)', <RotateCw className="size-icon-sm" />)}
+        {padButton('left', 'Move left (←)', <ArrowLeft className="size-icon-sm" />)}
         <div className="flex items-center justify-center text-text-muted" aria-hidden="true">
-          <Move size={13} />
+          <Move className="size-icon-sm" />
         </div>
-        {padButton('right', 'Move right (→)', <ArrowRight size={14} />)}
+        {padButton('right', 'Move right (→)', <ArrowRight className="size-icon-sm" />)}
         <div />
-        {padButton('down', 'Move down (↓)', <ArrowDown size={14} />)}
+        {padButton('down', 'Move down (↓)', <ArrowDown className="size-icon-sm" />)}
         <div />
       </div>
 
-      <p className="text-center text-[9px] text-text-muted">
+      <p className="text-center text-caption text-text-muted">
         Focus here: arrows move, Q / E rotate, Shift ×10, Alt ÷10
       </p>
     </div>

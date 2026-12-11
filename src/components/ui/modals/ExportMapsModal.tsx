@@ -90,7 +90,7 @@ export function ExportMapsModal() {
     <Modal isOpen={isOpen} onClose={onClose} size="3xl" className="h-[85vh]">
       <ModalHeader
         onClose={onClose}
-        icon={<Download size={20} className="text-accent-generator" />}
+        icon={<Download className="size-icon-lg text-accent-generator" />}
         title="Export Maps"
       />
 
@@ -99,7 +99,7 @@ export function ExportMapsModal() {
           <div className="space-y-4">
             <FieldLabel>Export Format</FieldLabel>
             <div className="flex gap-4">
-              <label className="flex items-center gap-2 cursor-pointer text-sm">
+              <label className="flex items-center gap-2 cursor-pointer text-title">
                 <input
                   type="radio"
                   checked={exportFormat === 'ros_standard'}
@@ -108,7 +108,7 @@ export function ExportMapsModal() {
                 />
                 ROS Standard (.pgm + .yaml)
               </label>
-              <label className="flex items-center gap-2 cursor-pointer text-sm">
+              <label className="flex items-center gap-2 cursor-pointer text-title">
                 <input
                   type="radio"
                   checked={exportFormat === 'png_only'}
@@ -127,7 +127,7 @@ export function ExportMapsModal() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 text-[10px] uppercase font-bold text-text-muted hover:text-primary-base hover:bg-primary-base/10 px-2"
+                  className="h-6 text-caption uppercase font-bold text-text-muted hover:text-primary-text hover:bg-primary-base/10 px-2"
                   onClick={() => {
                     const allSelected = exportRegions.every((r) => selectedRegions[r.id]);
                     const newSelected = { ...selectedRegions };
@@ -146,14 +146,14 @@ export function ExportMapsModal() {
                 {exportRegions.map((region) => (
                   <div
                     key={region.id}
-                    className="bg-surface-panel/40 border border-border-base/20 rounded-lg p-3 flex items-center justify-between"
+                    className="bg-surface-group border border-border-group rounded-group p-3 flex items-center justify-between"
                   >
                     <label className="flex items-center gap-3 cursor-pointer">
                       <Checkbox
                         checked={selectedRegions[region.id] || false}
                         onChange={(e) => setSelectedRegions((prev) => ({ ...prev, [region.id]: e.target.checked }))}
                       />
-                      <span className="font-bold text-sm text-text-base">{region.name}</span>
+                      <span className="font-bold text-title text-text-base">{region.name}</span>
                     </label>
                   </div>
                 ))}
@@ -161,7 +161,7 @@ export function ExportMapsModal() {
             )}
           </div>
 
-          <div className="pt-6 border-t border-border-base/30">
+          <div className="pt-6 border-t border-border-base">
             <OptionCard
               checked={outputMapList}
               onChange={setOutputMapList}
@@ -173,7 +173,7 @@ export function ExportMapsModal() {
                   value={mapListFilename}
                   onChange={(e) => setMapListFilename(e.target.value)}
                   placeholder="map_list.txt"
-                  className="h-8 text-sm mt-2 font-mono"
+                  className="h-8 text-title mt-2 font-mono"
                   onClick={(e) => e.preventDefault()}
                 />
               )}
@@ -192,7 +192,7 @@ export function ExportMapsModal() {
           disabled={exportRegions.length === 0 || Object.values(selectedRegions).every((v) => !v)}
           className="min-w-40"
         >
-          <FolderOpen size={16} className="mr-2" />
+          <FolderOpen className="size-icon-md mr-2" />
           Select Output Folder
         </Button>
       </ModalFooter>

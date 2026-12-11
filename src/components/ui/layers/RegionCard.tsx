@@ -20,7 +20,7 @@ export function RegionCard({ region, index, onToggleVisible, onRemove, onUpdateR
   return (
     <LayerCardShell
       visible={region.visible}
-      icon={<Crop size={14} className="text-accent-generator shrink-0" />}
+      icon={<Crop className="size-icon-sm text-accent-generator shrink-0" />}
       title={
         <Input
           {...historyEditHandlers}
@@ -28,11 +28,11 @@ export function RegionCard({ region, index, onToggleVisible, onRemove, onUpdateR
           onChange={(e) => onUpdateRegion({ name: e.target.value })}
           onClick={(e) => e.stopPropagation()}
           placeholder="Region Name"
-          className="h-6 text-sm font-bold bg-transparent border-none p-0 focus:ring-0 focus:bg-surface-base/50 truncate max-w-[140px]"
+          className="h-6 text-title font-bold bg-transparent border-none p-0 focus:ring-0 focus:bg-surface-field truncate max-w-[140px]"
         />
       }
       subBadges={
-        <span className="text-[9px] font-bold uppercase px-1 py-0.2 rounded bg-accent-generator/20 text-accent-generator">
+        <span className="text-caption font-bold uppercase px-1 py-0.2 rounded-control bg-accent-generator/20 text-accent-generator">
           Region {index + 1}
         </span>
       }
@@ -44,7 +44,7 @@ export function RegionCard({ region, index, onToggleVisible, onRemove, onUpdateR
       removeTooltip="Remove Region"
     >
       <div className="space-y-2">
-        <span className="text-[11px] font-bold text-text-base">Region Bounds</span>
+        <span className="text-caption font-bold text-text-base">Region Bounds</span>
         <div className="grid grid-cols-2 gap-2">
           <LabeledNumericInput
             {...historyEditHandlers}

@@ -52,10 +52,10 @@ function ImportHubContent({ onClose }: { onClose: () => void }) {
             aria-label="Back to import types"
             title="Back"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft className="size-icon-md" />
           </Button>
         )}
-        <Upload size={20} className="text-primary-base" />
+        <Upload className="size-icon-lg text-primary-text" />
         <span className="truncate">{category ? `Import ${getImportCategory(category).label}` : 'Import'}</span>
       </ModalHeader>
 
@@ -63,19 +63,19 @@ function ImportHubContent({ onClose }: { onClose: () => void }) {
         <Panel onClose={onClose} />
       ) : (
         <ModalContent className="p-6">
-          <p className="mb-4 text-[13px] text-text-muted">What would you like to import?</p>
+          <p className="mb-4 text-body text-text-muted">What would you like to import?</p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {IMPORT_CATEGORIES.map(({ id, label, description, icon: Icon }) => (
               <li key={id}>
                 <button
                   type="button"
                   onClick={() => setCategory(id)}
-                  className="flex h-full w-full items-start gap-3 rounded-lg border border-border-base bg-surface-panel/40 p-4 text-left transition-colors hover:border-primary-base/40 hover:bg-surface-hover/60 focus:outline-none focus:ring-2 focus:ring-primary-base/40"
+                  className="flex h-full w-full items-start gap-3 rounded-group border border-border-group bg-surface-group p-4 text-left transition-colors hover:border-primary-base/40 hover:bg-surface-hover focus:outline-none focus:ring-2 focus:ring-primary-base/40"
                 >
-                  <Icon size={20} className="mt-0.5 shrink-0 text-primary-base" />
+                  <Icon className="size-icon-lg mt-0.5 shrink-0 text-primary-text" />
                   <span className="space-y-1">
-                    <span className="block text-sm font-bold text-text-base">{label}</span>
-                    <span className="block text-[11px] leading-relaxed text-text-muted">{description}</span>
+                    <span className="block text-title font-bold text-text-base">{label}</span>
+                    <span className="block text-caption leading-relaxed text-text-muted">{description}</span>
                   </span>
                 </button>
               </li>

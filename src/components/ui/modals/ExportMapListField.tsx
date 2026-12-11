@@ -19,8 +19,8 @@ const EXISTING_OPTIONS: { value: MapListExisting; label: string }[] = [
 /** Chooses whether a map export item also lists its maps in a text file, and what happens to an existing list. */
 export function ExportMapListField({ value, onChange }: ExportMapListFieldProps) {
   return (
-    <div className="space-y-1.5 pt-2 border-t border-border-base/30">
-      <label className="flex items-center gap-2 cursor-pointer text-xs">
+    <div className="space-y-1.5 pt-2 border-t border-border-base">
+      <label className="flex items-center gap-2 cursor-pointer text-label">
         <Checkbox
           aria-label="マップ一覧ファイルを出力"
           checked={value !== undefined}
@@ -30,7 +30,7 @@ export function ExportMapListField({ value, onChange }: ExportMapListFieldProps)
         />
         <span className="font-semibold text-text-base">マップ一覧ファイル (map_list.txt) を出力</span>
       </label>
-      <p className="text-[11px] text-text-muted ml-6">
+      <p className="text-caption text-text-muted ml-6">
         同じフォルダに出力されるマップは、項目をまたいで 1 つのファイルにまとめます。ROS Standard は .yaml
         のファイル名、Image Only は .png のファイル名を 1 行ずつ書きます。
       </p>
@@ -38,18 +38,18 @@ export function ExportMapListField({ value, onChange }: ExportMapListFieldProps)
       {value && (
         <div className="ml-6 space-y-2">
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-text-muted">ファイル名</Label>
+            <Label className="text-label font-bold text-text-muted">ファイル名</Label>
             <Input
               aria-label="マップ一覧のファイル名"
               value={value.fileName}
               onChange={(e) => onChange({ ...value, fileName: e.target.value })}
               placeholder={DEFAULT_MAP_LIST_FILE_NAME}
-              className="h-8 text-xs font-mono"
+              className="h-8 text-label font-mono"
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs font-bold text-text-muted">既存のファイルがある場合</Label>
-            <div className="flex gap-4 text-xs">
+            <Label className="text-label font-bold text-text-muted">既存のファイルがある場合</Label>
+            <div className="flex gap-4 text-label">
               {EXISTING_OPTIONS.map((option) => (
                 <label key={option.value} className="flex items-center gap-1.5 cursor-pointer">
                   <input

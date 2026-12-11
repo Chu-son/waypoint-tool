@@ -57,7 +57,7 @@ function ModeIcon({ icon }: { icon: StatusIconType }) {
 function getModeBadgeClasses(variant: StatusModeVariant): string {
   switch (variant) {
     case 'primary':
-      return 'bg-primary-base/15 border-primary-base/40 text-primary-base';
+      return 'bg-primary-base/15 border-primary-base/40 text-primary-text';
     case 'reference':
       return 'bg-accent-reference/15 border-accent-reference/40 text-accent-reference';
     case 'obstacle':
@@ -161,25 +161,25 @@ export const StatusBar: React.FC = () => {
   const mapResolution = activeMapLayer?.info?.resolution;
 
   return (
-    <div className="h-7 flex items-center justify-between px-3 bg-surface-panel border-t border-border-base text-xs text-text-muted flex-shrink-0 z-50 select-none gap-2">
+    <div className="h-7 flex items-center justify-between px-3 bg-surface-panel border-t border-border-base text-label text-text-muted flex-shrink-0 z-50 select-none gap-2">
       {/* Left Section: Status / Mode Badge / Esc Guide / Tasks / Occupancy Slider */}
       <div className="flex-1 flex items-center space-x-2 overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
         {showOccupancyHighlight ? (
-          <div className="flex items-center gap-2.5 text-[11px] shrink-0">
+          <div className="flex items-center gap-2.5 text-caption shrink-0">
             <span className="font-semibold text-text-base flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-accent-reference animate-pulse inline-block" />
               Highlight:
             </span>
             <span className="text-occupancy-obstacle font-medium flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded bg-occupancy-obstacle inline-block" />
+              <span className="w-1.5 h-1.5 rounded-control bg-occupancy-obstacle inline-block" />
               Obstacle
             </span>
             <span className="text-occupancy-free font-medium flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded bg-occupancy-free inline-block" />
+              <span className="w-1.5 h-1.5 rounded-control bg-occupancy-free inline-block" />
               Free
             </span>
             <span className="text-occupancy-unknown font-medium flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded bg-occupancy-unknown inline-block" />
+              <span className="w-1.5 h-1.5 rounded-control bg-occupancy-unknown inline-block" />
               Unknown
             </span>
             <div className="flex items-center gap-1.5 ml-1 w-24">
@@ -191,7 +191,7 @@ export const StatusBar: React.FC = () => {
                 onChange={(e) => setOccupancyHighlightAlpha(parseFloat(e.target.value))}
                 title={`Highlight Alpha: ${Math.round(occupancyHighlightAlpha * 100)}%`}
               />
-              <span className="text-[10px] font-mono shrink-0">{Math.round(occupancyHighlightAlpha * 100)}%</span>
+              <span className="text-caption font-mono shrink-0">{Math.round(occupancyHighlightAlpha * 100)}%</span>
             </div>
           </div>
         ) : (
@@ -199,7 +199,7 @@ export const StatusBar: React.FC = () => {
             {/* Mode Badge */}
             <span
               className={cn(
-                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium border shrink-0 transition-colors',
+                'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control text-caption font-medium border shrink-0 transition-colors',
                 getModeBadgeClasses(statusInfo.modeVariant),
               )}
               title={statusInfo.hintText || statusInfo.modeBadgeText}
@@ -213,18 +213,18 @@ export const StatusBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleGlobalEscape()}
-                className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-surface-base border border-border-base text-text-muted hover:text-text-base hover:border-border-focus hover:bg-surface-hover transition-colors text-[11px] shrink-0"
+                className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-row bg-surface-base border border-border-base text-text-muted hover:text-text-base hover:border-border-focus hover:bg-surface-hover transition-colors text-caption shrink-0"
                 title={`Escキーまたはクリックで ${statusInfo.escActionLabel}`}
               >
-                <Kbd className="text-[10px] px-1 py-0.2">Esc</Kbd>
-                <span className="text-[11px] text-text-muted">{statusInfo.escActionLabel}</span>
+                <Kbd className="text-caption px-1 py-0.2">Esc</Kbd>
+                <span className="text-caption text-text-muted">{statusInfo.escActionLabel}</span>
               </button>
             )}
 
             {/* Active Background Task */}
             {activeBgTask && (
-              <span className="text-primary-base font-medium flex items-center gap-1.5 animate-pulse text-[11px] shrink-0">
-                <Loader2 size={12} className="animate-spin" />
+              <span className="text-primary-text font-medium flex items-center gap-1.5 animate-pulse text-caption shrink-0">
+                <Loader2 className="size-icon-sm animate-spin" />
                 <span className="truncate max-w-[200px]">{activeBgTask.message}</span>
               </span>
             )}
@@ -233,7 +233,7 @@ export const StatusBar: React.FC = () => {
       </div>
 
       {/* Center Section: Cursor Coordinates & Relative Measurements */}
-      <div className="flex items-center justify-center space-x-3 shrink-0 text-[11px]">
+      <div className="flex items-center justify-center space-x-3 shrink-0 text-caption">
         {cursorPosition ? (
           <>
             <span className="font-mono text-text-base" title="カーソル世界座標 (X, Y [m])">
@@ -241,7 +241,7 @@ export const StatusBar: React.FC = () => {
             </span>
             {relativeText && (
               <span
-                className="font-mono text-primary-base/90 hidden md:inline-block"
+                className="font-mono text-primary-text/90 hidden md:inline-block"
                 title="直前ノードからの相対距離・方位・ローカル座標"
               >
                 {relativeText}
@@ -256,21 +256,21 @@ export const StatusBar: React.FC = () => {
           <button
             type="button"
             onClick={() => useAppStore.getState().setInsertionTarget(null)}
-            className="cursor-pointer font-sans text-[11px] px-1.5 py-0.5 rounded bg-primary-base/15 border border-primary-base/40 text-primary-base hover:bg-primary-base/25 transition-colors flex items-center gap-1"
+            className="cursor-pointer font-sans text-caption px-1.5 py-0.5 rounded-row bg-primary-base/15 border border-primary-base/40 text-primary-text hover:bg-primary-base/25 transition-colors flex items-center gap-1"
             title="クリックで挿入位置指定を解除"
           >
-            <MapPin size={11} className="text-primary-base shrink-0" />
+            <MapPin className="size-icon-sm text-primary-text shrink-0" />
             <span>
               挿入: {insertionTarget.parentId ? nodes[insertionTarget.parentId]?.name || 'Group' : 'ルート'} [
               {insertionTarget.index}]
             </span>
-            <X size={10} className="shrink-0 text-primary-base ml-0.5" />
+            <X className="size-icon-sm shrink-0 text-primary-text ml-0.5" />
           </button>
         )}
       </div>
 
       {/* Right Section: Metrics, Snapping, Dirty, Resolution, Zoom & Fit */}
-      <div className="flex-1 flex justify-end items-center space-x-2.5 shrink-0 text-[11px]">
+      <div className="flex-1 flex justify-end items-center space-x-2.5 shrink-0 text-caption">
         {/* Node Count & Path Distance */}
         {totalWaypointsCount > 0 && (
           <div className="hidden lg:flex items-center gap-2 text-text-muted shrink-0">
@@ -282,7 +282,7 @@ export const StatusBar: React.FC = () => {
               }
             >
               {selection.type === 'nodes' && selection.ids.length > 0 ? (
-                <span className="text-primary-base font-medium">{selection.ids.length}</span>
+                <span className="text-primary-text font-medium">{selection.ids.length}</span>
               ) : (
                 <span>0</span>
               )}
@@ -305,14 +305,14 @@ export const StatusBar: React.FC = () => {
           type="button"
           onClick={() => setEnableSnapping(!enableSnapping)}
           className={cn(
-            'flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] transition-colors shrink-0',
+            'flex items-center gap-1 px-1.5 py-0.5 rounded-control border text-caption transition-colors shrink-0',
             enableSnapping
-              ? 'bg-primary-base/15 border-primary-base/40 text-primary-base'
+              ? 'bg-primary-base/15 border-primary-base/40 text-primary-text'
               : 'bg-surface-base border-border-base text-text-muted/60 hover:text-text-base',
           )}
           title={enableSnapping ? 'スナップ有効 (クリックで無効化)' : 'スナップ無効 (クリックで有効化)'}
         >
-          <Magnet size={11} />
+          <Magnet className="size-icon-sm" />
           <span>Snap</span>
         </button>
 
@@ -321,7 +321,7 @@ export const StatusBar: React.FC = () => {
           <button
             type="button"
             onClick={() => saveProject()}
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-status-warning/15 border border-status-warning/40 text-status-warning hover:bg-status-warning/25 transition-colors font-medium text-[11px] shrink-0"
+            className="flex items-center gap-1 px-1.5 py-0.5 rounded-row bg-status-warning/15 border border-status-warning/40 text-status-warning hover:bg-status-warning/25 transition-colors font-medium text-caption shrink-0"
             title="未保存の変更があります (Ctrl+S またはクリックで上書き保存)"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-status-warning animate-pulse inline-block" />
@@ -329,10 +329,10 @@ export const StatusBar: React.FC = () => {
           </button>
         ) : (
           <span
-            className="hidden sm:flex items-center gap-1 text-text-muted/70 text-[11px] shrink-0"
+            className="hidden sm:flex items-center gap-1 text-text-muted/70 text-caption shrink-0"
             title="すべての変更が保存されています"
           >
-            <Check size={11} className="text-status-success" />
+            <Check className="size-icon-sm text-status-success" />
             <span>保存済</span>
           </span>
         )}
@@ -346,16 +346,16 @@ export const StatusBar: React.FC = () => {
 
         {/* Zoom & Fit Controls */}
         <div className="flex items-center gap-1 shrink-0">
-          <span className="font-mono text-text-base text-[11px]" title="ズーム倍率">
+          <span className="font-mono text-text-base text-caption" title="ズーム倍率">
             {(mapScale * 100).toFixed(0)}%
           </span>
           <button
             type="button"
             onClick={() => triggerFitToMaps()}
-            className="flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-surface-base border border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover hover:border-border-focus transition-colors text-[11px] shrink-0"
+            className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-row bg-surface-base border border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover hover:border-border-focus transition-colors text-caption shrink-0"
             title="マップ全体にフィット表示"
           >
-            <Maximize2 size={10} />
+            <Maximize2 className="size-icon-sm" />
             <span>Fit</span>
           </button>
         </div>

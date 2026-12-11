@@ -139,13 +139,13 @@ export function OptionSchemaTab() {
           actions={
             <>
               <Button variant="secondary" size="sm" onClick={handleImportSchema}>
-                <Upload size={14} className="mr-1" /> Import
+                <Upload className="size-icon-sm mr-1" /> Import
               </Button>
               <Button variant="secondary" size="sm" onClick={handleExportSchema}>
-                <Download size={14} className="mr-1" /> Export
+                <Download className="size-icon-sm mr-1" /> Export
               </Button>
               <Button variant="primary" size="sm" onClick={handleSaveOptions}>
-                <Save size={14} className="mr-1" /> Apply
+                <Save className="size-icon-sm mr-1" /> Apply
               </Button>
             </>
           }
@@ -157,7 +157,7 @@ export function OptionSchemaTab() {
           icon={Globe}
           actions={
             <Button variant="secondary" size="sm" onClick={handleAddGlobal}>
-              <Plus size={14} className="mr-1" /> Add Global
+              <Plus className="size-icon-sm mr-1" /> Add Global
             </Button>
           }
         />
@@ -190,7 +190,7 @@ export function OptionSchemaTab() {
           icon={Database}
           actions={
             <Button variant="secondary" size="sm" onClick={handleAddOption}>
-              <Plus size={14} className="mr-1" /> Add Field
+              <Plus className="size-icon-sm mr-1" /> Add Field
             </Button>
           }
         />

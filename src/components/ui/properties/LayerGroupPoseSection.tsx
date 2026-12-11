@@ -129,12 +129,12 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
 
   return (
     <div className="space-y-2">
-      <span className="text-[11px] font-bold text-text-base flex items-center gap-1.5">
-        <Move size={12} className="text-accent-generator" />
+      <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
+        <Move className="size-icon-sm text-accent-generator" />
         グループの位置調整
       </span>
 
-      <div className="flex items-center gap-1.5 text-[10px] text-text-muted">
+      <div className="flex items-center gap-1.5 text-caption text-text-muted">
         <span>回転の中心</span>
         {(
           [
@@ -146,7 +146,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
             key={mode}
             variant={pivotMode === mode ? 'primary' : 'secondary'}
             size="sm"
-            className="h-6 px-2 text-[10px]"
+            className="h-6 px-2 text-caption"
             aria-pressed={pivotMode === mode}
             onClick={() => setPivotMode(mode)}
           >
@@ -160,29 +160,29 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
           type="button"
           variant="secondary"
           size="sm"
-          className="h-7 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => void turnAroundPivot(-90)}
           title="グループを反時計回りに 90° 回す"
         >
-          <RotateCcw size={12} />
+          <RotateCcw className="size-icon-sm" />
           <span>-90°</span>
         </Button>
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          className="h-7 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => void turnAroundPivot(90)}
           title="グループを時計回りに 90° 回す"
         >
-          <RotateCw size={12} />
+          <RotateCw className="size-icon-sm" />
           <span>+90°</span>
         </Button>
       </div>
 
       <div className="flex items-center justify-between gap-2">
         <span
-          className="text-[10px] text-text-muted"
+          className="text-caption text-text-muted"
           title="このグループの位置調整で動かした合計。原点まわりに回し、そのあと平行移動した量です。数値を書き換えると、差の分だけ動きます。"
         >
           これまでの移動量
@@ -190,7 +190,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 px-1.5 text-[10px] text-text-muted hover:text-text-base gap-1"
+          className="h-6 px-1.5 text-caption text-text-muted hover:text-text-base gap-1"
           disabled={isZeroOffset(offset)}
           onClick={() => {
             declined.current = false;
@@ -198,7 +198,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
           }}
           title="動かした分をすべて元に戻す"
         >
-          <RotateCcw size={11} />
+          <RotateCcw className="size-icon-sm" />
           <span>Reset</span>
         </Button>
       </div>
@@ -236,7 +236,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
       <PoseAdjuster onNudge={nudge} {...historyEditHandlers} />
 
       {hasPlugin && (
-        <p className="text-[10px] text-text-muted/80">
+        <p className="text-caption text-text-muted/80">
           プラグインのレイヤーも一緒に動きます。プラグインを再実行すると、元の位置に生成されます。
         </p>
       )}
