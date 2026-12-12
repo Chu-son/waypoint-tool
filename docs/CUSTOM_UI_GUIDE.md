@@ -173,7 +173,7 @@ UI全体の見た目（デザインスタイル、ライト / ダーク、アク
 | **`light`** | Style Default のライト | `default` と同じ | — | スタイルによる |
 
 > [!IMPORTANT]
-> 以前の版では `default` は Linear の Indigo を意味していました。今はスタイル標準のアクセントです。以前と同じ Indigo にしたい場合は `"preset": "indigo"` と、必要なら `"style": "linear"` を指定してください。
+> **以前の版の設定ファイルについて**: 以前は見た目が Linear だけでした。`style` を書いていない設定ファイルは、今はユーザーが選んだスタイル（既定は Carbon）で表示されます。以前と同じ見た目にするには `"style": "linear"` を指定してください。また、以前の `default`（と `dark` / `light`）は Indigo を意味していましたが、今はスタイル標準のアクセントです。Linear 以外のスタイルで Indigo を使うには `"preset": "indigo"` を指定してください（Linear では `default` が Indigo です）。
 
 #### 色を上書きするときの注意
 

@@ -115,7 +115,7 @@ Tailwind CSSのクラス文字列を直接JSXに長く書くことは、可読�
 | `border-border-base` | 区切り線（見出し帯の下、リストの行間、パネルの境目） |
 | `border-border-group` | グループの外枠。面の段差で区切るスタイル（Carbon / Material）では透明 |
 | `border-border-strong` | ひと目で分かる必要がある線（モーダルの枠、secondary / outline ボタン） |
-| `field-border`（ユーティリティ） | 入力欄の枠。全周の枠（Linear / Fluent / Material）にも下線だけ（Carbon）にもトークンで対応する。エラー時は `border-border-error` を重ねる |
+| `field-border`（ユーティリティ） | 入力欄の枠。全周の枠（Linear / Fluent / Material）にも下線だけ（Carbon）にもトークンで対応する。エラー時は今は呼び出し側が `border-danger-base` を渡している（FieldEditor など）。`field-border` は下辺の色を別に指定するため、下線だけのスタイルでは下辺がエラー色にならないことがある（既知の課題） |
 | `border-border-focus` | フォーカス中の入力欄 |
 | `border-border-selected` + `--color-selection-bar` | 選択中の行の枠と左端のバー。どちらを使うかはスタイルが決める（片方は透明） |
 
@@ -200,7 +200,7 @@ Tailwind CSSのクラス文字列を直接JSXに長く書くことは、可読�
 
 ### ④ グループ（カード）の見せ方
 - インスペクターのまとまりは `InspectorGroup`（見出し帯が開閉ボタンを兼ねる）、設定のセクションは `settings/SettingsSection`、設定ページの見出しカードは `settings/TabSectionHeader` で作ります（どちらも `bg-surface-group border border-border-group rounded-group shadow-group`）。
-- グループの中の区切りは `border-border-base`、グループ同士の区切りはグループ自身の枠か面の段差に任せます。グループの中にさらに枠付きのカードを入れ子にしないでください。
+- グループの中の区切りは `border-border-base`、グループ同士の区切りはグループ自身の枠か面の段差に任せます。グループの中にさらにカードを入れるとき（条件エディタ、バリアントの一覧など）は、外側と同じ面の色だと区切りが見えなくなるスタイル（Carbon / Material）があるので、内側には `bg-surface-field` や `border-border-strong` を使って外側と見分けられるようにしてください。
 
 ### ⑤ 設定ページ
 - 設定モーダルの各タブは `SettingsPage` で作ります。見出し（タイトル・説明・Apply などのボタン）は固定され、本文だけがスクロールします。
@@ -232,7 +232,7 @@ export function EmptyState({ message, className }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'text-center py-8 px-4 text-text-muted text-label bg-surface-group rounded-group border border-border-group',
+        'text-center py-8 px-4 text-text-muted text-label bg-surface-group rounded-group border border-dashed border-border-strong',
         className,
       )}
     >

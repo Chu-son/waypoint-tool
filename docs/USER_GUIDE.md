@@ -61,7 +61,7 @@
 
 UI サイズはキーボードでも変えられます: `Ctrl` + `=`（または テンキーの `+`）で大きく、`Ctrl` + `-` で小さく、`Ctrl` + `0` で 100% に戻ります。`View` メニューの「Larger UI Size」「Smaller UI Size」「Reset UI Size」でも同じです。
 
-> 以前の版で外観を設定していた場合も、更新後は Carbon スタイルになります。以前の見た目に戻すには、Design Style で **Linear**、Accent Color で **Indigo** を選んでください。
+> 以前の版で外観を設定していた場合も、更新後は Carbon スタイルになります。以前の見た目に戻すには、Design Style で **Linear** を選んでください（Accent Color は以前の選択のまま残っています）。
 
 ### 設定画面
 `Settings` の各タブは、上部の見出し（タイトルと Apply などのボタン）が固定され、下の内容だけがスクロールします。左のタブ一覧は 2 つに分かれています。

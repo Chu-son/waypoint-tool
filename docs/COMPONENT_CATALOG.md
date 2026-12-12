@@ -66,7 +66,7 @@
 - **`Input`** / **`Select`** / **`Slider`** / **`Checkbox`** / **`Label`** ([`src/components/ui/common/`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/))
   - **概要**: デザイントークン適用済みの各種標準フォームコンポーネント（入力欄は `h-control` / `text-body` / `rounded-control` / `field-border` / `bg-surface-field`）。`Input`（フォーカスから外れるまで）と `Slider`（押下から離すまで）は `onEditStart` / `onEditEnd` で 1 回の操作を知らせる。Undo の対象の値につなぐときは `{...historyEditHandlers}`（`stores/history/historyEditHandlers.ts`）を渡すと Undo 1 回にまとまる。開始・終了の対応とアンマウント時の終了は `useEditSession` が保証する。
 - **`EmptyState`** ([`src/components/ui/common/EmptyState.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/EmptyState.tsx))
-  - **概要**: リストなどが空の場合のプレースホルダー表示用コンポーネント。グループと同じ面と枠（`bg-surface-group` / `border-border-group` / `rounded-group`）を使う。
+  - **概要**: リストなどが空の場合のプレースホルダー表示用コンポーネント。グループと同じ面と角丸（`bg-surface-group` / `rounded-group`）に、破線の枠（`border-dashed border-border-strong`）を付ける。
   - **主要Props**: `message`
 - **`FormField`** ([`src/components/ui/common/FormField.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/FormField.tsx))
   - **概要**: ラベル、説明文、コントロール要素を一式にまとめたレイアウト部品。
