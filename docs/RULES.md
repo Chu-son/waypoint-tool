@@ -236,4 +236,38 @@
 ### 7.5 状態の持ち方
 - ツリーは 1 つの形（ルート ID の配列と、グループの `children_ids`）だけを持ち、積み順などはそこから導出する。平らな並びを別に持って同期しない（ずれの原因になる）。
 - ツリーの変更（移動・グループ化・解除・削除）は純関数（`layerTree.ts`・`treeOps.ts`）で行い、ストアのアクションは結果を 1 回の履歴スナップショットにして反映する。
+
+---
+
+## 8. 画面の文言と表示言語 (Interface Text & Language)
+
+画面は日本語と英語を切り替えられる（設定 › 一般 › 表示言語。`uiSlice.language`。既定は OS の言語に合わせる `'system'`）。
+
+### 8.1 文言は辞書に置く
+- 画面に出す文字（ボタン・ラベル・説明・プレースホルダー・`title` / `aria-label`・通知・確認ダイアログ）は `src/utils/i18n/messages/ja.ts` と `en.ts` に置く。`ja.ts` がキーの正で、`en.ts` は同じキーを過不足なく持つ（足りない・余るキーは型エラー）。
+- キーはフラットで、領域ごとにドットで区切る（`'settings.general.language'`）。値を差し込む所は `{name}` にして `t(key, { name })` で渡す。文を部品から組み立てない（語順が言語で変わるため）。ボタンの「適用して移動」のように組み合わせが要るときは、組み合わせごとにキーを作る。
+- コンポーネントは `useT()`（`hooks/useT.ts`）の `t` を使う。言語を変えるとその場で描き直される。通知・ダイアログ・エラーなど、出すときに一度だけ作る文字は `utils/i18n/translate.ts` の `t()` を使う（ストアのスライスや utils からも呼べる。ストアは import しない）。
+- モジュールの最上位で文言を作らない（言語を変えても作り直されない）。表の定義などにはキー（`MessageKey`）を持たせ、描画時に `t()` で訳す。React の `key` に文言を使わない。
+- 訳さないもの: ユーザーが付けた名前、プロジェクトやエクスポートに保存される値（既定名を含む）、テンプレートの中身、YAML / JSON のキー、プラグインが返す文字。
+- 辞書に移したファイルは `eslint.config.js` の `TRANSLATED_FILES` に足す。そこでは JSX に直接書いた文字と、`title` / `label` / `placeholder` などへの文字列リテラルが ESLint のエラーになる。
+
+### 8.2 用語集
+日本語画面では一般名詞はカタカナ、操作（ボタン・メニュー）は日本語の動詞にする。ファイル形式・言語名・キー名は英語のまま。
+
+| 英語 | 日本語 |
+|---|---|
+| Waypoint / Annotation | ウェイポイント / アノテーション |
+| Layer / Map / Canvas / Tree / Path / Group | レイヤー / マップ / キャンバス / ツリー / パス / グループ |
+| Generator / Plugin / Inspector | ジェネレーター / プラグイン / インスペクター |
+| Template / Export / Import | テンプレート / エクスポート / インポート |
+| Option Schema / Robot Footprint / Conditional Styles | オプションスキーマ / ロボットの外形 / 条件付きスタイル |
+| Suppress / Hide | 抑制 / 非表示 |
+| Apply / Save / Cancel / Discard / Close | 適用 / 保存 / キャンセル / 破棄 / 閉じる |
+| Undo / Redo | 元に戻す / やり直す |
+| Settings / Appearance / General | 設定 / 外観 / 一般 |
+| 英語のまま | YAML, JSON, CSV, PNG, PGM, GeoJSON, Python, venv, SDK, Ctrl / Shift / Alt, ROS |
+
+### 8.3 確認
+- 英語のほうが文字数が多い。縦書きのタブ・ツールバー・設定の一覧など幅の決まった所は、両方の言語で見た目を確かめる。
+- テストは英語で動く（[TESTING.md](./TESTING.md)）。日本語の表示を確かめるテストは、そのテストの中で `language: 'ja'` にする。
 - リファクタリングの前に対象の振る舞いテストを用意し、テストが通る状態を保ったまま進める。

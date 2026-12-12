@@ -141,6 +141,13 @@ describe('storageMigration', () => {
     expect(migrateStorage({}, 5).uiScale).toBe(1);
   });
 
+  it('keeps a chosen language, and follows the system without one or with an unknown one', () => {
+    expect(migrateStorage({ language: 'ja' }, 5).language).toBe('ja');
+    expect(migrateStorage({ language: 'en' }, 5).language).toBe('en');
+    expect(migrateStorage({ language: 'fr' }, 5).language).toBe('system');
+    expect(migrateStorage({}, 4).language).toBe('system');
+  });
+
   it('fills missing default properties when partial state is provided', () => {
     const partialState = {
       lastDirectory: '/home/user/maps',

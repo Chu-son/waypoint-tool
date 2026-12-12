@@ -600,6 +600,7 @@ describe('SettingsModal unapplied changes', () => {
       plugins: {},
       pluginSettings: [],
       settingsModalTab: 'options',
+      language: 'system',
     });
   });
 
@@ -615,18 +616,47 @@ describe('SettingsModal unapplied changes', () => {
   it('groups the sections by whether they need Apply', () => {
     render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
 
-    const immediate = within(sectionsNav()).getByRole('group', { name: 'すぐ反映' });
-    const needsApply = within(sectionsNav()).getByRole('group', { name: 'Apply で反映' });
+    const immediate = within(sectionsNav()).getByRole('group', { name: 'Applies immediately' });
+    const needsApply = within(sectionsNav()).getByRole('group', { name: 'Needs Apply' });
     expect(within(needsApply).getByRole('button', { name: 'Option Schema' })).toBeInTheDocument();
     expect(within(needsApply).getByRole('button', { name: 'Robot Footprint' })).toBeInTheDocument();
     expect(within(immediate).getByRole('button', { name: 'Appearance' })).toBeInTheDocument();
+  });
+
+  it('shows the sections and asks about unapplied changes in the chosen language', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('cancel');
+    useAppStore.setState({ language: 'ja' });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+    const nav = screen.getByRole('navigation', { name: '設定の項目' });
+    expect(within(nav).getByRole('group', { name: '適用で反映' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Add Field/i }));
+    expect(within(nav).getByRole('button', { name: /オプションスキーマ.*未適用の変更あり/ })).toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole('button', { name: '外観' }));
+
+    await waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    const [message, options] = choose.mock.calls[0];
+    expect(message).toContain('「オプションスキーマ」');
+    expect(options?.labels).toEqual({ yes: '適用して移動', no: '破棄して移動', cancel: 'キャンセル' });
+  });
+
+  it('names the tab and the next step in English too', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('cancel');
+    renderWithUnappliedOption();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    const [message, options] = choose.mock.calls[0];
+    expect(message).toContain('"Option Schema"');
+    expect(options?.labels).toEqual({ yes: 'Apply and Close', no: 'Discard and Close', cancel: 'Cancel' });
   });
 
   it('switches tabs without asking while nothing is left unapplied', () => {
     const choose = vi.spyOn(DialogAPI, 'choose');
     render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
 
-    expect(screen.queryByText('未適用の変更')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unapplied changes')).not.toBeInTheDocument();
     fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'Appearance' }));
 
     expect(choose).not.toHaveBeenCalled();
@@ -636,20 +666,20 @@ describe('SettingsModal unapplied changes', () => {
   it('marks the page and its section while an edit is unapplied', () => {
     renderWithUnappliedOption();
 
-    expect(screen.getByText('未適用の変更')).toBeInTheDocument();
-    expect(within(sectionsNav()).getByRole('button', { name: /Option Schema.*未適用の変更あり/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /変更を破棄/ })).toBeEnabled();
+    expect(screen.getByText('Unapplied changes')).toBeInTheDocument();
+    expect(within(sectionsNav()).getByRole('button', { name: /Option Schema.*unapplied changes/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Discard Changes/ })).toBeEnabled();
   });
 
   it('discards the edit from the page header', () => {
     renderWithUnappliedOption();
     expect(screen.getAllByPlaceholderText('e.g. velocity')).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /変更を破棄/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Discard Changes/ }));
 
     expect(screen.queryAllByPlaceholderText('e.g. velocity')).toHaveLength(0);
-    expect(screen.queryByText('未適用の変更')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /変更を破棄/ })).toBeDisabled();
+    expect(screen.queryByText('Unapplied changes')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Discard Changes/ })).toBeDisabled();
   });
 
   it('stays on the tab with the edit kept when the user cancels', async () => {
@@ -697,7 +727,7 @@ describe('SettingsModal unapplied changes', () => {
     await waitFor(() => expect(DialogAPI.message).toHaveBeenCalled());
     expect(screen.getByText('Waypoint Options Schema')).toBeInTheDocument();
     expect(screen.getAllByPlaceholderText('e.g. velocity')).toHaveLength(1);
-    expect(within(sectionsNav()).getByRole('button', { name: /Option Schema.*未適用の変更あり/ })).toBeInTheDocument();
+    expect(within(sectionsNav()).getByRole('button', { name: /Option Schema.*unapplied changes/ })).toBeInTheDocument();
     expect(useAppStore.getState().optionsSchema).toBeNull();
   });
 
@@ -727,7 +757,7 @@ describe('SettingsModal unapplied changes', () => {
     render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Rectangular (Box)' }));
-    expect(screen.getByText('未適用の変更')).toBeInTheDocument();
+    expect(screen.getByText('Unapplied changes')).toBeInTheDocument();
 
     fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'General' }));
 

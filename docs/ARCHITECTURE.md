@@ -30,7 +30,8 @@ waypoint-tool/
 │   ├── test/                  # テスト共通基盤 (ストアリセット・fixtures・PixiJS モック)
 │   ├── types/                 # TypeScript 型定義
 │   └── utils/                 # 座標変換・幾何計算などの純粋関数
-│       └── design/            # デザインスタイル（Carbon / Linear / Fluent 2 / Material 3）の色と形、UI サイズ
+│       ├── design/            # デザインスタイル（Carbon / Linear / Fluent 2 / Material 3）の色と形、UI サイズ
+│       └── i18n/              # 表示言語と画面の文言の辞書（messages/ja.ts・en.ts）
 ├── src-tauri/                 # バックエンド (Rust / Tauri Core)
 │   └── src/
 │       ├── commands/          # Tauri IPC コマンド群
@@ -169,6 +170,7 @@ graph TD
 - **`interactionSlice.ts`**: 状態機械および対話管理（10種の排他ツールモード `AppModeState`、単一真実源の選択モデル `ActiveSelection`、モーダルスタック `modalStack`、階層型エスケープパイプライン、キャンバス過渡ジェスチャーのアボート登録機構）。
 - **`uiSlice.ts`**: ツール選択（Move / Add Waypoint 等）、サイドバーパネルのドック配置（`dockLayout`：左右それぞれ 2 カラム。カラムごとの所属タブ・アクティブタブ・表示/非表示・幅。アプリ設定にのみ永続化し、`isDirty` は立てない。Custom UI 中は保存しない `customPanelLayout` を使う。操作は `utils/dockLayout.ts` の純関数: `clickPanelTab` / `movePanelTab` / `reorderPanelTab` / `setPanelGroupWidth` / `activateTab`（表示中なら何もしない）/ `resetPanelLayout`。開閉は `isLeftPanelOpen` / `isRightPanelOpen` でセッション限り）、モーダル表示状態、ズーム/パン位置、長時間処理の処理中表示（`startLoading` / `updateLoading` / `stopLoading` / `runWithLoading`。使い方は [COMPONENT_CATALOG.md](./COMPONENT_CATALOG.md) の `LoadingOverlay`）。
   - **外観**（アプリ設定にのみ永続化し、Undo の対象外）: `designStyle`（`utils/design/types.ts` の `DesignStyleId`。既定は `carbon`）、`themeMode`（`dark` / `light`）、`themePreset`（アクセント。`'default'` はスタイル標準のアクセント）、`uiScale`（`utils/design/uiScale.ts` の `UI_SCALES` のどれか。`setUiScale` / `stepUiScale`）。値から CSS 変数を作るのは `utils/design/resolveDesign.ts`、`:root` に書き込むのは `ThemeInjector`。`stores/migrations/storageMigration.ts` は、`STORAGE_VERSION` 5 未満の設定の `designStyle` を `carbon` にし、復元のたびに `uiScale` を選択肢に丸める。
+  - **表示言語**（アプリ設定にのみ永続化し、Undo の対象外）: `language`（`'system'` / `'ja'` / `'en'`。`setLanguage`。既定は `'system'` で、`navigator.language` が `ja` で始まれば日本語）。`utils/i18n/translate.ts` はストアを import しないため、`appStore.ts` が復元直後と変更のたびに `setCurrentLanguage` で言語を伝え、`<html lang>` も合わせる。コンポーネントは `hooks/useT.ts` で購読する。規則は [RULES.md](./RULES.md) §8。
   - **Inspector の開閉**: `collapsedInspectorGroups`（畳んだ `InspectorGroup` の ID の配列。`toggleInspectorGroupCollapsed`）。アプリ設定にのみ永続化する。
 - **`geoMapSlice.ts`**: 背景地図（OSM / 衛星画像）の設定 `geoMap`（有効/無効、ベースマップ ID とカスタム URL、不透明度、ワールド原点の地理座標、位置合わせ `alignment`）。`geoMap` 全体が Undo の対象で、変更は `patchGeoMap` に集約して記録する。キャンバスのドラッグ（`useGeoMapAlign`）とパネルの数値入力・微調整は、それぞれの操作の境界（`useHistoryGesture`・`historyEditHandlers`）で 1 回の操作が Undo 1 回になる。プロジェクトファイルの `geo_map` に保存し、読込時は `migrations/geoMapNormalization.ts` で検証・補完する。
 - **`historySlice.ts`**: 履歴スタック管理（Undo / Redo、トランザクション、`pushHistorySnapshot`）。履歴は次の 4 つの共通の仕組みでできている。**Undo したい状態が増えたら、`HISTORY_FIELDS` に 1 行足す**（型・記録・変化の検出・復元がすべて追従する）。

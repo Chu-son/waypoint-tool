@@ -18,6 +18,8 @@ import { LayerVisibilitySlice, createLayerVisibilitySlice } from './slices/layer
 import { WaypointSuppressionSlice, createWaypointSuppressionSlice } from './slices/waypointSuppressionSlice';
 import { ImportSlice, createImportSlice } from './slices/importSlice';
 import { STORAGE_VERSION, migrateStorage, type PersistedStorageState } from './migrations/storageMigration';
+import { resolveLanguage, systemLocale, type LanguageSetting } from '../utils/i18n/language';
+import { setCurrentLanguage } from '../utils/i18n/translate';
 import { settingsStorage, skipUnchangedSettings } from './persistence/settingsStorage';
 import { historyGuard } from './history/historyGuard';
 import { isGlobalTemplate } from '../utils/exportTemplateScope';
@@ -94,6 +96,7 @@ export const useAppStore = create<AppState>()(
         themePreset: state.themePreset,
         designStyle: state.designStyle,
         uiScale: state.uiScale,
+        language: state.language,
         showProperties: state.showProperties,
         mapEditFillValue: state.mapEditFillValue,
         mapEditBrushSize: state.mapEditBrushSize,
@@ -110,6 +113,14 @@ export const useAppStore = create<AppState>()(
 if (typeof window !== 'undefined') {
   (window as any).useAppStore = useAppStore;
 }
+
+// `t()` (utils/i18n) cannot read the store, so it is told the language here: once the saved settings are restored
+// (synchronously, before the first render) and on every change.
+const syncLanguage = (setting: LanguageSetting) => setCurrentLanguage(resolveLanguage(setting, systemLocale()));
+syncLanguage(useAppStore.getState().language);
+useAppStore.subscribe((state, prev) => {
+  if (state.language !== prev.language) syncLanguage(state.language);
+});
 
 // Backward-compatible facet selectors
 export const selectAppMode = (state: AppState) => state.appMode;

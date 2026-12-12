@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Undo2 } from 'lucide-react';
 import { Button } from '../common/Button';
+import { useT } from '../../../hooks/useT';
 
 /**
  * A settings tab's edits that are not applied yet. Tabs that keep a local draft (Option Schema, Robot Footprint)
@@ -62,19 +63,27 @@ export function SettingsPage({ header, children }: SettingsPageProps) {
 
 /** Shown next to a page title while the page has edits that need Apply. */
 export function UnappliedBadge() {
+  const t = useT();
   return (
     <span className="inline-flex items-center gap-1.5 shrink-0 rounded-chip border border-status-warning px-1.5 py-0.5 text-caption font-semibold text-text-base">
       <span className="size-1.5 rounded-full bg-status-warning" aria-hidden="true" />
-      未適用の変更
+      {t('settings.unapplied.badge')}
     </span>
   );
 }
 
 /** Throws away the page's unapplied edits. Disabled while there are none. */
 export function DiscardChangesButton({ isDirty, onDiscard }: { isDirty: boolean; onDiscard: () => void }) {
+  const t = useT();
   return (
-    <Button variant="secondary" size="sm" onClick={onDiscard} disabled={!isDirty} title="Apply していない編集を破棄">
-      <Undo2 className="size-icon-sm mr-1" /> 変更を破棄
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={onDiscard}
+      disabled={!isDirty}
+      title={t('settings.unapplied.discardTitle')}
+    >
+      <Undo2 className="size-icon-sm mr-1" /> {t('settings.unapplied.discard')}
     </Button>
   );
 }

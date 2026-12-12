@@ -4,6 +4,7 @@ import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
 import { isDesignStyleId } from '../../utils/design/resolveDesign';
 import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
 import { DEFAULT_UI_SCALE, normalizeUiScale } from '../../utils/design/uiScale';
+import { DEFAULT_LANGUAGE_SETTING, normalizeLanguageSetting, type LanguageSetting } from '../../utils/i18n/language';
 import type { DockLayout } from '../../types/ui';
 import {
   clampLineWidth,
@@ -48,6 +49,7 @@ export interface PersistedStorageState {
   themePreset?: string;
   designStyle?: DesignStyleId;
   uiScale?: number;
+  language?: LanguageSetting;
   showProperties?: boolean;
   mapEditFillValue?: number;
   mapEditBrushSize?: number;
@@ -81,6 +83,7 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   themePreset: 'default',
   designStyle: DEFAULT_DESIGN_STYLE,
   uiScale: DEFAULT_UI_SCALE,
+  language: DEFAULT_LANGUAGE_SETTING,
   showProperties: true,
   mapEditFillValue: 0,
   mapEditBrushSize: 10,
@@ -198,6 +201,7 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
     })(),
     designStyle: isDesignStyleId(state.designStyle) ? state.designStyle : DEFAULT_STORAGE_STATE.designStyle,
     uiScale: normalizeUiScale(state.uiScale),
+    language: normalizeLanguageSetting(state.language),
     defaultMapOpacity: typeof state.defaultMapOpacity === 'number' ? state.defaultMapOpacity : DEFAULT_MAP_OPACITY,
   };
 }

@@ -36,6 +36,27 @@ const designTokenRules = [
   },
 ];
 
+// Interface text comes from the dictionaries in utils/i18n (docs/RULES.md §3), so switching the language reaches it.
+// Enforced only where the text has been moved there; add each file or directory as it is migrated.
+const TEXT_ATTRIBUTES =
+  'title|subtitle|label|labelRight|description|placeholder|aria-label|alt|tooltip|heading|message|emptyText';
+const LETTER = String.raw`/[A-Za-z぀-ヿ一-鿿]/`;
+const untranslatedTextRules = [
+  {
+    selector: `JSXText[value=${LETTER}]`,
+    message: "Put interface text in utils/i18n/messages and show it with useT(): t('area.key').",
+  },
+  {
+    selector: `JSXAttribute[name.name=/^(${TEXT_ATTRIBUTES})$/] > Literal[value=${LETTER}]`,
+    message: "Put interface text in utils/i18n/messages and pass t('area.key').",
+  },
+];
+const TRANSLATED_FILES = [
+  'src/components/ui/modals/SettingsModal.tsx',
+  'src/components/ui/settings/GeneralTab.tsx',
+  'src/components/ui/settings/SettingsPage.tsx',
+];
+
 export default tseslint.config(
   {
     ignores: ['dist/**', 'src-tauri/**', 'rust_plugins/**', 'python_sdk/**', 'node_modules/**', 'coverage/**'],
@@ -152,6 +173,13 @@ export default tseslint.config(
           message: 'Use a named color from canvas/canvasConstants.ts instead of a hex literal.',
         },
       ],
+    },
+  },
+  {
+    // Migrated to the dictionaries: no raw interface text. Repeats the UI rules (see the canvas block above).
+    files: TRANSLATED_FILES,
+    rules: {
+      'no-restricted-syntax': ['error', noHistoryRecordingInUi, ...designTokenRules, ...untranslatedTextRules],
     },
   },
   {

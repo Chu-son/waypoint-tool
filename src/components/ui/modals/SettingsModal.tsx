@@ -14,6 +14,8 @@ import { Button } from '../common/Button';
 import { cn } from '../../../utils/cn';
 import { chooseAction } from '../../../services/notify';
 import { Sliders, Palette, Database, Sparkles, Bot, FileCode, Puzzle, LucideIcon } from 'lucide-react';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/translate';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -24,40 +26,49 @@ type TabType = 'general' | 'appearance' | 'options' | 'conditional_styles' | 'ro
 
 interface TabEntry {
   id: TabType;
-  label: string;
+  label: MessageKey;
   icon: LucideIcon;
 }
 
 /**
  * The sidebar, split by how a tab's edits take effect: most tabs write to the settings as you edit, while the
- * Apply tabs keep a draft until Apply is pressed.
+ * Apply tabs keep a draft until Apply is pressed. Labels are message keys, translated when drawn.
  */
-const TAB_GROUPS: { label: string; tabs: TabEntry[] }[] = [
+const TAB_GROUPS: { id: string; label: MessageKey; tabs: TabEntry[] }[] = [
   {
-    label: 'すぐ反映',
+    id: 'immediate',
+    label: 'settings.group.immediate',
     tabs: [
-      { id: 'general', label: 'General', icon: Sliders },
-      { id: 'appearance', label: 'Appearance', icon: Palette },
-      { id: 'conditional_styles', label: 'Conditional Styles', icon: Sparkles },
-      { id: 'export', label: 'Export Templates', icon: FileCode },
-      { id: 'plugins', label: 'Plugins', icon: Puzzle },
+      { id: 'general', label: 'settings.tab.general', icon: Sliders },
+      { id: 'appearance', label: 'settings.tab.appearance', icon: Palette },
+      { id: 'conditional_styles', label: 'settings.tab.conditionalStyles', icon: Sparkles },
+      { id: 'export', label: 'settings.tab.exportTemplates', icon: FileCode },
+      { id: 'plugins', label: 'settings.tab.plugins', icon: Puzzle },
     ],
   },
   {
-    label: 'Apply で反映',
+    id: 'on-apply',
+    label: 'settings.group.onApply',
     tabs: [
-      { id: 'options', label: 'Option Schema', icon: Database },
-      { id: 'robot', label: 'Robot Footprint', icon: Bot },
+      { id: 'options', label: 'settings.tab.optionSchema', icon: Database },
+      { id: 'robot', label: 'settings.tab.robotFootprint', icon: Bot },
     ],
   },
 ];
 
-const TAB_LABELS = Object.fromEntries(TAB_GROUPS.flatMap((g) => g.tabs).map((t) => [t.id, t.label])) as Record<
+const TAB_LABELS = Object.fromEntries(TAB_GROUPS.flatMap((g) => g.tabs).map((tab) => [tab.id, tab.label])) as Record<
   TabType,
-  string
+  MessageKey
 >;
 
+/** What happens after the unapplied-changes question is answered: the buttons name it. */
+const LEAVE_LABELS = {
+  switch: { yes: 'settings.unapplied.applyAndSwitch', no: 'settings.unapplied.discardAndSwitch' },
+  close: { yes: 'settings.unapplied.applyAndClose', no: 'settings.unapplied.discardAndClose' },
+} as const satisfies Record<string, { yes: MessageKey; no: MessageKey }>;
+
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
+  const t = useT();
   const [activeTab, setActiveTab] = useState<TabType>('general');
   const modalTabFromStore = useAppStore((state) => state.settingsModalTab);
   const globalPythonPath = useAppStore((state) => state.globalPythonPath);
@@ -87,46 +98,49 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
   /**
    * Resolves to `true` when the open tab may be left: it has no draft, or the user applied or discarded it.
-   * `action` names what happens next in the dialog's buttons (e.g. 移動 / 閉じる).
+   * `action` is what happens next (switching tabs or closing), named in the dialog's buttons.
    */
-  const confirmLeave = useCallback(async (action: string) => {
-    const entry = draftRef.current;
-    if (!entry) return true;
-    if (isAskingRef.current) return false;
-    isAskingRef.current = true;
-    try {
-      const answer = await chooseAction(
-        `「${TAB_LABELS[entry.tab]}」に Apply していない変更があります。\n\n` +
-          `適用してから${action}か、変更を破棄して${action}かを選んでください。`,
-        {
-          title: '未適用の変更',
+  const confirmLeave = useCallback(
+    async (action: keyof typeof LEAVE_LABELS) => {
+      const entry = draftRef.current;
+      if (!entry) return true;
+      if (isAskingRef.current) return false;
+      isAskingRef.current = true;
+      try {
+        const answer = await chooseAction(t('settings.unapplied.message', { tab: t(TAB_LABELS[entry.tab]) }), {
+          title: t('settings.unapplied.title'),
           kind: 'warning',
-          labels: { yes: `Apply して${action}`, no: `破棄して${action}`, cancel: 'キャンセル' },
-        },
-      );
-      if (answer === 'cancel') return false;
-      if (answer === 'yes') {
-        if (!(await entry.draft.apply())) return false;
-      } else {
-        entry.draft.discard();
+          labels: {
+            yes: t(LEAVE_LABELS[action].yes),
+            no: t(LEAVE_LABELS[action].no),
+            cancel: t('common.cancel'),
+          },
+        });
+        if (answer === 'cancel') return false;
+        if (answer === 'yes') {
+          if (!(await entry.draft.apply())) return false;
+        } else {
+          entry.draft.discard();
+        }
+        // Clear the mark together with leaving, rather than waiting for the tab to report from its unmount.
+        draftRef.current = null;
+        setDirtyTab(null);
+        return true;
+      } finally {
+        isAskingRef.current = false;
       }
-      // Clear the mark together with leaving, rather than waiting for the tab to report from its unmount.
-      draftRef.current = null;
-      setDirtyTab(null);
-      return true;
-    } finally {
-      isAskingRef.current = false;
-    }
-  }, []);
+    },
+    [t],
+  );
 
   // Without a draft these act at once; only a draft makes them wait for the user's answer.
   const selectTab = async (tab: TabType) => {
     if (tab === activeTab) return;
-    if (!draftRef.current || (await confirmLeave('移動する'))) setActiveTab(tab);
+    if (!draftRef.current || (await confirmLeave('switch'))) setActiveTab(tab);
   };
 
   const requestClose = useCallback(async () => {
-    if (!draftRef.current || (await confirmLeave('閉じる'))) onClose();
+    if (!draftRef.current || (await confirmLeave('close'))) onClose();
   }, [confirmLeave, onClose]);
 
   // Sync when opened
@@ -154,19 +168,19 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
       <ModalHeader onClose={() => void requestClose()}>
         <div className="flex items-center gap-3">
-          <span>User Settings</span>
+          <span>{t('settings.title')}</span>
         </div>
       </ModalHeader>
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <nav
-          aria-label="Settings sections"
-          className="w-40 sm:w-48 md:w-52 bg-surface-group border-r border-border-base p-2 sm:p-2.5 shrink-0 space-y-3 overflow-y-auto"
+          aria-label={t('settings.sections')}
+          className="w-40 sm:w-48 md:w-60 bg-surface-group border-r border-border-base p-2 sm:p-2.5 shrink-0 space-y-3 overflow-y-auto"
         >
           {TAB_GROUPS.map((group) => (
-            <div key={group.label} role="group" aria-label={group.label} className="space-y-1">
+            <div key={group.id} role="group" aria-label={t(group.label)} className="space-y-1">
               <div className="px-2.5 pt-1 pb-0.5 text-caption group-heading text-text-muted" aria-hidden="true">
-                {group.label}
+                {t(group.label)}
               </div>
               {group.tabs.map((tab) => {
                 const Icon = tab.icon;
@@ -191,11 +205,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         isSelected ? 'text-primary-text' : 'text-text-muted/80 group-hover:text-text-base',
                       )}
                     />
-                    <span className="truncate">{tab.label}</span>
+                    <span className="truncate" title={t(tab.label)}>
+                      {t(tab.label)}
+                    </span>
                     {isDirty && (
                       <>
                         <span className="ml-auto size-2 shrink-0 rounded-full bg-status-warning" aria-hidden="true" />
-                        <span className="sr-only">（未適用の変更あり）</span>
+                        <span className="sr-only">{t('settings.unapplied.inNav')}</span>
                       </>
                     )}
                   </Button>

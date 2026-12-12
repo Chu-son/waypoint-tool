@@ -106,6 +106,7 @@
   - **主要Props**: `rows`, `accepted`（チェックされた行の id 集合）, `onChange`, `statusLabels`
 
 ### 共通 Hooks (`src/hooks/`)
+- **`useT()`** / **`useLanguage()`** (`hooks/useT.ts`): 画面の文言。`const t = useT(); t('settings.general.language')`、値の差し込みは `t(key, { name })`。表示言語（`uiSlice.language`）を購読し、変わると描き直す。`t` は言語が変わると別の関数になる。辞書と規則は [RULES.md](./RULES.md) §8。
 - **`useClickOutside(ref, onOutside, enabled?)`**: 要素の外側でマウスが押されたときにコールバック（ドロップダウン・メニューのクローズ）。
 - **`useTreeInteractionState()`**: WaypointTree の DnD センサー、展開集合、インライン編集 ID、ドラッグ中 ID、コンテキストメニュー状態（`TreeView` を使うレイヤー・アノテーションは、展開状態をストア `uiSlice.expandedTreeItems[treeId]` に持つ）。
 - **`useTreeItemSelection({ selectedIds, selectFn, visibleIds, ... })`**: ツリー行のクリック（単一・Ctrl で追加/解除・Shift で範囲）と右クリック時の選択。3 つのツリーが共有する。
@@ -311,6 +312,7 @@
   - **概要**: `designStyle`（Carbon / Linear / Fluent 2 / Material 3）、`themeMode`（Light / Dark）、アクセント（`themePreset`。`'default'` はスタイル標準のアクセント）、および Custom UI（`customUiConfig.theme`。`style` でスタイルを固定できる）のカラー・カスタムCSS変数を `utils/design/resolveDesign.ts` の `resolveDesignVariables` で CSS 変数一式にし、`color-scheme` とともに DOM の `:root` に注入する。UI サイズ（`uiScale`）は `html` の `font-size` を倍率にする（100% のときは指定しない）。アンマウント時にクリーンアップする。
   - **主要Props**: なし
 - **デザインスタイル** (`src/utils/design/`): `types.ts`（`DESIGN_STYLE_IDS`、`DesignPalette`、`DesignShape`）、`styles/{carbon,linear,fluent,material}.ts`（スタイルごとの色と形）、`accent.ts`（`withAccent`、`readableTextOn`、`contrastRatio`、`hexWithAlpha`）、`resolveDesign.ts`（`DESIGN_STYLES`、`isDesignStyleId`、`resolveDesignVariables`）、`uiScale.ts`（`UI_SCALES`、`normalizeUiScale`、`stepUiScale`、`formatUiScale`）。トークンの使い方は [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)。
+- **表示言語と文言** (`src/utils/i18n/`): `language.ts`（`LANGUAGES`、`LanguageSetting`、`resolveLanguage`、`normalizeLanguageSetting`、`LANGUAGE_NATIVE_NAMES`）、`translate.ts`（`t`、`translate`、`MessageKey`、`setCurrentLanguage`）、`messages/ja.ts`・`messages/en.ts`（辞書）。
   - **主要Props**: なし
 - **`WorkflowPanel`** ([`src/components/ui/workflow/WorkflowPanel.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/workflow/WorkflowPanel.tsx))
   - **概要**: Custom UI モード時にステップバイステップの作業手順をガイドするワークフローパネル。各ステップのアクションボタン、簡易パラメータ、プラグイン入力フォームを表示。

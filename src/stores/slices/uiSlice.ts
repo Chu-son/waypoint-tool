@@ -5,6 +5,7 @@ import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
 import { isDesignStyleId } from '../../utils/design/resolveDesign';
 import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
 import { DEFAULT_UI_SCALE, normalizeUiScale, stepUiScale } from '../../utils/design/uiScale';
+import { DEFAULT_LANGUAGE_SETTING, normalizeLanguageSetting, type LanguageSetting } from '../../utils/i18n/language';
 import {
   activateTab as activateDockTab,
   clickTab,
@@ -68,6 +69,9 @@ export type UISlice = {
   setUiScale: (scale: number) => void;
   /** UI サイズを 1 段大きく（`1`）または小さく（`-1`）する。端では変わらない。 */
   stepUiScale: (direction: 1 | -1) => void;
+  /** 表示言語（`'system'` は OS の言語に合わせる）。アプリ全体の設定。 */
+  language: LanguageSetting;
+  setLanguage: (language: LanguageSetting) => void;
   isDirty: boolean;
   decimalPrecision: number;
   elementCopyState: ElementCopyState;
@@ -283,6 +287,8 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
   uiScale: DEFAULT_UI_SCALE,
   setUiScale: (scale) => set({ uiScale: normalizeUiScale(scale) }),
   stepUiScale: (direction) => set((state) => ({ uiScale: stepUiScale(state.uiScale, direction) })),
+  language: DEFAULT_LANGUAGE_SETTING,
+  setLanguage: (language) => set({ language: normalizeLanguageSetting(language) }),
   isDirty: false,
   decimalPrecision: 6,
   elementCopyState: null,
