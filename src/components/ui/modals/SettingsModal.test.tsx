@@ -238,6 +238,31 @@ describe('SettingsModal UI', () => {
     expect(document.documentElement.style.getPropertyValue('--spacing-control')).toBe('2.5rem');
   });
 
+  it('scales the whole interface from the UI Size choice on the Appearance tab', () => {
+    useAppStore.setState({ uiScale: 1 });
+    render(
+      <>
+        <ThemeInjector />
+        <SettingsModal isOpen={true} onClose={vi.fn()} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Appearance/i }));
+
+    const sizes = within(screen.getByRole('group', { name: 'UI Size' }));
+    expect(sizes.getAllByRole('button').map((b) => b.textContent)).toEqual(['90%', '100%', '112.5%', '125%', '150%']);
+    expect(sizes.getByRole('button', { name: '100%' })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.style.fontSize).toBe('');
+
+    fireEvent.click(sizes.getByRole('button', { name: '150%' }));
+
+    expect(sizes.getByRole('button', { name: '150%' })).toHaveAttribute('aria-pressed', 'true');
+    expect(useAppStore.getState().uiScale).toBe(1.5);
+    expect(document.documentElement.style.fontSize).toBe('150%');
+
+    fireEvent.click(sizes.getByRole('button', { name: '100%' }));
+    expect(document.documentElement.style.fontSize).toBe('');
+  });
+
   it('allows selecting accent theme presets with visual chips on Appearance tab in both dark and light modes', async () => {
     useAppStore.setState({ themeMode: 'dark', themePreset: 'default', isCustomUiMode: false, customUiConfig: null });
     render(<SettingsModal isOpen={true} onClose={vi.fn()} />);

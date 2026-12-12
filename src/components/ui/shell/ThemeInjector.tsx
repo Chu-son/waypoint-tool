@@ -9,7 +9,17 @@ export function ThemeInjector() {
   const isCustomUiMode = useAppStore((state) => state.isCustomUiMode);
   const themeMode = useAppStore((state) => state.themeMode);
   const themePreset = useAppStore((state) => state.themePreset);
+  const uiScale = useAppStore((state) => state.uiScale);
   const appliedVariablesRef = useRef<string[]>([]);
+
+  // UI size: every size token is in rem, so scaling the root font size scales the whole interface.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.fontSize = uiScale === 1 ? '' : `${uiScale * 100}%`;
+    return () => {
+      root.style.fontSize = '';
+    };
+  }, [uiScale]);
 
   useEffect(() => {
     // 1. CSS Variables Injection

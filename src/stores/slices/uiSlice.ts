@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
 import { isDesignStyleId } from '../../utils/design/resolveDesign';
 import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
+import { DEFAULT_UI_SCALE, normalizeUiScale, stepUiScale } from '../../utils/design/uiScale';
 import {
   activateTab as activateDockTab,
   clickTab,
@@ -62,6 +63,11 @@ export type UISlice = {
   /** デザインスタイル（形・密度・文字と配色の組み合わせ）。アプリ全体の設定。 */
   designStyle: DesignStyleId;
   setDesignStyle: (style: DesignStyleId) => void;
+  /** UI サイズ（ルートの文字サイズの倍率。`UI_SCALES` のいずれか）。アプリ全体の設定。 */
+  uiScale: number;
+  setUiScale: (scale: number) => void;
+  /** UI サイズを 1 段大きく（`1`）または小さく（`-1`）する。端では変わらない。 */
+  stepUiScale: (direction: 1 | -1) => void;
   isDirty: boolean;
   decimalPrecision: number;
   elementCopyState: ElementCopyState;
@@ -274,6 +280,9 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
   setDesignStyle: (style) => {
     if (isDesignStyleId(style)) set({ designStyle: style });
   },
+  uiScale: DEFAULT_UI_SCALE,
+  setUiScale: (scale) => set({ uiScale: normalizeUiScale(scale) }),
+  stepUiScale: (direction) => set((state) => ({ uiScale: stepUiScale(state.uiScale, direction) })),
   isDirty: false,
   decimalPrecision: 6,
   elementCopyState: null,

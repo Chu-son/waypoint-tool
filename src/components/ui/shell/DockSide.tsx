@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import type { DockGroupIndex, DockSide as Side, DockState, PanelTab } from '../../../types/ui';
 import { MIN_GROUP_WIDTH, shownGroups, sideHasTabs } from '../../../utils/dockLayout';
 import { useDragResize } from '../../../hooks/useDragResize';
+import { useAppStore } from '../../../stores/appStore';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 import { cn } from '../../../utils/cn';
 import { DockRail } from './DockRail';
@@ -16,7 +17,14 @@ interface DockPaneProps {
 
 /** One column of a side panel. Its width changes only on the edge facing the canvas. */
 function DockPane({ side, title, width, onWidthChange, children }: DockPaneProps) {
-  const resize = useDragResize({ width, direction: side === 'left' ? 1 : -1, onCommit: onWidthChange });
+  // Widths are saved at 100%; the UI size widens the pane with its content so it does not get cramped.
+  const uiScale = useAppStore((state) => state.uiScale);
+  const resize = useDragResize({
+    width,
+    direction: side === 'left' ? 1 : -1,
+    onCommit: onWidthChange,
+    scale: uiScale,
+  });
   const handle = (
     <div
       role="separator"
@@ -33,7 +41,7 @@ function DockPane({ side, title, width, onWidthChange, children }: DockPaneProps
     <div
       data-testid={`dock-pane-${side}`}
       // The canvas keeps its own minimum width, so panes give way first (down to the minimum) in a narrow window.
-      style={{ width: resize.width, minWidth: MIN_GROUP_WIDTH }}
+      style={{ width: resize.width, minWidth: MIN_GROUP_WIDTH * uiScale }}
       className={cn(
         'bg-surface-panel border-border-base flex flex-col z-20 shadow-lg relative',
         side === 'left' ? 'border-r' : 'border-l',

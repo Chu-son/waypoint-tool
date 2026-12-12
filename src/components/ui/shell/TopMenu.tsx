@@ -8,6 +8,7 @@ import { cn } from '../../../utils/cn';
 import { confirmDiscardChanges } from '../../../services/projectGuard';
 import { extractProjectName } from '../../../utils/projectUtils';
 import { Kbd } from '../common/Kbd';
+import { DEFAULT_UI_SCALE, UI_SCALES, formatUiScale } from '../../../utils/design/uiScale';
 
 import * as LucideIcons from 'lucide-react';
 
@@ -115,7 +116,7 @@ function AppBrand() {
   }
 
   return (
-    <div className="flex items-center gap-2 text-text-base font-bold tracking-wide pointer-events-none">
+    <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-text-base font-bold tracking-wide pointer-events-none">
       {isCustomUiMode && customUiConfig?.brand?.logoUrl ? (
         <img src={customUiConfig.brand.logoUrl} alt="Logo" className="w-4 h-4 object-contain" />
       ) : (
@@ -133,7 +134,7 @@ function ProjectTitleBadge() {
 
   return (
     <div
-      className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 max-w-[32%] sm:max-w-[42%] md:max-w-[50%] rounded-row text-label font-medium text-text-muted hover:text-text-base hover:bg-surface-hover transition-colors pointer-events-auto cursor-default select-none group"
+      className="flex min-w-0 shrink items-center gap-1.5 px-2.5 py-1 max-w-[50%] rounded-row text-label font-medium text-text-muted hover:text-text-base hover:bg-surface-hover transition-colors pointer-events-auto cursor-default select-none group"
       title={
         currentProjectPath ? `${currentProjectPath}${isDirty ? ' (未保存の変更あり)' : ''}` : '未保存のプロジェクト'
       }
@@ -219,6 +220,9 @@ export function TopMenu() {
   const showProperties = useAppStore((state) => state.showProperties);
   const setShowProperties = useAppStore((state) => state.setShowProperties);
   const resetWindowLayout = useAppStore((state) => state.resetWindowLayout);
+  const uiScale = useAppStore((state) => state.uiScale);
+  const stepUiScale = useAppStore((state) => state.stepUiScale);
+  const setUiScale = useAppStore((state) => state.setUiScale);
   const triggerFitToMaps = useAppStore((state) => state.triggerFitToMaps);
   const loadProject = useAppStore((state) => state.loadProject);
   const saveProject = useAppStore((state) => state.saveProject);
@@ -467,6 +471,28 @@ export function TopMenu() {
             action: () => setRightPanelOpen(!isRightPanelOpen),
           },
           { divider: true, label: '' },
+          {
+            id: 'view_ui_larger',
+            label: 'Larger UI Size',
+            action: () => stepUiScale(1),
+            shortcut: 'Ctrl+=',
+            disabled: uiScale >= UI_SCALES[UI_SCALES.length - 1],
+          },
+          {
+            id: 'view_ui_smaller',
+            label: 'Smaller UI Size',
+            action: () => stepUiScale(-1),
+            shortcut: 'Ctrl+-',
+            disabled: uiScale <= UI_SCALES[0],
+          },
+          {
+            id: 'view_ui_reset',
+            label: `Reset UI Size (now ${formatUiScale(uiScale)})`,
+            action: () => setUiScale(DEFAULT_UI_SCALE),
+            shortcut: 'Ctrl+0',
+            disabled: uiScale === DEFAULT_UI_SCALE,
+          },
+          { divider: true, label: '' },
           { id: 'view_reset_layout', label: 'Reset Window Layout', action: resetWindowLayout },
         ],
       },
@@ -610,6 +636,9 @@ export function TopMenu() {
     setExportMapsModalOpen,
     setSettingsModalOpen,
     handleExit,
+    uiScale,
+    stepUiScale,
+    setUiScale,
   ]);
 
   return (
@@ -617,7 +646,9 @@ export function TopMenu() {
       className="h-9 bg-surface-base border-b border-border-base flex items-center px-4 shrink-0 text-text-muted z-50 relative select-none shadow-sm justify-between gap-2"
       data-tauri-drag-region
     >
-      <div className="flex items-center gap-3 sm:gap-6 min-w-0 flex-1" data-tauri-drag-region>
+      {/* The two sides share the spare width equally, so the project name sits in the middle while there is room
+          and moves aside (instead of covering the menus) when the menus need more than half the bar. */}
+      <div className="flex items-center gap-3 sm:gap-6 flex-1 basis-0" data-tauri-drag-region>
         <AppBrand />
 
         <div className="flex gap-0.5 sm:gap-1 items-center shrink-0">
@@ -643,7 +674,7 @@ export function TopMenu() {
 
       <ProjectTitleBadge />
 
-      <div className="shrink-0 ml-2">
+      <div className="flex flex-1 basis-0 justify-end ml-2" data-tauri-drag-region>
         <WindowControls onExit={handleExit} />
       </div>
     </div>

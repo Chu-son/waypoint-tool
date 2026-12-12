@@ -93,6 +93,7 @@ export const useAppStore = create<AppState>()(
         themeMode: state.themeMode,
         themePreset: state.themePreset,
         designStyle: state.designStyle,
+        uiScale: state.uiScale,
         showProperties: state.showProperties,
         mapEditFillValue: state.mapEditFillValue,
         mapEditBrushSize: state.mapEditBrushSize,

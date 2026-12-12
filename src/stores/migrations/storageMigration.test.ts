@@ -134,6 +134,13 @@ describe('storageMigration', () => {
     expect(migrateStorage({}, 5).collapsedInspectorGroups).toEqual([]);
   });
 
+  it('keeps a saved UI size, snapping it to an offered one, and starts at 100% without one', () => {
+    expect(migrateStorage({ uiScale: 1.25 }, 5).uiScale).toBe(1.25);
+    expect(migrateStorage({ uiScale: 1.3 }, 5).uiScale).toBe(1.25);
+    expect(migrateStorage({ uiScale: 'big' }, 5).uiScale).toBe(1);
+    expect(migrateStorage({}, 5).uiScale).toBe(1);
+  });
+
   it('fills missing default properties when partial state is provided', () => {
     const partialState = {
       lastDirectory: '/home/user/maps',

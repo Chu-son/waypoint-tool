@@ -265,4 +265,43 @@ describe('ShortcutManager', () => {
     expect(getAppState().rootNodeIds).toEqual(['node-1', 'node-2']);
     expect(getAppState().selectedNodeIds).toEqual(['node-1']);
   });
+
+  describe('UI size', () => {
+    it('Ctrl + = / Ctrl + - step the UI size, stopping at the ends, and Ctrl + 0 resets it', () => {
+      renderShortcuts();
+
+      press('=', { ctrlKey: true });
+      expect(getAppState().uiScale).toBe(1.125);
+      press('+', { ctrlKey: true });
+      press('+', { ctrlKey: true });
+      press('+', { ctrlKey: true });
+      expect(getAppState().uiScale).toBe(1.5);
+
+      press('0', { ctrlKey: true });
+      expect(getAppState().uiScale).toBe(1);
+
+      press('-', { ctrlKey: true });
+      press('-', { ctrlKey: true });
+      expect(getAppState().uiScale).toBe(0.9);
+    });
+
+    it('works while a modal is open, and keeps the WebView from zooming itself', () => {
+      renderShortcuts({ modalStack: ['settings'], isSettingsModalOpen: true });
+
+      const event = new KeyboardEvent('keydown', { key: '=', ctrlKey: true, cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(getAppState().uiScale).toBe(1.125);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('leaves plain number and minus keys to the canvas tools', () => {
+      renderShortcuts();
+
+      press('0');
+      press('-');
+
+      expect(getAppState().uiScale).toBe(1);
+    });
+  });
 });

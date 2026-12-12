@@ -8,6 +8,7 @@ import { DEFAULT_PATH_COLOR } from '../../../utils/colorPresets';
 import { ACCENT_THEME_PRESETS } from '../../../utils/themePresets';
 import { DESIGN_STYLES } from '../../../utils/design/resolveDesign';
 import { DESIGN_STYLE_IDS, type DesignStyleId } from '../../../utils/design/types';
+import { UI_SCALES, formatUiScale } from '../../../utils/design/uiScale';
 import { NumericInput } from '../common/NumericInput';
 import { Moon, Sun, Palette, SlidersHorizontal, Map as MapIcon } from 'lucide-react';
 import { cn } from '../../../utils/cn';
@@ -39,6 +40,8 @@ export function AppearanceTab() {
   const setThemePreset = useAppStore((state) => state.setThemePreset);
   const designStyle = useAppStore((state) => state.designStyle);
   const setDesignStyle = useAppStore((state) => state.setDesignStyle);
+  const uiScale = useAppStore((state) => state.uiScale);
+  const setUiScale = useAppStore((state) => state.setUiScale);
   const styleAccent = DESIGN_STYLES[designStyle].palette(themeMode, 'default').primaryBase;
   const isCustomUiMode = useAppStore((state) => state.isCustomUiMode);
   const customUiConfig = useAppStore((state) => state.customUiConfig);
@@ -70,8 +73,8 @@ export function AppearanceTab() {
     >
       {/* 1. Theme & Accent Colors */}
       <SettingsSection
-        title="Style & Colors"
-        description="Choose the design style, light or dark surfaces, and the accent color."
+        title="Style, Colors & Size"
+        description="Choose the design style, light or dark surfaces, the accent color and the size of the interface."
         icon={SlidersHorizontal}
       >
         <FormField label="Design Style" description="Shape, density and typeface of the whole interface.">
@@ -165,6 +168,25 @@ export function AppearanceTab() {
                 </button>
               );
             })}
+          </div>
+        </FormField>
+
+        <FormField
+          label="UI Size"
+          description="Size of text, icons and controls. The map canvas is not scaled. Shortcuts: Ctrl + = / Ctrl + - / Ctrl + 0."
+        >
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2" role="group" aria-label="UI Size">
+            {UI_SCALES.map((scale) => (
+              <button
+                key={scale}
+                type="button"
+                onClick={() => setUiScale(scale)}
+                aria-pressed={uiScale === scale}
+                className={cn(choiceClass(uiScale === scale), 'h-control px-2 text-label font-medium tabular-nums')}
+              >
+                {formatUiScale(scale)}
+              </button>
+            ))}
           </div>
         </FormField>
 

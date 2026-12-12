@@ -3,6 +3,7 @@ import { DefaultExportFormat, PluginSetting } from '../../types/store';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
 import { isDesignStyleId } from '../../utils/design/resolveDesign';
 import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
+import { DEFAULT_UI_SCALE, normalizeUiScale } from '../../utils/design/uiScale';
 import type { DockLayout } from '../../types/ui';
 import {
   clampLineWidth,
@@ -46,6 +47,7 @@ export interface PersistedStorageState {
   themeMode?: 'dark' | 'light';
   themePreset?: string;
   designStyle?: DesignStyleId;
+  uiScale?: number;
   showProperties?: boolean;
   mapEditFillValue?: number;
   mapEditBrushSize?: number;
@@ -78,6 +80,7 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   themeMode: 'light',
   themePreset: 'default',
   designStyle: DEFAULT_DESIGN_STYLE,
+  uiScale: DEFAULT_UI_SCALE,
   showProperties: true,
   mapEditFillValue: 0,
   mapEditBrushSize: 10,
@@ -194,6 +197,7 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
       return 'default';
     })(),
     designStyle: isDesignStyleId(state.designStyle) ? state.designStyle : DEFAULT_STORAGE_STATE.designStyle,
+    uiScale: normalizeUiScale(state.uiScale),
     defaultMapOpacity: typeof state.defaultMapOpacity === 'number' ? state.defaultMapOpacity : DEFAULT_MAP_OPACITY,
   };
 }
