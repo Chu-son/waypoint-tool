@@ -58,6 +58,17 @@ describe('resolveDesignVariables', () => {
     expect(emerald['--color-surface-group']).toBe(own['--color-surface-group']);
   });
 
+  it.each(['carbon', 'fluent', 'material'])(
+    "the 'dark' and 'light' preset aliases keep %s's own accent, like 'default'",
+    (style) => {
+      for (const scheme of ['dark', 'light'] as const) {
+        const own = resolveDesignVariables(style, { preset: 'default', colorScheme: scheme }).variables;
+        const alias = resolveDesignVariables(style, { preset: scheme, colorScheme: scheme }).variables;
+        expect(alias['--color-primary-base']).toBe(own['--color-primary-base']);
+      }
+    },
+  );
+
   it('styles differ in shape, not only in color', () => {
     const carbon = resolveDesignVariables('carbon').variables;
     const material = resolveDesignVariables('material').variables;

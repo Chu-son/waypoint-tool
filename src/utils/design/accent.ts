@@ -50,10 +50,10 @@ export function readableTextOn(background: string, light = '#ffffff', dark = '#0
  * style's accent (the focus outline, the selection bar) follow the new one, and text on the accent stays readable.
  */
 export function withAccent(palette: DesignPalette, scheme: ColorScheme, accentKey: string): DesignPalette {
-  if (accentKey === 'default') return palette;
+  // 'default' and its aliases ('dark', 'light') keep the style's own accent.
   const key = resolveAccentKey(accentKey);
   const preset = THEME_PRESETS[key];
-  if (!preset || key === 'light') return palette;
+  if (key === 'default' || !preset) return palette;
 
   const primaryBase = preset.primaryBase;
   const lightHover = LIGHT_ACCENT_HOVERS[key] || darkenHex(primaryBase);
