@@ -4,7 +4,7 @@ import { WaypointNode } from '../../../types/store';
 import { quaternionToYaw, yawToQuaternion, calculateAnchorRelativeTransform } from '../../../utils/transformUtils';
 import type { ElementCopyField } from '../../../types/ui';
 import { TransformField } from './TransformField';
-import { PropertySectionHeader } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
 import { Anchor } from 'lucide-react';
 
 interface AnchorTransformGroupProps {
@@ -63,17 +63,16 @@ export function AnchorTransformGroup({
   };
 
   return (
-    <div className="space-y-2 pt-4 border-t border-accent-anchor/30 relative">
-      <PropertySectionHeader
-        title={
-          <span className="flex items-center gap-1">
-            <Anchor className="size-icon-sm shrink-0" />
-            Transform (From Anchor)
-          </span>
-        }
-        className="text-accent-anchor"
-      />
-
+    <InspectorGroup
+      id="waypoint.anchor"
+      tone="anchor"
+      title={
+        <>
+          <Anchor className="size-icon-sm shrink-0" />
+          Transform (From Anchor)
+        </>
+      }
+    >
       <div className="grid grid-cols-3 gap-2">
         <TransformField
           label="Local X (m)"
@@ -135,6 +134,6 @@ export function AnchorTransformGroup({
           />
         </div>
       </div>
-    </div>
+    </InspectorGroup>
   );
 }

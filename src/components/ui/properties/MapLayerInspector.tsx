@@ -15,6 +15,7 @@ import { canEditWithoutAsking, confirmEditWhileHidden } from '../../../services/
 import { LayerInspectorHeader } from './LayerInspectorHeader';
 import { MapPoseSection } from './MapPoseSection';
 import { MapThresholdSection } from './MapThresholdSection';
+import { InspectorGroup } from './InspectorGroup';
 
 /** Inspector of one map instance: pose, display, use area and the occupancy thresholds of its map. */
 export function MapLayerInspector({ id }: { id: string }) {
@@ -68,8 +69,7 @@ export function MapLayerInspector({ id }: { id: string }) {
         onSetPoseLinked={(linked) => setMapLayerPoseLinked(id, linked)}
       />
 
-      <div className="space-y-2 pt-3 border-t border-border-base">
-        <span className="text-caption font-bold text-text-base">Display</span>
+      <InspectorGroup id="map.display" title="Display">
         <Slider
           {...historyEditHandlers}
           label="Layer Opacity"
@@ -95,20 +95,16 @@ export function MapLayerInspector({ id }: { id: string }) {
             ))}
           </Select>
         </div>
-      </div>
+      </InspectorGroup>
 
-      <div className="pt-3 border-t border-border-base">
-        <MapClipEditor layer={layer} onChange={(clip) => updateMapLayer(id, { clip })} />
-      </div>
+      <MapClipEditor layer={layer} onChange={(clip) => updateMapLayer(id, { clip })} />
 
-      <div className="pt-3 border-t border-border-base">
-        <MapThresholdSection
-          layer={layer}
-          onUpdate={(updates) => {
-            if (source) updateMapSource(source.id, { info: { ...source.info, ...updates } });
-          }}
-        />
-      </div>
+      <MapThresholdSection
+        layer={layer}
+        onUpdate={(updates) => {
+          if (source) updateMapSource(source.id, { info: { ...source.info, ...updates } });
+        }}
+      />
     </div>
   );
 }

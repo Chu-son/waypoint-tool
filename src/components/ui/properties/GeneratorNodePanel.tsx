@@ -13,6 +13,7 @@ import { Play, Settings2, RefreshCcw, BoxSelect, Undo2 } from 'lucide-react';
 import { WaypointNode, GeneratorModificationSummary, GeneratorStash } from '../../../types/store';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
 import { BasePoseSection } from './BasePoseSection';
+import { InspectorGroup } from './InspectorGroup';
 import { useSyncPluginInputs } from '../../../hooks/useSyncPluginInputs';
 
 interface GeneratorNodePanelProps {
@@ -131,49 +132,46 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
 
       {plugin ? (
         <div className="space-y-4 flex-1">
-          <h3 className="text-label font-semibold text-text-base bg-surface-panel p-2 rounded-control">
-            {plugin.manifest.name}
-          </h3>
+          <InspectorGroup id="generator.parameters" title={plugin.manifest.name} bodyClassName="space-y-4">
+            {plugin.manifest.properties?.map((prop, idx) => {
+              const key = prop.name;
+              if (!key) return null;
+              return (
+                <PluginPropertyEditor
+                  key={`prop-${idx}`}
+                  property={prop}
+                  value={genParams[key]}
+                  onChange={(val) => setGenParams((prev) => ({ ...prev, [key]: val }))}
+                />
+              );
+            })}
 
-          {plugin.manifest.properties?.map((prop, idx) => {
-            const key = prop.name;
-            if (!key) return null;
-            return (
-              <PluginPropertyEditor
-                key={`prop-${idx}`}
-                property={prop}
-                value={genParams[key]}
-                onChange={(val) => setGenParams((prev) => ({ ...prev, [key]: val }))}
-                className="mb-4"
-              />
-            );
-          })}
+            {rangeFrozen && (
+              <p className="text-caption text-text-muted">
+                元の点: {sourcePointCount} 点（固定。「元に戻す」でグループごと元の状態に戻せます）
+              </p>
+            )}
 
-          {rangeFrozen && (
-            <p className="text-caption text-text-muted">
-              元の点: {sourcePointCount} 点（固定。「元に戻す」でグループごと元の状態に戻せます）
-            </p>
-          )}
+            {plugin.manifest.inputs?.map((inp, idx) => {
+              const key = inp.name || inp.id;
+              if (!key) return null;
+              // 元の点は初回実行時に固定済み。再生成では選択し直せないので入力を出さない。
+              if (rangeFrozen && inp.type === 'waypoint') return null;
 
-          {plugin.manifest.inputs?.map((inp, idx) => {
-            const key = inp.name || inp.id;
-            if (!key) return null;
-            // 元の点は初回実行時に固定済み。再生成では選択し直せないので入力を出さない。
-            if (rangeFrozen && inp.type === 'waypoint') return null;
-
-            return (
-              <PluginInputEditor
-                key={`input-${idx}`}
-                input={inp}
-                interactionData={pluginInteractionData[key]}
-                onUpdate={(data) => {
-                  updatePluginInteractionData(key, data);
-                }}
-                mode="edit"
-                decimalPrecision={decimalPrecision}
-              />
-            );
-          })}
+              return (
+                <PluginInputEditor
+                  key={`input-${idx}`}
+                  input={inp}
+                  interactionData={pluginInteractionData[key]}
+                  onUpdate={(data) => {
+                    updatePluginInteractionData(key, data);
+                  }}
+                  mode="edit"
+                  decimalPrecision={decimalPrecision}
+                />
+              );
+            })}
+          </InspectorGroup>
 
           <BasePoseSection domain="node" id={node.id} />
 

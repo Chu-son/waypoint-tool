@@ -100,6 +100,7 @@ export const useAppStore = create<AppState>()(
         mapEditSubTool: state.mapEditSubTool,
         dockLayout: state.dockLayout,
         autoFocusInspector: state.autoFocusInspector,
+        collapsedInspectorGroups: state.collapsedInspectorGroups,
       }),
     },
   ),

@@ -21,6 +21,7 @@ import { resolveMapLayers } from '../../../utils/layerStack';
 import { Button } from '../common/Button';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { PoseAdjuster, type PoseNudge } from '../common/PoseAdjuster';
+import { InspectorGroup } from './InspectorGroup';
 
 type PivotMode = 'center' | 'origin';
 
@@ -128,12 +129,15 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
   };
 
   return (
-    <div className="space-y-2">
-      <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
-        <Move className="size-icon-sm text-accent-generator" />
-        グループの位置調整
-      </span>
-
+    <InspectorGroup
+      id="layerGroup.pose"
+      title={
+        <>
+          <Move className="size-icon-sm shrink-0 text-accent-generator" />
+          グループの位置調整
+        </>
+      }
+    >
       <div className="flex items-center gap-1.5 text-caption text-text-muted">
         <span>回転の中心</span>
         {(
@@ -240,6 +244,6 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
           プラグインのレイヤーも一緒に動きます。プラグインを再実行すると、元の位置に生成されます。
         </p>
       )}
-    </div>
+    </InspectorGroup>
   );
 }

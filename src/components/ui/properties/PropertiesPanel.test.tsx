@@ -111,4 +111,53 @@ describe('PropertiesPanel', () => {
     expect(screen.getByText('Waypoint [1]')).toBeInTheDocument();
     expect(screen.getByText('Transform (Relative to Prev)')).toBeInTheDocument();
   });
+
+  describe('collapsible groups', () => {
+    const selectedWaypoint = () => ({
+      ...waypointTree([makeWaypoint('node-1', { transform: makeTransform(1.25, 2) })]),
+      selectedNodeIds: ['node-1'],
+      isDirty: false,
+    });
+
+    it('collapses a group from its header and expands it again', async () => {
+      const { user } = renderWithStore(<PropertiesPanel />, selectedWaypoint());
+      const header = screen.getByRole('button', { name: 'Transform (World)' });
+      expect(header).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByDisplayValue('1.25')).toBeInTheDocument();
+
+      await user.click(header);
+
+      expect(header).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByDisplayValue('1.25')).not.toBeInTheDocument();
+      // The other groups stay as they were.
+      expect(screen.getByRole('button', { name: 'Index' })).toHaveAttribute('aria-expanded', 'true');
+
+      await user.click(header);
+      expect(screen.getByDisplayValue('1.25')).toBeInTheDocument();
+    });
+
+    it('keeps a group collapsed when the Inspector is shown again, without touching the project', async () => {
+      const { user, unmount } = renderWithStore(<PropertiesPanel />, selectedWaypoint());
+      await user.click(screen.getByRole('button', { name: 'Transform (World)' }));
+      unmount();
+
+      renderWithStore(<PropertiesPanel />, {
+        ...selectedWaypoint(),
+        collapsedInspectorGroups: getAppState().collapsedInspectorGroups,
+      });
+
+      expect(screen.getByRole('button', { name: 'Transform (World)' })).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByDisplayValue('1.25')).not.toBeInTheDocument();
+      expect(getAppState().isDirty).toBe(false);
+    });
+
+    it('still toggles canvas visibility from the header band of a group', async () => {
+      const { user } = renderWithStore(<PropertiesPanel />, { ...selectedWaypoint(), visibleAttributes: [] });
+
+      await user.click(screen.getByRole('button', { name: 'Toggle Transform on Canvas' }));
+
+      expect(getAppState().visibleAttributes).toContain('transform');
+      expect(screen.getByRole('button', { name: 'Transform (World)' })).toHaveAttribute('aria-expanded', 'true');
+    });
+  });
 });

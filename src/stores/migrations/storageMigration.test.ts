@@ -126,6 +126,14 @@ describe('storageMigration', () => {
     expect(migrateStorage({ themePreset: 'indigo' }, 5).themePreset).toBe('indigo');
   });
 
+  it('keeps the collapsed Inspector groups, dropping anything that is not a group id', () => {
+    expect(
+      migrateStorage({ collapsedInspectorGroups: ['waypoint.transform', 3, null] }, 5).collapsedInspectorGroups,
+    ).toEqual(['waypoint.transform']);
+    expect(migrateStorage({ collapsedInspectorGroups: 'waypoint.transform' }, 5).collapsedInspectorGroups).toEqual([]);
+    expect(migrateStorage({}, 5).collapsedInspectorGroups).toEqual([]);
+  });
+
   it('fills missing default properties when partial state is provided', () => {
     const partialState = {
       lastDirectory: '/home/user/maps',

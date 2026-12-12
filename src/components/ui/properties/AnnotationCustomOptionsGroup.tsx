@@ -1,7 +1,7 @@
 import { useAppStore } from '../../../stores/appStore';
 import { historyEditTransactions } from '../../../stores/history/historyEditHandlers';
 import { AnnotationObject, OptionDef, OptionValue } from '../../../types/store';
-import { FieldLabel } from '../common/FieldLabel';
+import { InspectorGroup } from './InspectorGroup';
 import { Label } from '../common/Label';
 import { OptionValueEditor, ValueEditTransactionContext } from './OptionValueEditor';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
@@ -16,14 +16,7 @@ export function AnnotationCustomOptionsGroup({ obj }: { obj: AnnotationObject })
   }
 
   return (
-    <div className="space-y-3 pt-3 border-t border-border-base">
-      <div className="flex items-center justify-between">
-        <FieldLabel>カスタムオプション (Custom Options)</FieldLabel>
-        <span className="text-caption px-1.5 py-0.2 rounded-control bg-surface-hover text-text-muted border border-border-base font-mono">
-          Options
-        </span>
-      </div>
-
+    <InspectorGroup id="annotation.options" title="カスタムオプション (Custom Options)">
       <ValueEditTransactionContext.Provider value={historyEditTransactions}>
         <div className="space-y-2">
           {optionsSchema.options.map((opt: OptionDef) => (
@@ -57,6 +50,6 @@ export function AnnotationCustomOptionsGroup({ obj }: { obj: AnnotationObject })
           ))}
         </div>
       </ValueEditTransactionContext.Provider>
-    </div>
+    </InspectorGroup>
   );
 }

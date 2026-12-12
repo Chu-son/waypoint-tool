@@ -8,6 +8,7 @@ import { PluginPropertyEditor } from '../plugins/PluginPropertyEditor';
 import { PluginInputEditor } from '../plugins/PluginInputEditor';
 import { Trash2, Wand2, Folder, Unlink, RefreshCcw } from 'lucide-react';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
+import { InspectorGroup } from './InspectorGroup';
 import { BasePoseSection } from './BasePoseSection';
 import { useSyncPluginInputs } from '../../../hooks/useSyncPluginInputs';
 
@@ -115,16 +116,17 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
 
       {/* Generator Controls */}
       {isGenerator && plugin && (
-        <div className="space-y-5 bg-surface-group p-3.5 rounded-group border border-border-group">
-          <div className="space-y-1">
-            <span className="text-label font-bold text-text-base flex items-center gap-1.5">
-              <Wand2 className="size-icon-sm text-primary-text" />
+        <InspectorGroup
+          id="annotationGroup.plugin"
+          bodyClassName="space-y-5"
+          title={
+            <>
+              <Wand2 className="size-icon-sm shrink-0 text-primary-text" />
               プラグイン: {plugin.manifest.name}
-            </span>
-            {plugin.manifest.description && (
-              <p className="text-caption text-text-muted">{plugin.manifest.description}</p>
-            )}
-          </div>
+            </>
+          }
+        >
+          {plugin.manifest.description && <p className="text-caption text-text-muted">{plugin.manifest.description}</p>}
 
           {plugin.manifest.inputs?.map((inp, idx) => {
             const key = inp.name || inp.id;
@@ -163,7 +165,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
             <RefreshCcw className={`size-icon-sm ${isExecuting ? 'animate-spin' : ''}`} />
             <span>{isExecuting ? '再生成中...' : 'アノテーションを再生成'}</span>
           </Button>
-        </div>
+        </InspectorGroup>
       )}
 
       {/* Internal Properties (Read-only Metadata) */}

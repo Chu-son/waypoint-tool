@@ -5,6 +5,7 @@ import { Button } from '../common/Button';
 import { Slider } from '../common/Slider';
 import { Select } from '../common/Select';
 import type { ResolvedMapLayer } from '../../../types/store';
+import { InspectorGroup } from './InspectorGroup';
 
 export type ThresholdUpdates = Partial<{ occupied_thresh: number; free_thresh: number; negate: number }>;
 
@@ -22,12 +23,16 @@ export function MapThresholdSection({ layer, onUpdate }: MapThresholdSectionProp
   const negate = layer.info?.negate ?? occupancySettings?.defaultNegate ?? 0;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-occupancy-unknown inline-block" />
+    <InspectorGroup
+      id="map.thresholds"
+      bodyClassName="space-y-3"
+      title={
+        <>
+          <span className="w-2 h-2 rounded-full bg-occupancy-unknown inline-block shrink-0" />
           Occupancy Thresholds
-        </span>
+        </>
+      }
+      actions={
         <Button
           variant="ghost"
           size="sm"
@@ -44,8 +49,8 @@ export function MapThresholdSection({ layer, onUpdate }: MapThresholdSectionProp
           <RotateCcw className="size-icon-sm" />
           <span>Reset</span>
         </Button>
-      </div>
-
+      }
+    >
       <div className="h-2 w-full rounded-control overflow-hidden flex border border-border-base">
         <div
           style={{ width: `${Math.min(100, Math.max(0, freeThresh * 100))}%` }}
@@ -95,6 +100,6 @@ export function MapThresholdSection({ layer, onUpdate }: MapThresholdSectionProp
           <option value={1}>1 (Inverted)</option>
         </Select>
       </div>
-    </div>
+    </InspectorGroup>
   );
 }

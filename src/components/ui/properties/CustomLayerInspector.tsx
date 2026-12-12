@@ -11,7 +11,6 @@ import { Input } from '../common/Input';
 import { Slider } from '../common/Slider';
 import { Checkbox } from '../common/Checkbox';
 import { AlertBox } from '../common/AlertBox';
-import { FieldLabel } from '../common/FieldLabel';
 import { PluginPropertyEditor } from '../plugins/PluginPropertyEditor';
 import { PluginInputEditor } from '../plugins/PluginInputEditor';
 import { PipelineInspector } from './PipelineInspector';
@@ -20,6 +19,7 @@ import { cn } from '../../../utils/cn';
 import { BLEND_MODE_OPTIONS } from '../../../utils/blendModes';
 import type { MapBlendMode } from '../../../types/store';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
+import { InspectorGroup } from './InspectorGroup';
 
 export function CustomLayerInspector() {
   const customLayers = useAppStore((state) => state.customLayers) || [];
@@ -359,8 +359,7 @@ export function CustomLayerInspector() {
 
             {/* Interactive Inputs */}
             {activePlugin?.manifest.inputs && activePlugin.manifest.inputs.length > 0 && (
-              <div className="space-y-2.5 pt-2 border-t border-border-base">
-                <FieldLabel className="text-caption">Interactive Inputs</FieldLabel>
+              <InspectorGroup id="customLayer.inputs" title="Interactive Inputs" bodyClassName="space-y-2.5">
                 {activePlugin.manifest.inputs.map((inp, idx) => {
                   const key = inp.name || inp.id;
                   return (
@@ -374,13 +373,12 @@ export function CustomLayerInspector() {
                     />
                   );
                 })}
-              </div>
+              </InspectorGroup>
             )}
 
             {/* Parameters */}
             {activePlugin?.manifest.properties && activePlugin.manifest.properties.length > 0 && (
-              <div className="space-y-2.5 pt-2 border-t border-border-base">
-                <FieldLabel className="text-caption">Parameters</FieldLabel>
+              <InspectorGroup id="customLayer.parameters" title="Parameters" bodyClassName="space-y-2.5">
                 {activePlugin.manifest.properties.map((prop, idx) => {
                   const key = prop.name;
                   return (
@@ -392,7 +390,7 @@ export function CustomLayerInspector() {
                     />
                   );
                 })}
-              </div>
+              </InspectorGroup>
             )}
 
             {/* Internal Properties (Read-only Metadata) */}
@@ -408,11 +406,9 @@ export function CustomLayerInspector() {
         )}
 
         {/* --- SECTION C: Common Settings (Reference Layer, Opacity & Blend Mode) --- */}
-        <div className="space-y-3 pt-2 border-t border-border-base">
-          <FieldLabel className="text-caption">Layer Properties</FieldLabel>
-
+        <InspectorGroup id="customLayer.properties" title="Layer Properties" bodyClassName="space-y-3">
           {/* Reference Layer Setting */}
-          <div className="p-3 rounded-group bg-surface-group border border-border-group space-y-1.5">
+          <div className="p-3 rounded-group bg-surface-panel border border-border-base space-y-1.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Bookmark
@@ -480,7 +476,7 @@ export function CustomLayerInspector() {
               <p className="text-caption text-accent-reference/80 text-right">※ 参照レイヤーのため合成されません</p>
             )}
           </div>
-        </div>
+        </InspectorGroup>
 
         {errorInfo && (
           <AlertBox variant="danger" title="Generation Error">

@@ -2,6 +2,7 @@ import { useAppStore } from '../../../stores/appStore';
 import { historyEditTransactions } from '../../../stores/history/historyEditHandlers';
 import { OptionDef, OptionValue, WaypointNode } from '../../../types/store';
 import { PropertySectionHeader } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
 import { OptionValueEditor, ValueEditTransactionContext } from './OptionValueEditor';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
 
@@ -20,16 +21,14 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
 
   return (
-    <div className="space-y-2 pt-4 border-t border-border-base">
-      <PropertySectionHeader title="Custom Options" />
-
+    <InspectorGroup id="waypoint.options" title="Custom Options">
       {!optionsSchema ? (
         <div className="text-label text-text-muted italic p-2 bg-surface-panel rounded-control border border-border-base">
           No schema loaded. Load a schema (YAML) from the Toolbar.
         </div>
       ) : (
         <ValueEditTransactionContext.Provider value={historyEditTransactions}>
-          <div className="space-y-2 pt-2">
+          <div className="space-y-2">
             {optionsSchema.options.map((opt: OptionDef) => {
               const handleChange = (val: OptionValue | undefined) => {
                 const currentState = useAppStore.getState();
@@ -85,6 +84,6 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
           </div>
         </ValueEditTransactionContext.Provider>
       )}
-    </div>
+    </InspectorGroup>
   );
 }

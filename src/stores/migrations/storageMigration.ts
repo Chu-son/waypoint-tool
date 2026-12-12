@@ -53,6 +53,7 @@ export interface PersistedStorageState {
   mapEditSubTool?: string;
   dockLayout?: DockLayout;
   autoFocusInspector?: boolean;
+  collapsedInspectorGroups?: string[];
   [key: string]: any;
 }
 
@@ -84,6 +85,7 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   mapEditSubTool: DEFAULT_MAP_EDIT_SUB_TOOL,
   dockLayout: createDefaultDockLayout(),
   autoFocusInspector: true,
+  collapsedInspectorGroups: [],
 };
 
 /**
@@ -161,6 +163,9 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
     ...state,
     dockLayout,
     autoFocusInspector: state.autoFocusInspector !== false,
+    collapsedInspectorGroups: Array.isArray(state.collapsedInspectorGroups)
+      ? state.collapsedInspectorGroups.filter((id: unknown): id is string => typeof id === 'string')
+      : [],
     mapEditSubTool: isMapEditSubTool(state.mapEditSubTool) ? state.mapEditSubTool : DEFAULT_MAP_EDIT_SUB_TOOL,
     mapEditLineWidth:
       typeof state.mapEditLineWidth === 'number' && Number.isFinite(state.mapEditLineWidth)

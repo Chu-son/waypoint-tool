@@ -6,7 +6,6 @@ import {
   RectAnnotation,
   CircleAnnotation,
 } from '../../../types/store';
-import { FieldLabel } from '../common/FieldLabel';
 import { Label } from '../common/Label';
 import { Input } from '../common/Input';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
@@ -19,6 +18,7 @@ import { ANNOTATION_COLOR_PRESETS, DEFAULT_ANNOTATION_COLOR } from '../../../uti
 import { AnnotationGroupPanel } from './AnnotationGroupPanel';
 import { AnnotationCustomOptionsGroup } from './AnnotationCustomOptionsGroup';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
+import { InspectorGroup } from './InspectorGroup';
 
 export function AnnotationInspector() {
   const selectedAnnotationIds = useAppStore((state) => state.selectedAnnotationIds) || [];
@@ -102,7 +102,7 @@ export function AnnotationInspector() {
   const currentColor = obj.color || DEFAULT_ANNOTATION_COLOR;
 
   return (
-    <div className="flex-1 overflow-y-auto w-full p-4 space-y-6">
+    <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
       {/* Header Info */}
       <div className="flex items-center justify-between pb-3 border-b border-border-base">
         <div className="flex items-center gap-2">
@@ -129,8 +129,7 @@ export function AnnotationInspector() {
       </div>
 
       {/* General Settings */}
-      <div className="space-y-3">
-        <FieldLabel>General</FieldLabel>
+      <InspectorGroup id="annotation.general" title="General" bodyClassName="space-y-3">
         <div>
           <Label className="text-caption mb-1">名前 (Name)</Label>
           <Input
@@ -200,12 +199,10 @@ export function AnnotationInspector() {
             </label>
           </div>
         </div>
-      </div>
+      </InspectorGroup>
 
       {/* Geometry Settings */}
-      <div className="space-y-3">
-        <FieldLabel>Geometry</FieldLabel>
-
+      <InspectorGroup id="annotation.geometry" title="Geometry" bodyClassName="space-y-3">
         {obj.type === 'point' && (
           <div className="grid grid-cols-2 gap-2">
             <LabeledNumericInput
@@ -398,19 +395,19 @@ export function AnnotationInspector() {
             </div>
           </div>
         )}
+      </InspectorGroup>
 
-        {/* Custom Options */}
-        <AnnotationCustomOptionsGroup obj={obj} />
+      {/* Custom Options */}
+      <AnnotationCustomOptionsGroup obj={obj} />
 
-        {/* Internal Properties (Read-only Metadata) */}
-        <InternalPropertiesSection
-          data={obj.plugin_data}
-          viewerTitle="Annotation Plugin Data"
-          modalTitle={`アノテーション: ${obj.name}`}
-          modalSubtitle={`タイプ: ${obj.type} • 内部メタデータ (Read-only)`}
-          hideWhenEmpty
-        />
-      </div>
+      {/* Internal Properties (Read-only Metadata) */}
+      <InternalPropertiesSection
+        data={obj.plugin_data}
+        viewerTitle="Annotation Plugin Data"
+        modalTitle={`アノテーション: ${obj.name}`}
+        modalSubtitle={`タイプ: ${obj.type} • 内部メタデータ (Read-only)`}
+        hideWhenEmpty
+      />
     </div>
   );
 }

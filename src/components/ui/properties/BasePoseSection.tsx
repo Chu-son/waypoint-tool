@@ -11,7 +11,7 @@ import { AlertBox } from '../common/AlertBox';
 import { Button } from '../common/Button';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { PoseAdjuster, type PoseNudge } from '../common/PoseAdjuster';
-import { PropertySectionHeader } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
 
 const toRadians = (deg: number) => (deg * Math.PI) / 180;
 
@@ -80,16 +80,15 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
   };
 
   return (
-    <div className="space-y-2 pt-4 border-t border-border-base">
-      <PropertySectionHeader
-        title={
-          <>
-            <Move className="size-icon-sm" />
-            <span title="中身と一緒に動く基準点。書き換えると、中身ごとその位置・向きへ動きます。">基準位置</span>
-          </>
-        }
-      />
-
+    <InspectorGroup
+      id="group.basePose"
+      title={
+        <>
+          <Move className="size-icon-sm shrink-0" />
+          <span title="中身と一緒に動く基準点。書き換えると、中身ごとその位置・向きへ動きます。">基準位置</span>
+        </>
+      }
+    >
       <div className="grid grid-cols-3 gap-1.5">
         <LabeledNumericInput
           label="基準 X (m)"
@@ -181,6 +180,6 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
           パイプラインを再実行すると、その出力は移動前の位置に作り直されます。
         </AlertBox>
       )}
-    </div>
+    </InspectorGroup>
   );
 }

@@ -85,6 +85,8 @@ export type UISlice = {
   dockLayout: DockLayout;
   /** Selecting an item brings the Inspector forward. Off: the panel stays where the user left it. */
   autoFocusInspector: boolean;
+  /** Ids of the Inspector groups the user has collapsed (e.g. `waypoint.transform`). Saved with the app settings. */
+  collapsedInspectorGroups: string[];
   /** Whether each side panel is open. Session only. */
   isLeftPanelOpen: boolean;
   isRightPanelOpen: boolean;
@@ -147,6 +149,8 @@ export type UISlice = {
   setIsDirty: (dirty: boolean) => void;
 
   setAutoFocusInspector: (enabled: boolean) => void;
+  /** Collapses an expanded Inspector group, or expands a collapsed one. A UI preference: the project is not changed. */
+  toggleInspectorGroupCollapsed: (groupId: string) => void;
   setLeftPanelOpen: (open: boolean) => void;
   setRightPanelOpen: (open: boolean) => void;
   setShowProperties: (show: boolean) => void;
@@ -303,6 +307,7 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
 
   dockLayout: createDefaultDockLayout(),
   autoFocusInspector: true,
+  collapsedInspectorGroups: [],
   isLeftPanelOpen: true,
   isRightPanelOpen: true,
   showProperties: true,
@@ -498,6 +503,12 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
   resetPanelLayout: () => set({ dockLayout: createDefaultDockLayout(), isLeftPanelOpen: true, isRightPanelOpen: true }),
 
   setAutoFocusInspector: (enabled) => set({ autoFocusInspector: enabled }),
+  toggleInspectorGroupCollapsed: (groupId) =>
+    set((state) => ({
+      collapsedInspectorGroups: state.collapsedInspectorGroups.includes(groupId)
+        ? state.collapsedInspectorGroups.filter((id) => id !== groupId)
+        : [...state.collapsedInspectorGroups, groupId],
+    })),
   setLeftPanelOpen: (open) => set((state) => applyDockOperation(state, (dock) => setPanelOpen(dock, 'left', open))),
   setRightPanelOpen: (open) => set((state) => applyDockOperation(state, (dock) => setPanelOpen(dock, 'right', open))),
   setShowProperties: (show) => set({ showProperties: show, isDirty: true }),

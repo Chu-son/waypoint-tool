@@ -5,7 +5,7 @@ import type { ManualCustomLayer } from '../../../types/store';
 import type { MapEditSubTool } from '../../../types/layer';
 import { Button } from '../common/Button';
 import { Slider } from '../common/Slider';
-import { FieldLabel } from '../common/FieldLabel';
+import { InspectorGroup } from './InspectorGroup';
 import { cn } from '../../../utils/cn';
 import { MapEditLineWidthControl, MapEditValueControls } from '../overlays/MapEditValueControls';
 
@@ -33,10 +33,9 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
   const removeEditObject = useAppStore((state) => state.removeEditObject);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <FieldLabel className="text-caption">Vector Drawing Tools</FieldLabel>
-        <div className="grid grid-cols-3 gap-1.5 bg-surface-group p-1 rounded-group border border-border-group">
+    <>
+      <InspectorGroup id="customLayer.drawingTools" title="Vector Drawing Tools" bodyClassName="space-y-4">
+        <div className="grid grid-cols-3 gap-1.5 bg-surface-panel p-1 rounded-group border border-border-base">
           {DRAW_TOOLS.map(({ tool, label, Icon }) => (
             <button
               key={tool}
@@ -57,34 +56,34 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
             </button>
           ))}
         </div>
-      </div>
 
-      <MapEditValueControls variant="panel" />
-      <MapEditLineWidthControl variant="panel" />
+        <MapEditValueControls variant="panel" />
+        <MapEditLineWidthControl variant="panel" />
 
-      {mapEditSubTool === 'freehand' && (
-        <div className="space-y-1">
-          <div className="flex justify-between items-center text-caption text-text-muted font-medium">
-            <span>Brush Radius</span>
-            <span>{mapEditBrushSize} px</span>
+        {mapEditSubTool === 'freehand' && (
+          <div className="space-y-1">
+            <div className="flex justify-between items-center text-caption text-text-muted font-medium">
+              <span>Brush Radius</span>
+              <span>{mapEditBrushSize} px</span>
+            </div>
+            <Slider
+              min={2}
+              max={50}
+              step={1}
+              value={mapEditBrushSize}
+              onChange={(e) => setMapEditBrushSize(parseInt(e.target.value))}
+            />
           </div>
-          <Slider
-            min={2}
-            max={50}
-            step={1}
-            value={mapEditBrushSize}
-            onChange={(e) => setMapEditBrushSize(parseInt(e.target.value))}
-          />
-        </div>
-      )}
+        )}
+      </InspectorGroup>
 
-      <div className="space-y-2 pt-2 border-t border-border-base">
-        <div className="flex justify-between items-center">
-          <FieldLabel className="text-caption">Drawn Objects</FieldLabel>
-          <span className="text-caption text-text-muted">{layer.editObjects.length} objects</span>
-        </div>
+      <InspectorGroup
+        id="customLayer.drawnObjects"
+        title="Drawn Objects"
+        actions={<span className="shrink-0 text-caption text-text-muted">{layer.editObjects.length} objects</span>}
+      >
         {layer.editObjects.length === 0 ? (
-          <p className="text-caption text-text-muted bg-surface-group p-2.5 rounded-group text-center border border-border-group">
+          <p className="text-caption text-text-muted bg-surface-panel p-2.5 rounded-group text-center border border-border-base">
             No objects drawn yet. Drag on canvas to draw.
           </p>
         ) : (
@@ -134,7 +133,7 @@ export function ManualLayerTools({ layer }: { layer: ManualCustomLayer }) {
             })}
           </div>
         )}
-      </div>
-    </div>
+      </InspectorGroup>
+    </>
   );
 }

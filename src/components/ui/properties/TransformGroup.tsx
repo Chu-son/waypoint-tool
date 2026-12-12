@@ -6,7 +6,8 @@ import { quaternionToYaw, yawToQuaternion } from '../../../utils/transformUtils'
 import type { ElementCopyField } from '../../../types/ui';
 import { Button } from '../common/Button';
 import { TransformField } from './TransformField';
-import { PropertySectionHeader } from './PropertySectionHeader';
+import { CanvasVisibilityToggle } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
 
 interface TransformGroupProps {
   isMultiSelection: boolean;
@@ -107,7 +108,17 @@ export function TransformGroup({
   };
 
   return (
-    <div className="space-y-2 relative pt-2">
+    <InspectorGroup
+      id="waypoint.transform"
+      title="Transform (World)"
+      actions={
+        <CanvasVisibilityToggle
+          isVisible={visibleAttributes.includes('transform')}
+          onToggle={() => toggleAttributeVisibility('transform')}
+          title="Toggle Transform on Canvas"
+        />
+      }
+    >
       <div className="grid grid-cols-3 gap-2">
         <Button
           type="button"
@@ -143,13 +154,6 @@ export function TransformGroup({
           <RotateCw className="size-icon-md" />
         </Button>
       </div>
-
-      <PropertySectionHeader
-        title="Transform (World)"
-        isVisible={visibleAttributes.includes('transform')}
-        onToggleVisible={() => toggleAttributeVisibility('transform')}
-        toggleTitle="Toggle Transform on Canvas"
-      />
 
       <div className="grid grid-cols-3 gap-2">
         <TransformField
@@ -212,6 +216,6 @@ export function TransformGroup({
           />
         </div>
       </div>
-    </div>
+    </InspectorGroup>
   );
 }

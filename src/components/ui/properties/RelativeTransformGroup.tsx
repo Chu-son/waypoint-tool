@@ -3,7 +3,7 @@ import { historyEditHandlers } from '../../../stores/history/historyEditHandlers
 import { WaypointNode } from '../../../types/store';
 import { quaternionToYaw } from '../../../utils/transformUtils';
 import { TransformField } from './TransformField';
-import { PropertySectionHeader } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
 
 interface RelativeTransformGroupProps {
   node: WaypointNode;
@@ -67,9 +67,7 @@ export function RelativeTransformGroup({ node, handleUpdate, prevNode }: Relativ
   };
 
   return (
-    <div className="space-y-2 pt-4 border-t border-border-base relative">
-      <PropertySectionHeader title="Transform (Relative to Prev)" />
-
+    <InspectorGroup id="waypoint.relative" title="Transform (Relative to Prev)">
       <div className="grid grid-cols-3 gap-2">
         <TransformField
           label="Local X (m)"
@@ -116,6 +114,6 @@ export function RelativeTransformGroup({ node, handleUpdate, prevNode }: Relativ
           />
         </div>
       </div>
-    </div>
+    </InspectorGroup>
   );
 }

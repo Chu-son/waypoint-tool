@@ -5,6 +5,7 @@ import { ToggleSwitch } from '../common/ToggleSwitch';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { PoseAdjuster } from '../common/PoseAdjuster';
 import type { ResolvedMapLayer } from '../../../types/store';
+import { InspectorGroup } from './InspectorGroup';
 
 type Pose = [number, number, number];
 
@@ -45,12 +46,15 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
-          <Move className="size-icon-sm text-accent-generator" />
+    <InspectorGroup
+      id="map.pose"
+      title={
+        <>
+          <Move className="size-icon-sm shrink-0 text-accent-generator" />
           Relative Pose (from YAML)
-        </span>
+        </>
+      }
+      actions={
         <Button
           variant="ghost"
           size="sm"
@@ -61,8 +65,8 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
           <RotateCcw className="size-icon-sm" />
           <span>Reset</span>
         </Button>
-      </div>
-
+      }
+    >
       {(sharedCount > 1 || poseUnlinked) && (
         <div className="flex items-center justify-between gap-2">
           <span
@@ -159,6 +163,6 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
         YAML Origin: [{initialOrigin[0].toFixed(2)}, {initialOrigin[1].toFixed(2)},{' '}
         {(initialOrigin[2] * (180 / Math.PI)).toFixed(1)}°]
       </div>
-    </div>
+    </InspectorGroup>
   );
 }

@@ -7,6 +7,7 @@ import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { ToggleSwitch } from '../common/ToggleSwitch';
 import type { ClipRect, MapLayerClip, ResolvedMapLayer } from '../../../types/store';
 import { boundsToRect, halfOfBounds, mapWorldBounds, type ClipSide } from '../../../utils/mapClip';
+import { InspectorGroup } from '../properties/InspectorGroup';
 
 interface MapClipEditorProps {
   layer: ResolvedMapLayer;
@@ -45,12 +46,15 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
     onChange({ rects: rects.map((r, i) => (i === index ? { ...r, ...updates } : r)) });
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
-          <Crop className="size-icon-sm text-primary-text" />
+    <InspectorGroup
+      id="map.clip"
+      title={
+        <>
+          <Crop className="size-icon-sm shrink-0 text-primary-text" />
           Use Area
-        </span>
+        </>
+      }
+      actions={
         <ToggleSwitch
           checked={layer.clip !== null}
           onChange={(enabled) => {
@@ -59,8 +63,8 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
           }}
           title="Use only part of this map"
         />
-      </div>
-
+      }
+    >
       {layer.clip !== null && (
         <>
           <Button
@@ -159,6 +163,6 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
           </Button>
         </>
       )}
-    </div>
+    </InspectorGroup>
   );
 }

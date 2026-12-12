@@ -1,5 +1,6 @@
 import { useAppStore } from '../../../stores/appStore';
-import { PropertySectionHeader } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
+import { CanvasVisibilityToggle } from './PropertySectionHeader';
 
 interface IndexGroupProps {
   isMultiSelection: boolean;
@@ -12,16 +13,20 @@ export function IndexGroup({ isMultiSelection, nodeIndex }: IndexGroupProps) {
   const indexStartIndex = useAppStore((state) => state.indexStartIndex);
 
   return (
-    <div className="space-y-2 relative">
-      <PropertySectionHeader
-        title="Index"
-        isVisible={visibleAttributes.includes('index')}
-        onToggleVisible={() => toggleAttributeVisibility('index')}
-        toggleTitle="Toggle Index on Canvas"
-      />
-      <div className="bg-surface-panel border border-border-base rounded-control px-2 py-1 text-title text-text-base font-mono">
+    <InspectorGroup
+      id="waypoint.index"
+      title="Index"
+      actions={
+        <CanvasVisibilityToggle
+          isVisible={visibleAttributes.includes('index')}
+          onToggle={() => toggleAttributeVisibility('index')}
+          title="Toggle Index on Canvas"
+        />
+      }
+    >
+      <div className="bg-surface-field border border-border-base rounded-control px-2 py-1 text-title text-text-base font-mono">
         {isMultiSelection ? 'Mixed Selection' : nodeIndex >= 0 ? String(nodeIndex + indexStartIndex) : '-'}
       </div>
-    </div>
+    </InspectorGroup>
   );
 }
