@@ -9,6 +9,7 @@ import { Select } from '../common/Select';
 import { useState, useEffect } from 'react';
 import { ExportTemplate, TemplateEngine } from '../../../types/store';
 import { TabSectionHeader } from './TabSectionHeader';
+import { SettingsPage } from './SettingsPage';
 import { EmptyState } from '../common/EmptyState';
 import { SectionDivider } from '../common/SectionDivider';
 import { InlineFieldRow } from '../common/InlineFieldRow';
@@ -253,23 +254,25 @@ export function ExportTemplatesTab() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <TabSectionHeader
-        title="Custom Export Templates"
-        subtitle="Define Handlebars templates for custom waypoint export formats."
-        icon={FileCode}
-        actions={
-          <>
-            <Button variant="secondary" size="sm" onClick={handleImportTemplate}>
-              <Upload className="size-icon-sm mr-1" /> Import
-            </Button>
-            <Button variant="secondary" size="sm" onClick={openNewModal}>
-              <Plus className="size-icon-sm mr-1" /> New Template
-            </Button>
-          </>
-        }
-      />
-
+    <SettingsPage
+      header={
+        <TabSectionHeader
+          title="Custom Export Templates"
+          subtitle="Define Handlebars templates for custom waypoint export formats."
+          icon={FileCode}
+          actions={
+            <>
+              <Button variant="secondary" size="sm" onClick={handleImportTemplate}>
+                <Upload className="size-icon-sm mr-1" /> Import
+              </Button>
+              <Button variant="secondary" size="sm" onClick={openNewModal}>
+                <Plus className="size-icon-sm mr-1" /> New Template
+              </Button>
+            </>
+          }
+        />
+      }
+    >
       {/* Export Configuration Info Card */}
       <div className="bg-primary-base/5 border border-primary-base/25 rounded-group p-4 flex items-center justify-between gap-4 shadow-xs">
         <div className="space-y-1">
@@ -545,6 +548,6 @@ export function ExportTemplatesTab() {
         onSubmit={handleCreateOrCopy}
         initialData={modalInitialData}
       />
-    </div>
+    </SettingsPage>
   );
 }

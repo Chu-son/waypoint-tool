@@ -1,9 +1,16 @@
 import { Plus, Save, Upload, Download, Database, Globe, BookMarked } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { DefinitionDef, GlobalFieldDef, OptionDef } from '../../../types/store';
 import { Button } from '../common/Button';
 import { TabSectionHeader } from './TabSectionHeader';
+import {
+  DiscardChangesButton,
+  ReportSettingsDraft,
+  SettingsPage,
+  UnappliedBadge,
+  useReportSettingsDraft,
+} from './SettingsPage';
 import { EmptyState } from '../common/EmptyState';
 import { FieldEditor } from './optionSchema/FieldEditor';
 import { SchemaGlobalsContext } from './optionSchema/SchemaGlobalsContext';
@@ -28,7 +35,12 @@ function uniqueFieldName(base: string, fields: { name: string }[]) {
   return name;
 }
 
-export function OptionSchemaTab() {
+interface OptionSchemaTabProps {
+  /** Receives the tab's unapplied edits, so the settings modal can ask before they are lost. */
+  onDraftChange?: ReportSettingsDraft;
+}
+
+export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
   const globalOptionsSchema = useAppStore((state) => state.optionsSchema);
   const setImportModalOpen = useAppStore((state) => state.setImportModalOpen);
 
@@ -36,11 +48,15 @@ export function OptionSchemaTab() {
   const [localGlobals, setLocalGlobals] = useState<GlobalFieldDef[]>([]);
   const [localDefinitions, setLocalDefinitions] = useState<DefinitionDef[]>([]);
 
-  useEffect(() => {
+  const resetToApplied = useCallback(() => {
     setLocalOptions(globalOptionsSchema?.options || []);
     setLocalGlobals(globalOptionsSchema?.globals || []);
     setLocalDefinitions(globalOptionsSchema?.definitions || EMPTY_DEFINITIONS);
   }, [globalOptionsSchema]);
+
+  useEffect(() => {
+    resetToApplied();
+  }, [resetToApplied]);
 
   const globalsContext = useMemo(
     () => ({ globals: localGlobals, linkedFields: collectGlobalDefaultLinks(localOptions, localDefinitions) }),
@@ -66,6 +82,7 @@ export function OptionSchemaTab() {
       definitions: localDefinitions,
     });
     if (applied) void notify('オプションスキーマを保存しました。');
+    return applied;
   };
 
   const handleAddOption = () => {
@@ -119,6 +136,8 @@ export function OptionSchemaTab() {
     },
   );
 
+  useReportSettingsDraft(onDraftChange, hasUnappliedEdits, handleSaveOptions, resetToApplied);
+
   const handleImportSchema = async () => {
     if (hasUnappliedEdits) {
       const proceed = await confirmAction(
@@ -131,26 +150,30 @@ export function OptionSchemaTab() {
 
   return (
     <SchemaGlobalsContext.Provider value={globalsContext}>
-      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-        <TabSectionHeader
-          title="Waypoint Options Schema"
-          subtitle="Define custom properties that can be attached to waypoints."
-          icon={Database}
-          actions={
-            <>
-              <Button variant="secondary" size="sm" onClick={handleImportSchema}>
-                <Upload className="size-icon-sm mr-1" /> Import
-              </Button>
-              <Button variant="secondary" size="sm" onClick={handleExportSchema}>
-                <Download className="size-icon-sm mr-1" /> Export
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleSaveOptions}>
-                <Save className="size-icon-sm mr-1" /> Apply
-              </Button>
-            </>
-          }
-        />
-
+      <SettingsPage
+        header={
+          <TabSectionHeader
+            title="Waypoint Options Schema"
+            subtitle="Define custom properties that can be attached to waypoints."
+            icon={Database}
+            badge={hasUnappliedEdits && <UnappliedBadge />}
+            actions={
+              <>
+                <DiscardChangesButton isDirty={hasUnappliedEdits} onDiscard={resetToApplied} />
+                <Button variant="secondary" size="sm" onClick={handleImportSchema}>
+                  <Upload className="size-icon-sm mr-1" /> Import
+                </Button>
+                <Button variant="secondary" size="sm" onClick={handleExportSchema}>
+                  <Download className="size-icon-sm mr-1" /> Export
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => void handleSaveOptions()}>
+                  <Save className="size-icon-sm mr-1" /> Apply
+                </Button>
+              </>
+            }
+          />
+        }
+      >
         <TabSectionHeader
           title="Global Fields"
           subtitle="Project-wide values, not tied to a waypoint. Reference them in export templates as {{globals.name}}."
@@ -230,7 +253,7 @@ export function OptionSchemaTab() {
             isAppliedAndUnchanged={isAppliedAndUnchanged}
           />
         </div>
-      </div>
+      </SettingsPage>
     </SchemaGlobalsContext.Provider>
   );
 }

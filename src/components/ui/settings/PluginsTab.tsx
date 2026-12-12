@@ -3,6 +3,7 @@ import { Plus, RefreshCw, Puzzle } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
 import { Button } from '../common/Button';
 import { TabSectionHeader } from './TabSectionHeader';
+import { SettingsPage } from './SettingsPage';
 import { EmptyState } from '../common/EmptyState';
 import { AlertBox } from '../common/AlertBox';
 import { PluginCard } from './PluginCard';
@@ -53,38 +54,40 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
   }, [plugins, pluginSettings, globalPythonPath]);
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <TabSectionHeader
-        title="Installed Plugins"
-        subtitle="Manage Generator plugins order and visibility on the Tool Panel."
-        icon={Puzzle}
-        actions={
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                try {
-                  const reloadPlugins = useAppStore.getState().reloadPlugins;
-                  await reloadPlugins();
-                } catch (err) {
-                  void notify(`リロードに失敗しました: ${String(err)}`);
-                }
-              }}
-              className="text-text-muted hover:text-text-base border-border-base"
-            >
-              <RefreshCw className="size-icon-sm mr-1" /> Reload All
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => importPluginFolders(lastDirectory)}>
-              <Plus className="size-icon-sm mr-1" /> Add Folder
-            </Button>
-            <Button variant="primary" size="sm" onClick={() => scaffoldNewPlugin(lastDirectory)}>
-              <Plus className="size-icon-sm mr-1" /> Create New
-            </Button>
-          </>
-        }
-      />
-
+    <SettingsPage
+      header={
+        <TabSectionHeader
+          title="Installed Plugins"
+          subtitle="Manage Generator plugins order and visibility on the Tool Panel."
+          icon={Puzzle}
+          actions={
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  try {
+                    const reloadPlugins = useAppStore.getState().reloadPlugins;
+                    await reloadPlugins();
+                  } catch (err) {
+                    void notify(`リロードに失敗しました: ${String(err)}`);
+                  }
+                }}
+                className="text-text-muted hover:text-text-base border-border-base"
+              >
+                <RefreshCw className="size-icon-sm mr-1" /> Reload All
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => importPluginFolders(lastDirectory)}>
+                <Plus className="size-icon-sm mr-1" /> Add Folder
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => scaffoldNewPlugin(lastDirectory)}>
+                <Plus className="size-icon-sm mr-1" /> Create New
+              </Button>
+            </>
+          }
+        />
+      }
+    >
       {/* Missing Plugins Cleanup Banner */}
       {(() => {
         const missingCount = pluginSettings.filter((s) => !plugins[s.id]).length;
@@ -168,6 +171,6 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
           }}
         />
       )}
-    </div>
+    </SettingsPage>
   );
 }

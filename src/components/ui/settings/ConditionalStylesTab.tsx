@@ -8,6 +8,7 @@ import { ToggleSwitch } from '../common/ToggleSwitch';
 import { FieldLabel } from '../common/FieldLabel';
 import { Label } from '../common/Label';
 import { TabSectionHeader } from './TabSectionHeader';
+import { SettingsPage } from './SettingsPage';
 import { Plus, Trash2, Copy, ChevronUp, ChevronDown, Upload, Layers, Sparkles, Info, Check } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { notify } from '../../../services/notify';
@@ -125,15 +126,17 @@ export function ConditionalStylesTab() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header & Global Master Controls */}
-      <div className="space-y-3 pb-4 border-b border-border-base">
+    <SettingsPage
+      header={
         <TabSectionHeader
           title="Conditional Styles"
           subtitle="Dynamically decorate waypoints, paths, footprints, and annotations based on custom options and conditions."
           icon={Sparkles}
         />
-
+      }
+    >
+      {/* Global Master Controls */}
+      <div className="pb-4 border-b border-border-base">
         {/* Master Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-surface-group rounded-group border border-border-group">
           <div className="flex items-center gap-2 shrink-0">
@@ -442,6 +445,6 @@ export function ConditionalStylesTab() {
           )}
         </div>
       </div>
-    </div>
+    </SettingsPage>
   );
 }

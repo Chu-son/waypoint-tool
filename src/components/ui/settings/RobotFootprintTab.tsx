@@ -11,12 +11,26 @@ import { Save, Plus, Trash2, RotateCcw, Copy, Check, Bot } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { DEFAULT_ROBOT_FOOTPRINT } from '../../../stores/slices/projectSlice';
 import { notify } from '../../../services/notify';
+import { deepEqual } from '../../../utils/optionValues';
+import {
+  DiscardChangesButton,
+  ReportSettingsDraft,
+  SettingsPage,
+  UnappliedBadge,
+  useReportSettingsDraft,
+} from './SettingsPage';
 
-export function RobotFootprintTab() {
+interface RobotFootprintTabProps {
+  /** Receives the tab's unapplied edits, so the settings modal can ask before they are lost. */
+  onDraftChange?: ReportSettingsDraft;
+}
+
+export function RobotFootprintTab({ onDraftChange }: RobotFootprintTabProps = {}) {
   const globalFootprint = useAppStore((state) => state.robotFootprint);
   const setGlobalFootprint = useAppStore((state) => state.setRobotFootprint);
+  const appliedFootprint = globalFootprint || DEFAULT_ROBOT_FOOTPRINT;
 
-  const [footprint, setFootprint] = useState<RobotFootprint>(globalFootprint || DEFAULT_ROBOT_FOOTPRINT);
+  const [footprint, setFootprint] = useState<RobotFootprint>(appliedFootprint);
   const [polygonText, setPolygonText] = useState<string>('');
   const [isCopied, setIsCopied] = useState(false);
 
@@ -30,10 +44,19 @@ export function RobotFootprintTab() {
     }
   }, [footprint]);
 
+  const isDirty = !deepEqual(footprint, appliedFootprint);
+
   const handleApply = () => {
     setGlobalFootprint(footprint);
     void notify('ロボットフットプリント設定を適用しました。');
+    return true;
   };
+
+  const handleDiscard = () => {
+    setFootprint(appliedFootprint);
+  };
+
+  useReportSettingsDraft(onDraftChange, isDirty, handleApply, handleDiscard);
 
   const handleReset = () => {
     setFootprint(DEFAULT_ROBOT_FOOTPRINT);
@@ -121,23 +144,27 @@ export function RobotFootprintTab() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <TabSectionHeader
-        title="Robot Footprint Settings"
-        subtitle="Define the robot's physical dimensions for canvas visualization and plugin collision checking."
-        icon={Bot}
-        actions={
-          <>
-            <Button variant="secondary" size="sm" onClick={handleReset} title="Reset to Default (0.3m Radius Circle)">
-              <RotateCcw className="size-icon-sm mr-1" /> Reset
-            </Button>
-            <Button variant="primary" size="sm" onClick={handleApply}>
-              <Save className="size-icon-sm mr-1" /> Apply
-            </Button>
-          </>
-        }
-      />
-
+    <SettingsPage
+      header={
+        <TabSectionHeader
+          title="Robot Footprint Settings"
+          subtitle="Define the robot's physical dimensions for canvas visualization and plugin collision checking."
+          icon={Bot}
+          badge={isDirty && <UnappliedBadge />}
+          actions={
+            <>
+              <DiscardChangesButton isDirty={isDirty} onDiscard={handleDiscard} />
+              <Button variant="secondary" size="sm" onClick={handleReset} title="Reset to Default (0.3m Radius Circle)">
+                <RotateCcw className="size-icon-sm mr-1" /> Reset
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleApply}>
+                <Save className="size-icon-sm mr-1" /> Apply
+              </Button>
+            </>
+          }
+        />
+      }
+    >
       <div className="grid grid-cols-12 gap-6">
         {/* Left column: Controls & Forms */}
         <div className="col-span-7 space-y-5">
@@ -219,7 +246,7 @@ export function RobotFootprintTab() {
           </div>
         </div>
       </div>
-    </div>
+    </SettingsPage>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 
 import { GeneralTab } from '../settings/GeneralTab';
@@ -8,24 +8,126 @@ import { RobotFootprintTab } from '../settings/RobotFootprintTab';
 import { ExportTemplatesTab } from '../settings/ExportTemplatesTab';
 import { PluginsTab } from '../settings/PluginsTab';
 import { ConditionalStylesTab } from '../settings/ConditionalStylesTab';
+import type { ReportSettingsDraft, SettingsDraft } from '../settings/SettingsPage';
 import { Modal, ModalHeader, ModalContent } from '../common/Modal';
 import { Button } from '../common/Button';
 import { cn } from '../../../utils/cn';
-import { Sliders, Palette, Database, Sparkles, Bot, FileCode, Puzzle } from 'lucide-react';
+import { chooseAction } from '../../../services/notify';
+import { Sliders, Palette, Database, Sparkles, Bot, FileCode, Puzzle, LucideIcon } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+type TabType = 'general' | 'appearance' | 'options' | 'conditional_styles' | 'robot' | 'export' | 'plugins';
+
+interface TabEntry {
+  id: TabType;
+  label: string;
+  icon: LucideIcon;
+}
+
+/**
+ * The sidebar, split by how a tab's edits take effect: most tabs write to the settings as you edit, while the
+ * Apply tabs keep a draft until Apply is pressed.
+ */
+const TAB_GROUPS: { label: string; tabs: TabEntry[] }[] = [
+  {
+    label: 'すぐ反映',
+    tabs: [
+      { id: 'general', label: 'General', icon: Sliders },
+      { id: 'appearance', label: 'Appearance', icon: Palette },
+      { id: 'conditional_styles', label: 'Conditional Styles', icon: Sparkles },
+      { id: 'export', label: 'Export Templates', icon: FileCode },
+      { id: 'plugins', label: 'Plugins', icon: Puzzle },
+    ],
+  },
+  {
+    label: 'Apply で反映',
+    tabs: [
+      { id: 'options', label: 'Option Schema', icon: Database },
+      { id: 'robot', label: 'Robot Footprint', icon: Bot },
+    ],
+  },
+];
+
+const TAB_LABELS = Object.fromEntries(TAB_GROUPS.flatMap((g) => g.tabs).map((t) => [t.id, t.label])) as Record<
+  TabType,
+  string
+>;
+
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
-  type TabType = 'general' | 'appearance' | 'options' | 'conditional_styles' | 'robot' | 'export' | 'plugins';
   const [activeTab, setActiveTab] = useState<TabType>('general');
   const modalTabFromStore = useAppStore((state) => state.settingsModalTab);
   const globalPythonPath = useAppStore((state) => state.globalPythonPath);
 
   const [pythonEnvs, setPythonEnvs] = useState<string[]>([]);
   const [bundledSdkVersion, setBundledSdkVersion] = useState<string | null>(null);
+
+  // Only the open tab is mounted, so at most one tab holds a draft at a time.
+  const draftRef = useRef<{ tab: TabType; draft: SettingsDraft } | null>(null);
+  const [dirtyTab, setDirtyTab] = useState<TabType | null>(null);
+  const isAskingRef = useRef(false);
+
+  const draftReporters = useMemo(() => {
+    const reporterFor =
+      (tab: TabType): ReportSettingsDraft =>
+      (draft) => {
+        if (draft) {
+          draftRef.current = { tab, draft };
+          setDirtyTab(tab);
+        } else if (draftRef.current?.tab === tab) {
+          draftRef.current = null;
+          setDirtyTab(null);
+        }
+      };
+    return { options: reporterFor('options'), robot: reporterFor('robot') };
+  }, []);
+
+  /**
+   * Resolves to `true` when the open tab may be left: it has no draft, or the user applied or discarded it.
+   * `action` names what happens next in the dialog's buttons (e.g. 移動 / 閉じる).
+   */
+  const confirmLeave = useCallback(async (action: string) => {
+    const entry = draftRef.current;
+    if (!entry) return true;
+    if (isAskingRef.current) return false;
+    isAskingRef.current = true;
+    try {
+      const answer = await chooseAction(
+        `「${TAB_LABELS[entry.tab]}」に Apply していない変更があります。\n\n` +
+          `適用してから${action}か、変更を破棄して${action}かを選んでください。`,
+        {
+          title: '未適用の変更',
+          kind: 'warning',
+          labels: { yes: `Apply して${action}`, no: `破棄して${action}`, cancel: 'キャンセル' },
+        },
+      );
+      if (answer === 'cancel') return false;
+      if (answer === 'yes') {
+        if (!(await entry.draft.apply())) return false;
+      } else {
+        entry.draft.discard();
+      }
+      // Clear the mark together with leaving, rather than waiting for the tab to report from its unmount.
+      draftRef.current = null;
+      setDirtyTab(null);
+      return true;
+    } finally {
+      isAskingRef.current = false;
+    }
+  }, []);
+
+  // Without a draft these act at once; only a draft makes them wait for the user's answer.
+  const selectTab = async (tab: TabType) => {
+    if (tab === activeTab) return;
+    if (!draftRef.current || (await confirmLeave('移動する'))) setActiveTab(tab);
+  };
+
+  const requestClose = useCallback(async () => {
+    if (!draftRef.current || (await confirmLeave('閉じる'))) onClose();
+  }, [confirmLeave, onClose]);
 
   // Sync when opened
   useEffect(() => {
@@ -42,72 +144,78 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     }
   }, [isOpen, modalTabFromStore]);
 
-  const TABS = [
-    { id: 'general', label: 'General', icon: Sliders },
-    { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'options', label: 'Option Schema', icon: Database },
-    { id: 'conditional_styles', label: 'Conditional Styles', icon: Sparkles },
-    { id: 'robot', label: 'Robot Footprint', icon: Bot },
-    { id: 'export', label: 'Export Templates', icon: FileCode },
-    { id: 'plugins', label: 'Plugins', icon: Puzzle },
-  ] as const;
-
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="4xl" className="h-[85vh]">
+    <Modal isOpen={isOpen} onClose={() => void requestClose()} size="4xl" className="h-[85vh]">
       <datalist id="python-envs">
         {pythonEnvs.map((env, i) => (
           <option key={i} value={env} />
         ))}
       </datalist>
 
-      <ModalHeader onClose={onClose}>
+      <ModalHeader onClose={() => void requestClose()}>
         <div className="flex items-center gap-3">
           <span>User Settings</span>
         </div>
       </ModalHeader>
 
-      <div className="flex flex-1 overflow-hidden">
-        <div className="w-40 sm:w-48 md:w-52 bg-surface-group border-r border-border-base p-2 sm:p-2.5 shrink-0 space-y-1 overflow-y-auto">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = activeTab === tab.id;
-            return (
-              <Button
-                key={tab.id}
-                variant={isSelected ? 'secondary' : 'ghost'}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'w-full justify-start font-medium text-body h-8.5 px-2.5 transition-colors truncate rounded-control group flex items-center gap-2.5',
-                  isSelected
-                    ? 'bg-primary-base/10 text-primary-text border border-primary-base/20 shadow-xs font-semibold'
-                    : 'text-text-muted hover:text-text-base hover:bg-surface-hover border border-transparent',
-                )}
-              >
-                <Icon
-                  className={cn(
-                    'w-4 h-4 shrink-0 transition-colors',
-                    isSelected ? 'text-primary-text' : 'text-text-muted/80 group-hover:text-text-base',
-                  )}
-                />
-                <span className="truncate">{tab.label}</span>
-              </Button>
-            );
-          })}
-        </div>
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <nav
+          aria-label="Settings sections"
+          className="w-40 sm:w-48 md:w-52 bg-surface-group border-r border-border-base p-2 sm:p-2.5 shrink-0 space-y-3 overflow-y-auto"
+        >
+          {TAB_GROUPS.map((group) => (
+            <div key={group.label} role="group" aria-label={group.label} className="space-y-1">
+              <div className="px-2.5 pt-1 pb-0.5 text-caption group-heading text-text-muted" aria-hidden="true">
+                {group.label}
+              </div>
+              {group.tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isSelected = activeTab === tab.id;
+                const isDirty = dirtyTab === tab.id;
+                return (
+                  <Button
+                    key={tab.id}
+                    variant={isSelected ? 'secondary' : 'ghost'}
+                    onClick={() => void selectTab(tab.id)}
+                    aria-current={isSelected ? 'page' : undefined}
+                    className={cn(
+                      'w-full justify-start font-medium text-body h-8.5 px-2.5 transition-colors truncate rounded-control group flex items-center gap-2.5',
+                      isSelected
+                        ? 'bg-primary-base/10 text-primary-text border border-primary-base/20 shadow-xs font-semibold'
+                        : 'text-text-muted hover:text-text-base hover:bg-surface-hover border border-transparent',
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        'w-4 h-4 shrink-0 transition-colors',
+                        isSelected ? 'text-primary-text' : 'text-text-muted/80 group-hover:text-text-base',
+                      )}
+                    />
+                    <span className="truncate">{tab.label}</span>
+                    {isDirty && (
+                      <>
+                        <span className="ml-auto size-2 shrink-0 rounded-full bg-status-warning" aria-hidden="true" />
+                        <span className="sr-only">（未適用の変更あり）</span>
+                      </>
+                    )}
+                  </Button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
 
-        {/* Content Area */}
-        <ModalContent className="p-0">
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-            {activeTab === 'general' && <GeneralTab />}
-            {activeTab === 'appearance' && <AppearanceTab />}
-            {activeTab === 'options' && <OptionSchemaTab />}
-            {activeTab === 'conditional_styles' && <ConditionalStylesTab />}
-            {activeTab === 'robot' && <RobotFootprintTab />}
-            {activeTab === 'export' && <ExportTemplatesTab />}
-            {activeTab === 'plugins' && (
-              <PluginsTab bundledSdkVersion={bundledSdkVersion} globalPythonPath={globalPythonPath} />
-            )}
-          </div>
+        {/* Content Area: each tab lays out its own fixed header and scrolling body (SettingsPage). */}
+        <ModalContent className="p-0 sm:p-0 min-h-0 overflow-hidden flex flex-col">
+          {activeTab === 'general' && <GeneralTab />}
+          {activeTab === 'appearance' && <AppearanceTab />}
+          {activeTab === 'options' && <OptionSchemaTab onDraftChange={draftReporters.options} />}
+          {activeTab === 'conditional_styles' && <ConditionalStylesTab />}
+          {activeTab === 'robot' && <RobotFootprintTab onDraftChange={draftReporters.robot} />}
+          {activeTab === 'export' && <ExportTemplatesTab />}
+          {activeTab === 'plugins' && (
+            <PluginsTab bundledSdkVersion={bundledSdkVersion} globalPythonPath={globalPythonPath} />
+          )}
         </ModalContent>
       </div>
     </Modal>

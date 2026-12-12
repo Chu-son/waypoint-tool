@@ -12,6 +12,7 @@ import { NumericInput } from '../common/NumericInput';
 import { Moon, Sun, Palette, SlidersHorizontal, Map as MapIcon } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { TabSectionHeader } from './TabSectionHeader';
+import { SettingsPage } from './SettingsPage';
 import { SettingsSection } from './SettingsSection';
 
 const DESIGN_STYLE_DESCRIPTIONS: Record<DesignStyleId, string> = {
@@ -58,13 +59,15 @@ export function AppearanceTab() {
   const updateOccupancySettings = useAppStore((state) => state.updateOccupancySettings);
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <TabSectionHeader
-        title="Appearance & Display"
-        subtitle="Customize interface color themes, canvas rendering properties, and map occupancy thresholds."
-        icon={Palette}
-      />
-
+    <SettingsPage
+      header={
+        <TabSectionHeader
+          title="Appearance & Display"
+          subtitle="Customize interface color themes, canvas rendering properties, and map occupancy thresholds."
+          icon={Palette}
+        />
+      }
+    >
       {/* 1. Theme & Accent Colors */}
       <SettingsSection
         title="Style & Colors"
@@ -368,6 +371,6 @@ export function AppearanceTab() {
           </Select>
         </FormField>
       </SettingsSection>
-    </div>
+    </SettingsPage>
   );
 }

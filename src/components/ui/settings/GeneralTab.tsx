@@ -7,6 +7,7 @@ import { ToggleSwitch } from '../common/ToggleSwitch';
 import { Sliders, Terminal, Settings2, Zap } from 'lucide-react';
 import { TabSectionHeader } from './TabSectionHeader';
 import { SettingsSection } from './SettingsSection';
+import { SettingsPage } from './SettingsPage';
 
 export function GeneralTab() {
   const lastDirectory = useAppStore((state) => state.lastDirectory);
@@ -23,13 +24,15 @@ export function GeneralTab() {
   const setGlobalPythonPath = useAppStore((state) => state.setGlobalPythonPath);
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <TabSectionHeader
-        title="General Settings"
-        subtitle="Configure waypoint indexing conventions, numerical precision, and environment execution paths."
-        icon={Sliders}
-      />
-
+    <SettingsPage
+      header={
+        <TabSectionHeader
+          title="General Settings"
+          subtitle="Configure waypoint indexing conventions, numerical precision, and environment execution paths."
+          icon={Sliders}
+        />
+      }
+    >
       {/* 1. System & Coordinate Conventions */}
       <SettingsSection
         title="System & Coordinate Conventions"
@@ -124,6 +127,6 @@ export function GeneralTab() {
           />
         </FormField>
       </SettingsSection>
-    </div>
+    </SettingsPage>
   );
 }
