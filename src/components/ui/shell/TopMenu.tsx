@@ -122,7 +122,7 @@ function AppBrand() {
       ) : (
         <IconComponent className="size-icon-md text-primary-text rotate-45 transform fill-primary-base" />
       )}
-      <span className="text-title">{brandName}</span>
+      <span className="text-title @max-[52rem]:hidden">{brandName}</span>
     </div>
   );
 }
@@ -134,7 +134,7 @@ function ProjectTitleBadge() {
 
   return (
     <div
-      className="flex min-w-0 shrink items-center gap-1.5 px-2.5 py-1 max-w-[50%] rounded-row text-label font-medium text-text-muted hover:text-text-base hover:bg-surface-hover transition-colors pointer-events-auto cursor-default select-none group"
+      className="flex min-w-0 max-w-full items-center gap-1.5 px-2.5 py-1 rounded-row text-label font-medium text-text-muted hover:text-text-base hover:bg-surface-hover transition-colors pointer-events-auto cursor-default select-none group"
       title={
         currentProjectPath ? `${currentProjectPath}${isDirty ? ' (未保存の変更あり)' : ''}` : '未保存のプロジェクト'
       }
@@ -643,12 +643,14 @@ export function TopMenu() {
 
   return (
     <div
-      className="h-9 bg-surface-base border-b border-border-base flex items-center px-4 shrink-0 text-text-muted z-50 relative select-none shadow-sm justify-between gap-2"
+      className="@container h-9 bg-surface-base border-b border-border-base grid grid-cols-[minmax(min-content,1fr)_minmax(0,max-content)_minmax(min-content,1fr)] items-center px-4 shrink-0 text-text-muted z-50 relative select-none shadow-sm gap-2"
       data-tauri-drag-region
     >
-      {/* The two sides share the spare width equally, so the project name sits in the middle while there is room
-          and moves aside (instead of covering the menus) when the menus need more than half the bar. */}
-      <div className="flex items-center gap-3 sm:gap-6 flex-1 basis-0" data-tauri-drag-region>
+      {/* Three columns: the sides never get narrower than their content and share the rest equally, so the project
+          name sits in the middle while there is room, moves aside when the menus need more than half the bar, and
+          shrinks first when the bar is tight — the window controls always stay on screen. In a narrow bar (the
+          threshold is in rem, so it follows the UI size) the brand name and the route label give way to their icons. */}
+      <div className="flex items-center gap-3 sm:gap-6" data-tauri-drag-region>
         <AppBrand />
 
         <div className="flex gap-0.5 sm:gap-1 items-center shrink-0">
@@ -674,7 +676,7 @@ export function TopMenu() {
 
       <ProjectTitleBadge />
 
-      <div className="flex flex-1 basis-0 justify-end ml-2" data-tauri-drag-region>
+      <div className="flex justify-end ml-2" data-tauri-drag-region>
         <WindowControls onExit={handleExit} />
       </div>
     </div>

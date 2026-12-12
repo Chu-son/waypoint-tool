@@ -78,7 +78,10 @@ export function PathRouterMenu() {
         title="Path Routing Settings"
       >
         <Route className={`size-icon-sm ${activePlugin ? 'text-accent-generator' : 'text-text-muted'}`} />
-        <span className="truncate max-w-[140px]">{activePlugin ? activePlugin.manifest.name : 'Route: Straight'}</span>
+        {/* Icon only in a narrow title bar (the bar is the `@container`); the title still names the button. */}
+        <span className="truncate max-w-[140px] @max-[52rem]:hidden">
+          {activePlugin ? activePlugin.manifest.name : 'Route: Straight'}
+        </span>
         <ChevronDown className="size-icon-sm opacity-60" />
       </button>
 
