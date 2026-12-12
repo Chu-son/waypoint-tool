@@ -14,7 +14,7 @@ const shortcuts = [
   { action: 'Open Project', keys: ['Ctrl', 'O'] },
   { action: 'Save Project', keys: ['Ctrl', 'S'] },
   { action: 'Save Project As', keys: ['Ctrl', 'Shift', 'S'] },
-  { action: 'Export Waypoints', keys: ['Ctrl', 'E'] },
+  { action: 'Export Project / Waypoints', keys: ['Ctrl', 'E'] },
   { action: 'Toggle Occupancy Highlight', keys: ['Ctrl', 'H'] },
   { action: 'Larger UI Size', keys: ['Ctrl', '=', 'or', 'Ctrl', 'Num +'] },
   { action: 'Smaller UI Size', keys: ['Ctrl', '-'] },

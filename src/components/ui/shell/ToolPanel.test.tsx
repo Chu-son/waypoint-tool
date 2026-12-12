@@ -19,7 +19,7 @@ describe('ToolPanel', () => {
   it('opens the import dialog at the list of import types', () => {
     renderWithStore(<ToolPanel />, PAST_WELCOME);
 
-    fireEvent.click(screen.getByTitle('Import'));
+    fireEvent.click(screen.getByRole('button', { name: /^import\.\.\./i }));
 
     expect(getAppState().isImportModalOpen).toBe(true);
     expect(getAppState().importModalCategory).toBeNull();
@@ -28,7 +28,7 @@ describe('ToolPanel', () => {
   it('opens the export dialog and the settings dialog', () => {
     renderWithStore(<ToolPanel />, PAST_WELCOME);
 
-    fireEvent.click(screen.getByTitle(/export waypoints/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Export Project / Waypoints...' }));
     expect(getAppState().isExportModalOpen).toBe(true);
 
     fireEvent.click(screen.getByTitle(/settings/i));

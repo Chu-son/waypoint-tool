@@ -1,4 +1,7 @@
-import { MousePointer2, Hand, Download, Upload, Settings, Crop, Ruler } from 'lucide-react';
+import { MousePointer2, Hand, FileInput, FileOutput, Settings, Crop, Ruler } from 'lucide-react';
+
+const IMPORT_TITLE = 'Import... (waypoints, maps, option schema, templates, plugins)';
+const EXPORT_TITLE = 'Export Project / Waypoints...';
 import { useAppStore } from '../../../stores/appStore';
 import { Panel } from '../common/Panel';
 import { Button } from '../common/Button';
@@ -96,20 +99,28 @@ export function ToolPanel() {
       {hasBottomActions && (
         <div className="mt-auto mb-2 border-t border-border-base pt-2 flex flex-col items-center w-full gap-2">
           {allowImport && (
-            <Button onClick={handleImportClick} title="Import" variant="icon" size="icon" className="rounded-control">
-              <Upload className="size-icon-md text-primary-text" />
+            <Button
+              onClick={handleImportClick}
+              title={IMPORT_TITLE}
+              aria-label={IMPORT_TITLE}
+              variant="icon"
+              size="icon"
+              className="rounded-control"
+            >
+              <FileInput className="size-icon-md text-text-muted hover:text-text-base transition-colors" />
             </Button>
           )}
 
           {allowExport && (
             <Button
               onClick={handleExportWaypointsClick}
-              title="Export Waypoints"
+              title={EXPORT_TITLE}
+              aria-label={EXPORT_TITLE}
               variant="icon"
               size="icon"
               className="rounded-control"
             >
-              <Download className="size-icon-md text-primary-text" />
+              <FileOutput className="size-icon-md text-text-muted hover:text-text-base transition-colors" />
             </Button>
           )}
 
