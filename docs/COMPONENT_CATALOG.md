@@ -20,8 +20,8 @@
   - **概要**: レールのタブの右クリックメニュー。同じ側のもう一方のカラム・反対側パネルのカラムへの移動、カラム内の並び替え、レイアウトのリセット。
   - **主要Props**: `tabId`, `title`, `x`, `y`, `onClose`
 - **`useDragResize`** ([`src/hooks/useDragResize.ts`](file:///home/chuson/develop/waypoint-tool/src/hooks/useDragResize.ts))
-  - **概要**: ペインの幅ドラッグ。ドラッグ中はローカル state だけを更新し、mouseup で `onCommit` を 1 回呼ぶ（設定の書き込みをドラッグ中に走らせない）。幅は 200〜800px にクランプし、カーソルは必ず元に戻す。
-  - **主要Props**: `width`, `direction`（左パネル `1` / 右パネル `-1`）, `onCommit`
+  - **概要**: ペインの幅ドラッグ。ドラッグ中はローカル state だけを更新し、mouseup で `onCommit` を 1 回呼ぶ（設定の書き込みをドラッグ中に走らせない）。幅は 200〜800px にクランプし、カーソルは必ず元に戻す。`scale`（UI サイズ）を渡すと、表示する幅は `width × scale`、保存する幅は 100% 基準になる。
+  - **主要Props**: `width`, `direction`（左パネル `1` / 右パネル `-1`）, `onCommit`, `scale`
 
 > パネルの状態は `uiSlice.dockLayout`（アプリ設定にのみ保存。プロジェクトの未保存扱いにはしない）。操作は `src/utils/dockLayout.ts` の純関数に集約している。
 - **`NumericInput`** ([`src/components/ui/common/NumericInput.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/NumericInput.tsx))
@@ -55,27 +55,27 @@
   - **概要**: 汎用モーダルダイアログコンテナ（アニメーション背景・ヘッダー・フッター標準化）。開いている `Modal` は `modalStack`（`ui/common/modalStack.ts`）で積み順を管理し、Escape は**最前面の 1 つだけ**が `onClose` する（設定画面の上にインポート画面を重ねても、1 回の Escape で両方が閉じない）。開いている間はキャンバスの描画が止まる（`canvas/CanvasTickerPause.tsx`）。背景・パネルに `backdrop-filter` は使わない。
   - **主要Props**: `isOpen`, `onClose`, `title`, `children`, `footer`
 - **`Button`** ([`src/components/ui/common/Button.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/Button.tsx))
-  - **概要**: デザインシステムに準拠したボタン要素 (`variant`: primary / secondary / outline / danger / ghost 等)。デスクトップ高密度（32px: `default`、28px: `sm`、24px: `xs`）および `rounded-md` 準拠。
-  - **主要Props**: `variant`, `size` (`default` | `sm` | `xs` | `icon` | `icon-sm`), `isLoading`, `disabled`, `onClick`
+  - **概要**: デザインシステムに準拠したボタン要素 (`variant`: primary / secondary / outline / danger / ghost 等)。高さ・文字・角丸はトークン（`default`: `h-control` / `text-body`、`sm`: `h-control-sm` / `text-label`、`xs`: `h-control-xs` / `text-caption`、角丸は `rounded-button`）で、スタイルと UI サイズに追従する。
+  - **主要Props**: `variant`, `size` (`default` | `sm` | `xs` | `lg` | `icon` | `icon-sm` | `icon-xs`), `disabled`, `onClick`
 - **`Kbd`** ([`src/components/ui/common/Kbd.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/Kbd.tsx))
   - **概要**: キーボードショートカットやキーバインドを美しく統一表示するキーキャップバッジ。
   - **主要Props**: `children`, `className`
 - **`DynamicIcon`** ([`src/components/common/DynamicIcon.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/common/DynamicIcon.tsx))
   - **概要**: Lucide React のアイコン名文字列（例: `"FolderOpen"`, `"MapPin"`, `"Play"` 等）から安全に動的アイコンを描画する共通ヘルパーコンポーネント。
-  - **主要Props**: `name`, `size`, `className`, `fallback`
+  - **主要Props**: `name`, `className`（大きさは `size-icon-sm` などで指定する）, `fallback`
 - **`Input`** / **`Select`** / **`Slider`** / **`Checkbox`** / **`Label`** ([`src/components/ui/common/`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/))
-  - **概要**: 統一されたダークテーマ適用済みの各種標準フォームコンポーネント。デスクトップ高密度（`h-8`, `text-[13px]`, `rounded-md`）準拠。`Input`（フォーカスから外れるまで）と `Slider`（押下から離すまで）は `onEditStart` / `onEditEnd` で 1 回の操作を知らせる。Undo の対象の値につなぐときは `{...historyEditHandlers}`（`stores/history/historyEditHandlers.ts`）を渡すと Undo 1 回にまとまる。開始・終了の対応とアンマウント時の終了は `useEditSession` が保証する。
+  - **概要**: デザイントークン適用済みの各種標準フォームコンポーネント（入力欄は `h-control` / `text-body` / `rounded-control` / `field-border` / `bg-surface-field`）。`Input`（フォーカスから外れるまで）と `Slider`（押下から離すまで）は `onEditStart` / `onEditEnd` で 1 回の操作を知らせる。Undo の対象の値につなぐときは `{...historyEditHandlers}`（`stores/history/historyEditHandlers.ts`）を渡すと Undo 1 回にまとまる。開始・終了の対応とアンマウント時の終了は `useEditSession` が保証する。
 - **`EmptyState`** ([`src/components/ui/common/EmptyState.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/EmptyState.tsx))
-  - **概要**: リストなどが空の場合のプレースホルダー表示用コンポーネント。Linear Style準拠（過度なアニメーションや丸みを排した `rounded-lg border` 構造）。
+  - **概要**: リストなどが空の場合のプレースホルダー表示用コンポーネント。グループと同じ面と枠（`bg-surface-group` / `border-border-group` / `rounded-group`）を使う。
   - **主要Props**: `message`
 - **`FormField`** ([`src/components/ui/common/FormField.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/FormField.tsx))
   - **概要**: ラベル、説明文、コントロール要素を一式にまとめたレイアウト部品。
   - **主要Props**: `label`, `description`, `children`
 - **`OptionCard`** ([`src/components/ui/common/OptionCard.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/OptionCard.tsx))
-  - **概要**: 設定モーダルなどで利用されるチェックボックス付き大型カード（`rounded-lg`）。
+  - **概要**: 設定モーダルなどで利用されるチェックボックス付き大型カード（`rounded-group`）。
   - **主要Props**: `checked`, `onChange`, `title`, `description`, `children`
 - **`BrowseInput`** ([`src/components/ui/common/BrowseInput.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/BrowseInput.tsx))
-  - **概要**: ファイルやフォルダのパス入力欄と Browse ボタンを一体化した共通コンポーネント（デスクトップ高密度 `h-8` / `h-7`）。
+  - **概要**: ファイルやフォルダのパス入力欄と Browse ボタンを一体化した共通コンポーネント（高さは `h-control` / `h-control-sm`）。
   - **主要Props**: `value`, `onChange`, `placeholder`, `dialogOptions`, `size`, `defaultPath`（ダイアログを開く場所。省略時は今の `value` から開く）
 - **`AlertBox`** ([`src/components/ui/common/AlertBox.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/AlertBox.tsx))
   - **概要**: パネルやモーダルで警告やエラーメッセージを表示するためのバナー部品。
@@ -165,9 +165,13 @@
 - **`TransformField`** ([`src/components/ui/properties/TransformField.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/TransformField.tsx))
   - **概要**: 座標軸 (X, Y, Z, Yaw) のラベル、入力、アクティブコピー状態表示をカプセル化したプロパティフィールド部品。
   - **主要Props**: `label`, `value`, `precision`, `variant`, `isCopying`, `onChange`
-- **`PropertySectionHeader`** ([`src/components/ui/properties/PropertySectionHeader.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/PropertySectionHeader.tsx))
-  - **概要**: 属性パネル内の可視性トグル付きセクションヘッダー部品。
-  - **主要Props**: `title`, `isVisible`, `onToggleVisible`, `toggleTitle`
+- **`InspectorGroup`** ([`src/components/ui/properties/InspectorGroup.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/InspectorGroup.tsx))
+  - **概要**: Inspector のまとまりを、見出し帯つきのカード（`bg-surface-group` / `border-border-group` / `rounded-group`）にする。見出し帯はボタンで、押すと本文を畳む・開く（`aria-expanded`）。畳んだ状態は `id` ごとに `collapsedInspectorGroups`（uiSlice、永続化）に保存し、選択を変えても再起動しても残る。本文が空のグループ（例: 使わない設定のとき）は見出しだけを出し、畳めない。`tone="anchor"` はアンカー基準の値のグループをアンカー色にする。マップの `layers/MapClipEditor` からも使う。
+  - **開閉 ID の注意**: `internalProperties` と `group.basePose` は複数のインスペクターで共通の ID なので、どこかで畳むとすべて畳まれる。
+  - **主要Props**: `id`, `title`, `actions`（見出し帯の右端。例: `CanvasVisibilityToggle`）, `tone`, `className`, `bodyClassName`, `children`
+- **`PropertySectionHeader`** / **`CanvasVisibilityToggle`** ([`src/components/ui/properties/PropertySectionHeader.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/PropertySectionHeader.tsx))
+  - **概要**: `CanvasVisibilityToggle` は、属性をキャンバスに表示するかの目のボタン（クリックは見出し帯の開閉に伝わらない）。`InspectorGroup` の `actions` に置く。`PropertySectionHeader` はこの目のボタン付きの小見出しで、Custom Options の各項目の見出し（畳めない項目ラベル）に使う。
+  - **主要Props**: `CanvasVisibilityToggle`: `isVisible`, `onToggle`, `title` ／ `PropertySectionHeader`: `title`, `isVisible`, `onToggleVisible`, `toggleTitle`
 - **`InlineNameInput`** ([`src/components/ui/common/InlineNameInput.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/InlineNameInput.tsx))
   - **概要**: ツリー行などのインライン名前変更入力。編集中のみマウントし、Enter/blur で確定、Escape で取消。空・未変更は取消扱い。
   - **主要Props**: `name`, `onRename`, `onCancel`, `className`
@@ -187,7 +191,7 @@
   - **概要**: トップバーに配置されるパス計算アルゴリズム選択、パラメータ設定、自動再計算トグル用ドロップダウンメニュー。
   - **主要Props**: なし
 - **`ToolPanel`** ([`src/components/ui/shell/ToolPanel.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/shell/ToolPanel.tsx))
-  - **概要**: 画面左端に配置されるメインツール切り替えバー (Select, Add Waypoint, Export Region, Import/Export/Settings等)。
+  - **概要**: 画面左端に配置されるメインツール切り替えバー (Select, Add Waypoint, Export Region, Import/Export/Settings等)。下端のインポート（`FileInput`）とエクスポート（`FileOutput`）のボタンは、ツールチップと `aria-label` で中身を説明する（`Import... (waypoints, maps, option schema, templates, plugins)` / `Export Project / Waypoints...`。後者は File メニューと同じ名前）。
   - **主要Props**: なし
 - **`LayerPanel`** ([`src/components/ui/layers/LayerPanel.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/layers/LayerPanel.tsx))
   - **概要**: マップレイヤー (`ProjectMapLayer`)、ベクター図形/プラグイン生成レイヤー (`CustomLayer`)、レイヤーグループ (`LayerGroup`)、エクスポート領域 (`ExportRegion`) を管理するパネル。マップ・カスタムレイヤー・グループは、レイヤーツリー（`LayerTree`。共通の `TreeView` 上）に 1 本の「Layers」として並び、ドラッグ&ドロップ・Alt+↑↓・Ctrl+G で並べ替え・入れ子・グループ化ができる。行は名前・種類・表示の目・複製や削除などの操作だけを持ち、姿勢・閾値・使用領域などの設定は右ペインの Inspector（上記）で編集する。共通シェル構造（`LayerCardShell`）は `RegionCard` と `GeoMapCard` が使う。エクスポートレギオンセクションは開閉トグル（アコーディオン）と登録数バッジを備え、必要時のみ展開して編集可能。
@@ -244,11 +248,13 @@
 - **`TemplateSnapshotNotice`** (`ui/settings/TemplateSnapshotNotice.tsx`): テンプレートが写しのとき、警告と「このPCのグローバルに登録」「このプロジェクト専用にする」（`setExportTemplateScope`）を出す。その PC の Global テンプレートの出力が、プロジェクト保存時の写しと異なるときは注記を出す。統合エクスポートの項目設定と `ExportTemplatesTab` で共用。
   - **主要Props**: `isOpen`, `onClose`
 - **`ImportHubModal`** ([`src/components/ui/modals/import/ImportHubModal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/modals/import/ImportHubModal.tsx))
-  - **概要**: あらゆるインポートの入口（左ツールバーの Import ボタン / File > Import... / Ctrl+I / ワークフローの `open_import_modal`）。最初に取り込む対象の種類（`importCategories.ts`）を選び、その種類の取り込み画面（パネル）へ進む。ヘッダーの「戻る」で種類の選択に戻れる。設定画面など別の場所からは `setImportModalOpen(true, category)` で種類を指定して選択を飛ばせる（`uiSlice.importModalCategory`。開くたびに初期化される）。
+  - **概要**: あらゆるインポートの入口（左ツールバー下端のインポートボタン / File > Import... / Ctrl+I / ワークフローの `open_import_modal`）。最初に取り込む対象の種類（`importCategories.ts`）を選び、その種類の取り込み画面（パネル）へ進む。ヘッダーの「戻る」で種類の選択に戻れる。設定画面など別の場所からは `setImportModalOpen(true, category)` で種類を指定して選択を飛ばせる（`uiSlice.importModalCategory`。開くたびに初期化される）。
   - **構成ファイル** (`ui/modals/import/`): `WaypointImportPanel`（外部ファイルのウェイポイント。書式・フィールドマッピングを指定）, `OptionSchemaImportPanel`（スキーマファイル。項目単位の差分を見て採否を選ぶ。マージ結果は `validateSchema` で検証し、不正なら取り込めない）, `TemplateImportPanel`（`.wpt_template`。同名テンプレートがあれば内容の差分を見せ、上書き／別テンプレートとして追加を選ぶ）, `ProjectImportPanel` + `ProjectImportCategoryRow` + `useProjectImport`（他のプロジェクト `.wptroj` から、設定とデータをカテゴリ単位で選んで取り込む。設定は今のプロジェクトとの差分を見て採否を決め、データは新しい ID で追加する）, `LaunchImportPanels`（マップ・プラグイン。既存サービスにファイル選択から任せる）, `diffRows`（差分を `ItemDiffRow` にする関数）。
   - **主要Props**: `isOpen`, `onClose`
 - **`SettingsModal`** ([`src/components/ui/modals/SettingsModal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/modals/SettingsModal.tsx))
   - **概要**: アプリ設定ダイアログ。`GeneralTab`（Waypoint Index Start / Decimal Precision / Export Integers as Float（整数も float で出力。`ToggleSwitch`）/ Python パス）, `AppearanceTab`, `OptionSchemaTab`（Waypoint Options / Global Fields / Definitions の3セクション。行 UI は `optionSchema/FieldEditor` を共用）, `ConditionalStylesTab`, `RobotFootprintTab`, `ExportTemplatesTab`（テンプレートごとに Engine (`Handlebars`/`Jinja`) を選択できる。変数チップは Core / Global / Geo Origin（位置合わせ後のマップ原点 `geo.*`）/ Custom Options / Raw Options）, `PluginsTab` の7タブを保持。
+  - **サイドバー**: `TAB_GROUPS` で「すぐ反映」（General / Appearance / Conditional Styles / Export Templates / Plugins）と「Apply で反映」（Option Schema / Robot Footprint）に分けて並べる。
+  - **未適用の確認**: Apply が要るタブは `onDraftChange` で下書き（`SettingsDraft`）を知らせる。タブの移動と閉じる操作（× / Esc / 背景）は `confirmLeave` を通り、下書きがあれば「Apply して〜 / 破棄して〜 / キャンセル」を選ばせる。下書きがなければすぐ動く。
   - **主要Props**: `isOpen`, `onClose`
 - **`optionSchema/FieldEditor`** ([`src/components/ui/settings/optionSchema/FieldEditor.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/optionSchema/FieldEditor.tsx))
   - **概要**: Option Schema の1フィールド分（Key/Label/Required/Description + 型仕様 + 既定値/値）を編集する行。`OptionSchemaTab` の Waypoint Options / Global Fields、および `FieldListEditor`/`VariantListEditor` から呼ばれる object のフィールド・union のバリアントフィールドで共用する。型仕様の編集自体は再帰的な `TypeSpecEditor` に委譲し、既定値/値は `OptionValueEditor` による型付き入力で編集する（CSV テキストは廃止）。`scope`（自身の `optionPresets.ts` 走査上の位置。例: `options.tolerance`）と `isAppliedAndUnchanged` は、そのまま `TypeSpecEditor`（延いては Presets パネル）へ渡す。
@@ -272,7 +278,7 @@
   - **概要**: `string` 型の選択肢 (`enum_values`) をチップの追加・削除で編集する。既定値欄と紛らわしかった CSV テキスト入力を置き換えたもの。
   - **主要Props**: `values`, `onChange`, `fieldName`
 - **`AppearanceTab`** ([`src/components/ui/settings/AppearanceTab.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/AppearanceTab.tsx))
-  - **概要**: 外観・表示設定タブ。テーマモード（Light/Dark）、アクセントカラープリセット、マップ透過度、パス外観（色・透過度・幅同期）、ROS占有グリッド閾値（障害物・フリー・ネゲート）の設定を提供。
+  - **概要**: 外観・表示設定タブ。デザインスタイル（Carbon / Linear / Fluent 2 / Material 3。`designStyle`）、配色（Light / Dark。`themeMode`）、アクセント（Style Default / Indigo / Emerald / Ocean / Amber / Purple / Midnight。`themePreset`。Style Default の見本色は選択中のスタイルの primary）、UI サイズ（90〜150%。`uiScale`）、マップ透過度、パス外観（色・透過度・幅同期）、ROS占有グリッド閾値（障害物・フリー・ネゲート）の設定を提供。すべてすぐ反映される。
   - **主要Props**: なし
 - **`ConditionalStylesTab`** ([`src/components/ui/settings/ConditionalStylesTab.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/ConditionalStylesTab.tsx))
   - **概要**: 条件付き書式（Conditional Styles）設定タブ。対象要素（Waypoint, Path, Footprint, Annotation）、ネスト可能なAND/OR条件グループ、スタイルオーバーライド（色、線幅、破線、形状、強制表示、寸法直接参照等）のCRUD、優先順位並び替え、JSONエクスポート/インポートを提供。
@@ -281,8 +287,11 @@
   - **概要**: ロボットのフットプリント（円形・矩形・多角形）の定義・寸法設定・ROS Nav2 形式テキスト入出力、およびリアルタイム SVG プレビュー。
   - **主要Props**: なし
 - **`TabSectionHeader`** ([`src/components/ui/settings/TabSectionHeader.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/TabSectionHeader.tsx))
-  - **概要**: 設定モーダル内の各設定タブ専用共通ヘッダー部品。タイトル、説明、アイコン、バッジ、右上アクションをサポート。
+  - **概要**: 設定モーダル内の各設定タブ専用共通ヘッダー部品。タイトル、説明、アイコン、バッジ、右上アクションをサポート。狭いときはアクションが次の行に折り返す。`SettingsPage` の `header` に渡す。
   - **主要Props**: `title`, `subtitle`, `icon`, `badge`, `actions`
+- **`SettingsPage`** ([`src/components/ui/settings/SettingsPage.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/SettingsPage.tsx))
+  - **概要**: 設定タブの枠。見出し（`header`）を固定し、本文だけをスクロールさせるので、Apply などのボタンが常に見える。同じファイルに、下書きをモーダルへ知らせる `useReportSettingsDraft(report, isDirty, apply, discard)`、見出しに置く `UnappliedBadge`（未適用の変更）と `DiscardChangesButton`（変更を破棄）がある。
+  - **主要Props**: `header`, `children`
 - **`SettingsSection`** ([`src/components/ui/settings/SettingsSection.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/SettingsSection.tsx))
   - **概要**: 設定項目を論理的なグループにまとめるセクションカード部品。ヘッダー（タイトル、説明、アイコン、右上アクション）とコンテンツスロットを提供。
   - **主要Props**: `title`, `description`, `icon`, `actions`, `children`
@@ -299,7 +308,9 @@
   - **概要**: ツール起動時およびファイルメニューから呼び出せるプロジェクト選択・ウェルカム画面。新規作成、既存プロジェクトを開く、直近開いたプロジェクト一覧のロードを提供。
   - **主要Props**: `isOpen`, `onClose`
 - **`ThemeInjector`** ([`src/components/ui/shell/ThemeInjector.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/shell/ThemeInjector.tsx))
-  - **概要**: `themeMode`（Linear Dark / Light）、アクセントテーマ用プリセット（`themePreset`: Indigo / Emerald / Ocean / Amber / Purple / Midnight）、および Custom UI（`customUiConfig.theme`）のカラープリセット・カスタムCSS変数・`color-scheme` を DOM の `:root` に注入し、アンマウント時にクリーンアップするインジェクターコンポーネント。
+  - **概要**: `designStyle`（Carbon / Linear / Fluent 2 / Material 3）、`themeMode`（Light / Dark）、アクセント（`themePreset`。`'default'` はスタイル標準のアクセント）、および Custom UI（`customUiConfig.theme`。`style` でスタイルを固定できる）のカラー・カスタムCSS変数を `utils/design/resolveDesign.ts` の `resolveDesignVariables` で CSS 変数一式にし、`color-scheme` とともに DOM の `:root` に注入する。UI サイズ（`uiScale`）は `html` の `font-size` を倍率にする（100% のときは指定しない）。アンマウント時にクリーンアップする。
+  - **主要Props**: なし
+- **デザインスタイル** (`src/utils/design/`): `types.ts`（`DESIGN_STYLE_IDS`、`DesignPalette`、`DesignShape`）、`styles/{carbon,linear,fluent,material}.ts`（スタイルごとの色と形）、`accent.ts`（`withAccent`、`readableTextOn`、`contrastRatio`、`hexWithAlpha`）、`resolveDesign.ts`（`DESIGN_STYLES`、`isDesignStyleId`、`resolveDesignVariables`）、`uiScale.ts`（`UI_SCALES`、`normalizeUiScale`、`stepUiScale`、`formatUiScale`）。トークンの使い方は [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)。
   - **主要Props**: なし
 - **`WorkflowPanel`** ([`src/components/ui/workflow/WorkflowPanel.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/workflow/WorkflowPanel.tsx))
   - **概要**: Custom UI モード時にステップバイステップの作業手順をガイドするワークフローパネル。各ステップのアクションボタン、簡易パラメータ、プラグイン入力フォームを表示。
