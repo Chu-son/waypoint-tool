@@ -45,7 +45,9 @@ export function DockRail({ side, groups, onTabClick, onTabContextMenu }: DockRai
     <div
       data-testid={`dock-rail-${side}`}
       className={cn(
-        'w-7 shrink-0 bg-surface-panel border-border-base z-20 flex flex-col items-stretch py-1 gap-1',
+        // When the tabs are taller than the window (large UI size, short window), the rail scrolls; the tabs never
+        // shrink, or their vertical labels would overlap (WebKit lets them shrink below the text).
+        'w-7 shrink-0 bg-surface-panel border-border-base z-20 flex flex-col items-stretch py-1 gap-1 min-h-0 overflow-y-auto no-scrollbar',
         side === 'left' ? 'border-r' : 'border-l',
       )}
     >
@@ -61,7 +63,7 @@ export function DockRail({ side, groups, onTabClick, onTabContextMenu }: DockRai
               role="tablist"
               aria-orientation="vertical"
               aria-label={`${SIDE_LABEL[side]} panel tabs ${groupIndex + 1}`}
-              className="flex flex-col items-stretch gap-1"
+              className="flex flex-col items-stretch gap-1 shrink-0"
               onKeyDown={moveFocusWithArrows}
             >
               {group.tabs.map((tab) => {
@@ -79,7 +81,7 @@ export function DockRail({ side, groups, onTabClick, onTabContextMenu }: DockRai
                     onClick={() => onTabClick(tab.id)}
                     onContextMenu={onTabContextMenu ? (e) => onTabContextMenu(tab.id, e) : undefined}
                     className={cn(
-                      'py-2 px-1 rounded-control flex items-center gap-1.5 cursor-pointer select-none transition-colors',
+                      'shrink-0 py-2 px-1 rounded-control flex items-center gap-1.5 cursor-pointer select-none transition-colors',
                       'text-caption font-semibold tracking-wide',
                       // Left rail: the label reads bottom to top, so its icon goes next to the start of the text.
                       side === 'left' ? 'flex-col-reverse' : 'flex-col',

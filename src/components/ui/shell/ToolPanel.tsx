@@ -74,7 +74,8 @@ export function ToolPanel() {
   const hasBottomActions = allowImport || allowExport || allowSettings;
 
   return (
-    <Panel className="w-12 flex flex-col items-center py-3 px-1 gap-2 z-10 transition-all duration-200 relative border-r border-border-base shrink-0 select-none">
+    // Scrolls when the tools are taller than the window (large UI size, short window), so Settings stays reachable.
+    <Panel className="w-12 flex flex-col items-center py-3 px-1 gap-2 z-10 transition-all duration-200 relative border-r border-border-base shrink-0 select-none min-h-0 overflow-y-auto no-scrollbar">
       <FieldLabel className="mb-0.5 text-caption tracking-wider uppercase">Tools</FieldLabel>
 
       {visibleTools.map((tool) => {
@@ -97,7 +98,7 @@ export function ToolPanel() {
       })}
 
       {hasBottomActions && (
-        <div className="mt-auto mb-2 border-t border-border-base pt-2 flex flex-col items-center w-full gap-2">
+        <div className="mt-auto mb-2 border-t border-border-base pt-2 flex flex-col items-center w-full gap-2 shrink-0">
           {allowImport && (
             <Button
               onClick={handleImportClick}
