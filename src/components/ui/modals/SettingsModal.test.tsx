@@ -661,6 +661,21 @@ describe('SettingsModal unapplied changes', () => {
     expect(useAppStore.getState().optionsSchema?.options).toHaveLength(1);
   });
 
+  it('stays with the edit kept when Apply is chosen but the schema cannot be applied', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('yes');
+    renderWithUnappliedOption();
+    fireEvent.change(screen.getByPlaceholderText('e.g. velocity'), { target: { value: '' } });
+
+    fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'Appearance' }));
+
+    await waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(DialogAPI.message).toHaveBeenCalled());
+    expect(screen.getByText('Waypoint Options Schema')).toBeInTheDocument();
+    expect(screen.getAllByPlaceholderText('e.g. velocity')).toHaveLength(1);
+    expect(within(sectionsNav()).getByRole('button', { name: /Option Schema.*未適用の変更あり/ })).toBeInTheDocument();
+    expect(useAppStore.getState().optionsSchema).toBeNull();
+  });
+
   it('keeps the modal open when closing with an unapplied edit is cancelled', async () => {
     const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('cancel');
     const onClose = renderWithUnappliedOption();

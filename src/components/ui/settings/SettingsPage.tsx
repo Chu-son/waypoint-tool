@@ -52,7 +52,7 @@ interface SettingsPageProps {
 export function SettingsPage({ header, children }: SettingsPageProps) {
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="shrink-0 px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-4 border-b border-border-base">{header}</div>
+      <div className="shrink-0 px-4 sm:px-6 md:px-8 py-3 sm:py-4 border-b border-border-base">{header}</div>
       <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 sm:py-6">
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">{children}</div>
       </div>
