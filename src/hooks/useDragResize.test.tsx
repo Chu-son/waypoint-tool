@@ -2,8 +2,18 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { useDragResize } from './useDragResize';
 
-function Handle({ width, direction, onCommit }: { width: number; direction: 1 | -1; onCommit: (w: number) => void }) {
-  const resize = useDragResize({ width, direction, onCommit });
+function Handle({
+  width,
+  direction,
+  onCommit,
+  scale,
+}: {
+  width: number;
+  direction: 1 | -1;
+  onCommit: (w: number) => void;
+  scale?: number;
+}) {
+  const resize = useDragResize({ width, direction, onCommit, scale });
   return (
     <div>
       <div data-testid="handle" onMouseDown={resize.onMouseDown} />
@@ -69,6 +79,19 @@ describe('useDragResize', () => {
 
     fireEvent.mouseMove(document, { clientX: 100 });
     expect(shownWidth()).toBe(300);
+  });
+
+  it('shows the width at the UI size and commits it back at 100%', () => {
+    const onCommit = vi.fn();
+    render(<Handle width={300} direction={1} onCommit={onCommit} scale={1.5} />);
+    expect(shownWidth()).toBe(450);
+
+    fireEvent.mouseDown(screen.getByTestId('handle'), { clientX: 100 });
+    fireEvent.mouseMove(document, { clientX: 175 });
+    expect(shownWidth()).toBe(525);
+    fireEvent.mouseUp(document);
+
+    expect(onCommit).toHaveBeenCalledWith(350);
   });
 
   it('does not commit when the pointer did not move', () => {

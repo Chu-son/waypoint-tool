@@ -2,8 +2,10 @@ import { useAppStore } from '../../../stores/appStore';
 import { historyEditTransactions } from '../../../stores/history/historyEditHandlers';
 import { OptionDef, OptionValue, WaypointNode } from '../../../types/store';
 import { PropertySectionHeader } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
 import { OptionValueEditor, ValueEditTransactionContext } from './OptionValueEditor';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
+import { useT } from '../../../hooks/useT';
 
 interface CustomOptionsGroupProps {
   isMultiSelection: boolean;
@@ -12,6 +14,7 @@ interface CustomOptionsGroupProps {
 }
 
 export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: CustomOptionsGroupProps) {
+  const t = useT();
   const rawOptionsSchema = useAppStore((state) => state.optionsSchema);
   // 値の表示・編集は ref を解決した実効スキーマで行う。定義そのものの編集は設定画面の役目。
   const optionsSchema = resolveOptionsSchema(rawOptionsSchema);
@@ -20,16 +23,14 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
 
   return (
-    <div className="space-y-2 pt-4 border-t border-border-base">
-      <PropertySectionHeader title="Custom Options" />
-
+    <InspectorGroup id="waypoint.options" title={t('inspector.customOptions')}>
       {!optionsSchema ? (
-        <div className="text-xs text-text-muted italic p-2 bg-surface-panel rounded border border-border-base">
-          No schema loaded. Load a schema (YAML) from the Toolbar.
+        <div className="text-label text-text-muted italic p-2 bg-surface-panel rounded-control border border-border-base">
+          {t('inspector.noSchema')}
         </div>
       ) : (
         <ValueEditTransactionContext.Provider value={historyEditTransactions}>
-          <div className="space-y-2 pt-2">
+          <div className="space-y-2">
             {optionsSchema.options.map((opt: OptionDef) => {
               const handleChange = (val: OptionValue | undefined) => {
                 const currentState = useAppStore.getState();
@@ -58,16 +59,16 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
                       <>
                         {opt.label || opt.name}
                         {opt.required && (
-                          <span className="text-danger-base ml-0.5" title="必須項目">
+                          <span className="text-danger-base ml-0.5" title={t('inspector.required')}>
                             *
                           </span>
                         )}
-                        <span className="opacity-50 text-[10px] ml-1 uppercase font-normal">({opt.type})</span>
+                        <span className="opacity-50 text-caption ml-1 uppercase font-normal">({opt.type})</span>
                       </>
                     }
                     isVisible={visibleAttributes.includes(`options.${opt.name}`)}
                     onToggleVisible={() => toggleAttributeVisibility(`options.${opt.name}`)}
-                    toggleTitle={`Toggle ${opt.name} on Canvas`}
+                    toggleTitle={t('inspector.toggleOnCanvas', { name: opt.name })}
                     className="mb-1"
                   />
                   <OptionValueEditor
@@ -85,6 +86,6 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
           </div>
         </ValueEditTransactionContext.Provider>
       )}
-    </div>
+    </InspectorGroup>
   );
 }

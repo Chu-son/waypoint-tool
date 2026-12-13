@@ -1,9 +1,10 @@
-import { MousePointer2, Hand, Download, Upload, Settings, Crop, Ruler } from 'lucide-react';
+import { MousePointer2, Hand, FileInput, FileOutput, Settings, Crop, Ruler } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
 import { Panel } from '../common/Panel';
 import { Button } from '../common/Button';
 import { FieldLabel } from '../common/FieldLabel';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 function ToolIconButton({
   isActive,
@@ -23,7 +24,7 @@ function ToolIconButton({
       variant={isActive ? 'primary' : 'icon'}
       size="icon"
       className={cn(
-        'rounded-md transition-colors flex-shrink-0',
+        'rounded-control transition-colors flex-shrink-0',
         isActive ? 'bg-primary-base text-text-inverse border-primary-base shadow-xs' : 'hover:border-border-focus/60',
       )}
     >
@@ -53,11 +54,15 @@ export function ToolPanel() {
     setImportModalOpen(true);
   };
 
+  const t = useT();
+  const importTitle = t('tools.import');
+  const exportTitle = t('menu.file.export');
+
   const allTools = [
-    { id: 'select', icon: Hand, label: 'Select (V)' },
-    { id: 'add_point', icon: MousePointer2, label: 'Add Waypoint (P)' },
-    { id: 'measure', icon: Ruler, label: 'Measure Distance (M)' },
-    { id: 'add_export_region', icon: Crop, label: 'Add Export Region' },
+    { id: 'select', icon: Hand, label: t('tools.select') },
+    { id: 'add_point', icon: MousePointer2, label: t('tools.addWaypoint') },
+    { id: 'measure', icon: Ruler, label: t('tools.measure') },
+    { id: 'add_export_region', icon: Crop, label: t('tools.addExportRegion') },
   ] as const;
 
   const toolPanelConfig = isCustomUiMode ? customUiConfig?.layout?.toolPanel : undefined;
@@ -71,8 +76,9 @@ export function ToolPanel() {
   const hasBottomActions = allowImport || allowExport || allowSettings;
 
   return (
-    <Panel className="w-12 flex flex-col items-center py-3 px-1 gap-2 z-10 transition-all duration-200 relative border-r border-border-base shrink-0 select-none">
-      <FieldLabel className="mb-0.5 text-[10px] tracking-wider uppercase">Tools</FieldLabel>
+    // Scrolls when the tools are taller than the window (large UI size, short window), so Settings stays reachable.
+    <Panel className="w-12 flex flex-col items-center py-3 px-1 gap-2 z-10 transition-all duration-200 relative border-r border-border-base shrink-0 select-none min-h-0 overflow-y-auto no-scrollbar">
+      <FieldLabel className="mb-0.5 text-caption tracking-wider uppercase">{t('tools.heading')}</FieldLabel>
 
       {visibleTools.map((tool) => {
         const Icon = tool.icon;
@@ -88,40 +94,48 @@ export function ToolPanel() {
               setActivePlugin(null);
             }}
           >
-            <Icon size={16} />
+            <Icon className="size-icon-md" />
           </ToolIconButton>
         );
       })}
 
       {hasBottomActions && (
-        <div className="mt-auto mb-2 border-t border-border-base pt-2 flex flex-col items-center w-full gap-2">
+        <div className="mt-auto mb-2 border-t border-border-base pt-2 flex flex-col items-center w-full gap-2 shrink-0">
           {allowImport && (
-            <Button onClick={handleImportClick} title="Import" variant="icon" size="icon" className="rounded-md">
-              <Upload size={16} className="text-primary-base" />
+            <Button
+              onClick={handleImportClick}
+              title={importTitle}
+              aria-label={importTitle}
+              variant="icon"
+              size="icon"
+              className="rounded-control"
+            >
+              <FileInput className="size-icon-md text-text-muted hover:text-text-base transition-colors" />
             </Button>
           )}
 
           {allowExport && (
             <Button
               onClick={handleExportWaypointsClick}
-              title="Export Waypoints"
+              title={exportTitle}
+              aria-label={exportTitle}
               variant="icon"
               size="icon"
-              className="rounded-md"
+              className="rounded-control"
             >
-              <Download size={16} className="text-primary-base" />
+              <FileOutput className="size-icon-md text-text-muted hover:text-text-base transition-colors" />
             </Button>
           )}
 
           {allowSettings && (
             <Button
               onClick={() => setSettingsModalOpen(true, 'general')}
-              title="Settings & Plugins"
+              title={t('tools.settings')}
               variant="icon"
               size="icon"
-              className="rounded-md mt-1"
+              className="rounded-control mt-1"
             >
-              <Settings size={16} className="text-text-muted hover:text-text-base transition-colors" />
+              <Settings className="size-icon-md text-text-muted hover:text-text-base transition-colors" />
             </Button>
           )}
         </div>

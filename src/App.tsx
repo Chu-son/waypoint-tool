@@ -31,6 +31,8 @@ import { useAppStore } from './stores/appStore';
 import { flushSettings } from './stores/persistence/settingsStorage';
 import { AppAPI, DialogAPI, BackendAPI } from './api';
 import { extractProjectName, formatWindowTitle } from './utils/projectUtils';
+import { useT } from './hooks/useT';
+import { t as translateNow } from './utils/i18n/translate';
 import { ALL_BUILTIN_PANEL_TAB_IDS } from './utils/dockLayout';
 import { addSettingsForScannedPlugins } from './utils/pluginRegistry';
 
@@ -70,6 +72,7 @@ function App() {
 
   const customUiConfig = useAppStore((state) => state.customUiConfig);
   const isCustomUiMode = useAppStore((state) => state.isCustomUiMode);
+  const t = useT();
   const dock: DockState = useMemo(
     () => ({
       layout: isCustomUiMode && customPanelLayout ? customPanelLayout : dockLayout,
@@ -159,10 +162,10 @@ function App() {
         : typeof getEffectiveBrandName === 'function'
           ? getEffectiveBrandName()
           : 'Waypoint Tool';
-    const projectName = extractProjectName(currentProjectPath);
+    const projectName = extractProjectName(currentProjectPath, t('project.untitled'));
     const title = formatWindowTitle(projectName, isDirty, brandName);
     AppAPI.setWindowTitle(title).catch(() => {});
-  }, [isCustomUiMode, customUiConfig, currentProjectPath, isDirty, getEffectiveBrandName]);
+  }, [isCustomUiMode, customUiConfig, currentProjectPath, isDirty, getEffectiveBrandName, t]);
 
   // Initialization moved to ShortcutManager for shortcuts,
   // though basic initialization remains in App for now.
@@ -170,8 +173,8 @@ function App() {
   useEffect(() => {
     const unlistenPromise = AppAPI.onCloseRequested(async () => {
       if (useAppStore.getState().isDirty) {
-        const confirmed = await DialogAPI.ask('未保存の変更があります。保存せずに終了してもよろしいですか？', {
-          title: '終了の確認',
+        const confirmed = await DialogAPI.ask(translateNow('exit.message'), {
+          title: translateNow('exit.title'),
           kind: 'warning',
         });
 
@@ -211,16 +214,16 @@ function App() {
   const panelTabs = useMemo(() => {
     const tabs = new Map<string, PanelTab>();
     for (const id of ALL_BUILTIN_PANEL_TAB_IDS) {
-      const tab = resolveBuiltinPanelTab(id, undefined, undefined, inspectorComponent);
+      const tab = resolveBuiltinPanelTab(id, undefined, undefined, inspectorComponent, t);
       if (tab) tabs.set(id, tab);
     }
     if (isCustomUiMode) {
       for (const defs of [customUiConfig?.layout?.leftPanel?.tabs, customUiConfig?.layout?.rightPanel?.tabs]) {
-        for (const tab of resolvePanelTabs(defs, [], inspectorComponent)) tabs.set(tab.id, tab);
+        for (const tab of resolvePanelTabs(defs, [], inspectorComponent, t)) tabs.set(tab.id, tab);
       }
     }
     return tabs;
-  }, [isCustomUiMode, customUiConfig, inspectorComponent]);
+  }, [isCustomUiMode, customUiConfig, inspectorComponent, t]);
 
   return (
     <div className="flex flex-col h-screen w-screen bg-surface-base text-text-base overflow-hidden font-sans">
@@ -272,13 +275,13 @@ function App() {
         />
       )}
       <StatusBar />
-      <ErrorBoundary fallbackTitle="設定画面の表示中にエラーが発生しました">
+      <ErrorBoundary fallbackTitle={t('errorBoundary.settings')}>
         <SettingsModal isOpen={isSettingsModalOpen} onClose={() => setSettingsModalOpen(false)} />
       </ErrorBoundary>
-      <ErrorBoundary fallbackTitle="エクスポート画面の表示中にエラーが発生しました">
+      <ErrorBoundary fallbackTitle={t('errorBoundary.export')}>
         <ExportModal isOpen={isExportModalOpen} onClose={() => setExportModalOpen(false)} />
       </ErrorBoundary>
-      <ErrorBoundary fallbackTitle="インポート画面の表示中にエラーが発生しました">
+      <ErrorBoundary fallbackTitle={t('errorBoundary.import')}>
         <ImportHubModal isOpen={isImportModalOpen} onClose={() => setImportModalOpen(false)} />
       </ErrorBoundary>
       <ExportMapsModal />

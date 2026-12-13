@@ -166,16 +166,16 @@ describe('App Integration', () => {
     await waitFor(() => expect(document.title).toBe('test_mission * - Waypoint Tool'));
   });
 
-  it('opens ExportModal when clicking Export Waypoints button in ToolPanel', async () => {
+  it('opens ExportModal when clicking the Export Project / Waypoints button in ToolPanel', async () => {
     render(<App />);
 
-    const exportButton = screen.getByTitle('Export Waypoints');
+    const exportButton = screen.getByRole('button', { name: 'Export Project / Waypoints...' });
     expect(exportButton).toBeInTheDocument();
 
     act(() => {
       exportButton.click();
     });
 
-    expect(screen.getByText(/統合エクスポート/)).toBeInTheDocument();
+    expect(screen.getByText('Integrated Export')).toBeInTheDocument();
   });
 });

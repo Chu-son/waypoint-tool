@@ -6,9 +6,12 @@ import {
   buildExportTreePreview,
   findDuplicateOutputPaths,
   resolveMapListFiles,
+  exportSourceLabel,
+  exportSourceId,
   type ResolvedExportFile,
 } from './exportTemplateEngine';
 import { ExportTargetItem } from '../types/store';
+import { translate, type MessageKey, type MessageParams } from './i18n/translate';
 
 describe('exportTemplateEngine', () => {
   describe('normalizeRelativePath', () => {
@@ -319,7 +322,7 @@ describe('exportTemplateEngine', () => {
       relativePath: fullPath,
       fullPath,
       fileName: fullPath,
-      sourceLabel: '',
+      source: { kind: 'mapShot' },
       directoryPattern: '',
     });
 
@@ -335,6 +338,28 @@ describe('exportTemplateEngine', () => {
 
     it('reports nothing when every file has its own path', () => {
       expect(findDuplicateOutputPaths([file('/o/a.pgm'), file('/o/b.pgm')])).toEqual([]);
+    });
+  });
+
+  describe('exportSourceLabel', () => {
+    const en = (key: MessageKey, params?: MessageParams) => translate('en', key, params);
+    const ja = (key: MessageKey, params?: MessageParams) => translate('ja', key, params);
+    const map = { kind: 'map', name: 'floor1', format: 'PGM' } as const;
+
+    it('names the source of a file in the interface language', () => {
+      expect(exportSourceLabel(map, en)).toBe('Map: floor1 (PGM)');
+      expect(exportSourceLabel(map, ja)).toBe('マップ: floor1 (PGM)');
+      expect(exportSourceLabel({ kind: 'waypoints', name: 'Nav' }, en)).toBe('Waypoints: Nav');
+    });
+
+    it('gives each file of an item a different id that does not depend on the language', () => {
+      const ids = [
+        exportSourceId(map),
+        exportSourceId({ kind: 'mapYaml', name: 'floor1' }),
+        exportSourceId({ kind: 'mapShot' }),
+        exportSourceId({ kind: 'waypoints', name: 'floor1' }),
+      ];
+      expect(new Set(ids).size).toBe(ids.length);
     });
   });
 });

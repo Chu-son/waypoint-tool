@@ -3,6 +3,8 @@ import { useAppStore } from '../../../stores/appStore';
 import { findTab } from '../../../utils/dockLayout';
 import type { DockGroupIndex, DockSide } from '../../../types/ui';
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from '../common/ContextMenu';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/translate';
 
 interface DockTabMenuProps {
   tabId: string;
@@ -12,9 +14,10 @@ interface DockTabMenuProps {
   onClose: () => void;
 }
 
-const SIDE_NAME: Record<DockSide, string> = { left: 'Left Panel', right: 'Right Panel' };
-const GROUP_NAME: Record<DockGroupIndex, string> = { 0: 'Top Group', 1: 'Bottom Group' };
-const groupIcon = (group: DockGroupIndex) => (group === 0 ? <PanelTop size={13} /> : <PanelBottom size={13} />);
+const SIDE_NAME: Record<DockSide, MessageKey> = { left: 'dock.leftPanel', right: 'dock.rightPanel' };
+const GROUP_NAME: Record<DockGroupIndex, MessageKey> = { 0: 'dock.topGroup', 1: 'dock.bottomGroup' };
+const groupIcon = (group: DockGroupIndex) =>
+  group === 0 ? <PanelTop className="size-icon-sm" /> : <PanelBottom className="size-icon-sm" />;
 
 /**
  * The menu of a rail tab: move it to the other column or the other side panel, reorder it within its column, or
@@ -27,6 +30,7 @@ export function DockTabMenu({ tabId, title, x, y, onClose }: DockTabMenuProps) {
   const movePanelTab = useAppStore((state) => state.movePanelTab);
   const reorderPanelTab = useAppStore((state) => state.reorderPanelTab);
   const resetPanelLayout = useAppStore((state) => state.resetPanelLayout);
+  const t = useT();
 
   const layout = isCustomUiMode && customPanelLayout ? customPanelLayout : dockLayout;
   const loc = findTab(layout, tabId);
@@ -37,15 +41,15 @@ export function DockTabMenu({ tabId, title, x, y, onClose }: DockTabMenuProps) {
   const otherGroup: DockGroupIndex = loc.group === 0 ? 1 : 0;
 
   return (
-    <ContextMenu x={x} y={y} onClose={onClose} aria-label={`${title} tab`}>
-      <div className="px-3 py-1 text-[10px] font-semibold tracking-wider text-text-muted uppercase truncate">
+    <ContextMenu x={x} y={y} onClose={onClose} aria-label={t('dock.tabMenu', { tab: title })}>
+      <div className="px-3 py-1 text-caption font-semibold tracking-wider text-text-muted uppercase truncate">
         {title}
       </div>
       <ContextMenuItem
         icon={groupIcon(otherGroup)}
         onSelect={() => movePanelTab(tabId, { side: loc.side, group: otherGroup })}
       >
-        Move to {GROUP_NAME[otherGroup]}
+        {t('dock.moveToGroup', { group: t(GROUP_NAME[otherGroup]) })}
       </ContextMenuItem>
       {([0, 1] as const).map((group) => (
         <ContextMenuItem
@@ -53,30 +57,30 @@ export function DockTabMenu({ tabId, title, x, y, onClose }: DockTabMenuProps) {
           icon={groupIcon(group)}
           onSelect={() => movePanelTab(tabId, { side: otherSide, group })}
         >
-          Move to {SIDE_NAME[otherSide]} ({GROUP_NAME[group]})
+          {t('dock.moveToSide', { side: t(SIDE_NAME[otherSide]), group: t(GROUP_NAME[group]) })}
         </ContextMenuItem>
       ))}
       {count > 1 && (
         <>
           <ContextMenuItem
-            icon={<ArrowUp size={13} />}
+            icon={<ArrowUp className="size-icon-sm" />}
             disabled={loc.index <= 0}
             onSelect={() => reorderPanelTab(loc.side, loc.group, loc.index, loc.index - 1)}
           >
-            Move Up
+            {t('dock.moveUp')}
           </ContextMenuItem>
           <ContextMenuItem
-            icon={<ArrowDown size={13} />}
+            icon={<ArrowDown className="size-icon-sm" />}
             disabled={loc.index >= count - 1}
             onSelect={() => reorderPanelTab(loc.side, loc.group, loc.index, loc.index + 1)}
           >
-            Move Down
+            {t('dock.moveDown')}
           </ContextMenuItem>
         </>
       )}
       <ContextMenuSeparator />
-      <ContextMenuItem icon={<RotateCcw size={13} />} onSelect={resetPanelLayout}>
-        Reset Panel Layout
+      <ContextMenuItem icon={<RotateCcw className="size-icon-sm" />} onSelect={resetPanelLayout}>
+        {t('dock.resetLayout')}
       </ContextMenuItem>
     </ContextMenu>
   );

@@ -2,6 +2,7 @@ import type { FieldDef, OptionValue, OptionsSchema, TypeSpec } from '../../../ty
 import type { Transform } from '../../../types/geometry';
 import { findPresetByName, isActivePresetRef, isPlainObject } from '../../../utils/optionValues';
 import { quaternionToYaw } from '../../../utils/transformUtils';
+import type { Translate } from '../../../utils/i18n/translate';
 
 /** How a piece of text on a card is styled. */
 export type CardTextKind =
@@ -62,11 +63,13 @@ const EXPANDED_MAX_DEPTH = 12;
 const INLINE_LIST_CHARS = 36;
 
 const UNSET: CardSpan = { text: '—', kind: 'unset' };
-const DEFAULT_NOTE: CardSpan = { text: '既定', kind: 'note' };
 
 interface Limits {
   listPreview: number;
   maxDepth: number;
+  t: Translate;
+  /** The "default" note; one object per card, so a row can tell it from other notes by identity. */
+  defaultNote: CardSpan;
 }
 
 function formatNumber(value: number): string {
@@ -96,8 +99,8 @@ function inlineList(values: OptionValue[]): CardSpan[] | null {
 }
 
 /** Keys of a value too deep to show, on one line. */
-function summarize(spec: TypeSpec, value: OptionValue): CardSpan[] {
-  if (Array.isArray(value)) return [{ text: `${value.length} 件`, kind: 'note' }];
+function summarize(spec: TypeSpec, value: OptionValue, t: Translate): CardSpan[] {
+  if (Array.isArray(value)) return [{ text: t('canvas.card.count', { count: value.length }), kind: 'note' }];
   if (!isPlainObject(value)) return [scalarSpan(value)];
   const keys = spec.type === 'object' && spec.fields ? spec.fields.map((f) => f.name) : Object.keys(value);
   return [{ text: `{ ${keys.filter((k) => value[k] !== undefined).join(', ')} }`, kind: 'note' }];
@@ -145,13 +148,19 @@ function fieldRows(fields: FieldDef[], value: Record<string, OptionValue>, depth
 /** The row of `value` and, below it, the rows of what it holds. */
 function valueRows(spec: TypeSpec, value: OptionValue | undefined, place: Place, limits: Limits): CardRow[] {
   const head: CardRow = { depth: place.depth, key: place.key, index: place.index, values: [] };
-  const note = place.isDefault ? [DEFAULT_NOTE] : [];
+  const note = place.isDefault ? [limits.defaultNote] : [];
 
   if (value === undefined || value === null) return [{ ...head, values: [UNSET] }];
 
   if (isActivePresetRef(spec, value)) {
     const preset = findPresetByName(spec, value.$preset);
-    if (!preset) return [{ ...head, values: [{ text: `未定義のプリセット: ${value.$preset}`, kind: 'unset' }] }];
+    if (!preset)
+      return [
+        {
+          ...head,
+          values: [{ text: limits.t('canvas.card.unresolvedPreset', { name: value.$preset }), kind: 'unset' }],
+        },
+      ];
     const values = isScalar(preset.value) ? [scalarSpan(preset.value)] : [];
     return [{ ...head, preset: preset.label ?? preset.name, values: [...values, ...note] }];
   }
@@ -163,10 +172,11 @@ function valueRows(spec: TypeSpec, value: OptionValue | undefined, place: Place,
 
   if (shape === 'list') {
     if (!Array.isArray(value)) return [{ ...head, values: [scalarSpan(value)] }];
-    if (value.length === 0) return [{ ...head, values: [{ text: 'なし', kind: 'unset' }, ...note] }];
+    if (value.length === 0)
+      return [{ ...head, values: [{ text: limits.t('canvas.card.none'), kind: 'unset' }, ...note] }];
     const inline = inlineList(value);
     if (inline) return [{ ...head, values: [...inline, ...note] }];
-    const count: CardSpan = { text: `${value.length} 件`, kind: 'note' };
+    const count: CardSpan = { text: limits.t('canvas.card.count', { count: value.length }), kind: 'note' };
     if (tooDeep) return [{ ...head, values: [count, ...note] }];
     const itemSpec = spec.type === 'list' ? (spec.item ?? { type: 'string' }) : { type: 'any' as const };
     const shown = value.slice(0, limits.listPreview);
@@ -175,7 +185,14 @@ function valueRows(spec: TypeSpec, value: OptionValue | undefined, place: Place,
     );
     const rest = value.length - shown.length;
     const more: CardRow[] =
-      rest > 0 ? [{ depth: place.depth + 1, values: [{ text: `ほか ${rest} 件`, kind: 'note' }] }] : [];
+      rest > 0
+        ? [
+            {
+              depth: place.depth + 1,
+              values: [{ text: limits.t('canvas.card.moreItems', { count: rest }), kind: 'note' }],
+            },
+          ]
+        : [];
     return [{ ...head, values: [count, ...note] }, ...rows, ...more];
   }
 
@@ -194,17 +211,17 @@ function valueRows(spec: TypeSpec, value: OptionValue | undefined, place: Place,
       only &&
       only.preset === undefined &&
       only.title === undefined &&
-      only.values.every((s) => s.kind !== 'note' || s === DEFAULT_NOTE)
+      only.values.every((s) => s.kind !== 'note' || s === limits.defaultNote)
     ) {
       return [{ ...head, title, values: [{ text: only.key ?? '', kind: 'key' }, ...only.values, ...note] }];
     }
     if (tooDeep && fields.some((f) => value[f.name] !== undefined)) {
-      return [{ ...head, title, values: [...summarize({ type: 'object', fields }, value), ...note] }];
+      return [{ ...head, title, values: [...summarize({ type: 'object', fields }, value, limits.t), ...note] }];
     }
     return [{ ...head, title, values: note }, ...children];
   }
 
-  if (tooDeep) return [{ ...head, values: [...summarize(spec, value), ...note] }];
+  if (tooDeep) return [{ ...head, values: [...summarize(spec, value, limits.t), ...note] }];
 
   if (shape === 'object' && spec.fields) {
     const children = fieldRows(spec.fields, value, place.depth + 1, limits);
@@ -214,7 +231,7 @@ function valueRows(spec: TypeSpec, value: OptionValue | undefined, place: Place,
   // map, or an object of an `any` value: every key in turn.
   const valueSpec: TypeSpec = spec.type === 'map' ? (spec.value_type ?? { type: 'any' }) : { type: 'any' };
   const keys = Object.keys(value);
-  if (keys.length === 0) return [{ ...head, values: [{ text: 'なし', kind: 'unset' }, ...note] }];
+  if (keys.length === 0) return [{ ...head, values: [{ text: limits.t('canvas.card.none'), kind: 'unset' }, ...note] }];
   const children = keys.flatMap((k) => valueRows(valueSpec, value[k], { depth: place.depth + 1, key: k }, limits));
   return [{ ...head, values: note }, ...children];
 }
@@ -248,13 +265,14 @@ function transformRows(transform: Transform): CardRow[] {
 export interface CardContentInput {
   transform: Transform;
   options: Record<string, OptionValue | undefined> | undefined;
-  /** Attributes picked for display, in order: `index`, `transform`, `options.<name>`. */
+  /** Attributes picked for display, in order: `name`, `index`, `transform`, `options.<name>`. */
   visibleAttributes: string[];
   /** Schema with its `ref`s resolved. */
   schema: OptionsSchema | null;
   header: CardHeader;
   /** True: show every row, without the limits on lists, depth and rows. */
   expanded: boolean;
+  t: Translate;
 }
 
 /** What one card shows: a header and rows. Null when no attribute is picked for display. */
@@ -265,11 +283,22 @@ export function buildAttributeCardContent({
   schema,
   header,
   expanded,
+  t,
 }: CardContentInput): AttributeCardContent | null {
   if (visibleAttributes.length === 0) return null;
   const limits: Limits = expanded
-    ? { listPreview: Infinity, maxDepth: EXPANDED_MAX_DEPTH }
-    : { listPreview: LIST_PREVIEW, maxDepth: MAX_DEPTH };
+    ? {
+        listPreview: Infinity,
+        maxDepth: EXPANDED_MAX_DEPTH,
+        t,
+        defaultNote: { text: t('canvas.card.default'), kind: 'note' },
+      }
+    : {
+        listPreview: LIST_PREVIEW,
+        maxDepth: MAX_DEPTH,
+        t,
+        defaultNote: { text: t('canvas.card.default'), kind: 'note' },
+      };
 
   const rows: CardRow[] = [];
   if (visibleAttributes.includes('transform')) rows.push(...transformRows(transform));
@@ -288,14 +317,17 @@ export function buildAttributeCardContent({
 
   const shownHeader: CardHeader = {
     number: visibleAttributes.includes('index') ? header.number : null,
-    name: header.name || null,
+    name: visibleAttributes.includes('name') ? header.name || null : null,
     group: header.group || null,
   };
   const hasHeader = shownHeader.number !== null || shownHeader.name !== null;
 
   if (!expanded && rows.length > MAX_ROWS) {
     const rest = rows.length - (MAX_ROWS - 1);
-    rows.splice(MAX_ROWS - 1, rows.length, { depth: 0, values: [{ text: `ほか ${rest} 行`, kind: 'note' }] });
+    rows.splice(MAX_ROWS - 1, rows.length, {
+      depth: 0,
+      values: [{ text: t('canvas.card.moreRows', { count: rest }), kind: 'note' }],
+    });
   }
 
   if (!hasHeader && rows.length === 0) return null;

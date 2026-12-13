@@ -14,19 +14,30 @@ const renderOverlay = () =>
   });
 
 describe('ElementCopyOverlay', () => {
+  it('shows Japanese text when the language is Japanese', () => {
+    renderWithStore(<ElementCopyOverlay />, {
+      ...waypointTree([makeWaypoint('node-1')]),
+      selectedNodeIds: ['node-1'],
+      elementCopyState: { field: 'yaw', value: 1.57, coordSystem: 'world', previewNodeId: 'node-1' },
+      language: 'ja',
+    });
+
+    expect(screen.getByText(/YAW コピー中/)).toBeInTheDocument();
+  });
+
   it('shows which field is being copied and the waypoint it applies to', () => {
     renderOverlay();
 
-    expect(screen.getByText(/YAW コピー中/)).toBeInTheDocument();
-    expect(screen.getByText(/Waypoint \[1\] に適用中/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /ペースト確定/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /完了/ })).toBeInTheDocument();
+    expect(screen.getByText(/Copying YAW/)).toBeInTheDocument();
+    expect(screen.getByText(/Applying to waypoint \[1\]/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Paste/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Done/ })).toBeInTheDocument();
   });
 
   it('applies the copied value to the previewed waypoint on confirm', () => {
     renderOverlay();
 
-    fireEvent.click(screen.getByRole('button', { name: /ペースト確定/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Paste/ }));
 
     const pasted = getAppState().nodes['node-2'].transform!;
     expect(quaternionToYaw(pasted)).toBeCloseTo(1.57, 5);
@@ -37,7 +48,7 @@ describe('ElementCopyOverlay', () => {
   it('ends copy mode without changing the waypoint', () => {
     renderOverlay();
 
-    fireEvent.click(screen.getByRole('button', { name: /完了/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Done/ }));
 
     expect(getAppState().elementCopyState).toBeNull();
     expect(quaternionToYaw(getAppState().nodes['node-2'].transform!)).toBe(0);

@@ -1,9 +1,18 @@
 import { Plus, Save, Upload, Download, Database, Globe, BookMarked } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { DefinitionDef, GlobalFieldDef, OptionDef } from '../../../types/store';
 import { Button } from '../common/Button';
 import { TabSectionHeader } from './TabSectionHeader';
+import { PageSection } from '../common/PageSection';
+import {
+  DiscardChangesButton,
+  ReportSettingsDraft,
+  SettingsPage,
+  UnappliedBadge,
+  useReportSettingsDraft,
+} from './SettingsPage';
 import { EmptyState } from '../common/EmptyState';
 import { FieldEditor } from './optionSchema/FieldEditor';
 import { SchemaGlobalsContext } from './optionSchema/SchemaGlobalsContext';
@@ -28,7 +37,13 @@ function uniqueFieldName(base: string, fields: { name: string }[]) {
   return name;
 }
 
-export function OptionSchemaTab() {
+interface OptionSchemaTabProps {
+  /** Receives the tab's unapplied edits, so the settings modal can ask before they are lost. */
+  onDraftChange?: ReportSettingsDraft;
+}
+
+export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
+  const t = useT();
   const globalOptionsSchema = useAppStore((state) => state.optionsSchema);
   const setImportModalOpen = useAppStore((state) => state.setImportModalOpen);
 
@@ -36,11 +51,15 @@ export function OptionSchemaTab() {
   const [localGlobals, setLocalGlobals] = useState<GlobalFieldDef[]>([]);
   const [localDefinitions, setLocalDefinitions] = useState<DefinitionDef[]>([]);
 
-  useEffect(() => {
+  const resetToApplied = useCallback(() => {
     setLocalOptions(globalOptionsSchema?.options || []);
     setLocalGlobals(globalOptionsSchema?.globals || []);
     setLocalDefinitions(globalOptionsSchema?.definitions || EMPTY_DEFINITIONS);
   }, [globalOptionsSchema]);
+
+  useEffect(() => {
+    resetToApplied();
+  }, [resetToApplied]);
 
   const globalsContext = useMemo(
     () => ({ globals: localGlobals, linkedFields: collectGlobalDefaultLinks(localOptions, localDefinitions) }),
@@ -65,7 +84,8 @@ export function OptionSchemaTab() {
       globals: localGlobals,
       definitions: localDefinitions,
     });
-    if (applied) void notify('オプションスキーマを保存しました。');
+    if (applied) void notify(t('settings.optionSchema.saved'));
+    return applied;
   };
 
   const handleAddOption = () => {
@@ -95,17 +115,17 @@ export function OptionSchemaTab() {
       const { DialogAPI, BackendAPI } = await import('../../../api');
       const savePath = await DialogAPI.save({
         defaultPath: 'options_schema.json',
-        filters: [{ name: 'Options Schema', extensions: ['json'] }],
+        filters: [{ name: t('settings.optionSchema.fileFilter'), extensions: ['json'] }],
       });
       if (!savePath) return;
 
       const dataToExport = { options: localOptions, globals: localGlobals, definitions: localDefinitions };
 
       await BackendAPI.writeTextFile(savePath, JSON.stringify(dataToExport, null, 2));
-      void notify('オプションスキーマをエクスポートしました。');
+      void notify(t('settings.optionSchema.exported'));
     } catch (err) {
       console.error('Failed to export options schema:', err);
-      void notify(`エクスポートに失敗しました。\n詳細: ${String(err)}`);
+      void notify(t('settings.optionSchema.exportFailed', { error: String(err) }));
     }
   };
 
@@ -119,11 +139,11 @@ export function OptionSchemaTab() {
     },
   );
 
+  useReportSettingsDraft(onDraftChange, hasUnappliedEdits, handleSaveOptions, resetToApplied);
+
   const handleImportSchema = async () => {
     if (hasUnappliedEdits) {
-      const proceed = await confirmAction(
-        '適用していない編集内容があります。インポートすると、この編集内容は破棄されます。続けますか？',
-      );
+      const proceed = await confirmAction(t('settings.optionSchema.confirmImport'));
       if (!proceed) return;
     }
     setImportModalOpen(true, 'optionSchema');
@@ -131,44 +151,46 @@ export function OptionSchemaTab() {
 
   return (
     <SchemaGlobalsContext.Provider value={globalsContext}>
-      <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-        <TabSectionHeader
-          title="Waypoint Options Schema"
-          subtitle="Define custom properties that can be attached to waypoints."
-          icon={Database}
-          actions={
-            <>
-              <Button variant="secondary" size="sm" onClick={handleImportSchema}>
-                <Upload size={14} className="mr-1" /> Import
-              </Button>
-              <Button variant="secondary" size="sm" onClick={handleExportSchema}>
-                <Download size={14} className="mr-1" /> Export
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleSaveOptions}>
-                <Save size={14} className="mr-1" /> Apply
-              </Button>
-            </>
-          }
-        />
-
-        <TabSectionHeader
-          title="Global Fields"
-          subtitle="Project-wide values, not tied to a waypoint. Reference them in export templates as {{globals.name}}."
+      <SettingsPage
+        header={
+          <TabSectionHeader
+            title={t('settings.optionSchema.title')}
+            subtitle={t('settings.optionSchema.subtitle')}
+            icon={Database}
+            badge={hasUnappliedEdits && <UnappliedBadge />}
+            actions={
+              <>
+                <DiscardChangesButton isDirty={hasUnappliedEdits} onDiscard={resetToApplied} />
+                <Button variant="secondary" size="sm" onClick={handleImportSchema}>
+                  <Upload className="size-icon-sm mr-1" /> {t('common.import')}
+                </Button>
+                <Button variant="secondary" size="sm" onClick={handleExportSchema}>
+                  <Download className="size-icon-sm mr-1" /> {t('common.export')}
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => void handleSaveOptions()}>
+                  <Save className="size-icon-sm mr-1" /> {t('common.apply')}
+                </Button>
+              </>
+            }
+          />
+        }
+      >
+        <PageSection
+          variant="plain"
+          title={t('settings.optionSchema.globals')}
+          description={t('settings.optionSchema.globalsHelp')}
           icon={Globe}
           actions={
             <Button variant="secondary" size="sm" onClick={handleAddGlobal}>
-              <Plus size={14} className="mr-1" /> Add Global
+              <Plus className="size-icon-sm mr-1" /> {t('settings.optionSchema.addGlobal')}
             </Button>
           }
-        />
-
-        <div className="space-y-3 px-1">
+        >
           {localGlobals.map((field, i) => (
             <FieldEditor
               key={i}
               field={field}
-              groupLabel="Global field"
-              valueLabel="Value"
+              kind="global"
               value={field.value}
               definitionNames={definitionNames}
               scope={`globals.${field.name}`}
@@ -179,29 +201,25 @@ export function OptionSchemaTab() {
               onRemove={() => setLocalGlobals(localGlobals.filter((_, idx) => idx !== i))}
             />
           ))}
-          {localGlobals.length === 0 && (
-            <EmptyState message="No global fields defined. Click 'Add Global' to create one." />
-          )}
-        </div>
+          {localGlobals.length === 0 && <EmptyState message={t('settings.optionSchema.noGlobals')} />}
+        </PageSection>
 
-        <TabSectionHeader
-          title="Waypoint Options"
-          subtitle="Per-waypoint properties. A field can be left unset on a waypoint and fall back to its default."
+        <PageSection
+          variant="plain"
+          title={t('settings.optionSchema.options')}
+          description={t('settings.optionSchema.optionsHelp')}
           icon={Database}
           actions={
             <Button variant="secondary" size="sm" onClick={handleAddOption}>
-              <Plus size={14} className="mr-1" /> Add Field
+              <Plus className="size-icon-sm mr-1" /> {t('settings.optionSchema.addField')}
             </Button>
           }
-        />
-
-        <div className="space-y-3 px-1">
+        >
           {localOptions.map((opt, i) => (
             <FieldEditor
               key={i}
               field={opt}
-              groupLabel="Option"
-              valueLabel="Default"
+              kind="option"
               value={opt.default}
               definitionNames={definitionNames}
               scope={`options.${opt.name}`}
@@ -212,25 +230,22 @@ export function OptionSchemaTab() {
               onRemove={() => setLocalOptions(localOptions.filter((_, idx) => idx !== i))}
             />
           ))}
-          {localOptions.length === 0 && (
-            <EmptyState message="No custom options defined. Click 'Add Field' to create one." />
-          )}
-        </div>
+          {localOptions.length === 0 && <EmptyState message={t('settings.optionSchema.noOptions')} />}
+        </PageSection>
 
-        <TabSectionHeader
-          title="Definitions"
-          subtitle="Named, reusable types. Reference them from any field's type as Ref, to avoid repeating the same structure (e.g. a shared action union) in several places."
+        <PageSection
+          variant="plain"
+          title={t('settings.optionSchema.definitions')}
+          description={t('settings.optionSchema.definitionsHelp')}
           icon={BookMarked}
-        />
-
-        <div className="px-1">
+        >
           <DefinitionListEditor
             definitions={localDefinitions}
             onChange={setLocalDefinitions}
             isAppliedAndUnchanged={isAppliedAndUnchanged}
           />
-        </div>
-      </div>
+        </PageSection>
+      </SettingsPage>
     </SchemaGlobalsContext.Provider>
   );
 }

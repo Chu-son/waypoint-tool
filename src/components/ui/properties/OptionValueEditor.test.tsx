@@ -203,7 +203,7 @@ describe('OptionValueEditor "reset to default" control', () => {
     await user.click(resetButton);
 
     expect(getAppState().nodes['node-1'].options).toEqual({});
-    expect(screen.getByLabelText('speed')).toHaveAttribute('placeholder', '既定: 0.5');
+    expect(screen.getByLabelText('speed')).toHaveAttribute('placeholder', 'Default: 0.5');
   });
 
   it('does not show a reset button while the field is unset', () => {
@@ -356,7 +356,7 @@ describe('OptionValueEditor scalar list editing', () => {
       optionsSchema: tagsSchema,
     });
 
-    await user.click(screen.getByRole('button', { name: /カンマ区切りで貼り付け/ }));
+    await user.click(screen.getByRole('button', { name: /Paste comma-separated/ }));
     await user.type(screen.getByLabelText('tags paste csv'), 'a, b, c');
     await user.keyboard('{Enter}');
 
@@ -461,7 +461,7 @@ describe('OptionValueEditor presets', () => {
       optionsSchema: presetOnlySchema,
     });
 
-    expect(within(screen.getByLabelText('tolerance preset')).queryByText('カスタム値')).not.toBeInTheDocument();
+    expect(within(screen.getByLabelText('tolerance preset')).queryByText('Custom value')).not.toBeInTheDocument();
   });
 
   it('offers to convert a custom value that matches a preset exactly into a reference', async () => {
@@ -471,7 +471,7 @@ describe('OptionValueEditor presets', () => {
       optionsSchema: toleranceSchema,
     });
 
-    await user.click(screen.getByRole('button', { name: '参照にする' }));
+    await user.click(screen.getByRole('button', { name: 'Use as reference' }));
 
     expect(getAppState().nodes['node-1'].options).toEqual({ tolerance: { $preset: 'small' } });
   });
@@ -483,7 +483,7 @@ describe('OptionValueEditor presets', () => {
       optionsSchema: toleranceSchema,
     });
 
-    expect(screen.getByText(/未定義のプリセットです: unknown/)).toBeInTheDocument();
+    expect(screen.getByText(/Undefined preset: unknown/)).toBeInTheDocument();
   });
 
   it('bulk-applies a preset across every selected waypoint', async () => {
@@ -510,7 +510,7 @@ describe('OptionValueEditor presets', () => {
       optionsSchema: noPresetsSchema,
     });
 
-    expect(screen.queryByText(/未定義のプリセットです/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Undefined preset/)).not.toBeInTheDocument();
     expect(screen.getByLabelText('metadata')).toBeInTheDocument();
   });
 });
@@ -563,7 +563,7 @@ describe('OptionValueEditor default linked to a global', () => {
     });
 
     expect(screen.getByLabelText('through')).toBeChecked();
-    expect(screen.getByText('既定: true（グローバル g_through）')).toBeInTheDocument();
+    expect(screen.getByText('Default: true (global g_through)')).toBeInTheDocument();
   });
 
   it('follows the global value when it is changed in the schema', () => {
@@ -585,6 +585,6 @@ describe('OptionValueEditor default linked to a global', () => {
     });
 
     expect(screen.getByLabelText('through')).not.toBeChecked();
-    expect(screen.getByText('既定: false（グローバル g_through）')).toBeInTheDocument();
+    expect(screen.getByText('Default: false (global g_through)')).toBeInTheDocument();
   });
 });

@@ -216,6 +216,8 @@ export const THEME_PRESETS: Record<string, ThemeColorSet> = {
 THEME_PRESETS.roomba = THEME_PRESETS.emerald;
 // "dark" alias for "default"
 THEME_PRESETS.dark = THEME_PRESETS.default;
+// The Linear colors are Indigo; "indigo" picks them explicitly, while "default" now means the style's own accent.
+THEME_PRESETS.indigo = THEME_PRESETS.default;
 
 export interface ThemePresetOption {
   id: string;
@@ -227,7 +229,16 @@ export interface ThemePresetOption {
 }
 
 export const DARK_THEME_PRESETS: ThemePresetOption[] = [
-  { id: 'default', name: 'Indigo', title: 'Indigo', label: 'Indigo', primaryBase: '#5e6ad2', primaryColor: '#5e6ad2' },
+  // 'default' is the accent of the selected design style (Linear's is Indigo); its swatch depends on the style.
+  {
+    id: 'default',
+    name: 'Style Default',
+    title: 'Style Default',
+    label: 'Style Default',
+    primaryBase: '#5e6ad2',
+    primaryColor: '#5e6ad2',
+  },
+  { id: 'indigo', name: 'Indigo', title: 'Indigo', label: 'Indigo', primaryBase: '#5e6ad2', primaryColor: '#5e6ad2' },
   {
     id: 'emerald',
     name: 'Emerald',
@@ -261,6 +272,7 @@ export const VALID_THEME_PRESET_IDS = VALID_ACCENT_THEME_PRESET_IDS;
  */
 export const LIGHT_ACCENT_HOVERS: Record<string, string> = {
   default: '#4b55c0',
+  indigo: '#4b55c0',
   emerald: '#059669',
   ocean: '#0284c7',
   amber: '#d97706',
@@ -297,46 +309,44 @@ export function darkenHex(hex: string, factor = 0.85): string {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
-/**
- * Resolves a CustomUiTheme configuration into a map of CSS custom properties and color-scheme.
- * In Light mode, synthesizes a Linear Light theme with the chosen accent preset.
- * Priority: theme.cssVariables > theme.colors > Preset > Default
- */
-export function resolveThemeVariables(theme?: CustomUiTheme): {
-  variables: Record<string, string>;
-  colorScheme: 'dark' | 'light';
-} {
-  const presetKey = theme?.preset || 'default';
-  const effectiveAccentKey =
-    presetKey === 'light'
-      ? 'default'
-      : presetKey === 'roomba'
-        ? 'emerald'
-        : presetKey === 'dark'
-          ? 'default'
-          : presetKey;
+/** Resolves the aliases 'light', 'dark' and 'roomba' to the accent preset they stand for. */
+export function resolveAccentKey(presetKey: string): string {
+  if (presetKey === 'light' || presetKey === 'dark') return 'default';
+  if (presetKey === 'roomba') return 'emerald';
+  return presetKey;
+}
 
+/**
+ * The Linear colors for a preset, before any custom overrides.
+ * In Light mode, synthesizes a Linear Light theme with the chosen accent preset.
+ */
+export function resolveLinearBaseColors(presetKey: string, colorScheme?: 'dark' | 'light'): ThemeColorSet {
+  const effectiveAccentKey = resolveAccentKey(presetKey);
   const accentPreset = THEME_PRESETS[effectiveAccentKey] || THEME_PRESETS.default;
 
   const targetColorScheme: 'dark' | 'light' =
-    theme?.colorScheme || (presetKey === 'light' ? 'light' : accentPreset.colorScheme);
+    colorScheme || (presetKey === 'light' ? 'light' : accentPreset.colorScheme);
 
-  let base: ThemeColorSet;
   if (targetColorScheme === 'light') {
     const lightHover = LIGHT_ACCENT_HOVERS[effectiveAccentKey] || darkenHex(accentPreset.primaryBase);
-
-    base = {
+    return {
       ...THEME_PRESETS.light,
       primaryBase: accentPreset.primaryBase,
       primaryHover: lightHover,
       borderFocus: accentPreset.primaryBase,
       colorScheme: 'light',
     };
-  } else {
-    base = accentPreset;
   }
+  return { ...accentPreset, colorScheme: 'dark' };
+}
 
-  const colors: Partial<CustomUiThemeColors> = theme?.colors || {};
+/** Lays the colors of a custom UI theme over a resolved color set. Fields the set has beyond ThemeColorSet are kept. */
+export function applyThemeColorOverrides<T extends ThemeColorSet>(
+  base: T,
+  overrides: Partial<CustomUiThemeColors> | undefined,
+): T {
+  const colors: Partial<CustomUiThemeColors> = overrides || {};
+  const targetColorScheme = base.colorScheme;
 
   const merged: ThemeColorSet = {
     primaryBase: colors.primaryBase || base.primaryBase,
@@ -374,7 +384,12 @@ export function resolveThemeVariables(theme?: CustomUiTheme): {
     colorScheme: targetColorScheme,
   };
 
-  const variables: Record<string, string> = {
+  return { ...base, ...merged };
+}
+
+/** The CSS custom properties for a color set. */
+export function themeColorVariables(merged: ThemeColorSet): Record<string, string> {
+  return {
     '--color-surface-base': merged.surfaceBase,
     '--color-surface-panel': merged.surfacePanel,
     '--color-surface-hover': merged.surfaceHover,
@@ -400,6 +415,20 @@ export function resolveThemeVariables(theme?: CustomUiTheme): {
     '--color-occupancy-obstacle': merged.occupancyObstacle,
     '--color-occupancy-unknown': merged.occupancyUnknown,
   };
+}
+
+/**
+ * Resolves a CustomUiTheme configuration into the Linear color variables and color-scheme.
+ * Priority: theme.cssVariables > theme.colors > Preset > Default.
+ * Style-aware callers use resolveDesignVariables (utils/design), which also covers shape tokens.
+ */
+export function resolveThemeVariables(theme?: CustomUiTheme): {
+  variables: Record<string, string>;
+  colorScheme: 'dark' | 'light';
+} {
+  const base = resolveLinearBaseColors(theme?.preset || 'default', theme?.colorScheme);
+  const merged = applyThemeColorOverrides(base, theme?.colors);
+  const variables = themeColorVariables(merged);
 
   // Direct CSS variables override takes highest priority
   if (theme?.cssVariables) {

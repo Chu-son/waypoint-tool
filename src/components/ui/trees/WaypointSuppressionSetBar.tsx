@@ -1,13 +1,8 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { differsFromWaypointSet, undecidedWaypointIds } from '../../../utils/waypointSuppressionSets';
 import { NamedSetBar } from '../common/NamedSetBar';
-
-const TEXTS = {
-  selectLabel: 'Waypoint suppression set',
-  stateNoun: 'suppression',
-  confirmDelete: (name: string) => `抑制セット「${name}」を削除しますか？`,
-};
 
 /**
  * Chooses among saved waypoint suppression sets ("route variants"). Picking a set suppresses and
@@ -15,6 +10,7 @@ const TEXTS = {
  * the set in use once it has been changed by hand ("modified").
  */
 export function WaypointSuppressionSetBar() {
+  const t = useT();
   const { sets, activeId, rootNodeIds, nodes } = useAppStore(
     useShallow((state) => ({
       sets: state.waypointSuppressionSets,
@@ -35,10 +31,14 @@ export function WaypointSuppressionSetBar() {
     <NamedSetBar
       sets={sets}
       activeId={activeId}
-      texts={TEXTS}
+      texts={{
+        selectLabel: t('suppressionSet.select'),
+        stateNoun: t('suppressionSet.noun'),
+        confirmDelete: (name) => t('suppressionSet.confirmDelete', { name }),
+      }}
       labelOf={(set) => {
-        if (undecidedWaypointIds(set, tree).length > 0) return `${set.name} (needs update)`;
-        if (set.id === activeId && differsFromWaypointSet(set, tree)) return `${set.name} (modified)`;
+        if (undecidedWaypointIds(set, tree).length > 0) return t('namedSet.needsUpdate', { name: set.name });
+        if (set.id === activeId && differsFromWaypointSet(set, tree)) return t('namedSet.modified', { name: set.name });
         return set.name;
       }}
       onApply={(id) => store().applyWaypointSuppressionSet(id)}
@@ -49,8 +49,8 @@ export function WaypointSuppressionSetBar() {
       undecidedWarning={
         activeUndecided.length > 0
           ? {
-              title: `${activeUndecided.length} item(s) not in this set`,
-              body: 'Waypoints and groups added after the set was saved keep their current suppression when it is applied. Update the set to include them.',
+              title: t('suppressionSet.undecidedTitle', { count: activeUndecided.length }),
+              body: t('suppressionSet.undecidedBody'),
             }
           : null
       }

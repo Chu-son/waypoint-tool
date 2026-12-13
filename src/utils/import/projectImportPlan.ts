@@ -14,6 +14,7 @@ import type { StrictProjectData } from '../../types/project';
 import type { AttributeCardOffset, WaypointNode, WaypointSuppressionSet } from '../../types/waypoint';
 import { diffByKey, type ItemDiff } from '../diff/itemDiff';
 import { deepEqual } from '../optionValues';
+import { t } from '../i18n/translate';
 import { collectPresetScopes, inlineRemovedPresets } from '../optionPresets';
 import {
   createExecutionIdRemapper,
@@ -47,10 +48,9 @@ export type ProjectImportCategoryId =
  */
 export type ProjectImportMode = 'items' | 'value' | 'additive';
 
+/** 名前と説明は辞書の `import.project.cat.<id>` と `import.project.cat.<id>.desc` から引く。 */
 export interface ProjectImportCategory {
   id: ProjectImportCategoryId;
-  label: string;
-  description: string;
   kind: 'settings' | 'data';
   mode: ProjectImportMode;
   /** `value` のカテゴリが置き換えるプロジェクトデータのキー。 */
@@ -58,47 +58,18 @@ export interface ProjectImportCategory {
 }
 
 export const PROJECT_IMPORT_CATEGORIES: readonly ProjectImportCategory[] = [
-  {
-    id: 'optionSchema',
-    label: 'Option Schema',
-    description: 'オプション・グローバル値・型定義',
-    kind: 'settings',
-    mode: 'items',
-  },
-  {
-    id: 'templates',
-    label: 'Export Templates',
-    description: 'プロジェクトのエクスポートテンプレート',
-    kind: 'settings',
-    mode: 'items',
-  },
-  {
-    id: 'exportProfiles',
-    label: 'Export Profiles',
-    description: '出力先と出力対象の組み合わせ',
-    kind: 'settings',
-    mode: 'items',
-  },
+  { id: 'optionSchema', kind: 'settings', mode: 'items' },
+  { id: 'templates', kind: 'settings', mode: 'items' },
+  { id: 'exportProfiles', kind: 'settings', mode: 'items' },
   {
     id: 'exportFormat',
-    label: 'Export Format',
-    description: '既定の書式、開始インデックス、小数桁数、整数の float 出力',
     kind: 'settings',
     mode: 'value',
     keys: ['default_export_formats', 'index_start_index', 'export_integers_as_float', 'decimal_precision'],
   },
-  {
-    id: 'robotFootprint',
-    label: 'Robot Footprint',
-    description: 'ロボットの外形',
-    kind: 'settings',
-    mode: 'value',
-    keys: ['robot_footprint'],
-  },
+  { id: 'robotFootprint', kind: 'settings', mode: 'value', keys: ['robot_footprint'] },
   {
     id: 'pathSettings',
-    label: 'Path Settings',
-    description: '経路計算プラグインと経路の表示',
     kind: 'settings',
     mode: 'value',
     keys: [
@@ -113,56 +84,16 @@ export const PROJECT_IMPORT_CATEGORIES: readonly ProjectImportCategory[] = [
   },
   {
     id: 'conditionalStyles',
-    label: 'Conditional Styles',
-    description: '条件付きスタイルのルール',
     kind: 'settings',
     mode: 'value',
     keys: ['conditional_styles', 'conditional_styles_enabled'],
   },
-  {
-    id: 'mapDisplay',
-    label: 'Map Display',
-    description: '占有グリッドのしきい値と既定の地図の不透明度',
-    kind: 'settings',
-    mode: 'value',
-    keys: ['occupancy_settings', 'default_map_opacity'],
-  },
-  {
-    id: 'geoMap',
-    label: 'Background Map',
-    description: '背景地図（OSM／衛星画像）の設定',
-    kind: 'settings',
-    mode: 'value',
-    keys: ['geo_map'],
-  },
-  {
-    id: 'waypoints',
-    label: 'Waypoints',
-    description: 'ウェイポイント、グループ、抑制セット',
-    kind: 'data',
-    mode: 'additive',
-  },
-  {
-    id: 'maps',
-    label: 'Maps & Layers',
-    description: 'マップ、カスタムレイヤー、レイヤー表示セット',
-    kind: 'data',
-    mode: 'additive',
-  },
-  {
-    id: 'annotations',
-    label: 'Annotations',
-    description: 'アノテーションとグループ',
-    kind: 'data',
-    mode: 'additive',
-  },
-  {
-    id: 'exportRegions',
-    label: 'Export Regions',
-    description: 'マップ出力の範囲',
-    kind: 'data',
-    mode: 'additive',
-  },
+  { id: 'mapDisplay', kind: 'settings', mode: 'value', keys: ['occupancy_settings', 'default_map_opacity'] },
+  { id: 'geoMap', kind: 'settings', mode: 'value', keys: ['geo_map'] },
+  { id: 'waypoints', kind: 'data', mode: 'additive' },
+  { id: 'maps', kind: 'data', mode: 'additive' },
+  { id: 'annotations', kind: 'data', mode: 'additive' },
+  { id: 'exportRegions', kind: 'data', mode: 'additive' },
 ];
 
 export const getProjectImportCategory = (id: ProjectImportCategoryId): ProjectImportCategory =>
@@ -228,13 +159,13 @@ export interface TemplateImportItem {
   status: 'added' | 'changed' | 'unchanged';
 }
 
-const comparableTemplate = (t: ExportTemplate) => ({
-  name: t.name,
-  extension: t.extension,
-  suffix: t.suffix,
-  content: t.content,
-  engine: t.engine ?? 'handlebars',
-  importMapping: t.importMapping,
+const comparableTemplate = (tmpl: ExportTemplate) => ({
+  name: tmpl.name,
+  extension: tmpl.extension,
+  suffix: tmpl.suffix,
+  content: tmpl.content,
+  engine: tmpl.engine ?? 'handlebars',
+  importMapping: tmpl.importMapping,
 });
 
 /** 取り込み元のテンプレートを名前で今のテンプレートと突き合わせる。 */
@@ -242,11 +173,11 @@ export function diffTemplates(
   currentTemplates: readonly ExportTemplate[],
   incoming: readonly ExportTemplate[],
 ): TemplateImportItem[] {
-  return incoming.map((t) => {
-    const match = currentTemplates.find((c) => c.name === t.name);
-    if (!match) return { incoming: t, status: 'added' };
-    const same = deepEqual(comparableTemplate(match), comparableTemplate(t));
-    return { incoming: t, match, status: same ? 'unchanged' : 'changed' };
+  return incoming.map((tmpl) => {
+    const match = currentTemplates.find((c) => c.name === tmpl.name);
+    if (!match) return { incoming: tmpl, status: 'added' };
+    const same = deepEqual(comparableTemplate(match), comparableTemplate(tmpl));
+    return { incoming: tmpl, match, status: same ? 'unchanged' : 'changed' };
   });
 }
 
@@ -258,7 +189,7 @@ export function importableTemplates(
   incoming: Pick<StrictProjectData, 'export_templates' | 'export_template_snapshots'>,
   currentTemplates: readonly ExportTemplate[],
 ): ExportTemplate[] {
-  const known = new Set([...currentTemplates, ...incoming.export_templates].map((t) => t.id));
+  const known = new Set([...currentTemplates, ...incoming.export_templates].map((tmpl) => tmpl.id));
   return [...incoming.export_templates, ...incoming.export_template_snapshots.filter((s) => !known.has(s.id))];
 }
 
@@ -462,31 +393,29 @@ export function buildProjectImportPlan(
 
   // 5. エクスポートプロファイル。参照先は取り込み後の ID に付け替える。解決できない参照は無効にして知らせる。
   if (has('exportProfiles')) {
-    const currentTemplateIds = new Set(currentTemplates.map((t) => t.id));
+    const currentTemplateIds = new Set(currentTemplates.map((tmpl) => tmpl.id));
     const remapItem = (profileName: string, item: ExportTargetItem): ExportTargetItem => {
       const next: ExportTargetItem = { ...item, id: uuidv4() };
-      const disable = (what: string) => {
+      const disable = (key: 'importPlan.noTemplate' | 'importPlan.noRegion') => {
         next.enabled = false;
-        warnings.push(`プロファイル「${profileName}」の項目を無効にしました（${what}が見つかりません）。`);
+        warnings.push(t(key, { profile: profileName }));
       };
       if (item.type === 'waypoint_template') {
         const mapped =
           templateIdMap.get(item.sourceId) ?? (currentTemplateIds.has(item.sourceId) ? item.sourceId : null);
         if (mapped) next.sourceId = mapped;
-        else disable('テンプレート');
+        else disable('importPlan.noTemplate');
       } else if (item.type === 'map_region' && !RESERVED_REGION_SOURCE_IDS.has(item.sourceId)) {
         const mapped = regionIdMap.get(item.sourceId);
         if (mapped) next.sourceId = mapped;
-        else disable('エクスポート範囲');
+        else disable('importPlan.noRegion');
       }
       if (item.visibilitySetId) {
         const mapped = visibilitySetIdMap.get(item.visibilitySetId);
         if (mapped) next.visibilitySetId = mapped;
         else {
           delete next.visibilitySetId;
-          warnings.push(
-            `プロファイル「${profileName}」のレイヤー表示セットが見つからないため、現在の表示を使うようにしました。`,
-          );
+          warnings.push(t('importPlan.noVisibilitySet', { profile: profileName }));
         }
       }
       if (item.suppressionSetId) {
@@ -494,9 +423,7 @@ export function buildProjectImportPlan(
         if (mapped) next.suppressionSetId = mapped;
         else {
           delete next.suppressionSetId;
-          warnings.push(
-            `プロファイル「${profileName}」の抑制セットが見つからないため、現在の抑制状態を使うようにしました。`,
-          );
+          warnings.push(t('importPlan.noSuppressionSet', { profile: profileName }));
         }
       }
       return next;
@@ -563,7 +490,7 @@ function inlineMissingPresets(
   plan.data.annotationObjects = plan.data.annotationObjects.map((a, i) =>
     a.options ? ({ ...a, options: result.optionValuesList[nodeIds.length + i] } as AnnotationObject) : a,
   );
-  warnings.push(`取り込み先のスキーマに無いプリセットへの参照 ${result.count} 件を、プリセットの値に展開しました。`);
+  warnings.push(t('importPlan.presetsExpanded', { count: result.count }));
 }
 
 function warnMissingPlugins(plan: ProjectImportPlan, installed: ReadonlySet<string>, warnings: string[]): void {
@@ -577,7 +504,7 @@ function warnMissingPlugins(plan: ProjectImportPlan, installed: ReadonlySet<stri
   const calc = plan.settingsPatch.active_path_calculator_plugin_id ?? null;
   if (calc && !installed.has(calc)) missing.add(calc);
   if (missing.size > 0) {
-    warnings.push(`インストールされていないプラグインを使うデータがあります: ${[...missing].join(', ')}`);
+    warnings.push(t('importPlan.missingPlugins', { plugins: [...missing].join(', ') }));
   }
 }
 

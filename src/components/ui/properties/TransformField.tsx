@@ -40,11 +40,11 @@ export function TransformField({
     <div className={className}>
       <Label
         className={cn(
-          'block text-xs mb-1 cursor-context-menu select-none',
+          'block text-label mb-1 cursor-context-menu select-none',
           isCopying
             ? isAnchor
               ? 'text-accent-anchor font-bold'
-              : 'text-primary-base font-bold'
+              : 'text-primary-text font-bold'
             : 'text-text-muted hover:text-text-base',
         )}
         onContextMenu={(e) => {

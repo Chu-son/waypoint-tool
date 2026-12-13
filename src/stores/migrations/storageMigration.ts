@@ -1,6 +1,10 @@
 import { DEFAULT_EXPORT_FORMATS, DEFAULT_MAP_OPACITY } from './projectMigration';
 import { DefaultExportFormat, PluginSetting } from '../../types/store';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
+import { isDesignStyleId } from '../../utils/design/resolveDesign';
+import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
+import { DEFAULT_UI_SCALE, normalizeUiScale } from '../../utils/design/uiScale';
+import { DEFAULT_LANGUAGE_SETTING, normalizeLanguageSetting, type LanguageSetting } from '../../utils/i18n/language';
 import type { DockLayout } from '../../types/ui';
 import {
   clampLineWidth,
@@ -17,7 +21,7 @@ import {
 } from '../slices/attributeCardSlice';
 import { DEFAULT_ZOOM_REFERENCE_RESOLUTION, isValidZoomReferenceResolution } from '../../utils/zoomPercent';
 
-export const STORAGE_VERSION = 4;
+export const STORAGE_VERSION = 5;
 
 /** Settings keys written before the dock layout existed; they are read once to derive `dockLayout`. */
 const PRE_DOCK_KEYS = [
@@ -50,6 +54,9 @@ export interface PersistedStorageState {
   enableBlendCache?: boolean;
   themeMode?: 'dark' | 'light';
   themePreset?: string;
+  designStyle?: DesignStyleId;
+  uiScale?: number;
+  language?: LanguageSetting;
   showProperties?: boolean;
   attributeCardTarget?: AttributeCardTarget;
   attributeCardDensity?: AttributeCardDensity;
@@ -60,6 +67,7 @@ export interface PersistedStorageState {
   mapEditSubTool?: string;
   dockLayout?: DockLayout;
   autoFocusInspector?: boolean;
+  collapsedInspectorGroups?: string[];
   [key: string]: any;
 }
 
@@ -83,6 +91,9 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   enableBlendCache: true,
   themeMode: 'light',
   themePreset: 'default',
+  designStyle: DEFAULT_DESIGN_STYLE,
+  uiScale: DEFAULT_UI_SCALE,
+  language: DEFAULT_LANGUAGE_SETTING,
   showProperties: true,
   attributeCardTarget: 'all',
   attributeCardDensity: 'auto',
@@ -93,6 +104,7 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   mapEditSubTool: DEFAULT_MAP_EDIT_SUB_TOOL,
   dockLayout: createDefaultDockLayout(),
   autoFocusInspector: true,
+  collapsedInspectorGroups: [],
 };
 
 /**
@@ -158,12 +170,21 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
         });
   for (const key of PRE_DOCK_KEYS) delete state[key];
 
+  // v5 へのマイグレーション: 既定のデザインスタイルを Carbon に変えたので、既存の設定も Carbon にそろえる。
+  // themePreset の 'default' はこの版から「スタイル標準のアクセント」を意味する（Indigo は 'indigo' で選ぶ）。
+  if (version < 5) {
+    state.designStyle = DEFAULT_DESIGN_STYLE;
+  }
+
   // 欠落プロパティのデフォルト値補完（浅いマージ + 安全なフォールバック）
   return {
     ...DEFAULT_STORAGE_STATE,
     ...state,
     dockLayout,
     autoFocusInspector: state.autoFocusInspector !== false,
+    collapsedInspectorGroups: Array.isArray(state.collapsedInspectorGroups)
+      ? state.collapsedInspectorGroups.filter((id: unknown): id is string => typeof id === 'string')
+      : [],
     attributeCardTarget: isAttributeCardTarget(state.attributeCardTarget) ? state.attributeCardTarget : 'all',
     attributeCardDensity: isAttributeCardDensity(state.attributeCardDensity) ? state.attributeCardDensity : 'auto',
     zoomReferenceResolution: isValidZoomReferenceResolution(state.zoomReferenceResolution)
@@ -196,6 +217,9 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
       }
       return 'default';
     })(),
+    designStyle: isDesignStyleId(state.designStyle) ? state.designStyle : DEFAULT_STORAGE_STATE.designStyle,
+    uiScale: normalizeUiScale(state.uiScale),
+    language: normalizeLanguageSetting(state.language),
     defaultMapOpacity: typeof state.defaultMapOpacity === 'number' ? state.defaultMapOpacity : DEFAULT_MAP_OPACITY,
   };
 }

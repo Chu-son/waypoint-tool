@@ -285,7 +285,11 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
   },
 
   renameNode: (id: string, name: string) => {
-    get().updateNode(id, { name });
+    const trimmed = name.trim();
+    const existing = get().nodes[id];
+    if (!existing || (existing.name ?? '') === trimmed) return;
+    // An empty name removes it (the node is shown by its type again).
+    get().updateNode(id, { name: trimmed || undefined });
   },
 
   setNodesSuppressed: (ids, suppressed) => {

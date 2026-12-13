@@ -40,7 +40,7 @@ export function InlineNameInput({ name, onRename, onCancel, className }: InlineN
       }}
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        'flex-1 min-w-0 bg-surface-base border border-primary-base rounded px-1.5 py-0.5 text-xs text-text-base focus:outline-none',
+        'flex-1 min-w-0 bg-surface-field border border-primary-base rounded-control px-1.5 py-0.5 text-label text-text-base focus:outline-none',
         className,
       )}
     />

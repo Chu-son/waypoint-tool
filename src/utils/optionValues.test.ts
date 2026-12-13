@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
+import { setCurrentLanguage } from './i18n/translate';
 import {
   coerceValue,
   toStoredValue,
@@ -142,7 +143,7 @@ describe('validateValue / isValueValid', () => {
 describe('validateField', () => {
   it('flags a required field with neither a value nor a default', () => {
     const field: FieldDef = { name: 'service', label: 'Service', type: 'string', required: true };
-    expect(validateField(field, undefined)).toEqual([{ path: '', message: expect.stringContaining('必須') }]);
+    expect(validateField(field, undefined)).toEqual([{ path: '', message: expect.stringContaining('is required') }]);
   });
 
   it('does not flag a required field that has a default, even when unset', () => {
@@ -305,6 +306,15 @@ describe('summarizeValue', () => {
     expect(summarizeValue({ type: 'map' }, { a: 1, b: 2 })).toBe('{2 keys}');
   });
 
+  it('counts the keys of a map in Japanese when the language is Japanese', () => {
+    setCurrentLanguage('ja');
+    try {
+      expect(summarizeValue({ type: 'map' }, { a: 1, b: 2 })).toBe('{2 個のキー}');
+    } finally {
+      setCurrentLanguage('en');
+    }
+  });
+
   it('stringifies scalars directly', () => {
     expect(summarizeValue({ type: 'float' }, 1.5)).toBe('1.5');
   });
@@ -388,13 +398,13 @@ describe('presets', () => {
   it('validateValue accepts a defined preset reference and rejects an undefined one', () => {
     expect(validateValue(toleranceSpec, { $preset: 'small' })).toEqual([]);
     expect(validateValue(toleranceSpec, { $preset: 'unknown' })).toEqual([
-      { path: '', message: '未定義のプリセットです: unknown' },
+      { path: '', message: 'Undefined preset: unknown' },
     ]);
   });
 
   it('validateValue rejects a raw value when the field is preset_only', () => {
     const presetOnlySpec: TypeSpec = { ...toleranceSpec, preset_only: true };
-    expect(validateValue(presetOnlySpec, 0.3)).toEqual([{ path: '', message: 'プリセットから選択してください。' }]);
+    expect(validateValue(presetOnlySpec, 0.3)).toEqual([{ path: '', message: 'Choose a preset.' }]);
     expect(validateValue(presetOnlySpec, { $preset: 'small' })).toEqual([]);
   });
 
@@ -410,7 +420,7 @@ describe('presets', () => {
 
   it('summarizeValue shows the preset label, or a marker for an undefined preset', () => {
     expect(summarizeValue(toleranceSpec, { $preset: 'small' })).toBe('Small');
-    expect(summarizeValue(toleranceSpec, { $preset: 'unknown' })).toBe('[未定義のプリセット: unknown]');
+    expect(summarizeValue(toleranceSpec, { $preset: 'unknown' })).toBe('[Undefined preset: unknown]');
   });
 
   // `$preset` is a reserved key only for a type that actually declares `presets`. A field with no presets
@@ -436,8 +446,17 @@ describe('presets', () => {
       expect(coerceValue(noPresetsSpec, literalLookingLikeRef)).toEqual(literalLookingLikeRef);
     });
 
-    it('summarizeValue formats it as ordinary data, not as "[未定義のプリセット]"', () => {
+    it('summarizeValue formats it as ordinary data, not as "[Undefined preset]"', () => {
       expect(summarizeValue(noPresetsSpec, literalLookingLikeRef)).toBe(JSON.stringify(literalLookingLikeRef));
     });
+  });
+});
+
+describe('validation messages in Japanese', () => {
+  afterEach(() => setCurrentLanguage('en'));
+
+  it('validateValue reports in the current language', () => {
+    setCurrentLanguage('ja');
+    expect(validateValue({ type: 'integer' }, 'x')).toEqual([{ path: '', message: '整数を入力してください。' }]);
   });
 });

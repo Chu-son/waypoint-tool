@@ -157,7 +157,7 @@ npm run tauri build
 | 📖 **[PLUGIN_GUIDE.md](./docs/PLUGIN_GUIDE.md)** | **【プラグイン開発ガイド】** Python / WASM プラグインの通信仕様、マニフェスト、Python SDK の使い方。 |
 | 📖 **[DEVELOPMENT_GUIDE.md](./docs/DEVELOPMENT_GUIDE.md)** | **【開発者ガイド】** 開発環境構築、命名規則、テスト方針。 |
 | 📖 **[RULES.md](./docs/RULES.md)** | **【開発ルール】** ショートカット管理規約（Help同期義務）、後方互換性ルール。 |
-| 📖 **[DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md)** | **【デザインシステム】** デザイントークン使用ガイド、Linear Style 高密度 UI 設計原則。 |
+| 📖 **[DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md)** | **【デザインシステム】** デザイントークン使用ガイド、切り替えられるデザインスタイル（Carbon / Linear / Fluent 2 / Material 3）と UI サイズ。 |
 
 ---
 

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { Panel } from './Panel';
 import { modalStack } from './modalStack';
 
@@ -60,7 +61,7 @@ export function Modal({ isOpen, onClose, size = 'md', children, className, ...pr
       {/* Content */}
       <Panel
         className={cn(
-          'relative w-full flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200 shadow-2xl rounded-xl border border-border-base',
+          'relative w-full flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200 shadow-modal rounded-modal border border-border-strong',
           sizeVariants[size],
           className,
         )}
@@ -86,25 +87,26 @@ export interface ModalHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function ModalHeader({ className, onClose, icon, title, children, ...props }: ModalHeaderProps) {
+  const t = useT();
   return (
     <div
       className={cn(
-        'px-4 sm:px-6 py-3 sm:py-4 border-b border-border-base flex items-center justify-between bg-surface-base/30 shrink-0',
+        'px-4 sm:px-6 py-3 sm:py-4 border-b border-border-strong flex items-center justify-between bg-surface-panel shrink-0',
         className,
       )}
       {...props}
     >
-      <div className="text-base sm:text-lg font-bold text-text-base flex items-center gap-2 min-w-0">
+      <div className="text-page font-bold text-text-base flex items-center gap-2 min-w-0">
         {icon && <span className="flex items-center shrink-0">{icon}</span>}
         {title ? <span className="truncate">{title}</span> : children}
       </div>
       {onClose && (
         <button
           onClick={onClose}
-          className="text-text-muted hover:text-text-base hover:bg-surface-hover p-1.5 rounded-lg transition-all shrink-0 ml-2"
-          aria-label="Close"
+          className="text-text-muted hover:text-text-base hover:bg-surface-hover p-1.5 rounded-button transition-all shrink-0 ml-2"
+          aria-label={t('common.close')}
         >
-          <X size={18} />
+          <X className="size-icon-lg" />
         </button>
       )}
     </div>
@@ -118,7 +120,7 @@ export function ModalContent({ className, ...props }: React.HTMLAttributes<HTMLD
 export function ModalFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('px-6 py-4 border-t border-border-base flex justify-end gap-3 bg-surface-base/20', className)}
+      className={cn('px-6 py-4 border-t border-border-strong flex justify-end gap-3 bg-surface-panel', className)}
       {...props}
     />
   );

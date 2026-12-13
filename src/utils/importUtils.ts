@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { coerceValue } from './optionValues';
+import { t } from './i18n/translate';
 import { ImportFieldMapping, OptionDef, OptionsSchema, WaypointNode, WaypointOptions } from '../types/store';
 
 // デフォルトYAML/JSON形式（export_waypointsがラップなしのルート配列として出力する形式）に対応する既定マッピング。
@@ -68,7 +69,7 @@ export function buildWaypointsFromImport(
   const items = resolvePath(raw, mapping.itemsPath);
 
   if (!Array.isArray(items)) {
-    errors.push(`itemsPath "${mapping.itemsPath || '(root)'}" が配列ではありません`);
+    errors.push(t('importMap.notArray', { path: mapping.itemsPath || t('importMap.root') }));
     return { nodes: [], errors };
   }
 
@@ -78,7 +79,7 @@ export function buildWaypointsFromImport(
       const x = toNumber(resolvePath(item, mapping.x));
       const y = toNumber(resolvePath(item, mapping.y));
       if (x === undefined || y === undefined) {
-        throw new Error('x/y を取得できません');
+        throw new Error(t('importMap.noXY'));
       }
       const z = mapping.z ? (toNumber(resolvePath(item, mapping.z)) ?? 0) : 0;
 
@@ -109,7 +110,7 @@ export function buildWaypointsFromImport(
         options,
       });
     } catch (e) {
-      errors.push(`要素 #${idx}: ${(e as Error).message}`);
+      errors.push(t('importMap.itemError', { index: idx, message: (e as Error).message }));
     }
   });
 

@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { FieldEditor } from './FieldEditor';
+import { useT } from '../../../../hooks/useT';
 import type { FieldDef } from '../../../../types/options';
 
 /** Returns a `base`, `base_1`, `base_2`... key that no field in `fields` uses yet. */
@@ -21,7 +22,7 @@ export function FieldListEditor({
   definitionNames,
   parentScope,
   isAppliedAndUnchanged,
-  addLabel = 'Add Nested Field',
+  addLabel,
 }: {
   fields: FieldDef[];
   onChange: (fields: FieldDef[]) => void;
@@ -29,8 +30,10 @@ export function FieldListEditor({
   /** 親（object/union のバリアント）のスコープ。各フィールドは `${parentScope}.fields.${name}` になる。 */
   parentScope: string;
   isAppliedAndUnchanged: boolean;
+  /** Text of the add button; defaults to "Add Nested Field". */
   addLabel?: string;
 }) {
+  const t = useT();
   const handleAdd = () => {
     onChange([...fields, { name: uniqueFieldName('field', fields), label: 'New Field', type: 'string' }]);
   };
@@ -49,8 +52,7 @@ export function FieldListEditor({
         <FieldEditor
           key={i}
           field={f}
-          groupLabel="Field"
-          valueLabel="Default"
+          kind="field"
           value={f.default}
           definitionNames={definitionNames}
           scope={`${parentScope}.fields.${f.name}`}
@@ -61,8 +63,8 @@ export function FieldListEditor({
           onRemove={() => handleRemove(i)}
         />
       ))}
-      <Button variant="ghost" size="xs" onClick={handleAdd} className="text-primary-base hover:bg-primary-base/10">
-        <Plus size={12} className="mr-1" /> {addLabel}
+      <Button variant="ghost" size="xs" onClick={handleAdd} className="text-primary-text hover:bg-primary-base/10">
+        <Plus className="size-icon-sm mr-1" /> {addLabel ?? t('optionSchema.addNestedField')}
       </Button>
     </div>
   );

@@ -718,7 +718,7 @@ describe('MapCanvas tools', () => {
       expect(cardAt(container, 10, 10).position).toEqual({ x: 150, y: 90 });
 
       fireEvent.pointerDown(cardAt(container, 10, 10).grip, { button: 2, pointerId: 1, ...toScreen(30, 30) });
-      fireEvent.click(screen.getByText('属性カードを自動配置に戻す'));
+      fireEvent.click(screen.getByText('Return Attribute Card to Automatic Placement'));
 
       expect(cardAt(container, 10, 10).position).toEqual(before);
     });
@@ -732,7 +732,7 @@ describe('MapCanvas tools', () => {
       });
 
       fireEvent.pointerDown(cardAt(container, 10, 10).grip, { button: 2, pointerId: 1, ...toScreen(30, 30) });
-      fireEvent.click(screen.getByText('選択中のカードを自動配置に戻す（2 枚）'));
+      fireEvent.click(screen.getByText('Return Selected Cards to Automatic Placement (2)'));
       expect(getAppState().attributeCardOffsets).toEqual({});
 
       act(() => getAppState().undo());
@@ -763,7 +763,7 @@ describe('MapCanvas tools', () => {
         s.nodes.a.options = { stops: Array.from({ length: 5 }, (_, i) => ({ at: i, wait: i * 2 })) };
         return s;
       };
-      const rest = (container: HTMLElement) => container.querySelector('pixitext[text="ほか 2 件"]');
+      const rest = (container: HTMLElement) => container.querySelector('pixitext[text="2 more"]');
 
       it('shows every element after a double-click on the card, and the first ones again after another', () => {
         const { container, pointer } = renderCanvas(withStops());

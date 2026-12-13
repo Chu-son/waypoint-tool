@@ -4,21 +4,23 @@ import { Label } from '../common/Label';
 import { Checkbox } from '../common/Checkbox';
 import type { ExportTargetItem } from '../../../types/store';
 import { itemPathFields, pathPartsOf, type ExportPathParts } from '../../../utils/exportPathParts';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/messages/ja';
 
 /** The variables offered as chips under the path fields. */
-const PATTERN_VARIABLES = [
-  { var: '{{YYYYMMDD}}', label: '年月日' },
-  { var: '{{HHmmss}}', label: '時分秒' },
-  { var: '{{YYYYMMDD_HHmmss}}', label: '日時一括' },
-  { var: '{{YYYY}}', label: '年' },
-  { var: '{{MM}}', label: '月' },
-  { var: '{{dd}}', label: '日' },
-  { var: '{{HH}}', label: '時' },
-  { var: '{{mm}}', label: '分' },
-  { var: '{{ss}}', label: '秒' },
-  { var: '{{project_name}}', label: 'プロジェクト' },
-  { var: '{{name}}', label: '名称' },
-  { var: '{{set}}', label: 'セット名' },
+const PATTERN_VARIABLES: readonly { var: string; label: MessageKey }[] = [
+  { var: '{{YYYYMMDD}}', label: 'export.var.date' },
+  { var: '{{HHmmss}}', label: 'export.var.time' },
+  { var: '{{YYYYMMDD_HHmmss}}', label: 'export.var.datetime' },
+  { var: '{{YYYY}}', label: 'export.var.year' },
+  { var: '{{MM}}', label: 'export.var.month' },
+  { var: '{{dd}}', label: 'export.var.day' },
+  { var: '{{HH}}', label: 'export.var.hour' },
+  { var: '{{mm}}', label: 'export.var.minute' },
+  { var: '{{ss}}', label: 'export.var.second' },
+  { var: '{{project_name}}', label: 'export.var.project' },
+  { var: '{{name}}', label: 'export.var.name' },
+  { var: '{{set}}', label: 'export.var.set' },
 ];
 
 type TextField = 'directory' | 'fileName';
@@ -36,6 +38,7 @@ interface ExportPathFieldsProps {
  * its map format and cannot be changed; a waypoint file's follows its format unless unlinked.
  */
 export function ExportPathFields({ item, formatExtension, onChange }: ExportPathFieldsProps) {
+  const t = useT();
   const parts = pathPartsOf(item, formatExtension);
   const isMap = item.type.startsWith('map');
 
@@ -69,7 +72,7 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
 
   const textField = (field: TextField, label: string, placeholder: string) => (
     <div className="flex flex-col gap-1 min-w-0">
-      <span className="text-[10px] text-text-muted">{label}</span>
+      <span className="text-caption text-text-muted">{label}</span>
       <Input
         ref={inputs[field]}
         aria-label={label}
@@ -77,32 +80,32 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
         onChange={(e) => update({ [field]: e.target.value })}
         onSelect={rememberCaret(field)}
         placeholder={placeholder}
-        className="h-8 text-xs font-mono"
+        className="h-8 text-label font-mono"
       />
     </div>
   );
 
   return (
     <div className="space-y-2">
-      <Label className="text-xs font-bold text-text-muted">出力パス (出力ルートからの相対パス)</Label>
+      <Label className="text-label font-bold text-text-muted">{t('export.path.label')}</Label>
       <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
-        {textField('directory', 'フォルダ', 'waypoints/{{YYYYMMDD}}')}
-        {textField('fileName', 'ファイル名', '{{project_name}}_waypoints')}
+        {textField('directory', t('export.path.folder'), 'waypoints/{{YYYYMMDD}}')}
+        {textField('fileName', t('export.path.fileName'), '{{project_name}}_waypoints')}
         <div className="flex flex-col gap-1">
-          <span className="text-[10px] text-text-muted">拡張子</span>
+          <span className="text-caption text-text-muted">{t('export.path.extension')}</span>
           {isMap ? (
-            <span className="h-8 flex items-center text-xs font-mono text-text-muted px-2">
+            <span className="h-8 flex items-center text-label font-mono text-text-muted px-2">
               {item.mapFormat === 'png_only' ? '.png' : '.pgm + .yaml'}
             </span>
           ) : (
             <div className="flex items-center gap-1">
-              <span className="text-xs font-mono text-text-muted">.</span>
+              <span className="text-label font-mono text-text-muted">.</span>
               <Input
-                aria-label="拡張子"
+                aria-label={t('export.path.extension')}
                 value={parts.extensionMode === 'format' ? formatExtension : parts.customExtension}
                 disabled={parts.extensionMode === 'format'}
                 onChange={(e) => update({ customExtension: e.target.value })}
-                className="h-8 w-20 text-xs font-mono"
+                className="h-8 w-20 text-label font-mono"
               />
             </div>
           )}
@@ -110,7 +113,7 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
       </div>
 
       {!isMap && (
-        <label className="flex items-center gap-2 cursor-pointer text-[11px] text-text-base">
+        <label className="flex items-center gap-2 cursor-pointer text-caption text-text-base">
           <Checkbox
             checked={parts.extensionMode === 'format'}
             onChange={(e) =>
@@ -122,25 +125,23 @@ export function ExportPathFields({ item, formatExtension, onChange }: ExportPath
               )
             }
           />
-          拡張子をエクスポート形式に合わせる
+          {t('export.path.followFormat')}
         </label>
       )}
 
       <div className="space-y-1.5">
-        <span className="text-[10px] text-text-muted block">
-          クリックしてフォルダかファイル名に変数を挿入 (大文字MM=月, 小文字mm=分):
-        </span>
+        <span className="text-caption text-text-muted block">{t('export.path.varsHelp')}</span>
         <div className="flex flex-wrap gap-1.5">
           {PATTERN_VARIABLES.map((chip) => (
             <button
               key={chip.var}
               type="button"
               onClick={() => insertVariable(chip.var)}
-              title={`${chip.var} (${chip.label})`}
-              className="text-[10px] font-mono px-2 py-0.5 rounded bg-surface-panel hover:bg-primary-base/20 border border-border-base/40 hover:border-primary-base/40 text-text-muted hover:text-primary-base transition-colors flex items-center gap-1"
+              title={`${chip.var} (${t(chip.label)})`}
+              className="text-caption font-mono px-2 py-0.5 rounded-row bg-surface-panel hover:bg-primary-base/20 border border-border-base hover:border-primary-base/40 text-text-muted hover:text-primary-text transition-colors flex items-center gap-1"
             >
               <span>{chip.var}</span>
-              <span className="text-[9px] opacity-60 font-sans">({chip.label})</span>
+              <span className="text-caption opacity-60 font-sans">({t(chip.label)})</span>
             </button>
           ))}
         </div>

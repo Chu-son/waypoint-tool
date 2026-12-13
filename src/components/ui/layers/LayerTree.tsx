@@ -11,6 +11,7 @@ import { layerItemKind } from '../../../utils/layerSelection';
 import type { DropTarget, TreeModel, TreeRowInfo } from '../../../utils/treeCore';
 import { cn } from '../../../utils/cn';
 import { LayerTreeContextMenu, type LayerMenuState } from './LayerTreeContextMenu';
+import { useT } from '../../../hooks/useT';
 
 export const LAYER_TREE_ID = 'layers';
 
@@ -18,7 +19,7 @@ const Badge = ({ children, title, className }: { children: React.ReactNode; titl
   <span
     title={title}
     className={cn(
-      'text-[9px] font-bold uppercase px-1 rounded shrink-0 hidden xs:inline-block sm:inline-block',
+      'text-caption font-bold uppercase px-1 rounded-control shrink-0 hidden xs:inline-block sm:inline-block',
       className,
     )}
   >
@@ -28,6 +29,7 @@ const Badge = ({ children, title, className }: { children: React.ReactNode; titl
 
 /** The layer stack as a tree: maps, custom layers and groups, top of the stack first. */
 export function LayerTree() {
+  const t = useT();
   const { rootLayerIds, layerGroups, mapLayers, customLayers, selection } = useAppStore(
     useShallow((state) => ({
       rootLayerIds: state.rootLayerIds,
@@ -81,12 +83,12 @@ export function LayerTree() {
       return {
         name: group.name,
         icon: row.isExpanded ? (
-          <FolderOpen size={13} className="text-accent-anchor" />
+          <FolderOpen className="size-icon-sm text-accent-anchor" />
         ) : (
-          <Folder size={13} className="text-accent-anchor" />
+          <Folder className="size-icon-sm text-accent-anchor" />
         ),
         badges: (
-          <span className="text-[9px] px-1.5 rounded-full bg-surface-hover text-text-muted border border-border-base/30 shrink-0 font-mono font-bold">
+          <span className="text-caption px-1.5 rounded-full bg-surface-hover text-text-muted border border-border-base shrink-0 font-mono font-bold">
             {group.children_ids.length}
           </span>
         ),
@@ -101,25 +103,22 @@ export function LayerTree() {
       const isTarget = isMapEditMode && activeMapLayerId === map.id;
       return {
         name: map.name,
-        icon: <MapIcon size={13} className="text-accent-generator" />,
+        icon: <MapIcon className="size-icon-sm text-accent-generator" />,
         badges: (
           <>
             {shared > 1 && (
-              <Badge title="同じマップを他のレイヤーと共有しています" className="bg-primary-base/15 text-primary-base">
+              <Badge title={t('layers.badge.shared')} className="bg-primary-base/15 text-primary-text">
                 ×{shared}
               </Badge>
             )}
             {map.origin_override && (
-              <Badge
-                title="このレイヤーだけの位置を持っています"
-                className="bg-accent-generator/20 text-accent-generator"
-              >
-                Own
+              <Badge title={t('layers.badge.ownPose')} className="bg-accent-generator/20 text-accent-generator">
+                {t('layers.badge.own')}
               </Badge>
             )}
             {map.clip && (
-              <Badge title="使用領域を限定しています" className="bg-accent-generator/20 text-accent-generator">
-                Clip
+              <Badge title={t('layers.badge.clipped')} className="bg-accent-generator/20 text-accent-generator">
+                {t('layers.badge.clip')}
               </Badge>
             )}
           </>
@@ -128,16 +127,16 @@ export function LayerTree() {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`${map.name} を編集対象マップにする`}
+            aria-label={t('layers.setEditTarget', { name: map.name })}
             aria-pressed={isTarget}
-            title="編集対象マップ（手描きの塗りの基準）"
+            title={t('layers.editTarget')}
             onClick={(e) => {
               e.stopPropagation();
               useAppStore.getState().setActiveMapLayerId(map.id);
             }}
             className={cn('w-5 h-5 p-0', isTarget ? 'text-accent-generator' : 'text-text-muted/50')}
           >
-            <Crop size={11} />
+            <Crop className="size-icon-sm" />
           </Button>
         ) : undefined,
         visible: map.visible,
@@ -152,38 +151,32 @@ export function LayerTree() {
     return {
       name: layer.name,
       icon: isManual ? (
-        <Pencil size={13} className="text-primary-base" />
+        <Pencil className="size-icon-sm text-primary-text" />
       ) : (
-        <Sparkles size={13} className="text-accent-automation" />
+        <Sparkles className="size-icon-sm text-accent-automation" />
       ),
       badges: layer.is_reference ? (
-        <Badge
-          title="参照レイヤー（合成・エクスポートしない）"
-          className="bg-accent-reference/20 text-accent-reference"
-        >
-          <Bookmark size={9} className="inline fill-accent-reference" /> Ref
+        <Badge title={t('layers.badge.reference')} className="bg-accent-reference/20 text-accent-reference">
+          <Bookmark className="size-icon-sm inline fill-accent-reference" /> {t('layers.badge.ref')}
         </Badge>
       ) : undefined,
       actions: (
         <Button
           variant="ghost"
           size="sm"
-          aria-label={
-            isManual
-              ? isEditing
-                ? `${layer.name} のベクター編集を終了`
-                : `${layer.name} をベクター編集`
-              : `${layer.name} のパラメータを編集`
-          }
+          aria-label={t(
+            isManual ? (isEditing ? 'layers.stopVectorEdit' : 'layers.startVectorEdit') : 'layers.editParams',
+            { name: layer.name },
+          )}
           aria-pressed={isManual ? isEditing : undefined}
           onClick={(e) => {
             e.stopPropagation();
             if (isManual) toggleVectorEdit(layer.id);
             else select([layer.id]);
           }}
-          className={cn('w-5 h-5 p-0', isEditing ? 'text-primary-base bg-primary-base/15' : 'text-text-muted/60')}
+          className={cn('w-5 h-5 p-0', isEditing ? 'text-primary-text bg-primary-base/15' : 'text-text-muted/60')}
         >
-          {isManual ? <Pencil size={11} /> : <Settings2 size={11} />}
+          {isManual ? <Pencil className="size-icon-sm" /> : <Settings2 className="size-icon-sm" />}
         </Button>
       ),
       visible: layer.visible,
@@ -211,7 +204,7 @@ export function LayerTree() {
     <>
       <TreeView
         treeId={LAYER_TREE_ID}
-        ariaLabel="Layers"
+        ariaLabel={t('layers.title')}
         model={model}
         selectedIds={selectedIds}
         onSelectionChange={select}
@@ -224,7 +217,7 @@ export function LayerTree() {
         onDrop={(ids, target) => useAppStore.getState().moveLayerItems(ids, target.targetId, target.position)}
         onItemContextMenu={(e, id) => setMenu({ id, x: e.clientX, y: e.clientY })}
         onBackgroundContextMenu={(e) => setMenu({ id: null, x: e.clientX, y: e.clientY })}
-        emptyState={<EmptyState message="No maps or custom layers. Click above to add." />}
+        emptyState={<EmptyState message={t('layers.empty')} />}
       />
       {menu && (
         <LayerTreeContextMenu

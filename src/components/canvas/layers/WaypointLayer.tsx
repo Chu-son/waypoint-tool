@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { FederatedPointerEvent, Graphics } from 'pixi.js';
+import { useT } from '../../../hooks/useT';
+import type { Translate } from '../../../utils/i18n/translate';
+import { waypointDisplayName } from '../../../utils/waypointName';
 import { layoutAttributeCards } from '../utils/attributeCardLayout';
 import { medianNearestNeighbourDistance } from '../utils/waypointSpacing';
 import { useProgressiveCards } from '../hooks/useProgressiveCards';
@@ -150,14 +153,12 @@ export const MAX_FOCUSED_CARDS = 20;
 const CARDS_PER_FRAME = 40;
 
 /** A card reduced to its header, with the count of the attributes it leaves out; null when it has no header. */
-function headerOnly(
-  content: AttributeCardContent,
-  number: string | null,
-  name: string | undefined,
-): AttributeCardContent | null {
-  if (number === null && !name) return null;
+function headerOnly(content: AttributeCardContent, number: string | null, t: Translate): AttributeCardContent | null {
+  const name = content.header?.name ?? null;
+  if (number === null && name === null) return null;
   const attributes = content.rows.filter((row) => row.depth === 0).length;
-  return { header: { number, name: name || null, group: attributes > 0 ? `${attributes} 項目` : null }, rows: [] };
+  const group = attributes > 0 ? t('canvas.card.attributeCount', { count: attributes }) : null;
+  return { header: { number, name, group }, rows: [] };
 }
 
 interface WaypointLayerProps {
@@ -209,6 +210,8 @@ export const WaypointLayer = memo(function WaypointLayer({
   const hoveredWaypointId = useAppStore((state) => state.hoveredWaypointId);
   const attributeCardTarget = useAppStore((state) => state.attributeCardTarget);
   const cardDensity = useAppStore((state) => state.attributeCardDensity);
+  // In the deps of the card cache: card text is rebuilt only when the language changes.
+  const t = useT();
 
   const afterNodeIds = useMemo(() => {
     return getNodesAfterInsertionTarget(rootNodeIds, nodes, insertionTarget);
@@ -360,7 +363,7 @@ export const WaypointLayer = memo(function WaypointLayer({
   const arrangementCache = useMemo(
     () => new Map<string, { node: WaypointNode; key: string; arrangement: CardArrangement }>(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new cache whenever what the cards show changes
-    [visibleAttributes, optionsSchema],
+    [visibleAttributes, optionsSchema, t],
   );
 
   /** The card of a waypoint, arranged; null when it has none. */
@@ -375,10 +378,11 @@ export const WaypointLayer = memo(function WaypointLayer({
         options: node.options,
         visibleAttributes,
         schema: optionsSchema,
-        header: { number, name: node.name ?? null, group: groupName },
+        header: { number, name: waypointDisplayName(node), group: groupName },
         expanded: isExpanded,
+        t,
       });
-      const shownContent = content && level === 'header' ? headerOnly(content, number, node.name) : content;
+      const shownContent = content && level === 'header' ? headerOnly(content, number, t) : content;
       if (!shownContent) return null;
       const arrangement = arrangeAttributeCard(
         shownContent,
@@ -388,7 +392,7 @@ export const WaypointLayer = memo(function WaypointLayer({
       arrangementCache.set(node.id, { node, key, arrangement });
       return arrangement;
     },
-    [arrangementCache, visibleAttributes, optionsSchema],
+    [arrangementCache, visibleAttributes, optionsSchema, t],
   );
 
   /**

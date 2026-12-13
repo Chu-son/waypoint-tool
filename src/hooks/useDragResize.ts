@@ -8,13 +8,18 @@ interface DragResizeOptions {
   direction: 1 | -1;
   /** Called once on mouse up with the final, clamped width. */
   onCommit: (width: number) => void;
+  /**
+   * Screen pixels per width unit (the UI size). `width` and the committed width stay in unscaled units, so a pane
+   * holds the same content at every UI size; the returned `width` is in screen pixels. Defaults to 1.
+   */
+  scale?: number;
 }
 
 /**
  * Drag-to-resize for a pane. While dragging only local state changes (`width` follows the pointer); the store is
  * updated once on mouse up, so a drag does not write settings on every mouse move.
  */
-export function useDragResize({ width, direction, onCommit }: DragResizeOptions) {
+export function useDragResize({ width, direction, onCommit, scale = 1 }: DragResizeOptions) {
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const onCommitRef = useRef(onCommit);
   onCommitRef.current = onCommit;
@@ -32,7 +37,7 @@ export function useDragResize({ width, direction, onCommit }: DragResizeOptions)
       let latest = startWidth;
 
       const onMouseMove = (moveEvent: MouseEvent) => {
-        latest = clampGroupWidth(startWidth + direction * (moveEvent.clientX - startX));
+        latest = clampGroupWidth(startWidth + (direction * (moveEvent.clientX - startX)) / scale);
         setDragWidth(latest);
       };
       const stop = () => {
@@ -52,8 +57,8 @@ export function useDragResize({ width, direction, onCommit }: DragResizeOptions)
       document.addEventListener('mouseup', onMouseUp);
       stopRef.current = stop;
     },
-    [width, direction],
+    [width, direction, scale],
   );
 
-  return { width: dragWidth ?? width, isDragging: dragWidth !== null, onMouseDown };
+  return { width: (dragWidth ?? width) * scale, isDragging: dragWidth !== null, onMouseDown };
 }

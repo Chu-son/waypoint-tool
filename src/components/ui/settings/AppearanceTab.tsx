@@ -1,23 +1,57 @@
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
+import { isMessageKey } from '../../../utils/i18n/translate';
+import type { MessageKey } from '../../../utils/i18n/messages/ja';
 import { Select } from '../common/Select';
 import { Input } from '../common/Input';
 import { Checkbox } from '../common/Checkbox';
 import { FormField } from '../common/FormField';
 import { Slider } from '../common/Slider';
-import { Button } from '../common/Button';
 import { DEFAULT_PATH_COLOR } from '../../../utils/colorPresets';
 import { ACCENT_THEME_PRESETS } from '../../../utils/themePresets';
+import { DESIGN_STYLES } from '../../../utils/design/resolveDesign';
+import { DESIGN_STYLE_IDS, type DesignStyleId } from '../../../utils/design/types';
+import { UI_SCALES, formatUiScale } from '../../../utils/design/uiScale';
 import { NumericInput } from '../common/NumericInput';
 import { Moon, Sun, Palette, SlidersHorizontal, Map as MapIcon } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { TabSectionHeader } from './TabSectionHeader';
-import { SettingsSection } from './SettingsSection';
+import { SettingsPage } from './SettingsPage';
+import { PageSection } from '../common/PageSection';
+
+const DESIGN_STYLE_DESCRIPTIONS: Record<DesignStyleId, MessageKey> = {
+  carbon: 'settings.appearance.designStyle.carbon',
+  linear: 'settings.appearance.designStyle.linear',
+  fluent: 'settings.appearance.designStyle.fluent',
+  material: 'settings.appearance.designStyle.material',
+};
+
+const COLOR_SCHEMES = [
+  { mode: 'light', label: 'settings.appearance.light', Icon: Sun },
+  { mode: 'dark', label: 'settings.appearance.dark', Icon: Moon },
+] as const;
+
+/** A choice button of a single-select group: the selected one is outlined in the accent. */
+function choiceClass(selected: boolean) {
+  return cn(
+    'rounded-control border transition-colors',
+    selected
+      ? 'bg-surface-selected border-primary-base text-text-base'
+      : 'bg-surface-field border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover hover:border-border-strong',
+  );
+}
 
 export function AppearanceTab() {
+  const t = useT();
   const themeMode = useAppStore((state) => state.themeMode);
   const setThemeMode = useAppStore((state) => state.setThemeMode);
   const themePreset = useAppStore((state) => state.themePreset);
   const setThemePreset = useAppStore((state) => state.setThemePreset);
+  const designStyle = useAppStore((state) => state.designStyle);
+  const setDesignStyle = useAppStore((state) => state.setDesignStyle);
+  const uiScale = useAppStore((state) => state.uiScale);
+  const setUiScale = useAppStore((state) => state.setUiScale);
+  const styleAccent = DESIGN_STYLES[designStyle].palette(themeMode, 'default').primaryBase;
   const isCustomUiMode = useAppStore((state) => state.isCustomUiMode);
   const customUiConfig = useAppStore((state) => state.customUiConfig);
 
@@ -36,112 +70,165 @@ export function AppearanceTab() {
   const occupancySettings = useAppStore((state) => state.occupancySettings);
   const updateOccupancySettings = useAppStore((state) => state.updateOccupancySettings);
 
-  return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <TabSectionHeader
-        title="Appearance & Display"
-        subtitle="Customize interface color themes, canvas rendering properties, and map occupancy thresholds."
-        icon={Palette}
-      />
+  const freeThresh = occupancySettings.defaultFreeThresh.toFixed(2);
+  const occupiedThresh = occupancySettings.defaultOccupiedThresh.toFixed(2);
+  const accentName = (id: string, fallback: string) => {
+    const key = `settings.appearance.accent.${id}`;
+    return isMessageKey(key) ? t(key) : fallback;
+  };
 
+  return (
+    <SettingsPage
+      header={
+        <TabSectionHeader
+          title={t('settings.appearance.title')}
+          subtitle={t('settings.appearance.subtitle')}
+          icon={Palette}
+        />
+      }
+    >
       {/* 1. Theme & Accent Colors */}
-      <SettingsSection
-        title="Color Theme & Accents"
-        description="Choose your preferred color scheme and accent highlight palette."
+      <PageSection
+        title={t('settings.appearance.style')}
+        description={t('settings.appearance.styleDescription')}
         icon={SlidersHorizontal}
       >
         <FormField
-          label="Interface Theme"
-          description="Choose between Light mode (Linear Light) and Dark mode (Linear Dark)."
+          label={t('settings.appearance.designStyle')}
+          description={t('settings.appearance.designStyleDescription')}
         >
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Color Theme">
-            <Button
-              type="button"
-              variant={themeMode === 'light' ? 'secondary' : 'ghost'}
-              onClick={() => setThemeMode('light')}
-              aria-pressed={themeMode === 'light'}
-              className={cn(
-                'h-8 text-[13px] font-medium justify-center rounded-md border flex items-center gap-2 transition-all',
-                themeMode === 'light'
-                  ? 'bg-primary-base/15 border-primary-base text-primary-base shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                  : 'border-border-base/50 text-text-muted hover:text-text-base hover:bg-surface-hover',
-              )}
-            >
-              <Sun className="w-4 h-4 shrink-0" />
-              <span>Light (Linear Light)</span>
-            </Button>
-            <Button
-              type="button"
-              variant={themeMode === 'dark' ? 'secondary' : 'ghost'}
-              onClick={() => setThemeMode('dark')}
-              aria-pressed={themeMode === 'dark'}
-              className={cn(
-                'h-8 text-[13px] font-medium justify-center rounded-md border flex items-center gap-2 transition-all',
-                themeMode === 'dark'
-                  ? 'bg-primary-base/15 border-primary-base text-primary-base shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                  : 'border-border-base/50 text-text-muted hover:text-text-base hover:bg-surface-hover',
-              )}
-            >
-              <Moon className="w-4 h-4 shrink-0" />
-              <span>Dark (Linear Dark)</span>
-            </Button>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-border-base/40 space-y-2">
-            <div className="text-[11px] font-medium text-text-muted">Accent Theme</div>
-            <div
-              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2"
-              role="group"
-              aria-label="Accent Theme Presets"
-            >
-              {ACCENT_THEME_PRESETS.map((preset) => {
-                const currentPreset =
-                  themePreset === 'roomba' ? 'emerald' : themePreset === 'dark' ? 'default' : themePreset || 'default';
-                const isSelected = currentPreset === preset.id;
-                return (
-                  <Button
-                    key={preset.id}
-                    type="button"
-                    variant={isSelected ? 'secondary' : 'ghost'}
-                    onClick={() => setThemePreset(preset.id)}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      'h-8 text-xs font-medium justify-start px-2.5 rounded-md border flex items-center gap-2 transition-all',
-                      isSelected
-                        ? 'bg-primary-base/15 border-primary-base text-text-base shadow-xs hover:bg-primary-base/20 hover:border-primary-base'
-                        : 'border-border-base/50 text-text-muted hover:text-text-base hover:bg-surface-hover',
-                    )}
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+            role="group"
+            aria-label={t('settings.appearance.designStyle')}
+          >
+            {DESIGN_STYLE_IDS.map((id) => {
+              const isSelected = designStyle === id;
+              const palette = DESIGN_STYLES[id].palette(themeMode, 'default');
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setDesignStyle(id)}
+                  aria-pressed={isSelected}
+                  className={cn(choiceClass(isSelected), 'flex items-start gap-3 p-3 text-left')}
+                >
+                  {/* A sample of the style's panel, heading band and accent in the current scheme. */}
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 grid size-9 shrink-0 grid-rows-[1fr_2fr] border border-border-strong"
+                    style={{ backgroundColor: palette.surfacePanel }}
                   >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs ring-1 ring-black/20"
-                      style={{ backgroundColor: preset.primaryColor }}
-                    />
-                    <span className="truncate">{preset.title}</span>
-                  </Button>
-                );
-              })}
-            </div>
+                    <span style={{ backgroundColor: palette.surfaceGroupHead }} />
+                    <span className="flex items-end p-1">
+                      <span className="h-1.5 w-full" style={{ backgroundColor: palette.primaryBase }} />
+                    </span>
+                  </span>
+                  <span className="min-w-0 space-y-0.5">
+                    <span className="block text-body font-semibold text-text-base">{DESIGN_STYLES[id].label}</span>
+                    <span className="block text-caption text-text-muted leading-relaxed">
+                      {t(DESIGN_STYLE_DESCRIPTIONS[id])}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-
-          {isCustomUiMode && customUiConfig?.theme && (
-            <p className="text-[11px] text-text-muted/80 mt-2">
-              Custom UI theme is active and overriding default appearance.
-            </p>
-          )}
         </FormField>
-      </SettingsSection>
+
+        <FormField
+          label={t('settings.appearance.colorScheme')}
+          description={t('settings.appearance.colorSchemeDescription')}
+        >
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('settings.appearance.colorScheme')}>
+            {COLOR_SCHEMES.map(({ mode, label, Icon }) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setThemeMode(mode)}
+                aria-pressed={themeMode === mode}
+                className={cn(
+                  choiceClass(themeMode === mode),
+                  'h-control flex items-center justify-center gap-2 text-body font-medium',
+                )}
+              >
+                <Icon className="size-icon-md shrink-0" />
+                <span>{t(label)}</span>
+              </button>
+            ))}
+          </div>
+        </FormField>
+
+        <FormField label={t('settings.appearance.accent')} description={t('settings.appearance.accentDescription')}>
+          <div
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+            role="group"
+            aria-label={t('settings.appearance.accent')}
+          >
+            {ACCENT_THEME_PRESETS.map((preset) => {
+              const currentPreset =
+                themePreset === 'roomba' ? 'emerald' : themePreset === 'dark' ? 'default' : themePreset || 'default';
+              const isSelected = currentPreset === preset.id;
+              const swatch = preset.id === 'default' ? styleAccent : preset.primaryColor;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setThemePreset(preset.id)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    choiceClass(isSelected),
+                    'h-control flex items-center justify-start gap-2 px-2.5 text-label font-medium',
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 rounded-full shrink-0 ring-1 ring-border-strong"
+                    style={{ backgroundColor: swatch }}
+                  />
+                  <span className="truncate">{accentName(preset.id, preset.title)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </FormField>
+
+        <FormField label={t('settings.appearance.uiSize')} description={t('settings.appearance.uiSizeDescription')}>
+          <div
+            className="grid grid-cols-3 sm:grid-cols-5 gap-2"
+            role="group"
+            aria-label={t('settings.appearance.uiSize')}
+          >
+            {UI_SCALES.map((scale) => (
+              <button
+                key={scale}
+                type="button"
+                onClick={() => setUiScale(scale)}
+                aria-pressed={uiScale === scale}
+                className={cn(choiceClass(uiScale === scale), 'h-control px-2 text-label font-medium tabular-nums')}
+              >
+                {formatUiScale(scale)}
+              </button>
+            ))}
+          </div>
+        </FormField>
+
+        {isCustomUiMode && customUiConfig?.theme && (
+          <p className="text-caption text-text-muted">{t('settings.appearance.customUiTheme')}</p>
+        )}
+      </PageSection>
 
       {/* 2. Canvas & Path Appearance */}
-      <SettingsSection
-        title="Canvas & Path Appearance"
-        description="Configure map transparency and waypoint connecting corridor dimensions."
+      <PageSection
+        title={t('settings.appearance.canvas')}
+        description={t('settings.appearance.canvasDescription')}
         icon={MapIcon}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FormField
-            label="Default Map Opacity"
+            label={t('settings.appearance.mapOpacity')}
             labelRight={`${Math.round(defaultMapOpacity * 100)}%`}
-            description="The default transparency applied to newly loaded map layers."
+            description={t('settings.appearance.mapOpacityDescription')}
           >
             <Slider
               min={0}
@@ -153,9 +240,9 @@ export function AppearanceTab() {
           </FormField>
 
           <FormField
-            label="Path Opacity"
+            label={t('settings.appearance.pathOpacity')}
             labelRight={`${Math.round((pathOpacity ?? 0.7) * 100)}%`}
-            description="Transparency of path line and corridor ribbon."
+            description={t('settings.appearance.pathOpacityDescription')}
           >
             <Slider
               min={0.1}
@@ -167,14 +254,17 @@ export function AppearanceTab() {
           </FormField>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-border-base/30">
-          <FormField label="Path Color" description="Color used to render paths across the canvas.">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-border-base">
+          <FormField
+            label={t('settings.appearance.pathColor')}
+            description={t('settings.appearance.pathColorDescription')}
+          >
             <div className="flex items-center gap-3">
               <input
                 type="color"
                 value={pathColor || DEFAULT_PATH_COLOR}
                 onChange={(e) => setPathColor(e.target.value)}
-                className="w-8 h-8 rounded-md border border-border-base cursor-pointer bg-transparent p-0 shrink-0"
+                className="w-8 h-8 rounded-control border border-border-base cursor-pointer bg-transparent p-0 shrink-0"
               />
               <Input
                 value={pathColor || DEFAULT_PATH_COLOR}
@@ -185,16 +275,16 @@ export function AppearanceTab() {
           </FormField>
 
           <FormField
-            label="Path Width & Footprint Sync"
-            description="Width of the path corridor in meters. When synced, path width matches robot dimensions."
+            label={t('settings.appearance.pathWidth')}
+            description={t('settings.appearance.pathWidthDescription')}
           >
             <div className="space-y-2">
-              <label className="flex items-center gap-2 text-xs text-text-muted cursor-pointer hover:text-text-base">
+              <label className="flex items-center gap-2 text-label text-text-muted cursor-pointer hover:text-text-base">
                 <Checkbox
                   checked={syncPathWidthWithFootprint}
                   onChange={(e) => setSyncPathWidthWithFootprint(e.target.checked)}
                 />
-                <span>Sync width with Robot Footprint</span>
+                <span>{t('settings.appearance.syncWidth')}</span>
               </label>
               <div className="flex items-center gap-2">
                 <NumericInput
@@ -204,46 +294,46 @@ export function AppearanceTab() {
                   value={pathWidth ?? 0.1}
                   disabled={syncPathWidthWithFootprint}
                   onChange={(val) => setPathWidth(val)}
-                  className="w-32 h-8 text-xs font-mono"
+                  className="w-32 h-8 text-label font-mono"
                 />
-                <span className="text-xs text-text-muted font-mono">meters</span>
+                <span className="text-label text-text-muted font-mono">{t('settings.appearance.meters')}</span>
               </div>
             </div>
           </FormField>
         </div>
-      </SettingsSection>
+      </PageSection>
 
       {/* 3. Occupancy Grid & Map Thresholds */}
-      <SettingsSection
-        title="Occupancy Grid & Map Thresholds"
-        description="Probability boundaries for classifying ROS 2D occupancy grid cells."
+      <PageSection
+        title={t('settings.appearance.occupancy')}
+        description={t('settings.appearance.occupancyDescription')}
       >
         {/* Visual Threshold Bar */}
-        <div className="p-3 bg-surface-base/60 border border-border-base/40 rounded-xl space-y-2">
-          <div className="flex justify-between text-[11px] font-semibold text-text-muted">
+        <div className="p-3 bg-surface-group border border-border-group rounded-group space-y-2">
+          <div className="flex justify-between text-caption font-semibold text-text-muted">
             <span className="text-occupancy-free flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-occupancy-free inline-block" />
-              Free Space (&lt;= {occupancySettings.defaultFreeThresh.toFixed(2)})
+              {t('settings.appearance.freeLegend', { value: freeThresh })}
             </span>
             <span className="text-occupancy-unknown flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-occupancy-unknown inline-block" />
-              Unknown
+              {t('settings.appearance.unknown')}
             </span>
             <span className="text-occupancy-obstacle flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-occupancy-obstacle inline-block" />
-              Obstacle (&gt;= {occupancySettings.defaultOccupiedThresh.toFixed(2)})
+              {t('settings.appearance.obstacleLegend', { value: occupiedThresh })}
             </span>
           </div>
 
-          <div className="h-4 w-full rounded-md overflow-hidden flex border border-border-base/40 text-[9px] font-bold text-text-inverse text-center leading-4">
+          <div className="h-4 w-full rounded-control overflow-hidden flex border border-border-base text-caption font-bold text-text-inverse text-center leading-4">
             <div
               style={{
                 width: `${Math.min(100, Math.max(0, occupancySettings.defaultFreeThresh * 100))}%`,
               }}
               className="bg-occupancy-free/80 transition-all"
-              title={`Free Space: 0.00 ~ ${occupancySettings.defaultFreeThresh.toFixed(2)}`}
+              title={t('settings.appearance.freeRange', { from: '0.00', to: freeThresh })}
             >
-              Free
+              {t('settings.appearance.free')}
             </div>
             <div
               style={{
@@ -253,27 +343,27 @@ export function AppearanceTab() {
                 )}%`,
               }}
               className="bg-occupancy-unknown/80 transition-all"
-              title={`Unknown: ${occupancySettings.defaultFreeThresh.toFixed(2)} ~ ${occupancySettings.defaultOccupiedThresh.toFixed(2)}`}
+              title={t('settings.appearance.unknownRange', { from: freeThresh, to: occupiedThresh })}
             >
-              Unknown
+              {t('settings.appearance.unknown')}
             </div>
             <div
               style={{
                 width: `${Math.max(0, (1.0 - occupancySettings.defaultOccupiedThresh) * 100)}%`,
               }}
               className="bg-occupancy-obstacle/80 transition-all"
-              title={`Obstacle: ${occupancySettings.defaultOccupiedThresh.toFixed(2)} ~ 1.00`}
+              title={t('settings.appearance.obstacleRange', { from: occupiedThresh, to: '1.00' })}
             >
-              Obstacle
+              {t('settings.appearance.obstacle')}
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <FormField
-            label="Default Occupied Threshold"
-            labelRight={occupancySettings.defaultOccupiedThresh.toFixed(2)}
-            description="Probability above which a cell is classified as an Obstacle (Standard: 0.65)."
+            label={t('settings.appearance.occupiedThresh')}
+            labelRight={occupiedThresh}
+            description={t('settings.appearance.occupiedThreshDescription')}
           >
             <Slider
               min={0}
@@ -291,9 +381,9 @@ export function AppearanceTab() {
           </FormField>
 
           <FormField
-            label="Default Free Space Threshold"
-            labelRight={occupancySettings.defaultFreeThresh.toFixed(2)}
-            description="Probability below which a cell is classified as Free space (Standard: 0.196 ~ 0.25)."
+            label={t('settings.appearance.freeThresh')}
+            labelRight={freeThresh}
+            description={t('settings.appearance.freeThreshDescription')}
           >
             <Slider
               min={0}
@@ -311,10 +401,7 @@ export function AppearanceTab() {
           </FormField>
         </div>
 
-        <FormField
-          label="Default Negate"
-          description="Inverts pixel meaning when calculating occupancy (0: Black=Obstacle, 1: White=Obstacle)."
-        >
+        <FormField label={t('settings.appearance.negate')} description={t('settings.appearance.negateDescription')}>
           <Select
             value={occupancySettings.defaultNegate}
             onChange={(e) =>
@@ -324,11 +411,11 @@ export function AppearanceTab() {
             }
             className="w-full sm:w-80"
           >
-            <option value={0}>0 (Standard: Black = Obstacle, White = Free)</option>
-            <option value={1}>1 (Inverted: White = Obstacle, Black = Free)</option>
+            <option value={0}>{t('settings.appearance.negate0')}</option>
+            <option value={1}>{t('settings.appearance.negate1')}</option>
           </Select>
         </FormField>
-      </SettingsSection>
-    </div>
+      </PageSection>
+    </SettingsPage>
   );
 }

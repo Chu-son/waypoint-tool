@@ -42,6 +42,8 @@ export interface CustomUiTheme {
     'default' | 'dark' | 'emerald' | 'roomba' | 'ocean' | 'amber' | 'purple' | 'midnight' | 'light' | (string & {});
   colors?: CustomUiThemeColors;
   colorScheme?: 'dark' | 'light';
+  /** Pins the design style ('carbon' | 'linear' | 'fluent' | 'material'); the user's setting applies otherwise. */
+  style?: string;
   cssVariables?: Record<string, string>;
   customCssPath?: string;
 }

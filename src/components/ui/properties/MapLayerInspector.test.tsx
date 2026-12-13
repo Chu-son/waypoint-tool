@@ -117,8 +117,8 @@ describe('MapLayerInspector', () => {
       layerStackState(makeLayerGroup('g', [makeMap('l1')], { visible: false })),
     );
 
-    const eye = screen.getByRole('button', { name: '非表示にする' });
-    expect(eye).toHaveAttribute('title', '上のグループが非表示のため表示されていません');
+    const eye = screen.getByRole('button', { name: 'Hide' });
+    expect(eye).toHaveAttribute('title', 'Not shown because a group above is hidden');
   });
 
   describe('copies of one map', () => {

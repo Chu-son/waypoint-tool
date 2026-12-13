@@ -16,8 +16,12 @@ import { Anchor } from 'lucide-react';
 import { quaternionToYaw, yawToQuaternion, calculateAnchorRelativeTransform } from '../../../utils/transformUtils';
 import { collectDescendantIds, getActiveWaypointIds, getPreviousRouteWaypointId } from '../../../utils/treeUtils';
 import { WaypointNode } from '../../../types/store';
+import { useT } from '../../../hooks/useT';
+import { waypointDisplayName } from '../../../utils/waypointName';
+import { WaypointNameGroup } from './WaypointNameGroup';
 
 export function PropertiesPanel() {
+  const t = useT();
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
   const nodes = useAppStore((state) => state.nodes);
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
@@ -156,7 +160,7 @@ export function PropertiesPanel() {
   if (selectedNodeIds.length === 0 || (!isMultiSelection && !node)) {
     return (
       <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
-        <EmptyState message="No item selected." />
+        <EmptyState message={t('inspector.none')} />
         <InspectorFocusToggle />
       </div>
     );
@@ -220,18 +224,25 @@ export function PropertiesPanel() {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4">
       <div className="mb-4">
-        <h2 className="text-sm font-bold text-text-base mb-1">
-          {isMultiSelection
-            ? `Multiple Selected (${selectedNodeIds.length})`
-            : `Waypoint [${nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—'}]`}
+        <h2 className="text-title font-bold text-text-base mb-1 flex items-baseline gap-1.5 min-w-0">
+          {isMultiSelection ? (
+            t('inspector.wp.multi', { count: selectedNodeIds.length })
+          ) : (
+            <>
+              <span className="truncate">{waypointDisplayName(node)}</span>
+              <span className="shrink-0 font-mono font-normal text-label text-text-muted">
+                [{nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—'}]
+              </span>
+            </>
+          )}
         </h2>
         {!isMultiSelection && (
-          <p className="text-xs text-text-muted font-mono break-all flex items-center gap-1">
+          <p className="text-label text-text-muted font-mono break-all flex items-center gap-1">
             {node?.id}
             {anchorNodeId === node?.id && (
-              <span className="text-accent-anchor font-sans text-xs bg-accent-anchor/20 border border-accent-anchor/40 px-1.5 py-0.5 rounded flex items-center gap-1">
-                <Anchor size={11} className="shrink-0" />
-                Anchor
+              <span className="text-accent-anchor font-sans text-label bg-accent-anchor/20 border border-accent-anchor/40 px-1.5 py-0.5 rounded-control flex items-center gap-1">
+                <Anchor className="size-icon-sm shrink-0" />
+                {t('inspector.wp.anchor')}
               </span>
             )}
           </p>
@@ -239,6 +250,8 @@ export function PropertiesPanel() {
       </div>
 
       <div className="space-y-4">
+        {!isMultiSelection && node && <WaypointNameGroup node={node} />}
+
         <IndexGroup isMultiSelection={isMultiSelection} nodeIndex={nodeIndex} />
 
         <TransformGroup

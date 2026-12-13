@@ -19,6 +19,8 @@ import { WaypointSuppressionSlice, createWaypointSuppressionSlice } from './slic
 import { AttributeCardSlice, createAttributeCardSlice } from './slices/attributeCardSlice';
 import { ImportSlice, createImportSlice } from './slices/importSlice';
 import { STORAGE_VERSION, migrateStorage, type PersistedStorageState } from './migrations/storageMigration';
+import { resolveLanguage, systemLocale, type LanguageSetting } from '../utils/i18n/language';
+import { setCurrentLanguage } from '../utils/i18n/translate';
 import { settingsStorage, skipUnchangedSettings } from './persistence/settingsStorage';
 import { historyGuard } from './history/historyGuard';
 import { isGlobalTemplate } from '../utils/exportTemplateScope';
@@ -95,6 +97,9 @@ export const useAppStore = create<AppState>()(
         enableBlendCache: state.enableBlendCache,
         themeMode: state.themeMode,
         themePreset: state.themePreset,
+        designStyle: state.designStyle,
+        uiScale: state.uiScale,
+        language: state.language,
         showProperties: state.showProperties,
         attributeCardTarget: state.attributeCardTarget,
         attributeCardDensity: state.attributeCardDensity,
@@ -105,6 +110,7 @@ export const useAppStore = create<AppState>()(
         mapEditSubTool: state.mapEditSubTool,
         dockLayout: state.dockLayout,
         autoFocusInspector: state.autoFocusInspector,
+        collapsedInspectorGroups: state.collapsedInspectorGroups,
       }),
     },
   ),
@@ -113,6 +119,14 @@ export const useAppStore = create<AppState>()(
 if (typeof window !== 'undefined') {
   (window as any).useAppStore = useAppStore;
 }
+
+// `t()` (utils/i18n) cannot read the store, so it is told the language here: once the saved settings are restored
+// (synchronously, before the first render) and on every change.
+const syncLanguage = (setting: LanguageSetting) => setCurrentLanguage(resolveLanguage(setting, systemLocale()));
+syncLanguage(useAppStore.getState().language);
+useAppStore.subscribe((state, prev) => {
+  if (state.language !== prev.language) syncLanguage(state.language);
+});
 
 // Backward-compatible facet selectors
 export const selectAppMode = (state: AppState) => state.appMode;

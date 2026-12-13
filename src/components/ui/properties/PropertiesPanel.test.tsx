@@ -19,7 +19,7 @@ describe('PropertiesPanel', () => {
       visibleAttributes: ['index', 'transform'],
     });
 
-    expect(screen.getByText(/Waypoint \[0\]/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('node-1[0]');
 
     const xInput = screen.getByDisplayValue('1');
     await user.clear(xInput);
@@ -82,7 +82,7 @@ describe('PropertiesPanel', () => {
     // プレースホルダとして既定値を示す（実際の値として "0.5" が入っているわけではない）。
     const field = screen.getByLabelText('speed');
     expect(field).toHaveValue(null);
-    expect(field).toHaveAttribute('placeholder', '既定: 0.5');
+    expect(field).toHaveAttribute('placeholder', 'Default: 0.5');
 
     fireEvent.change(field, { target: { value: '1.2' } });
 
@@ -97,6 +97,46 @@ describe('PropertiesPanel', () => {
     expect(screen.getByText(/multiple selected \(2\)/i)).toBeInTheDocument();
   });
 
+  describe('name', () => {
+    it('renames the waypoint from the Name field in one undo step, and puts the draft back on Escape', async () => {
+      const { user } = renderWithStore(<PropertiesPanel />, {
+        ...waypointTree([makeWaypoint('wp-1')]),
+        selectedNodeIds: ['wp-1'],
+      });
+
+      const field = screen.getByRole('textbox', { name: 'Name' });
+      await user.clear(field);
+      await user.type(field, 'Dock{Enter}');
+
+      expect(getAppState().nodes['wp-1'].name).toBe('Dock');
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dock[0]');
+
+      await user.type(field, ' 2');
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(field).toHaveValue('Dock');
+      expect(getAppState().nodes['wp-1'].name).toBe('Dock');
+
+      getAppState().undo();
+      expect(getAppState().nodes['wp-1'].name).toBe('wp-1');
+    });
+
+    it('shows an unnamed waypoint as "Waypoint", also in Japanese, after its name is cleared', async () => {
+      const { user } = renderWithStore(<PropertiesPanel />, {
+        ...waypointTree([makeWaypoint('wp-1')]),
+        selectedNodeIds: ['wp-1'],
+        language: 'ja',
+      });
+
+      const field = screen.getByRole('textbox', { name: '名前' });
+      await user.clear(field);
+      await user.tab();
+
+      expect(getAppState().nodes['wp-1'].name).toBeUndefined();
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Waypoint[0]');
+      expect(field).toHaveAttribute('placeholder', 'Waypoint');
+    });
+  });
+
   it('shows the transform relative to the previous waypoint in traversal order, across groups', () => {
     renderWithStore(<PropertiesPanel />, {
       ...waypointTree([
@@ -108,7 +148,56 @@ describe('PropertiesPanel', () => {
       visibleAttributes: ['transform'],
     });
 
-    expect(screen.getByText('Waypoint [1]')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('wp-2[1]');
     expect(screen.getByText('Transform (Relative to Prev)')).toBeInTheDocument();
+  });
+
+  describe('collapsible groups', () => {
+    const selectedWaypoint = () => ({
+      ...waypointTree([makeWaypoint('node-1', { transform: makeTransform(1.25, 2) })]),
+      selectedNodeIds: ['node-1'],
+      isDirty: false,
+    });
+
+    it('collapses a group from its header and expands it again', async () => {
+      const { user } = renderWithStore(<PropertiesPanel />, selectedWaypoint());
+      const header = screen.getByRole('button', { name: 'Transform (World)' });
+      expect(header).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByDisplayValue('1.25')).toBeInTheDocument();
+
+      await user.click(header);
+
+      expect(header).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByDisplayValue('1.25')).not.toBeInTheDocument();
+      // The other groups stay as they were.
+      expect(screen.getByRole('button', { name: 'Index' })).toHaveAttribute('aria-expanded', 'true');
+
+      await user.click(header);
+      expect(screen.getByDisplayValue('1.25')).toBeInTheDocument();
+    });
+
+    it('keeps a group collapsed when the Inspector is shown again, without touching the project', async () => {
+      const { user, unmount } = renderWithStore(<PropertiesPanel />, selectedWaypoint());
+      await user.click(screen.getByRole('button', { name: 'Transform (World)' }));
+      unmount();
+
+      renderWithStore(<PropertiesPanel />, {
+        ...selectedWaypoint(),
+        collapsedInspectorGroups: getAppState().collapsedInspectorGroups,
+      });
+
+      expect(screen.getByRole('button', { name: 'Transform (World)' })).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByDisplayValue('1.25')).not.toBeInTheDocument();
+      expect(getAppState().isDirty).toBe(false);
+    });
+
+    it('still toggles canvas visibility from the header band of a group', async () => {
+      const { user } = renderWithStore(<PropertiesPanel />, { ...selectedWaypoint(), visibleAttributes: [] });
+
+      await user.click(screen.getByRole('button', { name: 'Toggle Transform on Canvas' }));
+
+      expect(getAppState().visibleAttributes).toContain('transform');
+      expect(screen.getByRole('button', { name: 'Transform (World)' })).toHaveAttribute('aria-expanded', 'true');
+    });
   });
 });

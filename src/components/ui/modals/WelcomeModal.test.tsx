@@ -22,11 +22,11 @@ describe('WelcomeModal UI', () => {
     render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
 
     expect(screen.getByText('Waypoint Tool')).toBeInTheDocument();
-    expect(screen.getByText('ようこそ')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /新規プロジェクト/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /プロジェクトを開く/i })).toBeInTheDocument();
-    expect(screen.getByText('最近開いたプロジェクト')).toBeInTheDocument();
-    expect(screen.getByText('最近開いたプロジェクトの履歴はありません')).toBeInTheDocument();
+    expect(screen.getByText('Welcome')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /New Project/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Project/i })).toBeInTheDocument();
+    expect(screen.getByText('Recent Projects')).toBeInTheDocument();
+    expect(screen.getByText('No recent projects')).toBeInTheDocument();
 
     // Close button (X) should not be present during initial launch
     expect(screen.queryByLabelText('Close')).not.toBeInTheDocument();
@@ -49,10 +49,20 @@ describe('WelcomeModal UI', () => {
     expect(onCloseMock).toHaveBeenCalled();
   });
 
-  it('creates new project on clicking "新規プロジェクト"', async () => {
+  it('shows the welcome screen in Japanese', () => {
+    useAppStore.setState({ language: 'ja' });
     render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
 
-    const newBtn = screen.getByRole('button', { name: /新規プロジェクト/i });
+    expect(screen.getByText('ようこそ')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /新規プロジェクト/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /プロジェクトを開く/ })).toBeInTheDocument();
+    expect(screen.getByText('最近開いたプロジェクトの履歴はありません')).toBeInTheDocument();
+  });
+
+  it('creates new project on clicking "New Project"', async () => {
+    render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
+
+    const newBtn = screen.getByRole('button', { name: /New Project/i });
     act(() => {
       fireEvent.click(newBtn);
     });
@@ -65,7 +75,7 @@ describe('WelcomeModal UI', () => {
     });
   });
 
-  it('handles "プロジェクトを開く..." successfully', async () => {
+  it('handles "Open Project..." successfully', async () => {
     vi.spyOn(DialogAPI, 'open').mockResolvedValue('/path/to/project.wptroj');
     vi.spyOn(BackendAPI, 'loadProject').mockResolvedValue({
       root_node_ids: ['loaded-1'],
@@ -74,7 +84,7 @@ describe('WelcomeModal UI', () => {
 
     render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
 
-    const openBtn = screen.getByRole('button', { name: /プロジェクトを開く/i });
+    const openBtn = screen.getByRole('button', { name: /Open Project/i });
     await act(async () => {
       fireEvent.click(openBtn);
     });
@@ -124,7 +134,7 @@ describe('WelcomeModal UI', () => {
 
     render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
 
-    const newBtn = screen.getByRole('button', { name: /新規プロジェクト/i });
+    const newBtn = screen.getByRole('button', { name: /New Project/i });
     await act(async () => {
       fireEvent.click(newBtn);
     });

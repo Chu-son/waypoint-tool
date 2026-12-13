@@ -2,6 +2,8 @@ import { Code2, Maximize2 } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
 import { Button } from '../common/Button';
 import { PluginDataViewer } from '../common/PluginDataViewer';
+import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 interface InternalPropertiesSectionProps {
   /** The element's read-only `plugin_data`. */
@@ -23,22 +25,26 @@ export function InternalPropertiesSection({
   modalSubtitle,
   hideWhenEmpty = false,
 }: InternalPropertiesSectionProps) {
+  const t = useT();
   const openPluginDataModal = useAppStore((state) => state.openPluginDataModal);
   const hasData = !!data && Object.keys(data).length > 0;
   if (!hasData && hideWhenEmpty) return null;
 
   return (
-    <div className="space-y-2 pt-3 border-t border-border-base/40">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Code2 size={13} className="text-accent-automation" />
-          <span className="text-[11px] font-bold text-text-base">内部プロパティ (Internal Properties)</span>
-        </div>
-        <span className="text-[9px] px-1.5 py-0.2 rounded bg-surface-hover text-text-muted border border-border-base/30 font-mono">
-          Read-only
+    <InspectorGroup
+      id="internalProperties"
+      title={
+        <>
+          <Code2 className="size-icon-sm shrink-0 text-accent-automation" />
+          {t('inspector.internal.title')}
+        </>
+      }
+      actions={
+        <span className="shrink-0 text-caption px-1.5 py-0.2 rounded-control bg-surface-hover text-text-muted border border-border-base font-mono">
+          {t('pluginData.readOnly')}
         </span>
-      </div>
-
+      }
+    >
       {hasData ? (
         <div className="space-y-1.5">
           <PluginDataViewer data={data} title={viewerTitle} defaultExpanded={true} />
@@ -46,17 +52,17 @@ export function InternalPropertiesSection({
             variant="ghost"
             size="sm"
             onClick={() => openPluginDataModal(modalTitle, data, modalSubtitle)}
-            className="w-full text-[10px] text-accent-automation hover:bg-accent-automation/10 gap-1 h-6"
+            className="w-full text-caption text-accent-automation hover:bg-accent-automation/10 gap-1 h-6"
           >
-            <Maximize2 size={11} />
-            <span>全画面ダイアログで開く</span>
+            <Maximize2 className="size-icon-sm" />
+            <span>{t('inspector.internal.openFull')}</span>
           </Button>
         </div>
       ) : (
-        <p className="text-[10px] text-text-muted/60 bg-surface-base/30 p-2 rounded-lg border border-border-base/20 italic">
-          内部プロパティ（plugin_data）はありません。
+        <p className="text-caption text-text-muted/60 bg-surface-group p-2 rounded-group border border-border-group italic">
+          {t('inspector.internal.empty')}
         </p>
       )}
-    </div>
+    </InspectorGroup>
   );
 }

@@ -253,7 +253,7 @@ export function TreeView({
           e.preventDefault();
           onBackgroundContextMenu(e);
         }}
-        className="space-y-1 p-1 outline-none focus-visible:ring-1 focus-visible:ring-primary-base/50 rounded-md"
+        className="space-y-1 p-1 outline-none focus-visible:ring-1 focus-visible:ring-primary-base/50 rounded-control"
       >
         {rows.map((row) => {
           const content = renderRow(row);
@@ -293,12 +293,12 @@ export function TreeView({
 
       <DragOverlay>
         {activeContent && (
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-surface-panel/90 border border-primary-base shadow-xl text-xs text-text-base">
-            <GripVertical size={13} className="text-primary-base" />
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-row bg-surface-raised border border-primary-base shadow-modal text-label text-text-base">
+            <GripVertical className="size-icon-sm text-primary-text" />
             {activeContent.icon}
             <span className="font-semibold">{activeContent.name}</span>
             {activeId && selectedSet.has(activeId) && selectedIds.length > 1 && (
-              <span className="px-1.5 rounded-full bg-primary-base text-surface-base font-bold text-[10px]">
+              <span className="px-1.5 rounded-full bg-primary-base text-surface-base font-bold text-caption">
                 +{selectedIds.length - 1}
               </span>
             )}

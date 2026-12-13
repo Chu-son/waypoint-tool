@@ -2,6 +2,10 @@ import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
 import { v4 as uuidv4 } from 'uuid';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
+import { isDesignStyleId } from '../../utils/design/resolveDesign';
+import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
+import { DEFAULT_UI_SCALE, normalizeUiScale, stepUiScale } from '../../utils/design/uiScale';
+import { DEFAULT_LANGUAGE_SETTING, normalizeLanguageSetting, type LanguageSetting } from '../../utils/i18n/language';
 import {
   activateTab as activateDockTab,
   clickTab,
@@ -57,6 +61,17 @@ export type UISlice = {
   setThemeMode: (mode: 'dark' | 'light') => void;
   themePreset: string;
   setThemePreset: (preset: string) => void;
+  /** デザインスタイル（形・密度・文字と配色の組み合わせ）。アプリ全体の設定。 */
+  designStyle: DesignStyleId;
+  setDesignStyle: (style: DesignStyleId) => void;
+  /** UI サイズ（ルートの文字サイズの倍率。`UI_SCALES` のいずれか）。アプリ全体の設定。 */
+  uiScale: number;
+  setUiScale: (scale: number) => void;
+  /** UI サイズを 1 段大きく（`1`）または小さく（`-1`）する。端では変わらない。 */
+  stepUiScale: (direction: 1 | -1) => void;
+  /** 表示言語（`'system'` は OS の言語に合わせる）。アプリ全体の設定。 */
+  language: LanguageSetting;
+  setLanguage: (language: LanguageSetting) => void;
   isDirty: boolean;
   decimalPrecision: number;
   elementCopyState: ElementCopyState;
@@ -80,6 +95,8 @@ export type UISlice = {
   dockLayout: DockLayout;
   /** Selecting an item brings the Inspector forward. Off: the panel stays where the user left it. */
   autoFocusInspector: boolean;
+  /** Ids of the Inspector groups the user has collapsed (e.g. `waypoint.transform`). Saved with the app settings. */
+  collapsedInspectorGroups: string[];
   /** Whether each side panel is open. Session only. */
   isLeftPanelOpen: boolean;
   isRightPanelOpen: boolean;
@@ -142,6 +159,8 @@ export type UISlice = {
   setIsDirty: (dirty: boolean) => void;
 
   setAutoFocusInspector: (enabled: boolean) => void;
+  /** Collapses an expanded Inspector group, or expands a collapsed one. A UI preference: the project is not changed. */
+  toggleInspectorGroupCollapsed: (groupId: string) => void;
   setLeftPanelOpen: (open: boolean) => void;
   setRightPanelOpen: (open: boolean) => void;
   setShowProperties: (show: boolean) => void;
@@ -261,6 +280,15 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
             : 'default';
     set({ themePreset: normalized });
   },
+  designStyle: DEFAULT_DESIGN_STYLE,
+  setDesignStyle: (style) => {
+    if (isDesignStyleId(style)) set({ designStyle: style });
+  },
+  uiScale: DEFAULT_UI_SCALE,
+  setUiScale: (scale) => set({ uiScale: normalizeUiScale(scale) }),
+  stepUiScale: (direction) => set((state) => ({ uiScale: stepUiScale(state.uiScale, direction) })),
+  language: DEFAULT_LANGUAGE_SETTING,
+  setLanguage: (language) => set({ language: normalizeLanguageSetting(language) }),
   isDirty: false,
   decimalPrecision: 6,
   elementCopyState: null,
@@ -294,6 +322,7 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
 
   dockLayout: createDefaultDockLayout(),
   autoFocusInspector: true,
+  collapsedInspectorGroups: [],
   isLeftPanelOpen: true,
   isRightPanelOpen: true,
   showProperties: true,
@@ -489,6 +518,12 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set, get)
   resetPanelLayout: () => set({ dockLayout: createDefaultDockLayout(), isLeftPanelOpen: true, isRightPanelOpen: true }),
 
   setAutoFocusInspector: (enabled) => set({ autoFocusInspector: enabled }),
+  toggleInspectorGroupCollapsed: (groupId) =>
+    set((state) => ({
+      collapsedInspectorGroups: state.collapsedInspectorGroups.includes(groupId)
+        ? state.collapsedInspectorGroups.filter((id) => id !== groupId)
+        : [...state.collapsedInspectorGroups, groupId],
+    })),
   setLeftPanelOpen: (open) => set((state) => applyDockOperation(state, (dock) => setPanelOpen(dock, 'left', open))),
   setRightPanelOpen: (open) => set((state) => applyDockOperation(state, (dock) => setPanelOpen(dock, 'right', open))),
   setShowProperties: (show) => set({ showProperties: show, isDirty: true }),

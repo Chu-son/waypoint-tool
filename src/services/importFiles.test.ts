@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackendAPI, DialogAPI } from '../api';
 import { getAppState, resetAppStore } from '../test/store';
+import { setCurrentLanguage } from '../utils/i18n/translate';
 import {
   ImportFileError,
   IMPORT_FILE_FILTERS,
@@ -61,7 +62,7 @@ describe('readTemplateFile', () => {
 
   it('rejects JSON that is not a template', async () => {
     textFile({ name: 'T' });
-    await expect(readTemplateFile('/t.wpt_template')).rejects.toThrow('テンプレート');
+    await expect(readTemplateFile('/t.wpt_template')).rejects.toThrow('waypoint template');
   });
 });
 
@@ -78,7 +79,7 @@ describe('readOptionsSchemaFile', () => {
 
   it('rejects JSON without an options list', async () => {
     textFile({ foo: 1 });
-    await expect(readOptionsSchemaFile('/s.json')).rejects.toThrow('Options Schema');
+    await expect(readOptionsSchemaFile('/s.json')).rejects.toThrow('option schema');
   });
 
   it('reads a YAML schema through the backend', async () => {
@@ -106,5 +107,16 @@ describe('readProjectFile', () => {
   it('rejects a file that is not an object', async () => {
     vi.spyOn(BackendAPI, 'loadProject').mockResolvedValue('nope');
     await expect(readProjectFile('/p.wptroj')).rejects.toBeInstanceOf(ImportFileError);
+  });
+
+  describe('in Japanese', () => {
+    afterEach(() => setCurrentLanguage('en'));
+
+    it('reports a file that is not a template in Japanese', async () => {
+      setCurrentLanguage('ja');
+      textFile({ name: 'T' });
+      await expect(readTemplateFile('/t.wpt_template')).rejects.toThrow('テンプレートファイルではありません');
+      expect(IMPORT_FILE_FILTERS.template[0].name).toBe('ウェイポイントのエクスポートテンプレート');
+    });
   });
 });

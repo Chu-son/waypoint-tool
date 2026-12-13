@@ -147,9 +147,21 @@ describe('workflowActions', () => {
       pluginId: 'non_existent_plugin',
     });
 
-    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('プラグインが見つかりません: non_existent_plugin'));
+    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('Plugin not found: non_existent_plugin'));
     expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('existing_plugin'));
     alertSpy.mockRestore();
+  });
+
+  it('reports a missing plugin in Japanese when the language is Japanese', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    useAppStore.setState({ plugins: {}, language: 'ja' });
+    try {
+      await executeWorkflowAction('run_plugin', { pluginId: 'non_existent_plugin' });
+      expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('プラグインが見つかりません: non_existent_plugin'));
+    } finally {
+      useAppStore.setState({ language: 'system' });
+      alertSpy.mockRestore();
+    }
   });
 
   it('resolves explicit $fromAnnotation bindings in run_plugin', async () => {

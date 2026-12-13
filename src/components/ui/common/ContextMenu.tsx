@@ -11,7 +11,7 @@ import { useClampedMenuPosition } from '../../../hooks/useClampedMenuPosition';
  *
  *   {menu && (
  *     <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
- *       <ContextMenuItem icon={<Copy size={13} />} onSelect={copy}>Copy</ContextMenuItem>
+ *       <ContextMenuItem icon={<Copy className="size-icon-sm" />} onSelect={copy}>Copy</ContextMenuItem>
  *       <ContextMenuSeparator />
  *       <ContextMenuItem tone="danger" onSelect={remove}>Delete</ContextMenuItem>
  *     </ContextMenu>
@@ -47,7 +47,7 @@ export function ContextMenu({ x, y, onClose, className, children, style, ...prop
         role="menu"
         style={{ ...position, ...style }}
         className={cn(
-          'fixed z-[9999] bg-surface-panel border border-border-base rounded-xl shadow-xl py-1 min-w-[190px] text-xs text-text-base select-none backdrop-blur-md flex flex-col gap-0.5',
+          'fixed z-[9999] bg-surface-raised border border-border-strong rounded-group shadow-modal p-1 min-w-[190px] text-label text-text-base select-none flex flex-col gap-0.5',
           className,
         )}
         {...props}
@@ -58,7 +58,7 @@ export function ContextMenu({ x, y, onClose, className, children, style, ...prop
   );
 }
 
-const itemVariants = cva('flex items-center gap-2 px-3 py-1.5 rounded text-left w-full transition-colors', {
+const itemVariants = cva('flex items-center gap-2 px-3 py-1.5 rounded-row text-left w-full transition-colors', {
   variants: {
     tone: {
       default: 'hover:bg-surface-hover text-text-base',
@@ -76,11 +76,14 @@ export interface ContextMenuItemProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect'>, VariantProps<typeof itemVariants> {
   icon?: React.ReactNode;
   onSelect: () => void;
+  /** Key names of the shortcut for the same action (`Ctrl+G`), shown at the right end. Not translated. */
+  shortcut?: string;
 }
 
 export function ContextMenuItem({
   icon,
   onSelect,
+  shortcut,
   tone,
   emphasis,
   className,
@@ -101,10 +104,11 @@ export function ContextMenuItem({
     >
       {icon}
       <span>{children}</span>
+      {shortcut && <kbd className="ml-auto pl-4 font-mono text-caption text-text-muted">{shortcut}</kbd>}
     </button>
   );
 }
 
 export function ContextMenuSeparator() {
-  return <div role="separator" className="h-px bg-border-base/30 my-0.5" />;
+  return <div role="separator" className="h-px bg-border-base my-0.5" />;
 }

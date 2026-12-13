@@ -8,10 +8,13 @@ import { PluginPropertyEditor } from '../plugins/PluginPropertyEditor';
 import { PluginInputEditor } from '../plugins/PluginInputEditor';
 import { Trash2, Wand2, Folder, Unlink, RefreshCcw } from 'lucide-react';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
+import { InspectorGroup } from './InspectorGroup';
 import { BasePoseSection } from './BasePoseSection';
 import { useSyncPluginInputs } from '../../../hooks/useSyncPluginInputs';
+import { useT } from '../../../hooks/useT';
 
 export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
+  const t = useT();
   const plugins = useAppStore((state) => state.plugins);
   const explodeAnnotationGroup = useAppStore((state) => state.explodeAnnotationGroup);
   const removeAnnotationObjects = useAppStore((state) => state.removeAnnotationObjects);
@@ -44,7 +47,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
     try {
       await runWithLoading(
         {
-          message: 'アノテーションを再生成中...',
+          message: t('inspector.annGroup.regenerating'),
           detail: plugin.manifest.name || plugin.id,
           blocking: true,
         },
@@ -76,15 +79,17 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-border-base/40">
+      <div className="flex items-center justify-between pb-3 border-b border-border-base">
         <div className="flex items-center gap-2">
-          <div className="p-2 rounded-xl bg-primary-base/10 text-primary-base border border-primary-base/20">
-            {isGenerator ? <Wand2 size={18} /> : <Folder size={18} />}
+          <div className="p-2 rounded-group bg-primary-base/10 text-primary-text border border-primary-base/20">
+            {isGenerator ? <Wand2 className="size-icon-lg" /> : <Folder className="size-icon-lg" />}
           </div>
           <div>
-            <h3 className="font-bold text-sm text-text-base leading-tight">{group.name}</h3>
-            <span className="text-[11px] text-text-muted font-mono">
-              {isGenerator ? 'Generator Group' : 'Manual Group'} ({group.children_ids?.length || 0} items)
+            <h3 className="font-bold text-title text-text-base leading-tight">{group.name}</h3>
+            <span className="text-caption text-text-muted font-mono">
+              {t(isGenerator ? 'inspector.annGroup.generator' : 'inspector.annGroup.manual', {
+                count: group.children_ids?.length || 0,
+              })}
             </span>
           </div>
         </div>
@@ -94,16 +99,16 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
             size="sm"
             onClick={() => removeAnnotationObjects([group.id])}
             className="w-7 h-7 p-0"
-            title="グループ削除"
+            title={t('inspector.deleteGroup')}
           >
-            <Trash2 size={14} />
+            <Trash2 className="size-icon-sm" />
           </Button>
         </div>
       </div>
 
       {/* Name Edit */}
       <div className="space-y-2">
-        <Label>グループ名</Label>
+        <Label>{t('inspector.groupName')}</Label>
         <Input
           type="text"
           value={group.name}
@@ -115,16 +120,17 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
 
       {/* Generator Controls */}
       {isGenerator && plugin && (
-        <div className="space-y-5 bg-surface-panel/40 p-3.5 rounded-xl border border-border-base/30">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-text-base flex items-center gap-1.5">
-              <Wand2 size={13} className="text-primary-base" />
-              プラグイン: {plugin.manifest.name}
-            </span>
-            {plugin.manifest.description && (
-              <p className="text-[11px] text-text-muted">{plugin.manifest.description}</p>
-            )}
-          </div>
+        <InspectorGroup
+          id="annotationGroup.plugin"
+          bodyClassName="space-y-5"
+          title={
+            <>
+              <Wand2 className="size-icon-sm shrink-0 text-primary-text" />
+              {t('inspector.pluginTitle', { name: plugin.manifest.name })}
+            </>
+          }
+        >
+          {plugin.manifest.description && <p className="text-caption text-text-muted">{plugin.manifest.description}</p>}
 
           {plugin.manifest.inputs?.map((inp, idx) => {
             const key = inp.name || inp.id;
@@ -158,27 +164,31 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
             variant="primary"
             onClick={handleRegenerate}
             disabled={isExecuting}
-            className="w-full gap-2 shadow-xs text-xs font-bold"
+            className="w-full gap-2 shadow-xs text-label font-bold"
           >
-            <RefreshCcw size={14} className={isExecuting ? 'animate-spin' : ''} />
-            <span>{isExecuting ? '再生成中...' : 'アノテーションを再生成'}</span>
+            <RefreshCcw className={`size-icon-sm ${isExecuting ? 'animate-spin' : ''}`} />
+            <span>{isExecuting ? t('inspector.regenerating') : t('inspector.annGroup.regenerate')}</span>
           </Button>
-        </div>
+        </InspectorGroup>
       )}
 
       {/* Internal Properties (Read-only Metadata) */}
       <InternalPropertiesSection
         data={group.plugin_data}
-        viewerTitle="Annotation Group Plugin Data"
-        modalTitle={`アノテーショングループ: ${group.name}`}
-        modalSubtitle={`プラグイン: ${group.plugin_id || 'Manual'} • 内部メタデータ (Read-only)`}
+        viewerTitle={t('inspector.internal.annotationGroup')}
+        modalTitle={t('tree.internal.annotationGroup', { name: group.name })}
+        modalSubtitle={t('tree.internal.byPlugin', { plugin: group.plugin_id || t('tree.internal.manual') })}
       />
 
       {/* Group Operations */}
-      <div className="space-y-2 pt-2 border-t border-border-base/30">
-        <Button variant="secondary" onClick={() => explodeAnnotationGroup(group.id)} className="w-full gap-2 text-xs">
-          <Unlink size={13} className="text-accent-anchor" />
-          <span>グループ解除 (Explode)</span>
+      <div className="space-y-2 pt-2 border-t border-border-base">
+        <Button
+          variant="secondary"
+          onClick={() => explodeAnnotationGroup(group.id)}
+          className="w-full gap-2 text-label"
+        >
+          <Unlink className="size-icon-sm text-accent-anchor" />
+          <span>{t('tree.menu.ungroup')}</span>
         </Button>
       </div>
     </div>

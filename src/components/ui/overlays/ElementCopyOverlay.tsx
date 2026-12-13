@@ -1,9 +1,11 @@
 import { useAppStore } from '../../../stores/appStore';
 import { FloatingActionBanner } from '../common/FloatingActionBanner';
 import { Check, X, Copy, Target } from 'lucide-react';
+import { useT } from '../../../hooks/useT';
 import { applyElementPaste } from '../../../utils/transformUtils';
 
 export function ElementCopyOverlay() {
+  const t = useT();
   const elementCopyState = useAppStore((state) => state.elementCopyState);
   const setElementCopyState = useAppStore((state) => state.setElementCopyState);
   const clearElementCopyState = useAppStore((state) => state.clearElementCopyState);
@@ -30,37 +32,37 @@ export function ElementCopyOverlay() {
 
   return (
     <FloatingActionBanner
-      icon={<Copy size={16} className="animate-pulse" />}
-      title={`${elementCopyState.field.toUpperCase()} コピー中`}
-      subtitle={elementCopyState.coordSystem === 'world' ? 'World' : 'Anchor 相対'}
+      icon={<Copy className="size-icon-md animate-pulse" />}
+      title={t('elementCopy.title', { field: elementCopyState.field.toUpperCase() })}
+      subtitle={elementCopyState.coordSystem === 'world' ? t('elementCopy.world') : t('elementCopy.anchor')}
       valueDisplay={elementCopyState.value}
       statusText={
         <div className="truncate min-w-0">
           {targetNode ? (
             <span className="text-accent-generator font-medium flex items-center gap-1.5 truncate">
-              <Target size={13} className="shrink-0" />
-              Waypoint [{targetIndex >= 0 ? targetIndex + indexStartIndex : '?'}] に適用中
+              <Target className="size-icon-sm shrink-0" />
+              {t('elementCopy.applying', { index: targetIndex >= 0 ? targetIndex + indexStartIndex : '?' })}
             </span>
           ) : (
-            <span className="italic text-text-muted/70 truncate">Waypointをクリックして選択</span>
+            <span className="italic text-text-muted/70 truncate">{t('elementCopy.clickToSelect')}</span>
           )}
         </div>
       }
       actions={[
         {
-          label: 'ペースト確定',
-          icon: <Check size={14} />,
+          label: t('elementCopy.paste'),
+          icon: <Check className="size-icon-sm" />,
           variant: 'primary',
           disabled: !targetNode,
           onClick: handleConfirmPaste,
-          title: '選択中のWaypointにコピー値を反映',
+          title: t('elementCopy.pasteTitle'),
         },
         {
-          label: '完了',
-          icon: <X size={14} />,
+          label: t('common.done'),
+          icon: <X className="size-icon-sm" />,
           variant: 'secondary',
           onClick: clearElementCopyState,
-          title: 'コピーモードを終了',
+          title: t('elementCopy.exit'),
         },
       ]}
     />

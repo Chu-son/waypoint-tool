@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PluginPropertyEditor } from './PluginPropertyEditor';
+import { renderWithStore } from '../../../test/render';
 
 describe('PluginPropertyEditor', () => {
   const mockOnChange = vi.fn();
@@ -119,5 +120,11 @@ describe('PluginPropertyEditor', () => {
 
     fireEvent.change(select, { target: { value: 'square' } });
     expect(mockOnChange).toHaveBeenCalledWith('square');
+  });
+
+  it('shows the boolean label in Japanese when the language is Japanese', () => {
+    const prop = { name: 'enable', label: 'Enable', type: 'boolean' };
+    renderWithStore(<PluginPropertyEditor property={prop} value={true} onChange={mockOnChange} />, { language: 'ja' });
+    expect(screen.getByText('有効')).toBeInTheDocument();
   });
 });

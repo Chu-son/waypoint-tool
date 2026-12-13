@@ -4,6 +4,7 @@ import { Input } from '../../common/Input';
 import { Checkbox } from '../../common/Checkbox';
 import { FieldLabel } from '../../common/FieldLabel';
 import { cn } from '../../../../utils/cn';
+import { useT } from '../../../../hooks/useT';
 import { OptionValueEditor } from '../../properties/OptionValueEditor';
 import { SchemaFieldCell } from './SchemaFieldCell';
 import { TypeSpecEditor } from './TypeSpecEditor';
@@ -12,12 +13,16 @@ import { Select } from '../../common/Select';
 import { resolvePresets, summarizeValue } from '../../../../utils/optionValues';
 import type { FieldDef, OptionValue } from '../../../../types/options';
 
+/** Which list a field row belongs to: a waypoint option, a global field, or a nested (object / variant) field. */
+export type FieldEditorKind = 'option' | 'global' | 'field';
+
 export interface FieldEditorProps {
   field: FieldDef;
-  /** Which list the row belongs to (`Option` / `Global field`); disambiguates the key input for assistive tech. */
-  groupLabel: string;
-  /** Header of the value column: `Default` for waypoint options/nested fields, `Value` for global fields. */
-  valueLabel: string;
+  /**
+   * Which list the row belongs to. It names the key input for assistive tech, and decides the value column:
+   * `Value` for global fields (their current value), `Default` for options and nested fields.
+   */
+  kind: FieldEditorKind;
   /** The default (options/nested fields) or current (globals) value being edited. */
   value: OptionValue | undefined;
   /** `ref` の選択肢に出す、定義済みの型名一覧。 */
@@ -40,8 +45,7 @@ export interface FieldEditorProps {
  */
 export function FieldEditor({
   field,
-  groupLabel,
-  valueLabel,
+  kind,
   value,
   definitionNames,
   scope,
@@ -51,62 +55,64 @@ export function FieldEditor({
   onChangeValue,
   onRemove,
 }: FieldEditorProps) {
+  const t = useT();
   const { globals, linkedFields } = useSchemaGlobals();
-  const isGlobal = groupLabel === 'Global field';
+  const isGlobal = kind === 'global';
   const linkedGlobal = field.default_global ? globals.find((g) => g.name === field.default_global) : undefined;
   const linkedValue = linkedGlobal?.value === undefined ? undefined : resolvePresets(linkedGlobal, linkedGlobal.value);
   const linkedBy = isGlobal ? (linkedFields.get(field.name) ?? []) : [];
+  const fieldParam = { field: field.name };
 
   return (
-    <div className="flex gap-3 items-start bg-surface-panel/40 p-4 rounded-xl border border-border-base/30 shadow-subtle hover:border-border-base/60 transition-all">
+    <div className="flex gap-3 items-start bg-surface-group p-4 rounded-group border border-border-group shadow-subtle hover:border-border-base transition-all">
       <div className="flex-1 space-y-3">
         <div className="grid grid-cols-12 gap-3">
-          <SchemaFieldCell label="Key Name" className="col-span-4">
+          <SchemaFieldCell label={t('optionSchema.keyName')} className="col-span-4">
             <Input
               type="text"
-              aria-label={`${groupLabel} key name`}
+              aria-label={t('optionSchema.aria.keyName', { group: t(`optionSchema.group.${kind}`) })}
               value={field.name}
               onChange={(e) => {
                 const sanitized = e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase();
                 onChangeField({ name: sanitized });
               }}
               className={cn(
-                'h-8 text-[13px] font-mono',
+                'h-8 text-body font-mono',
                 isDuplicateName || field.name.trim() === ''
                   ? 'border-danger-base focus:border-danger-base ring-danger-base/20'
                   : '',
               )}
-              placeholder="e.g. velocity"
+              placeholder={t('optionSchema.keyPlaceholder')}
             />
           </SchemaFieldCell>
-          <SchemaFieldCell label="Label" className="col-span-5">
+          <SchemaFieldCell label={t('optionSchema.label')} className="col-span-5">
             <Input
               type="text"
-              aria-label={`${field.name} label`}
+              aria-label={t('optionSchema.aria.label', fieldParam)}
               value={field.label}
               onChange={(e) => onChangeField({ label: e.target.value })}
-              className="h-8 text-[13px]"
-              placeholder="e.g. Target Speed"
+              className="h-8 text-body"
+              placeholder={t('optionSchema.labelPlaceholder')}
             />
           </SchemaFieldCell>
           <div className="col-span-3 flex items-center gap-1.5 pt-5">
             <Checkbox
-              aria-label={`${field.name} required`}
+              aria-label={t('optionSchema.aria.required', fieldParam)}
               checked={!!field.required}
               onChange={(e) => onChangeField({ required: e.target.checked || undefined })}
             />
-            <FieldLabel className="normal-case">Required</FieldLabel>
+            <FieldLabel className="normal-case">{t('optionSchema.required')}</FieldLabel>
           </div>
         </div>
 
-        <SchemaFieldCell label="Description (optional)">
+        <SchemaFieldCell label={t('optionSchema.descriptionOptional')}>
           <Input
             type="text"
-            aria-label={`${field.name} description`}
+            aria-label={t('optionSchema.aria.description', fieldParam)}
             value={field.description || ''}
             onChange={(e) => onChangeField({ description: e.target.value || undefined })}
-            className="h-8 text-[13px]"
-            placeholder="Inspector に表示される補足説明"
+            className="h-8 text-body"
+            placeholder={t('optionSchema.descriptionPlaceholder')}
           />
         </SchemaFieldCell>
 
@@ -119,10 +125,10 @@ export function FieldEditor({
           isAppliedAndUnchanged={isAppliedAndUnchanged}
         />
 
-        <SchemaFieldCell label={valueLabel}>
+        <SchemaFieldCell label={isGlobal ? t('optionSchema.value') : t('optionSchema.default')}>
           {!isGlobal && (
             <Select
-              aria-label={`${field.name} default source`}
+              aria-label={t('optionSchema.aria.defaultSource', fieldParam)}
               value={field.default_global !== undefined ? 'global' : 'fixed'}
               onChange={(e) =>
                 onChangeField(
@@ -131,31 +137,33 @@ export function FieldEditor({
                     : { default_global: undefined },
                 )
               }
-              className="h-8 text-xs mb-1.5"
+              className="h-8 text-label mb-1.5"
             >
-              <option value="fixed">固定値</option>
-              <option value="global">グローバル変数に連動</option>
+              <option value="fixed">{t('optionSchema.defaultSource.fixed')}</option>
+              <option value="global">{t('optionSchema.defaultSource.global')}</option>
             </Select>
           )}
           {field.default_global !== undefined ? (
             <div className="space-y-1">
               <Select
-                aria-label={`${field.name} default global`}
+                aria-label={t('optionSchema.aria.defaultGlobal', fieldParam)}
                 value={field.default_global}
                 onChange={(e) => onChangeField({ default_global: e.target.value })}
-                className="h-8 text-xs"
+                className="h-8 text-label"
               >
-                <option value="">(選択してください)</option>
+                <option value="">{t('optionSchema.selectPlaceholder')}</option>
                 {globals.map((g) => (
                   <option key={g.name} value={g.name}>
                     {g.name}
                   </option>
                 ))}
               </Select>
-              <p className="text-[10px] text-text-muted">
+              <p className="text-caption text-text-muted">
                 {linkedGlobal
-                  ? `現在の既定値: ${linkedValue === undefined ? '(未設定)' : summarizeValue(field, linkedValue)}（グローバル値の変更に追従します）`
-                  : '存在するグローバル変数を選択してください。'}
+                  ? t('optionSchema.linkedDefault', {
+                      value: linkedValue === undefined ? t('optionSchema.unset') : summarizeValue(field, linkedValue),
+                    })
+                  : t('optionSchema.selectGlobal')}
               </p>
             </div>
           ) : (
@@ -163,13 +171,13 @@ export function FieldEditor({
               spec={field}
               value={value}
               onChange={onChangeValue}
-              name={`${field.name} ${valueLabel.toLowerCase()}`}
+              name={isGlobal ? t('optionSchema.aria.value', fieldParam) : t('optionSchema.aria.default', fieldParam)}
               showResetControl={false}
             />
           )}
           {linkedBy.length > 0 && (
-            <p className="text-[10px] text-text-muted mt-1">
-              このグローバル値を既定値として使うフィールド: {linkedBy.join(', ')}
+            <p className="text-caption text-text-muted mt-1">
+              {t('optionSchema.linkedBy', { fields: linkedBy.join(', ') })}
             </p>
           )}
         </SchemaFieldCell>
@@ -177,11 +185,11 @@ export function FieldEditor({
       <Button
         variant="ghost"
         size="icon"
-        aria-label={`Remove ${field.name}`}
+        aria-label={t('optionSchema.aria.remove', fieldParam)}
         onClick={onRemove}
         className="mt-1 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
       >
-        <Trash2 size={16} />
+        <Trash2 className="size-icon-md" />
       </Button>
     </div>
   );

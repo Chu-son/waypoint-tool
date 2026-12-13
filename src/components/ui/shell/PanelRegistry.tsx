@@ -15,6 +15,7 @@ import { PipelineInspector } from '../properties/PipelineInspector';
 import { PipelineMetadata } from '../../../types/pipeline';
 import { WorkflowPanel } from '../workflow/WorkflowPanel';
 import { CustomHtmlPanel } from './CustomHtmlPanel';
+import { t as currentLanguageT, type Translate } from '../../../utils/i18n/translate';
 import { Box, Puzzle, Layers, Settings2, ListOrdered, Globe, Code, Bookmark } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
@@ -26,7 +27,7 @@ function resolveLucideIcon(name: string | undefined, defaultIcon: ReactNode): Re
   if (!name) return defaultIcon;
   const IconComponent = (LucideIcons as any)[name];
   if (IconComponent) {
-    return <IconComponent size={14} />;
+    return <IconComponent className="size-icon-sm" />;
   }
   return defaultIcon;
 }
@@ -154,53 +155,55 @@ export function useInspectorPanelComponent() {
   return resolveInspectorComponent(effectiveMode, effectiveSelection, activePlugin, pipelineTarget);
 }
 
+/** Built-in titles come from `t` (a component passes `useT()`'s, so the tabs are re-resolved in a new language). */
 export function resolveBuiltinPanelTab(
   id: string,
   customTitle?: string,
   customIcon?: string,
   inspectorComponent?: ReactNode,
+  t: Translate = currentLanguageT,
 ): PanelTab | null {
   switch (id) {
     case 'waypoints':
       return {
         id: 'waypoints',
-        title: customTitle || 'Waypoints',
-        icon: resolveLucideIcon(customIcon, <ListOrdered size={14} />),
+        title: customTitle || t('panel.waypoints'),
+        icon: resolveLucideIcon(customIcon, <ListOrdered className="size-icon-sm" />),
         component: <WaypointTreePanel />,
       };
     case 'annotations':
       return {
         id: 'annotations',
-        title: customTitle || 'Annotations',
-        icon: resolveLucideIcon(customIcon, <Bookmark size={14} />),
+        title: customTitle || t('panel.annotations'),
+        icon: resolveLucideIcon(customIcon, <Bookmark className="size-icon-sm" />),
         component: <AnnotationTreePanel />,
       };
     case 'project':
       return {
         id: 'project',
-        title: customTitle || 'Objects',
-        icon: resolveLucideIcon(customIcon, <Box size={14} />),
+        title: customTitle || t('panel.objects'),
+        icon: resolveLucideIcon(customIcon, <Box className="size-icon-sm" />),
         component: <ObjectsPanel />,
       };
     case 'plugins':
       return {
         id: 'plugins',
-        title: customTitle || 'Plugins',
-        icon: resolveLucideIcon(customIcon, <Puzzle size={14} />),
+        title: customTitle || t('panel.plugins'),
+        icon: resolveLucideIcon(customIcon, <Puzzle className="size-icon-sm" />),
         component: <PluginListPanel />,
       };
     case 'layers':
       return {
         id: 'layers',
-        title: customTitle || 'Layers',
-        icon: resolveLucideIcon(customIcon, <Layers size={14} />),
+        title: customTitle || t('panel.layers'),
+        icon: resolveLucideIcon(customIcon, <Layers className="size-icon-sm" />),
         component: <LayerPanel />,
       };
     case 'inspector':
       return {
         id: 'inspector',
-        title: customTitle || 'Inspector',
-        icon: resolveLucideIcon(customIcon, <Settings2 size={14} />),
+        title: customTitle || t('panel.inspector'),
+        icon: resolveLucideIcon(customIcon, <Settings2 className="size-icon-sm" />),
         component: inspectorComponent || <PropertiesPanel />,
       };
     default:
@@ -212,6 +215,7 @@ export function resolvePanelTabs(
   tabsDef: CustomUiPanelTabDef[] | undefined,
   fallbackTabs: PanelTab[],
   inspectorComponent?: ReactNode,
+  t: Translate = currentLanguageT,
 ): PanelTab[] {
   if (!tabsDef || tabsDef.length === 0) {
     return fallbackTabs;
@@ -219,23 +223,23 @@ export function resolvePanelTabs(
 
   return tabsDef.map((tab) => {
     if (tab.type === 'builtin') {
-      const builtinTab = resolveBuiltinPanelTab(tab.id, tab.title, tab.icon, inspectorComponent);
+      const builtinTab = resolveBuiltinPanelTab(tab.id, tab.title, tab.icon, inspectorComponent, t);
       if (builtinTab) {
         return builtinTab;
       }
       return {
         id: tab.id,
         title: tab.title || tab.id,
-        icon: resolveLucideIcon(tab.icon, <Box size={14} />),
-        component: <div className="p-4 text-xs text-text-muted">Unknown panel: {tab.id}</div>,
+        icon: resolveLucideIcon(tab.icon, <Box className="size-icon-sm" />),
+        component: <div className="p-4 text-label text-text-muted">{t('panel.unknown', { id: tab.id })}</div>,
       };
     }
 
     if (tab.type === 'workflow') {
       return {
         id: tab.id || 'workflow',
-        title: tab.title || 'Workflow Guide',
-        icon: resolveLucideIcon(tab.icon, <ListOrdered size={14} />),
+        title: tab.title || t('panel.workflow'),
+        icon: resolveLucideIcon(tab.icon, <ListOrdered className="size-icon-sm" />),
         component: <WorkflowPanel />,
       };
     }
@@ -243,8 +247,8 @@ export function resolvePanelTabs(
     if (tab.type === 'html_file' || tab.type === 'html_inline') {
       return {
         id: tab.id,
-        title: tab.title || 'Custom Panel',
-        icon: resolveLucideIcon(tab.icon, <Code size={14} />),
+        title: tab.title || t('panel.custom'),
+        icon: resolveLucideIcon(tab.icon, <Code className="size-icon-sm" />),
         component: <CustomHtmlPanel tabDef={tab} />,
       };
     }
@@ -252,8 +256,8 @@ export function resolvePanelTabs(
     if (tab.type === 'url') {
       return {
         id: tab.id,
-        title: tab.title || 'Web Panel',
-        icon: resolveLucideIcon(tab.icon, <Globe size={14} />),
+        title: tab.title || t('panel.web'),
+        icon: resolveLucideIcon(tab.icon, <Globe className="size-icon-sm" />),
         component: <CustomHtmlPanel tabDef={tab} />,
       };
     }
@@ -261,8 +265,8 @@ export function resolvePanelTabs(
     return {
       id: tab.id,
       title: tab.title || tab.id,
-      icon: resolveLucideIcon(tab.icon, <Box size={14} />),
-      component: <div className="p-4 text-xs text-text-muted">Unknown panel type: {tab.type}</div>,
+      icon: resolveLucideIcon(tab.icon, <Box className="size-icon-sm" />),
+      component: <div className="p-4 text-label text-text-muted">{t('panel.unknownType', { type: tab.type })}</div>,
     };
   });
 }

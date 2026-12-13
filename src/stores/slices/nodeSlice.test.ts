@@ -422,6 +422,21 @@ describe('NodeSlice - groupNodes and ungroupNode', () => {
     expect(useAppStore.getState().nodes['wp-1'].name).toBe('New Name');
   });
 
+  it('removes the name when renamed to an empty or blank name, and records nothing when the name is unchanged', () => {
+    useAppStore.setState({
+      nodes: { 'wp-1': { id: 'wp-1', type: 'manual', name: 'Dock' } },
+      rootNodeIds: ['wp-1'],
+      historyPast: [],
+    });
+
+    useAppStore.getState().renameNode('wp-1', ' Dock ');
+    expect(useAppStore.getState().historyPast).toHaveLength(0);
+
+    useAppStore.getState().renameNode('wp-1', '   ');
+    expect(useAppStore.getState().nodes['wp-1'].name).toBeUndefined();
+    expect(useAppStore.getState().historyPast).toHaveLength(1);
+  });
+
   it('removes group and all its descendants recursively', () => {
     const wp1: WaypointNode = { id: 'wp-1', type: 'manual' };
     const wp2: WaypointNode = { id: 'wp-2', type: 'manual' };

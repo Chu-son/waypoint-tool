@@ -4,6 +4,7 @@
 import type { SourceSnapshot, Transform, WaypointBaselineItem, WaypointNode, WaypointOptions } from '../types/store';
 import { yawToQuaternion } from './transformUtils';
 import { collectDescendantIds } from './treeUtils';
+import { t } from './i18n/translate';
 
 /**
  * Pose of a plugin-emitted waypoint. Accepts an explicit `transform`, a quaternion, or a `yaw`
@@ -49,7 +50,7 @@ export interface WaypointRangeItem {
 export function captureSourceSnapshot(ids: string[], nodes: Record<string, WaypointNode>): SourceSnapshot {
   const captured: Record<string, WaypointNode> = {};
   ids.forEach((id) => {
-    if (!nodes[id]) throw new Error(`The selected range contains a node that no longer exists (${id}).`);
+    if (!nodes[id]) throw new Error(t('pluginRun.missingNode', { id }));
     [id, ...collectDescendantIds(id, nodes)].forEach((nid) => {
       if (nodes[nid]) captured[nid] = JSON.parse(JSON.stringify(nodes[nid]));
     });

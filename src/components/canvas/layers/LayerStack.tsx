@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import type { Texture, TextStyle } from 'pixi.js';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { useResolvedMapLayers } from '../../../hooks/useResolvedMapLayers';
 import { stackEntries } from '../../../utils/layerStack';
 import type { CustomLayer } from '../../../types/store';
@@ -47,6 +48,7 @@ export function LayerStack({
   editHandlers,
   children,
 }: LayerStackProps) {
+  const t = useT();
   const mapLayers = useAppStore((state) => state.mapLayers);
   const customLayers = useAppStore((state) => state.customLayers) || NO_CUSTOM_LAYERS;
   const rootLayerIds = useAppStore((state) => state.rootLayerIds);
@@ -91,7 +93,7 @@ export function LayerStack({
         <>
           {blendedPreview.error && !blendedPreview.texture ? (
             <pixiText
-              text={`Error: ${blendedPreview.error}`}
+              text={t('canvas.preview.error', { error: blendedPreview.error })}
               x={0}
               y={0}
               style={textStyle}

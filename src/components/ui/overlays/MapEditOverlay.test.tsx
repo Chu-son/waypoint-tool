@@ -33,11 +33,24 @@ const renderOverlayWhileDrawing = () =>
     selectedEditObjectId: null,
   });
 
-const fillField = () => screen.getByRole('textbox', { name: '塗りの値 (0〜255)' });
+const fillField = () => screen.getByRole('textbox', { name: 'Fill value (0–255)' });
 
 const shapes = () => getEditObjects('wall');
 
 describe('MapEditOverlay', () => {
+  it('shows Japanese text when the language is Japanese', () => {
+    renderWithStore(<MapEditOverlay />, {
+      ...PAST_WELCOME,
+      ...layerStackState(makeManualCustomLayer('wall', { editObjects: [shape] })),
+      isMapEditMode: true,
+      mapEditSubTool: 'select',
+      activeCustomLayerId: 'wall',
+      language: 'ja',
+    });
+
+    expect(screen.getByRole('group', { name: '塗りの値（ブラシ）' })).toBeInTheDocument();
+  });
+
   it('undoes a whole drag of the fill value in one step', () => {
     renderOverlay();
 
@@ -51,10 +64,10 @@ describe('MapEditOverlay', () => {
 
   it('records nothing when the fill value is set to what it already is', () => {
     renderOverlay();
-    fireEvent.click(screen.getByTitle('障害物 (黒: 0)'));
+    fireEvent.click(screen.getByTitle('Obstacle (black: 0)'));
     expect(getAppState().historyPast).toHaveLength(1);
 
-    fireEvent.click(screen.getByTitle('障害物 (黒: 0)'));
+    fireEvent.click(screen.getByTitle('Obstacle (black: 0)'));
 
     expect(getAppState().historyPast).toHaveLength(1);
   });
@@ -62,7 +75,7 @@ describe('MapEditOverlay', () => {
   it('restores a deleted shape and its selection with one undo', () => {
     renderOverlay();
 
-    fireEvent.click(screen.getByTitle('選択中のオブジェクトを削除 (Delete / Backspace)'));
+    fireEvent.click(screen.getByTitle('Delete the selected object (Delete / Backspace)'));
     expect(shapes()).toEqual([]);
     expect(getAppState().selectedEditObjectId).toBeNull();
     expect(getAppState().historyPast).toHaveLength(1);
@@ -75,7 +88,7 @@ describe('MapEditOverlay', () => {
   describe('fill value of the picked shape or of the brush', () => {
     it('sets the picked shape to a typed value, leaving the brush alone, and undoes it in one step', () => {
       renderOverlay();
-      expect(screen.getByRole('group', { name: '塗りの値（選択中の図形）' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Fill value (selected shape)' })).toBeInTheDocument();
 
       typeInto(fillField(), '1', '12', '128');
 
@@ -88,10 +101,10 @@ describe('MapEditOverlay', () => {
 
     it('sets only the brush while drawing, leaving every shape as it was', () => {
       renderOverlayWhileDrawing();
-      expect(screen.getByRole('group', { name: '塗りの値（ブラシ）' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Fill value (brush)' })).toBeInTheDocument();
 
       typeInto(fillField(), '200');
-      fireEvent.click(screen.getByTitle('自由領域 (白: 255)'));
+      fireEvent.click(screen.getByTitle('Free (white: 255)'));
 
       expect(getAppState().mapEditFillValue).toBe(255);
       expect(shapes()).toEqual([shape]);
@@ -125,7 +138,7 @@ describe('MapEditOverlay', () => {
       renderOverlayWhileDrawing();
       typeInto(fillField(), '90');
 
-      fireEvent.click(screen.getByRole('button', { name: 'パレット 1（空き）に現在の値を登録' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Store the current value in palette 1 (empty)' }));
       expect(getAppState().mapEditPalette).toEqual([90, null]);
       expect(getAppState().isDirty).toBe(true);
 
@@ -133,7 +146,7 @@ describe('MapEditOverlay', () => {
         getAppState().setMapEditSubTool('select');
         getAppState().setSelectedEditObjectId('s');
       });
-      fireEvent.click(screen.getByRole('button', { name: 'パレット 1 の値 90 を使う' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Use value 90 from palette 1' }));
 
       expect(shapes()[0].fillValue).toBe(90);
     });
@@ -142,7 +155,7 @@ describe('MapEditOverlay', () => {
       renderOverlayWhileDrawing();
       act(() => getAppState().setMapEditPaletteSlot(1, 42));
 
-      fireEvent.click(screen.getByRole('button', { name: 'パレット 2 の値 42 を使う' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Use value 42 from palette 2' }));
 
       expect(getAppState().mapEditFillValue).toBe(42);
       expect(shapes()).toEqual([shape]);
@@ -153,12 +166,12 @@ describe('MapEditOverlay', () => {
       act(() => getAppState().setMapEditPaletteSlot(0, 42));
       typeInto(fillField(), '200');
 
-      fireEvent.contextMenu(screen.getByRole('button', { name: 'パレット 1 の値 42 を使う' }));
-      fireEvent.click(screen.getByRole('menuitem', { name: /現在の値 \(200\) を登録/ }));
+      fireEvent.contextMenu(screen.getByRole('button', { name: 'Use value 42 from palette 1' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Store the current value \(200\)/ }));
       expect(getAppState().mapEditPalette).toEqual([200, null]);
 
-      fireEvent.contextMenu(screen.getByRole('button', { name: 'パレット 1 の値 200 を使う' }));
-      fireEvent.click(screen.getByRole('menuitem', { name: /クリア/ }));
+      fireEvent.contextMenu(screen.getByRole('button', { name: 'Use value 200 from palette 1' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /Clear/ }));
       expect(getAppState().mapEditPalette).toEqual([null, null]);
     });
 
@@ -190,11 +203,11 @@ describe('MapEditOverlay', () => {
         selectedEditObjectId: null,
         ...state,
       });
-    const widthField = () => screen.getByRole('textbox', { name: '線の幅 (m)' });
+    const widthField = () => screen.getByRole('textbox', { name: 'Line Width (m)' });
 
     it('sets the width of the next line while the line tool is on, leaving drawn lines alone', () => {
       renderWith({ mapEditSubTool: 'line' });
-      expect(screen.getByRole('group', { name: '線の幅（次に描く線）' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Line width (next line)' })).toBeInTheDocument();
 
       typeInto(widthField(), '0.3');
 
@@ -204,13 +217,13 @@ describe('MapEditOverlay', () => {
 
     it('is not offered for tools and shapes without a line', () => {
       renderWith({ mapEditSubTool: 'rect' });
-      expect(screen.queryByRole('textbox', { name: '線の幅 (m)' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Line Width (m)' })).not.toBeInTheDocument();
 
       act(() => {
         getAppState().setMapEditSubTool('select');
         getAppState().setSelectedEditObjectId('s');
       });
-      expect(screen.queryByRole('textbox', { name: '線の幅 (m)' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Line Width (m)' })).not.toBeInTheDocument();
     });
 
     it('changes the width of the picked line in one undo step, showing a line saved without one as 0', () => {

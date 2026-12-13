@@ -1,12 +1,14 @@
 import { useAppStore } from '../../../stores/appStore';
 import { historyEditTransactions } from '../../../stores/history/historyEditHandlers';
 import { AnnotationObject, OptionDef, OptionValue } from '../../../types/store';
-import { FieldLabel } from '../common/FieldLabel';
+import { InspectorGroup } from './InspectorGroup';
 import { Label } from '../common/Label';
 import { OptionValueEditor, ValueEditTransactionContext } from './OptionValueEditor';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
+import { useT } from '../../../hooks/useT';
 
 export function AnnotationCustomOptionsGroup({ obj }: { obj: AnnotationObject }) {
+  const t = useT();
   const rawOptionsSchema = useAppStore((state) => state.optionsSchema);
   const optionsSchema = resolveOptionsSchema(rawOptionsSchema);
   const updateAnnotationObject = useAppStore((state) => state.updateAnnotationObject);
@@ -16,28 +18,21 @@ export function AnnotationCustomOptionsGroup({ obj }: { obj: AnnotationObject })
   }
 
   return (
-    <div className="space-y-3 pt-3 border-t border-border-base/40">
-      <div className="flex items-center justify-between">
-        <FieldLabel>カスタムオプション (Custom Options)</FieldLabel>
-        <span className="text-[9px] px-1.5 py-0.2 rounded bg-surface-hover text-text-muted border border-border-base/30 font-mono">
-          Options
-        </span>
-      </div>
-
+    <InspectorGroup id="annotation.options" title={t('inspector.customOptions')}>
       <ValueEditTransactionContext.Provider value={historyEditTransactions}>
         <div className="space-y-2">
           {optionsSchema.options.map((opt: OptionDef) => (
             <div key={`${obj.id}:${opt.name}`} className="space-y-1">
-              <Label className="text-[11px] flex items-center justify-between">
+              <Label className="text-caption flex items-center justify-between">
                 <span>
                   {opt.label || opt.name}
                   {opt.required && (
-                    <span className="text-danger-base ml-0.5" title="必須項目">
+                    <span className="text-danger-base ml-0.5" title={t('inspector.required')}>
                       *
                     </span>
                   )}
                 </span>
-                <span className="opacity-50 text-[10px] uppercase font-normal">({opt.type})</span>
+                <span className="opacity-50 text-caption uppercase font-normal">({opt.type})</span>
               </Label>
               <OptionValueEditor
                 spec={opt}
@@ -57,6 +52,6 @@ export function AnnotationCustomOptionsGroup({ obj }: { obj: AnnotationObject })
           ))}
         </div>
       </ValueEditTransactionContext.Provider>
-    </div>
+    </InspectorGroup>
   );
 }

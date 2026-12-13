@@ -15,7 +15,6 @@ import {
   Code2,
   Edit2,
   Scissors,
-  ClipboardPaste,
   CircleDot,
   Navigation,
   Minus,
@@ -34,31 +33,35 @@ import { ANNOTATION_TREE_ID, groupAnnotationItems, ungroupAnnotationItems } from
 import type { AnnotationType } from '../../../types/store';
 import { TreeView } from './core/TreeView';
 import type { TreeRowContent } from './core/TreeRow';
+import { TREE_MENU_SHORTCUT } from './core/treeMenuShortcuts';
+import { PasteMenuItems } from './core/PasteMenuItems';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/translate';
 
 function annotationIcon(type: AnnotationType) {
   switch (type) {
     case 'point':
-      return <CircleDot size={13} className="text-primary-base" />;
+      return <CircleDot className="size-icon-sm text-primary-text" />;
     case 'oriented_point':
-      return <Navigation size={13} className="text-accent-generator" />;
+      return <Navigation className="size-icon-sm text-accent-generator" />;
     case 'line':
-      return <Minus size={13} className="text-accent-anchor" />;
+      return <Minus className="size-icon-sm text-accent-anchor" />;
     case 'rect':
-      return <Square size={13} className="text-accent-reference" />;
+      return <Square className="size-icon-sm text-accent-reference" />;
     case 'circle':
-      return <Circle size={13} className="text-accent-reference" />;
+      return <Circle className="size-icon-sm text-accent-reference" />;
     default:
-      return <CircleDot size={13} />;
+      return <CircleDot className="size-icon-sm" />;
   }
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  point: 'Point',
-  oriented_point: 'Oriented',
-  line: 'Line',
-  rect: 'Rect',
-  circle: 'Circle',
-};
+const TYPE_LABELS = {
+  point: 'tree.ann.type.point',
+  oriented_point: 'tree.ann.type.oriented_point',
+  line: 'tree.ann.type.line',
+  rect: 'tree.ann.type.rect',
+  circle: 'tree.ann.type.circle',
+} as const satisfies Record<AnnotationType, MessageKey>;
 
 interface MenuState {
   /** The item the menu was opened on, or null for the empty area. */
@@ -68,6 +71,7 @@ interface MenuState {
 }
 
 export function AnnotationTree() {
+  const t = useT();
   const annotationObjects = useAppStore((state) => state.annotationObjects) || {};
   const annotationGroups = useAppStore((state) => state.annotationGroups) || {};
   const rootAnnotationIds = useAppStore((state) => state.rootAnnotationIds) || [];
@@ -127,14 +131,14 @@ export function AnnotationTree() {
       return {
         name: group.name,
         icon: isGenerator ? (
-          <Wand2 size={13} className="text-primary-base" />
+          <Wand2 className="size-icon-sm text-primary-text" />
         ) : row.isExpanded ? (
-          <FolderOpen size={13} className="text-accent-anchor" />
+          <FolderOpen className="size-icon-sm text-accent-anchor" />
         ) : (
-          <Folder size={13} className="text-accent-anchor" />
+          <Folder className="size-icon-sm text-accent-anchor" />
         ),
         badges: (
-          <span className="text-[9px] px-1.5 rounded-full bg-surface-hover text-text-muted border border-border-base/30 shrink-0 font-mono font-bold">
+          <span className="text-caption px-1.5 rounded-full bg-surface-hover text-text-muted border border-border-base shrink-0 font-mono font-bold">
             {group.children_ids?.length ?? 0}
           </span>
         ),
@@ -153,14 +157,14 @@ export function AnnotationTree() {
           <span
             className="w-2 h-2 rounded-full border border-border-base shadow-xs shrink-0"
             style={{ backgroundColor: obj.color || DEFAULT_ANNOTATION_COLOR }}
-            title={`Color: ${obj.color || DEFAULT_ANNOTATION_COLOR}`}
+            title={t('tree.ann.color', { color: obj.color || DEFAULT_ANNOTATION_COLOR })}
           />
           {annotationIcon(obj.type)}
         </span>
       ),
       badges: (
-        <span className="text-[9px] px-1 rounded bg-surface-hover/80 text-text-muted border border-border-base/30 shrink-0 font-mono hidden xs:inline-block sm:inline-block">
-          {TYPE_LABELS[obj.type] ?? obj.type}
+        <span className="text-caption px-1 rounded-control bg-surface-hover text-text-muted border border-border-base shrink-0 font-mono hidden xs:inline-block sm:inline-block">
+          {obj.type in TYPE_LABELS ? t(TYPE_LABELS[obj.type]) : obj.type}
         </span>
       ),
       actions: (
@@ -174,12 +178,12 @@ export function AnnotationTree() {
             }}
             className={cn(
               'w-5 h-5 p-0 hover:bg-surface-hover',
-              obj.labelVisible ? 'text-primary-base' : 'text-text-muted/40 hover:text-text-muted',
+              obj.labelVisible ? 'text-primary-text' : 'text-text-muted/40 hover:text-text-muted',
             )}
-            title={obj.labelVisible ? 'ラベル: 表示中' : 'ラベル: 非表示中'}
-            aria-label={`${obj.name} のラベルを${obj.labelVisible ? '隠す' : '表示する'}`}
+            title={obj.labelVisible ? t('tree.ann.labelShown') : t('tree.ann.labelHidden')}
+            aria-label={t(obj.labelVisible ? 'tree.ann.hideLabel' : 'tree.ann.showLabel', { name: obj.name })}
           >
-            <Tag size={11} />
+            <Tag className="size-icon-sm" />
           </Button>
           <DeleteButton name={obj.name} onDelete={() => removeAnnotationObjects([row.id])} />
         </>
@@ -223,8 +227,8 @@ export function AnnotationTree() {
       {/* Header Bar */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-text-base uppercase tracking-wider">Annotations</span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted font-bold">
+          <span className="text-label font-bold text-text-base uppercase tracking-wider">{t('tree.ann.title')}</span>
+          <span className="text-caption px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted font-bold">
             {Object.keys(annotationObjects).length}
           </span>
         </div>
@@ -236,12 +240,12 @@ export function AnnotationTree() {
             size="sm"
             onClick={() => setShowAnnotationLabels(!showAnnotationLabels)}
             className={cn(
-              'h-6 px-1.5 text-[11px] gap-1',
-              showAnnotationLabels ? 'text-primary-base' : 'text-text-muted',
+              'h-6 px-1.5 text-caption gap-1',
+              showAnnotationLabels ? 'text-primary-text' : 'text-text-muted',
             )}
-            title={showAnnotationLabels ? '全ラベル非表示' : '全ラベル表示'}
+            title={showAnnotationLabels ? t('tree.ann.hideAllLabels') : t('tree.ann.showAllLabels')}
           >
-            <Tag size={12} />
+            <Tag className="size-icon-sm" />
           </Button>
 
           {/* Toggle All Annotations */}
@@ -249,10 +253,10 @@ export function AnnotationTree() {
             variant="ghost"
             size="sm"
             onClick={() => setShowAnnotations(!showAnnotations)}
-            className={cn('h-6 px-1.5 text-[11px] gap-1', showAnnotations ? 'text-text-base' : 'text-text-muted')}
-            title={showAnnotations ? '全アノテーション非表示' : '全アノテーション表示'}
+            className={cn('h-6 px-1.5 text-caption gap-1', showAnnotations ? 'text-text-base' : 'text-text-muted')}
+            title={showAnnotations ? t('tree.ann.hideAll') : t('tree.ann.showAll')}
           >
-            {showAnnotations ? <Eye size={12} /> : <EyeOff size={12} />}
+            {showAnnotations ? <Eye className="size-icon-sm" /> : <EyeOff className="size-icon-sm" />}
           </Button>
 
           {/* Add Annotation Button */}
@@ -260,18 +264,18 @@ export function AnnotationTree() {
             variant={isAnnotationEditMode ? 'primary' : 'secondary'}
             size="sm"
             onClick={() => setAnnotationEditMode(true)}
-            className="h-6 px-2 text-[11px] font-bold gap-1 shadow-xs"
-            title="アノテーション配置モードを開始"
+            className="h-6 px-2 text-caption font-bold gap-1 shadow-xs"
+            title={t('tree.ann.addTitle')}
           >
-            <Plus size={12} />
-            <span>Add</span>
+            <Plus className="size-icon-sm" />
+            <span>{t('tree.ann.add')}</span>
           </Button>
         </div>
       </div>
 
       <TreeView
         treeId={ANNOTATION_TREE_ID}
-        ariaLabel="Annotations"
+        ariaLabel={t('tree.ann.title')}
         model={model}
         selectedIds={selectedAnnotationIds}
         onSelectionChange={select}
@@ -288,8 +292,8 @@ export function AnnotationTree() {
         }}
         flashingId={flashingId}
         emptyState={
-          <div className="text-center py-4 text-xs text-text-muted/60 italic bg-surface-panel/20 rounded-xl border border-border-base/20">
-            アノテーションがありません。「+ Add」ボタンから配置できます。
+          <div className="text-center py-4 text-label text-text-muted/60 italic bg-surface-group rounded-group border border-border-group">
+            {t('tree.ann.empty')}
           </div>
         }
       />
@@ -297,20 +301,7 @@ export function AnnotationTree() {
       {contextMenu && (
         <ContextMenu x={contextMenu.x} y={contextMenu.y} onClose={() => setContextMenu(null)}>
           {contextMenu.id === null ? (
-            <>
-              <ContextMenuItem
-                icon={<ClipboardPaste size={13} className="text-primary-base" />}
-                onSelect={() => pasteMapElements({ asGroup: false })}
-              >
-                貼り付け (Paste)
-              </ContextMenuItem>
-              <ContextMenuItem
-                icon={<FolderPlus size={13} className="text-primary-base" />}
-                onSelect={() => pasteMapElements({ asGroup: true })}
-              >
-                グループで貼り付け
-              </ContextMenuItem>
-            </>
+            <PasteMenuItems onPaste={(asGroup) => pasteMapElements({ asGroup })} />
           ) : (
             (() => {
               const contextId = contextMenu.id;
@@ -319,100 +310,95 @@ export function AnnotationTree() {
               const itemObj = !isGroup ? annotationObjects[contextId] : undefined;
               const isMultiSelected = selectedAnnotationIds.length > 1 && selectedAnnotationIds.includes(contextId);
               const targetIds = isMultiSelected ? selectedAnnotationIds : [contextId];
+              const count = targetIds.length;
 
               return (
                 <>
                   <ContextMenuItem
                     emphasis="strong"
-                    icon={<FolderPlus size={13} className="text-accent-anchor" />}
+                    icon={<FolderPlus className="size-icon-sm text-accent-anchor" />}
                     onSelect={handleCreateGroup}
+                    shortcut={TREE_MENU_SHORTCUT.group}
                   >
-                    {targetIds.length > 1
-                      ? `選択項目をグループ化 (${targetIds.length}) (Ctrl+G)`
-                      : 'グループ化 (Ctrl+G)'}
+                    {count > 1 ? t('tree.menu.groupN', { count }) : t('tree.menu.group')}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Edit2 size={13} className="text-primary-base" />}
+                    icon={<Edit2 className="size-icon-sm text-primary-text" />}
                     onSelect={() => setEditingId(contextId)}
+                    shortcut={TREE_MENU_SHORTCUT.rename}
                   >
-                    名前を変更 (F2)
+                    {t('tree.menu.rename')}
                   </ContextMenuItem>
                   {isGroup && (
                     <ContextMenuItem
-                      icon={<Unlink size={13} className="text-accent-anchor" />}
+                      icon={<Unlink className="size-icon-sm text-accent-anchor" />}
                       onSelect={() => ungroupAnnotationItems([contextId])}
+                      shortcut={TREE_MENU_SHORTCUT.ungroup}
                     >
-                      グループ解除 (Ctrl+Shift+G)
+                      {t('tree.menu.ungroup')}
                     </ContextMenuItem>
                   )}
 
                   <ContextMenuSeparator />
 
                   <ContextMenuItem
-                    icon={<Scissors size={13} className="text-accent-automation" />}
+                    icon={<Scissors className="size-icon-sm text-accent-automation" />}
                     onSelect={() => cutSelectedMapElements()}
+                    shortcut={TREE_MENU_SHORTCUT.cut}
                   >
-                    {isMultiSelected ? `選択項目を切り取り (${targetIds.length})` : '切り取り (Cut)'}
+                    {isMultiSelected ? t('tree.menu.cutN', { count }) : t('tree.menu.cut')}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Copy size={13} className="text-accent-automation" />}
+                    icon={<Copy className="size-icon-sm text-accent-automation" />}
                     onSelect={() => copySelectedMapElements()}
+                    shortcut={TREE_MENU_SHORTCUT.copy}
                   >
-                    {isMultiSelected ? `選択項目をコピー (${targetIds.length})` : 'コピー (Copy)'}
+                    {isMultiSelected ? t('tree.menu.copyN', { count }) : t('tree.menu.copy')}
                   </ContextMenuItem>
+                  <PasteMenuItems onPaste={(asGroup) => pasteMapElements({ asGroup })} />
                   <ContextMenuItem
-                    icon={<ClipboardPaste size={13} className="text-primary-base" />}
-                    onSelect={() => pasteMapElements({ asGroup: false })}
-                  >
-                    貼り付け (Paste)
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    icon={<FolderPlus size={13} className="text-primary-base" />}
-                    onSelect={() => pasteMapElements({ asGroup: true })}
-                  >
-                    グループで貼り付け
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    icon={<Copy size={13} className="text-accent-automation" />}
+                    icon={<Copy className="size-icon-sm text-accent-automation" />}
                     onSelect={() => duplicateAnnotations(targetIds)}
+                    shortcut={TREE_MENU_SHORTCUT.duplicate}
                   >
-                    {isMultiSelected ? `選択項目を複製 (${targetIds.length})` : '複製 (Duplicate)'}
+                    {isMultiSelected ? t('tree.menu.duplicateN', { count }) : t('tree.menu.duplicate')}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Code2 size={13} className="text-accent-automation" />}
+                    icon={<Code2 className="size-icon-sm text-accent-automation" />}
                     onSelect={() => {
                       if (isGroup) {
                         openPluginDataModal(
-                          `グループ: ${groupObj?.name || 'Group'}`,
+                          t('tree.internal.group', { name: groupObj?.name || t('tree.defaultGroup') }),
                           groupObj?.plugin_data,
-                          `プラグイン: ${groupObj?.plugin_id || 'Manual'} • 内部メタデータ (Read-only)`,
+                          t('tree.internal.byPlugin', { plugin: groupObj?.plugin_id || t('tree.internal.manual') }),
                         );
                       } else {
                         openPluginDataModal(
-                          `アノテーション: ${itemObj?.name || 'Annotation'}`,
+                          t('tree.internal.annotation', { name: itemObj?.name || t('tree.defaultAnnotation') }),
                           itemObj?.plugin_data,
-                          `タイプ: ${itemObj?.type} • 内部メタデータ (Read-only)`,
+                          t('tree.internal.byType', { type: itemObj?.type ?? '' }),
                         );
                       }
                     }}
                   >
-                    内部プロパティを表示
+                    {t('tree.menu.showInternal')}
                   </ContextMenuItem>
                   <ContextMenuItem
-                    icon={<Folder size={13} className="text-text-muted" />}
+                    icon={<Folder className="size-icon-sm text-text-muted" />}
                     onSelect={() => select([contextId])}
                   >
-                    インスペクターを開く
+                    {t('tree.menu.openInspector')}
                   </ContextMenuItem>
 
                   <ContextMenuSeparator />
 
                   <ContextMenuItem
                     tone="danger"
-                    icon={<Trash2 size={13} />}
+                    icon={<Trash2 className="size-icon-sm" />}
                     onSelect={() => removeAnnotationObjects(targetIds)}
+                    shortcut={TREE_MENU_SHORTCUT.delete}
                   >
-                    {isMultiSelected ? `選択項目を削除 (${targetIds.length})` : '削除 (Delete)'}
+                    {isMultiSelected ? t('tree.menu.deleteN', { count }) : t('tree.menu.delete')}
                   </ContextMenuItem>
                 </>
               );
@@ -425,6 +411,7 @@ export function AnnotationTree() {
 }
 
 function DeleteButton({ name, onDelete }: { name: string; onDelete: () => void }) {
+  const t = useT();
   return (
     <Button
       variant="ghost"
@@ -434,10 +421,10 @@ function DeleteButton({ name, onDelete }: { name: string; onDelete: () => void }
         onDelete();
       }}
       className="w-5 h-5 p-0 hover:bg-danger-base/10 hover:text-danger-base text-text-muted/40 transition-colors"
-      title="削除"
-      aria-label={`${name} を削除`}
+      title={t('tree.menu.delete')}
+      aria-label={t('tree.deleteItem', { name })}
     >
-      <Trash2 size={11} />
+      <Trash2 className="size-icon-sm" />
     </Button>
   );
 }

@@ -47,7 +47,7 @@ export function LabeledNumericInput({
         min={min}
         max={max}
         disabled={disabled}
-        className={cn('h-7 text-[11px]', inputClassName)}
+        className={cn('h-control-sm text-label', inputClassName)}
         onEditStart={onEditStart}
         onEditEnd={onEditEnd}
       />

@@ -7,18 +7,15 @@ import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { ToggleSwitch } from '../common/ToggleSwitch';
 import type { ClipRect, MapLayerClip, ResolvedMapLayer } from '../../../types/store';
 import { boundsToRect, halfOfBounds, mapWorldBounds, type ClipSide } from '../../../utils/mapClip';
+import { InspectorGroup } from '../properties/InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 interface MapClipEditorProps {
   layer: ResolvedMapLayer;
   onChange: (clip: MapLayerClip | null) => void;
 }
 
-const HALVES: { side: ClipSide; label: string }[] = [
-  { side: 'left', label: 'Left half' },
-  { side: 'right', label: 'Right half' },
-  { side: 'bottom', label: 'Bottom half' },
-  { side: 'top', label: 'Top half' },
-];
+const HALVES: readonly ClipSide[] = ['left', 'right', 'bottom', 'top'];
 
 /**
  * Chooses which part of a map instance takes part in drawing and export, as a union of world-space
@@ -26,6 +23,7 @@ const HALVES: { side: ClipSide; label: string }[] = [
  * of the same map (e.g. an L-shape from two rectangles).
  */
 export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
+  const t = useT();
   const bounds = useMemo(() => mapWorldBounds(layer), [layer]);
   const rects = layer.clip?.rects ?? [];
 
@@ -45,22 +43,25 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
     onChange({ rects: rects.map((r, i) => (i === index ? { ...r, ...updates } : r)) });
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold text-text-base flex items-center gap-1.5">
-          <Crop size={12} className="text-primary-base" />
-          Use Area
-        </span>
+    <InspectorGroup
+      id="map.clip"
+      title={
+        <>
+          <Crop className="size-icon-sm shrink-0 text-primary-text" />
+          {t('layers.clip.title')}
+        </>
+      }
+      actions={
         <ToggleSwitch
           checked={layer.clip !== null}
           onChange={(enabled) => {
             if (!enabled && isDrawing) useAppStore.getState().transitionToMode({ mode: 'select' });
             commit(enabled ? { rects: [boundsToRect(bounds)] } : null);
           }}
-          title="Use only part of this map"
+          title={t('layers.clip.toggle')}
         />
-      </div>
-
+      }
+    >
       {layer.clip !== null && (
         <>
           <Button
@@ -70,23 +71,23 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
             className="w-full gap-1.5"
             aria-pressed={isDrawing}
             onClick={toggleDrawing}
-            title="Drag on the canvas to draw the area (Shift+drag adds another area). Drag the handles to resize."
+            title={t('layers.clip.drawTitle')}
           >
-            <SquareDashedMousePointer size={13} />
-            <span>{isDrawing ? 'Done drawing' : 'Draw on canvas'}</span>
+            <SquareDashedMousePointer className="size-icon-sm" />
+            <span>{isDrawing ? t('layers.clip.doneDrawing') : t('layers.clip.draw')}</span>
           </Button>
 
           <div className="grid grid-cols-2 gap-1.5">
-            {HALVES.map(({ side, label }) => (
+            {HALVES.map((side) => (
               <Button
                 key={side}
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="h-7 text-[10px] text-text-muted hover:text-text-base"
+                className="h-7 text-caption text-text-muted hover:text-text-base"
                 onClick={() => setRects([halfOfBounds(bounds, side)])}
               >
-                {label}
+                {t(`layers.clip.half.${side}`)}
               </Button>
             ))}
           </div>
@@ -95,11 +96,13 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
             <div
               key={index}
               role="group"
-              aria-label={`Area ${index + 1}`}
-              className="space-y-1 rounded-md border border-border-base/30 p-1.5"
+              aria-label={t('layers.clip.area', { index: index + 1 })}
+              className="space-y-1 rounded-control border border-border-base p-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-medium text-text-muted">Area {index + 1} (m)</span>
+                <span className="text-caption font-medium text-text-muted">
+                  {t('layers.clip.areaUnit', { index: index + 1 })}
+                </span>
                 <Button
                   type="button"
                   variant="ghost"
@@ -107,28 +110,28 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
                   className="h-5 w-5 text-text-muted hover:text-danger-base disabled:opacity-30"
                   disabled={rects.length <= 1}
                   onClick={() => setRects(rects.filter((_, i) => i !== index))}
-                  title={`Remove area ${index + 1}`}
+                  title={t('layers.clip.removeArea', { index: index + 1 })}
                 >
-                  <Trash2 size={12} />
+                  <Trash2 className="size-icon-sm" />
                 </Button>
               </div>
               <div className="grid grid-cols-4 gap-1">
                 <LabeledNumericInput
-                  label="X"
+                  label={'X'}
                   value={rect.x}
                   step={0.1}
                   onChange={(x) => updateRect(index, { x })}
                   {...historyEditHandlers}
                 />
                 <LabeledNumericInput
-                  label="Y"
+                  label={'Y'}
                   value={rect.y}
                   step={0.1}
                   onChange={(y) => updateRect(index, { y })}
                   {...historyEditHandlers}
                 />
                 <LabeledNumericInput
-                  label="W"
+                  label={'W'}
                   value={rect.width}
                   step={0.1}
                   min={0}
@@ -136,7 +139,7 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
                   {...historyEditHandlers}
                 />
                 <LabeledNumericInput
-                  label="H"
+                  label={'H'}
                   value={rect.height}
                   step={0.1}
                   min={0}
@@ -151,14 +154,14 @@ export function MapClipEditor({ layer, onChange }: MapClipEditorProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-1.5 text-[10px] text-text-muted hover:text-text-base gap-1"
+            className="h-6 px-1.5 text-caption text-text-muted hover:text-text-base gap-1"
             onClick={() => setRects([...rects, boundsToRect(bounds)])}
           >
-            <Plus size={11} />
-            <span>Add area</span>
+            <Plus className="size-icon-sm" />
+            <span>{t('layers.clip.addArea')}</span>
           </Button>
         </>
       )}
-    </div>
+    </InspectorGroup>
   );
 }

@@ -26,7 +26,7 @@ const twoItems = () =>
 describe('AnnotationTree', () => {
   it('renders the empty state when there are no annotations', () => {
     renderWithStore(<AnnotationTree />);
-    expect(screen.getByText(/アノテーションがありません/)).toBeInTheDocument();
+    expect(screen.getByText(/No annotations yet/)).toBeInTheDocument();
   });
 
   it('lists the annotations, and selecting one opens the inspector', () => {
@@ -60,7 +60,7 @@ describe('AnnotationTree', () => {
   it('starts placing annotations with the Add button', () => {
     renderWithStore(<AnnotationTree />);
 
-    fireEvent.click(screen.getByTitle('アノテーション配置モードを開始'));
+    fireEvent.click(screen.getByTitle('Start placing annotations'));
 
     expect(getAppState().isAnnotationEditMode).toBe(true);
   });
@@ -69,7 +69,7 @@ describe('AnnotationTree', () => {
     renderWithStore(<AnnotationTree />, { ...twoItems(), selectedAnnotationIds: ['point-1', 'line-1'] });
 
     fireEvent.contextMenu(screen.getByText('Start Point'));
-    fireEvent.click(screen.getByText(/選択項目をグループ化 \(2\)/));
+    fireEvent.click(screen.getByText('Group Selected (2)'));
 
     const { rootAnnotationIds, annotationGroups } = getAppState();
     expect(rootAnnotationIds).toHaveLength(1);
@@ -98,7 +98,7 @@ describe('AnnotationTree', () => {
   it('deletes an annotation with the row button', () => {
     renderWithStore(<AnnotationTree />, twoItems());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start Point を削除' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Start Point' }));
 
     expect(getAppState().annotationObjects['point-1']).toBeUndefined();
   });
@@ -119,27 +119,25 @@ describe('AnnotationTree', () => {
       renderWithStore(<AnnotationTree />, { ...grouped(), selectedAnnotationIds: ['child-pt'] });
 
       expect(screen.getByText('Child Annotation')).toBeInTheDocument();
-      expect(within(rowOf('ROI Group')).queryByTitle('選択中の項目を含んでいます')).not.toBeInTheDocument();
+      expect(within(rowOf('ROI Group')).queryByTitle('Contains selected items')).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'ROI Group を折りたたむ' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse ROI Group' }));
 
       expect(screen.queryByText('Child Annotation')).not.toBeInTheDocument();
-      expect(within(rowOf('ROI Group')).getByTitle('選択中の項目を含んでいます')).toBeInTheDocument();
+      expect(within(rowOf('ROI Group')).getByTitle('Contains selected items')).toBeInTheDocument();
     });
 
     it('hiding the group keeps the visibility of what it holds, and showing it brings back the same', () => {
       renderWithStore(<AnnotationTree />, { ...grouped(), selectedAnnotationIds: ['child-pt'] });
 
-      fireEvent.click(screen.getByRole('button', { name: 'ROI Group を非表示にする' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Hide ROI Group' }));
 
       expect(getAppState().annotationGroups['grp-roi'].visible).toBe(false);
       expect(getAppState().annotationObjects['child-pt'].visible).toBe(true);
       expect(getAppState().annotationObjects['hidden-pt'].visible).toBe(false);
-      expect(
-        within(rowOf('Child Annotation')).getByTitle('上のグループが非表示のため表示されていません'),
-      ).toBeVisible();
+      expect(within(rowOf('Child Annotation')).getByTitle('Not shown because a group above is hidden')).toBeVisible();
 
-      fireEvent.click(screen.getByRole('button', { name: 'ROI Group を表示する' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Show ROI Group' }));
 
       expect(getAppState().annotationObjects['child-pt'].visible).toBe(true);
       expect(getAppState().annotationObjects['hidden-pt'].visible).toBe(false);
@@ -151,7 +149,7 @@ describe('AnnotationTree', () => {
 
     fireEvent.contextMenu(container.firstChild as HTMLElement, { clientX: 150, clientY: 250 });
 
-    expect(screen.getByText('貼り付け (Paste)')).toBeInTheDocument();
-    expect(screen.getByText('グループで貼り付け')).toBeInTheDocument();
+    expect(screen.getByText('Paste')).toBeInTheDocument();
+    expect(screen.getByText('Paste as Group')).toBeInTheDocument();
   });
 });

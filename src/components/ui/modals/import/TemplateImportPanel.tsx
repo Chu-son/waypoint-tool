@@ -19,6 +19,7 @@ import { notify, notifyError } from '../../../../services/notify';
 import { applyTemplateImport, type TemplateImportAction } from '../../../../services/templateImport';
 import { diffLines } from '../../../../utils/diff/lineDiff';
 import { diffTemplates } from '../../../../utils/import/projectImportPlan';
+import { useT } from '../../../../hooks/useT';
 import { templatePropertiesText } from './diffRows';
 import type { ImportPanelProps } from './types';
 
@@ -27,6 +28,7 @@ import type { ImportPanelProps } from './types';
  * 同じ名前のテンプレートがあれば内容の差分を見せ、上書きするか別のテンプレートとして追加するかを選ばせる。
  */
 export function TemplateImportPanel({ onClose }: ImportPanelProps) {
+  const t = useT();
   const exportTemplates = useAppStore((state) => state.exportTemplates);
   const [filePath, setFilePath] = useState<string | null>(null);
   const [data, setData] = useState<TemplateFileData | null>(null);
@@ -39,6 +41,7 @@ export function TemplateImportPanel({ onClose }: ImportPanelProps) {
     [data, exportTemplates],
   );
   const match = item?.match;
+  const matchScope = match?.scope === 'local' ? 'local' : 'global';
 
   const handleSelectFile = async () => {
     const path = await pickImportFile(IMPORT_FILE_FILTERS.template);
@@ -46,14 +49,14 @@ export function TemplateImportPanel({ onClose }: ImportPanelProps) {
     setFilePath(path);
     try {
       const file = await readTemplateFile(path);
-      const existing = exportTemplates.find((t) => t.name === file.name);
+      const existing = exportTemplates.find((tpl) => tpl.name === file.name);
       setData(file);
       setAction(existing ? 'overwrite' : 'add');
       setName(existing ? `${file.name} (Imported)` : file.name);
       setScope('global');
     } catch (err) {
       setData(null);
-      void notifyError(err instanceof ImportFileError ? err.message : `読み込みに失敗しました。\n詳細: ${String(err)}`);
+      void notifyError(err instanceof ImportFileError ? err.message : t('import.readFailed', { error: String(err) }));
     }
   };
 
@@ -61,7 +64,7 @@ export function TemplateImportPanel({ onClose }: ImportPanelProps) {
     if (!data) return;
     if (action === 'overwrite' && match) applyTemplateImport(data, { action: 'overwrite', match });
     else applyTemplateImport(data, { action: 'add', name: name.trim() || data.name, scope });
-    void notify('テンプレートを取り込みました。');
+    void notify(t('import.tpl.imported'));
     onClose();
   };
 
@@ -82,60 +85,57 @@ export function TemplateImportPanel({ onClose }: ImportPanelProps) {
     <>
       <ModalContent className="space-y-6 p-6">
         <div className="space-y-3">
-          <FieldLabel>Source File</FieldLabel>
-          <BrowseInput value={filePath ?? ''} placeholder="No file selected" onBrowseClick={handleSelectFile} />
+          <FieldLabel>{t('import.sourceFile')}</FieldLabel>
+          <BrowseInput value={filePath ?? ''} placeholder={t('import.noFile')} onBrowseClick={handleSelectFile} />
         </div>
 
         {data && item && (
           <div className="space-y-4">
             {!match && (
-              <AlertBox variant="info" title={`"${data.name}" is a new template`}>
-                No template with this name exists yet.
+              <AlertBox variant="info" title={t('import.tpl.new', { name: data.name })}>
+                {t('import.tpl.newBody')}
               </AlertBox>
             )}
             {match && isIdentical && (
-              <AlertBox variant="success" title={`"${data.name}" is already up to date`}>
-                The {match.scope === 'local' ? 'local' : 'global'} template with this name has the same content.
+              <AlertBox variant="success" title={t('import.tpl.upToDate', { name: data.name })}>
+                {t(`import.tpl.upToDateBody.${matchScope}`)}
               </AlertBox>
             )}
             {match && !isIdentical && (
-              <AlertBox
-                variant="warning"
-                title={`A ${match.scope === 'local' ? 'local' : 'global'} template named "${data.name}" already exists`}
-              >
-                Review the changes below, then choose whether to overwrite it or to add the file as a new template.
+              <AlertBox variant="warning" title={t(`import.tpl.exists.${matchScope}`, { name: data.name })}>
+                {t('import.tpl.existsBody')}
               </AlertBox>
             )}
 
             {templateDiff && (
               <div className="space-y-3">
-                <FieldLabel>Properties</FieldLabel>
-                <TextDiffView lines={templateDiff.properties} aria-label="Property changes" />
-                <FieldLabel>Content</FieldLabel>
-                <TextDiffView lines={templateDiff.content} aria-label="Content changes" />
+                <FieldLabel>{t('import.tpl.properties')}</FieldLabel>
+                <TextDiffView lines={templateDiff.properties} aria-label={t('import.tpl.propertyChanges')} />
+                <FieldLabel>{t('import.tpl.content')}</FieldLabel>
+                <TextDiffView lines={templateDiff.content} aria-label={t('import.tpl.contentChanges')} />
               </div>
             )}
 
             {match && !isIdentical && (
               <fieldset className="space-y-1.5">
-                <legend className="sr-only">Import action</legend>
-                <label className="flex items-center gap-2 cursor-pointer text-[13px] text-text-base">
+                <legend className="sr-only">{t('import.tpl.action')}</legend>
+                <label className="flex items-center gap-2 cursor-pointer text-body text-text-base">
                   <input
                     type="radio"
                     name="templateImportAction"
                     checked={action === 'overwrite'}
                     onChange={() => setAction('overwrite')}
                   />
-                  Overwrite the existing template
+                  {t('import.tpl.overwrite')}
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer text-[13px] text-text-base">
+                <label className="flex items-center gap-2 cursor-pointer text-body text-text-base">
                   <input
                     type="radio"
                     name="templateImportAction"
                     checked={action === 'add'}
                     onChange={() => setAction('add')}
                   />
-                  Add as a new template
+                  {t('import.tpl.add')}
                 </label>
               </fieldset>
             )}
@@ -143,18 +143,18 @@ export function TemplateImportPanel({ onClose }: ImportPanelProps) {
             {action === 'add' && (
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <FieldLabel htmlFor="template-import-name">Name</FieldLabel>
+                  <FieldLabel htmlFor="template-import-name">{t('import.tpl.name')}</FieldLabel>
                   <Input id="template-import-name" value={name} onChange={(e) => setName(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <FieldLabel htmlFor="template-import-scope">Scope</FieldLabel>
+                  <FieldLabel htmlFor="template-import-scope">{t('import.tpl.scope')}</FieldLabel>
                   <Select
                     id="template-import-scope"
                     value={scope}
                     onChange={(e) => setScope(e.target.value as 'global' | 'local')}
                   >
-                    <option value="global">Global (all projects)</option>
-                    <option value="local">Local (this project only)</option>
+                    <option value="global">{t('import.tpl.scope.global')}</option>
+                    <option value="local">{t('import.tpl.scope.local')}</option>
                   </Select>
                 </div>
               </div>
@@ -165,10 +165,10 @@ export function TemplateImportPanel({ onClose }: ImportPanelProps) {
 
       <ModalFooter>
         <Button variant="ghost" onClick={onClose} className="px-6 text-text-muted font-bold">
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button onClick={handleImport} disabled={!data || (isIdentical && action === 'overwrite')}>
-          Import
+          {t('common.import')}
         </Button>
       </ModalFooter>
     </>

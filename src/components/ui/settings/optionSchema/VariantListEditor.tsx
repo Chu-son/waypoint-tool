@@ -4,6 +4,7 @@ import { Input } from '../../common/Input';
 import { FieldLabel } from '../../common/FieldLabel';
 import { cn } from '../../../../utils/cn';
 import { FieldListEditor } from './FieldListEditor';
+import { useT } from '../../../../hooks/useT';
 import type { VariantDef } from '../../../../types/options';
 
 /** union の discriminator（判別キー）に対する値ごとの、バリアント一覧を編集する。 */
@@ -21,6 +22,7 @@ export function VariantListEditor({
   parentScope: string;
   isAppliedAndUnchanged: boolean;
 }) {
+  const t = useT();
   const handleAdd = () => {
     onChange([...variants, { value: `variant_${variants.length + 1}`, fields: [] }]);
   };
@@ -38,41 +40,41 @@ export function VariantListEditor({
       {variants.map((variant, i) => {
         const isDuplicate = variants.filter((v) => v.value === variant.value).length > 1;
         return (
-          <div key={i} className="bg-surface-panel/30 border border-border-base/30 rounded-lg p-3 space-y-2">
+          <div key={i} className="bg-surface-group border border-border-group rounded-group p-3 space-y-2">
             <div className="flex gap-2 items-center">
               <div className="flex-1 space-y-1">
-                <FieldLabel>Variant Value</FieldLabel>
+                <FieldLabel>{t('optionSchema.variantValue')}</FieldLabel>
                 <Input
                   type="text"
-                  aria-label="Variant value"
+                  aria-label={t('optionSchema.aria.variantValue')}
                   value={variant.value}
                   onChange={(e) => handleUpdate(i, { value: e.target.value.trim() })}
                   className={cn(
-                    'h-7 text-[12px] font-mono',
+                    'h-7 text-label font-mono',
                     isDuplicate || variant.value.trim() === '' ? 'border-danger-base ring-danger-base/20' : '',
                   )}
-                  placeholder="e.g. wait"
+                  placeholder={t('optionSchema.variantPlaceholder')}
                 />
               </div>
               <div className="flex-1 space-y-1">
-                <FieldLabel>Label (optional)</FieldLabel>
+                <FieldLabel>{t('optionSchema.labelOptional')}</FieldLabel>
                 <Input
                   type="text"
-                  aria-label={`${variant.value} label`}
+                  aria-label={t('optionSchema.aria.label', { field: variant.value })}
                   value={variant.label || ''}
                   onChange={(e) => handleUpdate(i, { label: e.target.value })}
-                  className="h-7 text-[12px]"
-                  placeholder="e.g. Wait"
+                  className="h-7 text-label"
+                  placeholder={t('optionSchema.variantLabelPlaceholder')}
                 />
               </div>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Remove variant ${variant.value}`}
+                aria-label={t('optionSchema.aria.removeVariant', { value: variant.value })}
                 onClick={() => handleRemove(i)}
                 className="mt-4 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
               >
-                <Trash2 size={13} />
+                <Trash2 className="size-icon-sm" />
               </Button>
             </div>
             <FieldListEditor
@@ -81,13 +83,13 @@ export function VariantListEditor({
               definitionNames={definitionNames}
               parentScope={`${parentScope}.variants.${variant.value}`}
               isAppliedAndUnchanged={isAppliedAndUnchanged}
-              addLabel="Add Field to Variant"
+              addLabel={t('optionSchema.addFieldToVariant')}
             />
           </div>
         );
       })}
       <Button variant="secondary" size="xs" onClick={handleAdd}>
-        <Plus size={12} className="mr-1" /> Add Variant
+        <Plus className="size-icon-sm mr-1" /> {t('optionSchema.addVariant')}
       </Button>
     </div>
   );

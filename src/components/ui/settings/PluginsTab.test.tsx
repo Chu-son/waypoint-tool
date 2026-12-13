@@ -41,6 +41,17 @@ describe('PluginsTab', () => {
     expect(screen.getByText('Pipeline')).toBeInTheDocument();
   });
 
+  it('shows the plugin list in Japanese when the interface language is Japanese', () => {
+    renderWithStore(<PluginsTab bundledSdkVersion="1.0.0" globalPythonPath="/usr/bin/python3" />, {
+      language: 'ja',
+      plugins: { [libPlugin.id]: libPlugin },
+      pluginSettings: [settingFor(libPlugin, 0)],
+    });
+    expect(screen.getByText('インストール済みのプラグイン')).toBeInTheDocument();
+    expect(screen.getByText('共有ライブラリ')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('全体の設定: /usr/bin/python3')).toBeInTheDocument();
+  });
+
   it('labels preinstalled plugins, and only those', () => {
     renderWithStore(<PluginsTab bundledSdkVersion="1.0.0" globalPythonPath="/usr/bin/python3" />, {
       plugins: { [pythonPlugin.id]: { ...pythonPlugin, is_builtin: true }, [libPlugin.id]: libPlugin },
@@ -72,7 +83,7 @@ describe('PluginsTab', () => {
 
     await waitFor(() => expect(BackendAPI.checkPythonPackages).toHaveBeenCalledWith('/usr/bin/python3', ['numpy']));
 
-    fireEvent.click(await screen.findByRole('button', { name: /Setup venv \(仮想環境の作成\)/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Setup venv/i }));
 
     expect(screen.getByText(/Virtual Environment Setup - Python Generator/i)).toBeInTheDocument();
   });
@@ -125,7 +136,7 @@ describe('PluginsTab', () => {
       expect(getAppState().pluginSettings).toContainEqual(
         expect.objectContaining({ id: 'new_plugin', path: '/path/to/new_plugin' }),
       );
-      expect(alert).toHaveBeenCalledWith("Plugin 'New Custom Plugin' をインポートしました。");
+      expect(alert).toHaveBeenCalledWith('Imported plugin "New Custom Plugin".');
     });
 
     it('imports every plugin found under a parent directory', async () => {
@@ -141,7 +152,7 @@ describe('PluginsTab', () => {
       await waitFor(() => expect(getAppState().plugins.plugin_b).toEqual(pluginB));
       expect(getAppState().plugins.plugin_a).toEqual(pluginA);
       expect(getAppState().pluginSettings.map((s) => s.id)).toEqual(expect.arrayContaining(['plugin_a', 'plugin_b']));
-      expect(alert).toHaveBeenCalledWith(expect.stringContaining('2 個のプラグインを一括インポートしました'));
+      expect(alert).toHaveBeenCalledWith(expect.stringContaining('Imported 2 plugins'));
     });
 
     it('tells the user when the folder contains no plugins', async () => {
@@ -153,9 +164,7 @@ describe('PluginsTab', () => {
       fireEvent.click(screen.getByRole('button', { name: /Add Folder/i }));
 
       await waitFor(() =>
-        expect(alert).toHaveBeenCalledWith(
-          '指定されたディレクトリに有効なプラグイン (manifest.json) が見つかりませんでした。',
-        ),
+        expect(alert).toHaveBeenCalledWith('No valid plugin (manifest.json) was found in the selected folder.'),
       );
       expect(Object.keys(getAppState().plugins)).toHaveLength(3);
     });

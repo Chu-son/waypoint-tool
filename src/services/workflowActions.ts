@@ -4,6 +4,7 @@ import type { AnnotationToolType } from '../types/ui';
 import { v4 as uuidv4 } from 'uuid';
 import { importMapFromDialog } from './mapImport';
 import { notify } from './notify';
+import { t } from '../utils/i18n/translate';
 
 export type WorkflowActionHandler = (store: AppState, args?: any) => Promise<void> | void;
 
@@ -273,17 +274,17 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
       const availableIds = Object.keys(plugins);
       const availableMsg =
         availableIds.length > 0
-          ? `\n\n利用可能なプラグイン一覧:\n- ${availableIds.join('\n- ')}`
-          : '\n\n(利用可能なプラグインがロードされていません)';
+          ? `\n\n${t('pluginRun.available', { list: availableIds.join('\n- ') })}`
+          : `\n\n${t('pluginRun.noneLoaded')}`;
       console.warn(`[WorkflowAction] Plugin not found: ${pluginId}`, availableIds);
-      void notify(`プラグインが見つかりません: ${pluginId || '(未指定)'}${availableMsg}`);
+      void notify(`${t('pluginRun.notFound', { id: pluginId || t('pluginRun.unspecified') })}${availableMsg}`);
       return;
     }
 
     try {
       await store.runWithLoading(
         {
-          message: 'プラグインを実行中...',
+          message: t('plugin.params.running'),
           detail: plugin.manifest.name || plugin.id,
           blocking: true,
         },
@@ -334,7 +335,7 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
       );
     } catch (err) {
       console.error('Failed to run plugin in workflow action:', err);
-      void notify(`プラグイン実行に失敗しました:\n${String(err)}`);
+      void notify(t('pluginRun.failed', { error: String(err) }));
     }
   },
 

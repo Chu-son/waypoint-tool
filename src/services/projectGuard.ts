@@ -1,5 +1,6 @@
 import { DialogAPI } from '../api';
 import { useAppStore } from '../stores/appStore';
+import { t } from '../utils/i18n/translate';
 
 /**
  * Checks whether there are unsaved changes in the project.
@@ -8,8 +9,8 @@ import { useAppStore } from '../stores/appStore';
  */
 export async function confirmDiscardChanges(): Promise<boolean> {
   if (!useAppStore.getState().isDirty) return true;
-  return await DialogAPI.ask('未保存の変更があります。破棄して続行しますか？', {
-    title: '未保存の変更の確認',
+  return await DialogAPI.ask(t('project.unsavedConfirm'), {
+    title: t('project.unsavedTitle'),
     kind: 'warning',
   });
 }

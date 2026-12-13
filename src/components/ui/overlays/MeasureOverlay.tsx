@@ -3,10 +3,12 @@ import { useAppStore } from '../../../stores/appStore';
 import { FloatingActionBanner, FloatingBannerAction } from '../common/FloatingActionBanner';
 import { ToggleSwitch } from '../common/ToggleSwitch';
 import { Ruler, BookmarkPlus, RotateCcw, Check } from 'lucide-react';
+import { useT } from '../../../hooks/useT';
 import { computeDistance } from '../../../stores/slices/measureSlice';
 import { useResponsiveContainer } from '../../../hooks/useResponsiveContainer';
 
 export function MeasureOverlay() {
+  const t = useT();
   const activeTool = useAppStore((state) => state.activeTool);
   const appMode = useAppStore((state) => state.appMode);
   const transitionToMode = useAppStore((state) => state.transitionToMode);
@@ -81,15 +83,15 @@ export function MeasureOverlay() {
   let subtitle: string | undefined;
   if (!p1) {
     if (isAltPressed) {
-      subtitle = isCompact ? 'Alt吸着: オブジェクトをクリック' : 'Alt吸着中: オブジェクトをクリックして始点を指定';
+      subtitle = isCompact ? t('measure.snapCompact') : t('measure.snapStart');
     } else {
-      subtitle = isCompact ? undefined : 'クリック: 任意点 / [Alt]+クリック: オブジェクト吸着';
+      subtitle = isCompact ? undefined : t('measure.idle');
     }
   } else if (!isCommitted) {
     if (isAltPressed) {
-      subtitle = isCompact ? 'Alt吸着: オブジェクトをクリック' : 'Alt吸着中: オブジェクトをクリックして終点を確定';
+      subtitle = isCompact ? t('measure.snapCompact') : t('measure.snapEnd');
     } else {
-      subtitle = isCompact ? '2点目を指定' : '2点目をクリックして距離を確定（[Alt]+クリックで吸着、Escでキャンセル）';
+      subtitle = isCompact ? t('measure.secondCompact') : t('measure.second');
     }
   } else {
     const p1Label = p1.objectName ? `${p1.objectName}` : `(${p1.x.toFixed(2)}, ${p1.y.toFixed(2)})`;
@@ -98,54 +100,54 @@ export function MeasureOverlay() {
       : measureEndPoint
         ? `(${measureEndPoint.x.toFixed(2)}, ${measureEndPoint.y.toFixed(2)})`
         : '';
-    subtitle = isCompact ? undefined : `始点: ${p1Label} → 終点: ${p2Label}`;
+    subtitle = isCompact ? undefined : t('measure.result', { start: p1Label, end: p2Label });
   }
 
   const actions: FloatingBannerAction[] = [
     {
-      label: savedSuccess ? '保存完了' : '保存',
-      icon: <BookmarkPlus size={14} />,
+      label: savedSuccess ? t('measure.saved') : t('common.save'),
+      icon: <BookmarkPlus className="size-icon-sm" />,
       variant: savedSuccess ? 'primary' : 'secondary',
       disabled: !isCommitted,
       onClick: handleManualSave,
-      title: '現在の計測結果をLineアノテーションとして保存',
+      title: t('measure.saveTitle'),
     },
     {
-      label: 'クリア',
-      icon: <RotateCcw size={14} />,
+      label: t('common.clear'),
+      icon: <RotateCcw className="size-icon-sm" />,
       variant: 'ghost',
       onClick: resetMeasure,
-      title: '計測をクリアしてやり直す',
+      title: t('measure.clearTitle'),
     },
     {
-      label: '完了',
-      icon: <Check size={14} />,
+      label: t('common.done'),
+      icon: <Check className="size-icon-sm" />,
       variant: 'primary',
       onClick: handleClose,
-      title: '計測を終了して選択ツールに戻る',
+      title: t('measure.exitTitle'),
     },
   ];
 
   return (
     <FloatingActionBanner
       ref={containerRef}
-      icon={<Ruler size={16} className="text-primary-base animate-pulse" />}
+      icon={<Ruler className="size-icon-md text-primary-text animate-pulse" />}
       title={
         isAltPressed
           ? isCompact
-            ? '距離計測 [Alt吸着]'
-            : '実寸距離計測 [Alt吸着]'
+            ? t('measure.titleSnapCompact')
+            : t('measure.titleSnap')
           : isCompact
-            ? '距離計測'
-            : '実寸距離計測 (Measure)'
+            ? t('measure.titleCompact')
+            : t('measure.title')
       }
       subtitle={subtitle}
       valueDisplay={distance !== null ? `${distance.toFixed(decimalPrecision)} m` : '--- m'}
       statusText={
-        <div className="flex items-center gap-2 border-l border-border-base/30 pl-2">
+        <div className="flex items-center gap-2 border-l border-border-base pl-2">
           {isAltPressed && (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 animate-pulse whitespace-nowrap">
-              Alt 吸着中
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded-control text-caption font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 animate-pulse whitespace-nowrap">
+              {t('measure.altSnapping')}
             </span>
           )}
           <div
@@ -155,10 +157,10 @@ export function MeasureOverlay() {
             <ToggleSwitch
               checked={autoSaveMeasureAnnotation}
               onChange={setAutoSaveMeasureAnnotation}
-              title="2点確定時にアノテーション(Line)として自動保存"
+              title={t('measure.autoSaveTitle')}
             />
-            <span className="text-[11px] text-text-muted whitespace-nowrap">
-              {isCompact ? '自動保存' : 'アノテーション保存'}
+            <span className="text-caption text-text-muted whitespace-nowrap">
+              {isCompact ? t('measure.autoSaveCompact') : t('measure.autoSave')}
             </span>
           </div>
         </div>

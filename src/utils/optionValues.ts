@@ -1,4 +1,5 @@
 import type { FieldDef, OptionValue, PresetDef, PresetRef, ScalarType, TypeSpec } from '../types/options';
+import { t } from './i18n/translate';
 
 export const isPlainObject = (v: unknown): v is Record<string, OptionValue> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
@@ -137,48 +138,50 @@ export function validateValue(spec: TypeSpec, value: unknown, path = ''): ValueV
   if (value === undefined || value === '') return [];
 
   if (isActivePresetRef(spec, value)) {
-    return findPresetByName(spec, value.$preset) ? [] : [{ path, message: `未定義のプリセットです: ${value.$preset}` }];
+    return findPresetByName(spec, value.$preset)
+      ? []
+      : [{ path, message: t('valueCheck.unknownPreset', { name: value.$preset }) }];
   }
   if (spec.preset_only) {
-    return [{ path, message: 'プリセットから選択してください。' }];
+    return [{ path, message: t('valueCheck.presetOnly') }];
   }
 
   switch (spec.type) {
     case 'integer':
       return isNaN(Number(value)) || !Number.isInteger(Number(value))
-        ? [{ path, message: '整数を入力してください。' }]
+        ? [{ path, message: t('valueCheck.integer') }]
         : [];
     case 'float':
-      return isNaN(Number(value)) ? [{ path, message: '数値を入力してください。' }] : [];
+      return isNaN(Number(value)) ? [{ path, message: t('valueCheck.number') }] : [];
     case 'boolean': {
       const str = String(value).toLowerCase();
-      return str === 'true' || str === 'false' ? [] : [{ path, message: 'true/false を入力してください。' }];
+      return str === 'true' || str === 'false' ? [] : [{ path, message: t('valueCheck.boolean') }];
     }
     case 'string': {
       if (spec.enum_values && spec.enum_values.length > 0 && !spec.enum_values.includes(String(value))) {
-        return [{ path, message: `次のいずれかを指定してください: ${spec.enum_values.join(', ')}` }];
+        return [{ path, message: t('valueCheck.enum', { values: spec.enum_values.join(', ') }) }];
       }
       return [];
     }
     case 'list': {
-      if (!Array.isArray(value)) return [{ path, message: 'リストを入力してください。' }];
+      if (!Array.isArray(value)) return [{ path, message: t('valueCheck.list') }];
       const itemSpec: TypeSpec = spec.item ?? { type: 'string' };
       return value.flatMap((v, i) => validateValue(itemSpec, v, `${path}[${i}]`));
     }
     case 'object': {
-      if (!isPlainObject(value)) return [{ path, message: 'オブジェクトを入力してください。' }];
+      if (!isPlainObject(value)) return [{ path, message: t('valueCheck.object') }];
       return (spec.fields ?? []).flatMap((f) => validateField(f, value[f.name], `${path}.${f.name}`));
     }
     case 'map': {
-      if (!isPlainObject(value)) return [{ path, message: 'オブジェクトを入力してください。' }];
+      if (!isPlainObject(value)) return [{ path, message: t('valueCheck.object') }];
       const valueSpec: TypeSpec = spec.value_type ?? { type: 'any' };
       return Object.keys(value).flatMap((k) => validateValue(valueSpec, value[k], `${path}.${k}`));
     }
     case 'union': {
-      if (!isPlainObject(value)) return [{ path, message: 'オブジェクトを入力してください。' }];
+      if (!isPlainObject(value)) return [{ path, message: t('valueCheck.object') }];
       const variantValue = getVariantValue(spec, value);
       const variant = findVariant(spec, variantValue);
-      if (!variant) return [{ path, message: `未知のバリアントです: ${String(variantValue)}` }];
+      if (!variant) return [{ path, message: t('valueCheck.unknownVariant', { value: String(variantValue) }) }];
       return variant.fields.flatMap((f) => validateField(f, value[f.name], `${path}.${f.name}`));
     }
     default:
@@ -198,7 +201,7 @@ export function isValueValid(spec: TypeSpec, value: unknown): boolean {
  */
 export function validateField(field: FieldDef, value: OptionValue | undefined, path = ''): ValueValidationError[] {
   if (field.required && value === undefined && field.default === undefined) {
-    return [{ path, message: `${field.label || field.name} は必須です。` }];
+    return [{ path, message: t('valueCheck.required', { name: field.label || field.name }) }];
   }
   return validateValue(field, value, path);
 }
@@ -351,7 +354,7 @@ export function summarizeValue(spec: TypeSpec, value: OptionValue | undefined): 
   if (value === undefined || value === null) return '';
   if (isActivePresetRef(spec, value)) {
     const preset = findPresetByName(spec, value.$preset);
-    return preset ? (preset.label ?? preset.name) : `[未定義のプリセット: ${value.$preset}]`;
+    return preset ? (preset.label ?? preset.name) : t('valueCheck.unknownPresetSummary', { name: value.$preset });
   }
   switch (spec.type) {
     case 'list': {
@@ -366,7 +369,7 @@ export function summarizeValue(spec: TypeSpec, value: OptionValue | undefined): 
     case 'object':
       return '{...}';
     case 'map':
-      return isPlainObject(value) ? `{${Object.keys(value).length} keys}` : '{...}';
+      return isPlainObject(value) ? `{${t('optionValue.keyCount', { count: Object.keys(value).length })}}` : '{...}';
     case 'any':
       return typeof value === 'object' ? JSON.stringify(value) : String(value);
     default:

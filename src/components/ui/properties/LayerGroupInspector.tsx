@@ -6,9 +6,11 @@ import { descendantLayerIds, idsHiddenByGroups } from '../../../utils/layerTree'
 import { confirmRemoveLayerItems, ungroupLayerItems } from '../../../services/layerCommands';
 import { LayerGroupPoseSection } from './LayerGroupPoseSection';
 import { LayerInspectorHeader } from './LayerInspectorHeader';
+import { useT } from '../../../hooks/useT';
 
 /** Inspector of one layer group: name, visibility, what it holds. */
 export function LayerGroupInspector({ id }: { id: string }) {
+  const t = useT();
   const rootLayerIds = useAppStore((state) => state.rootLayerIds);
   const layerGroups = useAppStore((state) => state.layerGroups);
   const mapLayers = useAppStore((state) => state.mapLayers);
@@ -28,8 +30,8 @@ export function LayerGroupInspector({ id }: { id: string }) {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
       <LayerInspectorHeader
-        icon={<Folder size={16} className="text-accent-anchor" />}
-        kind="Layer Group"
+        icon={<Folder className="size-icon-md text-accent-anchor" />}
+        kind={t('inspector.layer.kindGroup')}
         name={group.name}
         onRename={(name) => renameLayerGroup(id, name)}
         visible={group.visible}
@@ -39,32 +41,34 @@ export function LayerGroupInspector({ id }: { id: string }) {
       />
 
       <div className="space-y-2">
-        <p className="text-[11px] text-text-muted">
-          {`レイヤー ${contents.length} 枚（マップ ${mapCount}・カスタム ${contents.length - mapCount}）`}
-          {subgroupCount > 0 && ` / サブグループ ${subgroupCount}`}
+        <p className="text-caption text-text-muted">
+          {t('inspector.layer.groupContents', {
+            count: contents.length,
+            maps: mapCount,
+            custom: contents.length - mapCount,
+          })}
+          {subgroupCount > 0 && t('inspector.layer.subgroups', { count: subgroupCount })}
         </p>
-        <p className="text-[10px] text-text-muted/80">
-          グループを非表示にすると、中のレイヤーは描画・プレビュー・エクスポートから外れます。各レイヤーの表示設定は保たれます。
-        </p>
+        <p className="text-caption text-text-muted/80">{t('inspector.layer.groupHint')}</p>
         <div className="grid grid-cols-2 gap-1.5">
           <Button
             variant="secondary"
             size="sm"
-            className="h-7 text-[11px] gap-1"
+            className="h-7 text-caption gap-1"
             disabled={contents.length === 0}
             onClick={() => setSelection({ type: 'layers', ids: contents, selectedObjectId: null })}
           >
-            <BoxSelect size={12} />
-            中のレイヤーを選択
+            <BoxSelect className="size-icon-sm" />
+            {t('inspector.layer.selectContents')}
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            className="h-7 text-[11px] gap-1"
+            className="h-7 text-caption gap-1"
             onClick={() => ungroupLayerItems([id])}
           >
-            <Unlink size={12} />
-            グループ解除
+            <Unlink className="size-icon-sm" />
+            {t('tree.menu.ungroup')}
           </Button>
         </div>
       </div>

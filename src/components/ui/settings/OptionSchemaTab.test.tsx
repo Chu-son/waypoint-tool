@@ -276,7 +276,7 @@ describe('OptionSchemaTab Definitions (named, reusable types)', () => {
 
     await user.click(screen.getByRole('button', { name: /Apply/ }));
 
-    expect(message).toHaveBeenCalledWith(expect.stringContaining('循環'), undefined);
+    expect(message).toHaveBeenCalledWith(expect.stringContaining('Circular'), undefined);
     expect(getAppState().optionsSchema).toBeNull();
   });
 
@@ -374,16 +374,16 @@ describe('OptionSchemaTab Presets', () => {
 
     // node-1 は既に参照済みで使用中1件。node-2 は値が一致するだけ（未参照）なので、まだ「使用中」には数えないが、
     // 置換候補として1件示す。
-    expect(screen.getByText(/使用中: 1件/)).toBeInTheDocument();
-    expect(screen.getByText(/一致する未参照の値: 1件/)).toBeInTheDocument();
+    expect(screen.getByText(/In use: 1\b/)).toBeInTheDocument();
+    expect(screen.getByText(/matching unreferenced values: 1\b/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /一致する値を参照に置換/ }));
+    await user.click(screen.getByRole('button', { name: /Replace matching values with references/ }));
 
     expect(getAppState().nodes['node-1'].options).toEqual({ tolerance: { $preset: 'small' } });
     expect(getAppState().nodes['node-2'].options).toEqual({ tolerance: { $preset: 'small' } });
     expect(getAppState().nodes['node-3'].options).toEqual({ tolerance: 0.9 });
     // 置換後は node-2 も参照になったので、使用件数の表示は2件に更新される。
-    expect(screen.getByText(/使用中: 2件/)).toBeInTheDocument();
+    expect(screen.getByText(/In use: 2\b/)).toBeInTheDocument();
   });
 
   it('does not show usage counts while there are unapplied local edits', async () => {
@@ -397,8 +397,8 @@ describe('OptionSchemaTab Presets', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add Field' }));
 
-    expect(screen.queryByText(/使用中:/)).not.toBeInTheDocument();
-    expect(screen.getAllByText(/Apply 後に使用件数・一括置換を利用できます。/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/In use:/)).not.toBeInTheDocument();
+    expect(screen.getAllByText('Apply the schema to see usage counts and replace values.').length).toBeGreaterThan(0);
   });
 
   it('shares one preset panel for every ref to the same definition, and counts usage across all of them', async () => {
@@ -419,10 +419,10 @@ describe('OptionSchemaTab Presets', () => {
     });
 
     // まだ参照は無い（使用中0件）が、node-1 の値が「quick」に一致するので置換候補は1件。
-    expect(screen.getByText(/使用中: 0件/)).toBeInTheDocument();
-    expect(screen.getByText(/一致する未参照の値: 1件/)).toBeInTheDocument();
+    expect(screen.getByText(/In use: 0\b/)).toBeInTheDocument();
+    expect(screen.getByText(/matching unreferenced values: 1\b/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /一致する値を参照に置換/ }));
+    await user.click(screen.getByRole('button', { name: /Replace matching values with references/ }));
 
     expect(getAppState().nodes['node-1'].options).toEqual({ action: { $preset: 'quick' } });
   });
@@ -440,7 +440,7 @@ describe('OptionSchemaTab Presets', () => {
     await user.click(screen.getByRole('button', { name: 'Remove options.tolerance preset[0]' }));
     await user.click(screen.getByRole('button', { name: /Apply/ }));
 
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('1 件'));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('1 reference(s)'));
     expect(getAppState().nodes['node-1'].options).toEqual({ tolerance: 0.1 });
     expect(getAppState().optionsSchema?.options[0].presets).toEqual([]);
   });
@@ -569,7 +569,7 @@ describe('OptionSchemaTab default linked to a global', () => {
 
     await user.selectOptions(screen.getByLabelText('through default source'), 'global');
     await user.selectOptions(screen.getByLabelText('through default global'), 'g_through');
-    expect(screen.getByText(/このグローバル値を既定値として使うフィールド: options.through/)).toBeInTheDocument();
+    expect(screen.getByText(/Fields using this global value as their default: options.through/)).toBeInTheDocument();
 
     await user.click(screen.getByLabelText('g_through value'));
     await user.click(screen.getByRole('button', { name: /Apply/ }));
@@ -621,5 +621,22 @@ describe('OptionSchemaTab import', () => {
     await user.click(screen.getByRole('button', { name: /Import/ }));
 
     expect(getAppState().isImportModalOpen).toBe(true);
+  });
+});
+
+describe('OptionSchemaTab in Japanese', () => {
+  it('shows the sections, type choices and preset usage in Japanese', () => {
+    renderWithStore(<OptionSchemaTab />, {
+      language: 'ja',
+      optionsSchema: {
+        options: [{ name: 'tolerance', label: 'Tolerance', type: 'float', presets: [{ name: 'small', value: 0.1 }] }],
+        globals: [],
+      },
+    });
+
+    expect(screen.getByText('ウェイポイントのオプションスキーマ')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /グローバルを追加/ })).toBeInTheDocument();
+    expect(screen.getByLabelText('tolerance の型')).toHaveDisplayValue('小数 (float)');
+    expect(screen.getByText(/使用中: 0 件/)).toBeInTheDocument();
   });
 });

@@ -13,6 +13,11 @@ import {
   ungroupAnnotationItems,
 } from '../../services/annotationCommands';
 
+import { DEFAULT_UI_SCALE } from '../../utils/design/uiScale';
+
+/** `e.key` of the UI size shortcuts. `+` covers the numeric keypad and layouts where it needs Shift; `0` resets. */
+const UI_SCALE_KEYS: Record<string, 1 | -1 | 0> = { '=': 1, '+': 1, '-': -1, '0': 0 };
+
 /**
  * Global keyboard shortcuts. Reads the store when a key is pressed instead of subscribing to it,
  * so it never re-renders, and registers its listener once.
@@ -20,6 +25,19 @@ import {
 export function ShortcutManager() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // UI size (Ctrl + = / - / 0). Checked first: resizing is harmless in a text field or a modal, and it also
+      // keeps the WebView from zooming itself, which would scale the canvas too.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const step = UI_SCALE_KEYS[e.key];
+        if (step !== undefined) {
+          e.preventDefault();
+          const { stepUiScale, setUiScale } = useAppStore.getState();
+          if (step === 0) setUiScale(DEFAULT_UI_SCALE);
+          else stepUiScale(step);
+          return;
+        }
+      }
+
       // Ignore shortcuts when user is typing in input fields (except Escape)
       if (
         (document.activeElement?.tagName === 'INPUT' ||

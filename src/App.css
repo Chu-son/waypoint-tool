@@ -35,6 +35,83 @@
   --color-occupancy-unknown: #c084fc; /* 占有グリッド Unknown領域 */
   --color-exclusion-suppressed: #f43f5e; /* 抑制したウェイポイント (キャンバスの強調表示と同じ色) */
   --color-exclusion-hidden: #2dd4bf; /* 非表示のウェイポイント (キャンバスの強調表示と同じ色) */
+
+  /*
+   * ここから下はデザインスタイル（Carbon / Linear / Fluent 2 / Material 3）ごとに変わるトークン。
+   * 値は utils/design/styles/*.ts で決まり、ThemeInjector が :root に上書きする。ここにあるのは Linear Dark の既定値。
+   */
+  --color-surface-group: #090a0c; /* グループ（インスペクターや設定のセクション）の面 */
+  --color-surface-group-head: rgba(255, 255, 255, 0.03); /* グループの見出し帯 */
+  --color-surface-field: #090a0c; /* 入力欄の面 */
+  --color-surface-raised: #121316; /* メニュー・ポップオーバー・浮いたツールバーの面 */
+  --color-surface-selected: rgba(94, 106, 210, 0.15); /* 選択中の行・タブの面 */
+  --color-border-strong: rgba(255, 255, 255, 0.14); /* ひと目で分かる線 */
+  --color-border-group: rgba(255, 255, 255, 0.14); /* グループの外枠（面の段差で区切るスタイルでは透明） */
+  --color-border-field: rgba(255, 255, 255, 0.14); /* 入力欄の枠 */
+  --color-border-field-bottom: rgba(255, 255, 255, 0.14); /* 入力欄の下辺 */
+  --color-selection-bar: transparent; /* 選択中の行の左端のバー */
+  --color-border-selected: rgba(94, 106, 210, 0.5); /* 選択中の行の枠 */
+  --color-primary-text: #5e6ad2; /* 文字・アイコン・細い線に使うアクセント色 */
+  --color-text-on-danger: #ffffff; /* 危険操作のボタン上の文字 */
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* 角丸（役割ごと） */
+  --radius-control: 0.375rem;
+  --radius-button: 0.375rem;
+  --radius-group: 0.5rem;
+  --radius-modal: 0.75rem;
+  --radius-row: 0.375rem;
+  --radius-chip: 0.25rem;
+
+  /* 高さ・アイコンの大きさ（h-control, size-icon-sm など） */
+  --spacing-control: 2rem;
+  --spacing-control-sm: 1.75rem;
+  --spacing-control-xs: 1.5rem;
+  --spacing-row: 1.75rem;
+  --spacing-icon-sm: 0.875rem;
+  --spacing-icon-md: 1rem;
+  --spacing-icon-lg: 1.25rem;
+
+  /* 文字サイズ（役割ごと） */
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 1.45;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.4;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.45;
+  --text-title: 0.875rem;
+  --text-title--line-height: 1.4;
+  --text-page: 1rem;
+  --text-page--line-height: 1.35;
+
+  --shadow-group: none;
+  --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* @theme の名前空間に入らない、スタイルごとのトークン */
+:root {
+  --heading-weight: 600;
+  --heading-transform: none;
+  --heading-tracking: 0;
+  --field-border-width: 1px;
+  --field-border-bottom-width: 1px;
+}
+
+/* 入力欄の枠。下線だけのスタイル（Carbon）にも全周のスタイルにも、トークンだけで対応する */
+@utility field-border {
+  border-style: solid;
+  border-width: var(--field-border-width);
+  border-bottom-width: var(--field-border-bottom-width);
+  border-color: var(--color-border-field);
+  border-bottom-color: var(--color-border-field-bottom);
+}
+
+/* グループやセクションの見出しの書体 */
+@utility group-heading {
+  font-weight: var(--heading-weight);
+  text-transform: var(--heading-transform);
+  letter-spacing: var(--heading-tracking);
 }
 
 :root {
@@ -80,15 +157,7 @@
 body {
   margin: 0;
   padding: 0;
-  font-family:
-    'Inter',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
+  font-family: var(--font-sans);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

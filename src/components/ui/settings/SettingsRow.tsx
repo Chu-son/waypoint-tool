@@ -22,10 +22,10 @@ export function SettingsRow({
     return (
       <div className={cn('space-y-2', className)}>
         <div className="flex items-center justify-between">
-          <label className="text-[13px] font-medium text-text-base">{label}</label>
-          {labelRight && <span className="text-xs text-text-muted font-mono">{labelRight}</span>}
+          <label className="text-body font-medium text-text-base">{label}</label>
+          {labelRight && <span className="text-label text-text-muted font-mono">{labelRight}</span>}
         </div>
-        {description && <p className="text-[11px] text-text-muted leading-relaxed">{description}</p>}
+        {description && <p className="text-caption text-text-muted leading-relaxed">{description}</p>}
         <div className="pt-1">{children}</div>
       </div>
     );
@@ -35,10 +35,10 @@ export function SettingsRow({
     <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1.5', className)}>
       <div className="space-y-0.5 max-w-md pr-2">
         <div className="flex items-center gap-2">
-          <label className="text-[13px] font-medium text-text-base">{label}</label>
-          {labelRight && <span className="text-xs text-text-muted font-mono">{labelRight}</span>}
+          <label className="text-body font-medium text-text-base">{label}</label>
+          {labelRight && <span className="text-label text-text-muted font-mono">{labelRight}</span>}
         </div>
-        {description && <p className="text-[11px] text-text-muted leading-relaxed">{description}</p>}
+        {description && <p className="text-caption text-text-muted leading-relaxed">{description}</p>}
       </div>
       <div className="shrink-0 sm:self-center">{children}</div>
     </div>

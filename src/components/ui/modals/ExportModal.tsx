@@ -8,6 +8,7 @@ import { Label } from '../common/Label';
 import { BrowseInput } from '../common/BrowseInput';
 import { ExportTreePane } from './ExportTreePane';
 import { ExportItemInspector } from './ExportItemInspector';
+import { useT } from '../../../hooks/useT';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export function ExportModal({ isOpen, onClose }: ExportModalProps) {
 }
 
 function ExportModalContent({ onClose, session }: { onClose: () => void; session: ExportSession }) {
+  const t = useT();
   const {
     activeProfile,
     allItemsEnabled,
@@ -68,22 +70,22 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
     <Modal isOpen onClose={onClose} size="3xl" className="h-[85vh]">
       <ModalHeader
         onClose={onClose}
-        icon={<Save size={20} className="text-primary-base" />}
-        title="統合エクスポート (Integrated Export)"
+        icon={<Save className="size-icon-lg text-primary-text" />}
+        title={t('export.title')}
       />
 
       <ModalContent className="p-0 flex flex-col flex-1 overflow-hidden">
         {/* Profile & Root Bar */}
-        <div className="p-4 border-b border-border-base/40 bg-surface-base/60 flex flex-col gap-3">
+        <div className="p-4 border-b border-border-base bg-surface-group-head flex flex-col gap-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 flex-1">
-              <Label className="text-xs font-bold text-text-muted uppercase tracking-wider whitespace-nowrap">
-                プロファイル:
+              <Label className="text-label font-bold text-text-muted uppercase tracking-wider whitespace-nowrap">
+                {t('export.profile')}
               </Label>
               <select
                 value={activeProfile.id}
                 onChange={(e) => setActiveExportProfileId(e.target.value)}
-                className="h-8 text-xs font-semibold px-2 rounded-md bg-surface-panel border border-border-base/40 text-text-base focus:outline-none focus:border-primary-base"
+                className="h-8 text-label font-semibold px-2 rounded-control bg-surface-panel border border-border-base text-text-base focus:outline-none focus:border-primary-base"
               >
                 {exportProfiles.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -94,8 +96,8 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
               <Input
                 value={activeProfile.name}
                 onChange={(e) => updateExportProfile(activeProfile.id, { name: e.target.value })}
-                placeholder="プロファイル名"
-                className="h-8 text-xs w-48 font-medium"
+                placeholder={t('export.profileName')}
+                className="h-8 text-label w-48 font-medium"
               />
             </div>
 
@@ -104,44 +106,45 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
                 variant="ghost"
                 size="sm"
                 onClick={handleAddProfile}
-                title="新規プロファイル追加"
-                className="h-8 px-2 text-xs flex items-center gap-1 text-text-muted hover:text-text-base"
+                title={t('export.addProfile')}
+                className="h-8 px-2 text-label flex items-center gap-1 text-text-muted hover:text-text-base"
               >
-                <Plus size={14} />
-                新規
+                <Plus className="size-icon-sm" />
+                {t('export.newProfile')}
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleDuplicateProfile}
-                title="プロファイルを複製"
-                className="h-8 px-2 text-xs flex items-center gap-1 text-text-muted hover:text-text-base"
+                title={t('export.duplicateProfile')}
+                className="h-8 px-2 text-label flex items-center gap-1 text-text-muted hover:text-text-base"
               >
-                <Copy size={14} />
-                複製
+                <Copy className="size-icon-sm" />
+                {t('common.duplicate')}
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleDeleteProfile}
-                title="プロファイルを削除"
-                className="h-8 px-2 text-xs flex items-center gap-1 text-text-danger hover:bg-status-danger/10"
+                title={t('export.deleteProfile')}
+                aria-label={t('export.deleteProfile')}
+                className="h-8 px-2 text-label flex items-center gap-1 text-text-danger hover:bg-status-danger/10"
               >
-                <Trash2 size={14} />
+                <Trash2 className="size-icon-sm" />
               </Button>
             </div>
           </div>
 
           {/* Root Directory Picker */}
           <div className="flex items-center gap-2">
-            <Label className="text-xs font-bold text-text-muted uppercase tracking-wider whitespace-nowrap">
-              出力ルート:
+            <Label className="text-label font-bold text-text-muted uppercase tracking-wider whitespace-nowrap">
+              {t('export.root')}
             </Label>
             <div className="flex-1">
               <BrowseInput
                 value={rootDir}
                 onChange={handleRootDirChange}
-                placeholder="エクスポート先ルートフォルダを選択..."
+                placeholder={t('export.rootPlaceholder')}
                 dialogOptions={{ directory: true }}
                 size="sm"
               />
@@ -152,14 +155,12 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
               onClick={handleUseProjectDirAsRoot}
               disabled={!projectDir}
               title={
-                projectDir
-                  ? `プロジェクトファイルのあるフォルダを出力ルートにする (${projectDir})`
-                  : 'プロジェクトを保存すると使えます'
+                projectDir ? t('export.useProjectDirHelp', { path: projectDir }) : t('export.useProjectDirDisabled')
               }
-              className="h-7 px-2.5 text-xs flex items-center gap-1 shrink-0"
+              className="h-7 px-2.5 text-label flex items-center gap-1 shrink-0"
             >
-              <FolderInput size={14} />
-              プロジェクトの場所
+              <FolderInput className="size-icon-sm" />
+              {t('export.useProjectDir')}
             </Button>
           </div>
         </div>
@@ -183,7 +184,7 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
             onSetSelectedItemFolder={handleSetSelectedItemFolder}
           />
 
-          <div className="w-1/2 flex flex-col overflow-y-auto p-5 bg-surface-panel/20">
+          <div className="w-1/2 flex flex-col overflow-y-auto p-5">
             {selectedItem ? (
               <ExportItemInspector
                 item={selectedItem}
@@ -196,8 +197,8 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
                 onDeleteItem={handleDeleteItem}
               />
             ) : (
-              <div className="flex-1 flex items-center justify-center text-text-muted text-xs">
-                左側のツリーから項目を選択して設定を編集してください。
+              <div className="flex-1 flex items-center justify-center text-text-muted text-label">
+                {t('export.selectItem')}
               </div>
             )}
           </div>
@@ -206,8 +207,8 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
 
       <ModalFooter className="flex items-center justify-between">
         {/* Conflict Resolution Strategy */}
-        <div className="flex items-center gap-4 text-xs">
-          <span className="font-bold text-text-muted">既存ファイルの競合:</span>
+        <div className="flex items-center gap-4 text-label">
+          <span className="font-bold text-text-muted">{t('export.conflict')}</span>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
               type="radio"
@@ -220,7 +221,7 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
               }
               className="accent-primary-base"
             />
-            リネームバックアップ (.bak)
+            {t('export.conflict.backup')}
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
@@ -234,31 +235,31 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
               }
               className="accent-primary-base"
             />
-            上書き
+            {t('export.conflict.overwrite')}
           </label>
 
           {conflictFiles.size > 0 && (
-            <span className="flex items-center gap-1 text-[11px] font-semibold text-status-warning bg-status-warning/10 px-2 py-0.5 rounded border border-status-warning/30">
-              <AlertTriangle size={12} />
-              {conflictFiles.size} 件の同名ファイルが存在
+            <span className="flex items-center gap-1 text-caption font-semibold text-status-warning bg-status-warning/10 px-2 py-0.5 rounded-control border border-status-warning/30">
+              <AlertTriangle className="size-icon-sm" />
+              {t('export.conflictCount', { count: conflictFiles.size })}
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-3">
-          <Button variant="ghost" onClick={onClose} className="px-5 text-text-muted font-bold text-xs">
-            キャンセル
+          <Button variant="ghost" onClick={onClose} className="px-5 text-text-muted font-bold text-label">
+            {t('common.cancel')}
           </Button>
-          <Button variant="outline" onClick={handleSaveOnly} className="px-4 text-xs font-bold">
-            保存のみ
+          <Button variant="outline" onClick={handleSaveOnly} className="px-4 text-label font-bold">
+            {t('export.saveOnly')}
           </Button>
           <Button
             onClick={handleSaveAndExport}
             disabled={enabledCount === 0}
-            className="min-w-36 bg-primary-base hover:bg-primary-hover shadow-lg text-xs font-bold"
+            className="min-w-36 bg-primary-base hover:bg-primary-hover shadow-lg text-label font-bold"
           >
-            <Save size={14} className="mr-1.5" />
-            保存してエクスポート ({enabledCount}件)
+            <Save className="size-icon-sm mr-1.5" />
+            {t('export.saveAndExport', { count: enabledCount })}
           </Button>
         </div>
       </ModalFooter>

@@ -3,80 +3,110 @@ import { Keyboard } from 'lucide-react';
 import { Modal, ModalHeader, ModalContent, ModalFooter } from '../common/Modal';
 import { Button } from '../common/Button';
 import { Kbd } from '../common/Kbd';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/translate';
 
 type KeyboardShortcutsModalProps = {
   isOpen: boolean;
   onClose: () => void;
 };
 
-const shortcuts = [
-  { action: 'New Project', keys: ['Ctrl', 'N'] },
-  { action: 'Open Project', keys: ['Ctrl', 'O'] },
-  { action: 'Save Project', keys: ['Ctrl', 'S'] },
-  { action: 'Save Project As', keys: ['Ctrl', 'Shift', 'S'] },
-  { action: 'Export Waypoints', keys: ['Ctrl', 'E'] },
-  { action: 'Toggle Occupancy Highlight', keys: ['Ctrl', 'H'] },
-  { action: 'Select All Nodes', keys: ['Ctrl', 'A'] },
-  { action: 'Undo', keys: ['Ctrl', 'Z'] },
-  { action: 'Redo', keys: ['Ctrl', 'Y'] },
-  { action: 'Cut Map Element', keys: ['Ctrl', 'X'] },
-  { action: 'Copy Map Element', keys: ['Ctrl', 'C'] },
-  { action: 'Paste Map Element', keys: ['Ctrl', 'V'] },
-  { action: 'Paste as Group', keys: ['Ctrl', 'Shift', 'V'] },
-  { action: 'Duplicate Map Element / Layer', keys: ['Ctrl', 'D'] },
-  { action: 'Delete Selected', keys: ['Delete', 'or', 'Backspace'] },
-  { action: 'Group Selected Layers / Annotations', keys: ['Ctrl', 'G'] },
-  { action: 'Ungroup Selected Groups', keys: ['Ctrl', 'Shift', 'G'] },
-  { action: 'Rename (Tree focused)', keys: ['F2'] },
-  { action: 'Move Up / Down among Siblings (Tree focused)', keys: ['Alt', '+', '↑', 'or', '↓'] },
-  { action: 'Select in Tree: Add / Range', keys: ['Ctrl', 'or', 'Shift', '+', 'Left Click'] },
-  { action: 'Deselect / Cancel', keys: ['Esc'] },
-  { action: 'Select Tool', keys: ['V'] },
-  { action: 'Add Waypoint Tool', keys: ['P'] },
-  { action: 'Measure Distance Tool', keys: ['M'] },
-  { action: 'Snap to Object (Measure Tool)', keys: ['Alt', '+', 'Left Click'] },
-  { action: 'Cycle Snap Base Node (Add Mode)', keys: ['Tab'] },
-  { action: 'Distance Input (Add Mode)', keys: ['0', '-', '9', '.', '-'] },
-  { action: 'Confirm Snapped Waypoint (Add Mode)', keys: ['Enter'] },
-  { action: 'Force Axis Snap X/Y (Add Mode)', keys: ['↑', '↓', '←', '→'] },
-  { action: 'Add Point (Polyline Tool)', keys: ['Left Click'] },
-  { action: 'Finish Polyline', keys: ['Enter', 'or', 'Double Click'] },
-  { action: 'Remove Last Point (Polyline Tool)', keys: ['Backspace'] },
-  { action: 'Discard Polyline Being Drawn', keys: ['Esc'] },
-  { action: 'Nudge Layer Pose (Pose Adjuster focused)', keys: ['↑', '↓', '←', '→'] },
-  { action: 'Rotate Layer Pose (Pose Adjuster focused)', keys: ['Q', 'or', 'E'] },
-  { action: 'Nudge Step ×10 / ×0.1 (Pose Adjuster, Number Field)', keys: ['Shift', 'or', 'Alt'] },
-  { action: 'Step Number Field Value', keys: ['↑', 'or', '↓'] },
-  { action: 'Pan Map', keys: ['Left Mouse Drag'] },
-  { action: 'Zoom Map', keys: ['Scroll Wheel'] },
-  { action: 'Fit Map to Screen', keys: ['Middle Double Click'] },
-  { action: 'Select Node', keys: ['Left Click'] },
-  { action: 'Select Multiple', keys: ['Shift', '+', 'Left Click'] },
-  { action: 'Box / Marquee Selection', keys: ['Shift', '+', 'Left Mouse Drag'] },
-  { action: 'Set / Clear Anchor', keys: ['Right Click Node'] },
-  { action: 'Copy Transform Element', keys: ['Right Click Label'] },
+/**
+ * 一覧に並べるショートカット。操作名は辞書の `shortcuts.action.<action>`。
+ * キーは表示する文字のままで、`KEY_WORDS` にあるもの（マウス操作や「or」）だけ表示言語に合わせて訳す。
+ */
+type ActionOf<K> = K extends `shortcuts.action.${infer A}` ? A : never;
+type ShortcutAction = ActionOf<MessageKey>;
+
+const shortcuts: { action: ShortcutAction; keys: string[] }[] = [
+  { action: 'newProject', keys: ['Ctrl', 'N'] },
+  { action: 'openProject', keys: ['Ctrl', 'O'] },
+  { action: 'saveProject', keys: ['Ctrl', 'S'] },
+  { action: 'saveProjectAs', keys: ['Ctrl', 'Shift', 'S'] },
+  { action: 'export', keys: ['Ctrl', 'E'] },
+  { action: 'occupancy', keys: ['Ctrl', 'H'] },
+  { action: 'uiLarger', keys: ['Ctrl', '=', 'or', 'Ctrl', 'Num +'] },
+  { action: 'uiSmaller', keys: ['Ctrl', '-'] },
+  { action: 'uiReset', keys: ['Ctrl', '0'] },
+  { action: 'selectAll', keys: ['Ctrl', 'A'] },
+  { action: 'undo', keys: ['Ctrl', 'Z'] },
+  { action: 'redo', keys: ['Ctrl', 'Y'] },
+  { action: 'cut', keys: ['Ctrl', 'X'] },
+  { action: 'copy', keys: ['Ctrl', 'C'] },
+  { action: 'paste', keys: ['Ctrl', 'V'] },
+  { action: 'pasteAsGroup', keys: ['Ctrl', 'Shift', 'V'] },
+  { action: 'duplicate', keys: ['Ctrl', 'D'] },
+  { action: 'delete', keys: ['Delete', 'or', 'Backspace'] },
+  { action: 'group', keys: ['Ctrl', 'G'] },
+  { action: 'ungroup', keys: ['Ctrl', 'Shift', 'G'] },
+  { action: 'rename', keys: ['F2'] },
+  { action: 'moveSibling', keys: ['Alt', '+', '↑', 'or', '↓'] },
+  { action: 'treeSelect', keys: ['Ctrl', 'or', 'Shift', '+', 'Left Click'] },
+  { action: 'escape', keys: ['Esc'] },
+  { action: 'selectTool', keys: ['V'] },
+  { action: 'addWaypointTool', keys: ['P'] },
+  { action: 'measureTool', keys: ['M'] },
+  { action: 'measureSnap', keys: ['Alt', '+', 'Left Click'] },
+  { action: 'cycleSnapBase', keys: ['Tab'] },
+  { action: 'distanceInput', keys: ['0', '-', '9', '.', '-'] },
+  { action: 'confirmSnapped', keys: ['Enter'] },
+  { action: 'axisSnap', keys: ['↑', '↓', '←', '→'] },
+  { action: 'polylineAdd', keys: ['Left Click'] },
+  { action: 'polylineFinish', keys: ['Enter', 'or', 'Double Click'] },
+  { action: 'polylineRemoveLast', keys: ['Backspace'] },
+  { action: 'polylineDiscard', keys: ['Esc'] },
+  { action: 'poseNudge', keys: ['↑', '↓', '←', '→'] },
+  { action: 'poseRotate', keys: ['Q', 'or', 'E'] },
+  { action: 'nudgeStep', keys: ['Shift', 'or', 'Alt'] },
+  { action: 'numberStep', keys: ['↑', 'or', '↓'] },
+  { action: 'pan', keys: ['Left Mouse Drag'] },
+  { action: 'zoom', keys: ['Scroll Wheel'] },
+  { action: 'fit', keys: ['Middle Double Click'] },
+  { action: 'selectNode', keys: ['Left Click'] },
+  { action: 'selectMultiple', keys: ['Shift', '+', 'Left Click'] },
+  { action: 'marquee', keys: ['Shift', '+', 'Left Mouse Drag'] },
+  { action: 'anchor', keys: ['Right Click Node'] },
+  { action: 'copyTransform', keys: ['Right Click Label'] },
 ];
 
+/** キーの欄で訳す語。 */
+const KEY_WORDS: Record<string, MessageKey> = {
+  or: 'shortcuts.key.or',
+  'Left Click': 'shortcuts.key.leftClick',
+  'Double Click': 'shortcuts.key.doubleClick',
+  'Left Mouse Drag': 'shortcuts.key.leftDrag',
+  'Scroll Wheel': 'shortcuts.key.wheel',
+  'Middle Double Click': 'shortcuts.key.middleDoubleClick',
+  'Right Click Node': 'shortcuts.key.rightClickNode',
+  'Right Click Label': 'shortcuts.key.rightClickLabel',
+  'Num +': 'shortcuts.key.numPlus',
+};
+
 function ShortcutRow({ action, keys }: { action: string; keys: string[] }) {
+  const t = useT();
   return (
-    <div className="flex justify-between items-center py-2.5 border-b border-border-base/30 last:border-0 hover:bg-surface-hover/50 px-3 rounded-lg transition-colors">
-      <span className="text-text-base font-medium text-[14px]">{action}</span>
+    <div className="flex justify-between items-center py-2.5 border-b border-border-base last:border-0 hover:bg-surface-hover px-3 rounded-group transition-colors">
+      <span className="text-text-base font-medium text-title">{action}</span>
       <div className="flex items-center gap-1.5">
-        {keys.map((key, keyIdx) => (
-          <React.Fragment key={keyIdx}>
-            {key === 'or' || key === '+' ? (
-              <span className="text-text-muted text-[12px] font-medium">{key}</span>
-            ) : (
-              <Kbd>{key}</Kbd>
-            )}
-          </React.Fragment>
-        ))}
+        {keys.map((key, keyIdx) => {
+          const label = KEY_WORDS[key] ? t(KEY_WORDS[key]) : key;
+          return (
+            <React.Fragment key={keyIdx}>
+              {key === 'or' || key === '+' ? (
+                <span className="text-text-muted text-label font-medium">{label}</span>
+              ) : (
+                <Kbd>{label}</Kbd>
+              )}
+            </React.Fragment>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsModalProps) {
+  const t = useT();
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -93,15 +123,19 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
     <Modal isOpen={isOpen} onClose={onClose} size="3xl" className="h-[85vh]">
       <ModalHeader
         onClose={onClose}
-        icon={<Keyboard size={20} className="text-primary-base" />}
-        title="Keyboard Shortcuts"
+        icon={<Keyboard className="size-icon-lg text-primary-text" />}
+        title={t('shortcuts.title')}
       />
 
       <ModalContent className="p-0">
         <div className="flex-1 overflow-y-auto p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {shortcuts.map((shortcut, idx) => (
-              <ShortcutRow key={idx} action={shortcut.action} keys={shortcut.keys} />
+            {shortcuts.map((shortcut) => (
+              <ShortcutRow
+                key={shortcut.action}
+                action={t(`shortcuts.action.${shortcut.action}`)}
+                keys={shortcut.keys}
+              />
             ))}
           </div>
         </div>
@@ -109,7 +143,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
 
       <ModalFooter>
         <Button onClick={onClose} className="px-8">
-          Close
+          {t('common.close')}
         </Button>
       </ModalFooter>
     </Modal>

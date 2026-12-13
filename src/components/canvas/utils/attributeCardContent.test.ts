@@ -9,6 +9,7 @@ import {
   type AttributeCardContent,
   type CardContentInput,
 } from './attributeCardContent';
+import { translate } from '../../../utils/i18n/translate';
 
 const robotSchema = resolveOptionsSchema(normalizeOptionsSchema(raw));
 const AT_ORIGIN: Transform = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1 };
@@ -36,6 +37,7 @@ function card(input: Partial<CardContentInput> & { options?: Record<string, Opti
     schema: robotSchema,
     header: NO_HEADER,
     expanded: false,
+    t: (key, params) => translate('ja', key, params),
     ...input,
   });
 }
@@ -168,11 +170,25 @@ describe('buildAttributeCardContent', () => {
     ]);
   });
 
-  it('puts the route number in the header only while the index is picked', () => {
+  it('puts the route number and the name in the header only while each is picked', () => {
     const header = { number: '12', name: '入口前', group: '巡回' };
-    expect(card({ visibleAttributes: ['index'], header })?.header).toEqual(header);
-    expect(card({ visibleAttributes: ['transform'], header })?.header).toEqual({ ...header, number: null });
-    expect(card({ visibleAttributes: ['transform'], header: { ...header, name: null } })?.header).toBeNull();
+    expect(card({ visibleAttributes: ['name', 'index'], header })?.header).toEqual(header);
+    expect(card({ visibleAttributes: ['index'], header })?.header).toEqual({ ...header, name: null });
+    expect(card({ visibleAttributes: ['name', 'transform'], header })?.header).toEqual({ ...header, number: null });
+    expect(card({ visibleAttributes: ['transform'], header })?.header).toBeNull();
+  });
+
+  it('writes its notes in the current language', () => {
+    const schema: OptionsSchema = {
+      options: [{ name: 'tags', label: 'Tags', type: 'list', item: { type: 'string' }, default: [] }],
+      globals: [],
+    };
+    const content = card({
+      schema,
+      visibleAttributes: ['options.tags'],
+      t: (key, params) => translate('en', key, params),
+    });
+    expect(lines(content)).toEqual(['Tags: none default']);
   });
 
   it('ends a card with too many rows with the count of the rows left out, unless it is expanded', () => {

@@ -5,6 +5,7 @@ import { InlineNameInput } from '../../common/InlineNameInput';
 import { TREE_TOGGLE_MUTED, TreeToggleButton } from './TreeToggleButton';
 import { cn } from '../../../../utils/cn';
 import type { DropPosition } from '../../../../utils/treeOps';
+import { useT } from '../../../../hooks/useT';
 
 /** Indentation per level and before level 0 (px). Deep rows stop indenting so the name keeps room. */
 export const TREE_INDENT_PX = 10;
@@ -77,6 +78,7 @@ export function TreeRow({
     drag.setNodeRef(el);
     drop.setNodeRef(el);
   };
+  const t = useT();
   const { name, icon, badges, actions, visible, hiddenByAncestor, title } = content;
   const shownDimmed = visible === false || hiddenByAncestor;
 
@@ -106,12 +108,12 @@ export function TreeRow({
         onContextMenu={onContextMenu}
         style={{ paddingLeft: `${treeRowPadding(depth)}px` }}
         className={cn(
-          'group relative flex items-center justify-between gap-1 py-1 pr-1.5 rounded-md text-xs transition-colors cursor-pointer border overflow-hidden',
+          'group relative flex items-center justify-between gap-1 min-h-row py-0.5 pr-1.5 rounded-row text-body transition-colors cursor-pointer border overflow-hidden',
           isSelected
-            ? 'bg-primary-base/15 border-primary-base/50 text-text-base font-medium'
+            ? 'bg-surface-selected border-border-selected text-text-base font-medium shadow-[inset_3px_0_0_var(--color-selection-bar)]'
             : holdsSelection
-              ? 'bg-primary-base/10 border-primary-base/40 text-text-base'
-              : 'bg-surface-panel/40 hover:bg-surface-hover border-border-base/40 text-text-muted hover:text-text-base',
+              ? 'bg-primary-base/10 border-transparent text-text-base'
+              : 'border-transparent hover:bg-surface-hover text-text-muted hover:text-text-base',
           dropIndicator === 'inside' && 'ring-2 ring-primary-base bg-primary-base/10',
           isFlashing && 'ring-2 ring-primary-base ring-offset-1 shadow-lg bg-primary-base/25 animate-pulse',
           shownDimmed && 'opacity-60',
@@ -121,10 +123,10 @@ export function TreeRow({
           <div
             {...drag.attributes}
             {...drag.listeners}
-            aria-label={`${name} をドラッグして移動`}
-            className="cursor-grab active:cursor-grabbing text-text-muted/40 hover:text-text-muted shrink-0 touch-none"
+            aria-label={t('tree.dragToMove', { name })}
+            className="cursor-grab active:cursor-grabbing text-text-muted/50 hover:text-text-muted shrink-0 touch-none"
           >
-            <GripVertical size={13} />
+            <GripVertical className="size-icon-sm" />
           </div>
 
           {isContainer ? (
@@ -134,13 +136,15 @@ export function TreeRow({
                 e.stopPropagation();
                 onToggleExpand();
               }}
-              aria-label={isExpanded ? `${name} を折りたたむ` : `${name} を展開`}
-              className="p-0.5 hover:bg-surface-hover rounded text-text-muted hover:text-text-base shrink-0"
+              aria-label={t(isExpanded ? 'tree.collapseItem' : 'tree.expandItem', { name })}
+              className="p-0.5 hover:bg-surface-hover rounded-chip text-text-muted hover:text-text-base shrink-0"
             >
-              <ChevronRight size={13} className={cn('transition-transform duration-150', isExpanded && 'rotate-90')} />
+              <ChevronRight
+                className={cn('size-icon-sm transition-transform duration-150', isExpanded && 'rotate-90')}
+              />
             </button>
           ) : (
-            <span className="w-3 shrink-0" />
+            <span className="w-[calc(var(--spacing-icon-sm)+0.25rem)] shrink-0" />
           )}
 
           <span className="shrink-0 flex items-center">{icon}</span>
@@ -156,7 +160,7 @@ export function TreeRow({
           {holdsSelection && (
             <span
               className="w-2 h-2 rounded-full shrink-0 bg-primary-base ring-2 ring-surface-panel"
-              title="選択中の項目を含んでいます"
+              title={t('tree.holdsSelection')}
             />
           )}
           {badges}
@@ -168,11 +172,9 @@ export function TreeRow({
             <TreeToggleButton
               pressed={visible}
               toneClassName={visible && !hiddenByAncestor ? 'text-text-base' : TREE_TOGGLE_MUTED}
-              icon={visible ? <Eye size={11} /> : <EyeOff size={11} />}
-              label={visible ? `${name} を非表示にする` : `${name} を表示する`}
-              title={
-                hiddenByAncestor ? '上のグループが非表示のため表示されていません' : visible ? '表示中' : '非表示中'
-              }
+              icon={visible ? <Eye className="size-icon-sm" /> : <EyeOff className="size-icon-sm" />}
+              label={t(visible ? 'tree.hideItem' : 'tree.showItem', { name })}
+              title={hiddenByAncestor ? t('tree.hiddenByAncestor') : visible ? t('tree.visible') : t('tree.hidden')}
               onToggle={onToggleVisible}
             />
           )}

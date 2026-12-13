@@ -5,6 +5,7 @@
 import { useAppStore } from '../stores/appStore';
 import type { SharedPoseMode } from '../stores/slices/mapSlice';
 import { hiddenCauseOf } from '../utils/layerHidden';
+import { t } from '../utils/i18n/translate';
 import { chooseAction, confirmAction } from './notify';
 
 // target id -> the hiding item whose warning the user already accepted
@@ -51,12 +52,11 @@ async function askHidden(id: string): Promise<boolean> {
   const state = useAppStore.getState();
   const target =
     state.layerGroups[id]?.name ?? [...state.mapLayers, ...state.customLayers].find((l) => l.id === id)?.name;
-  const why = cause.isSelf ? '非表示です' : `グループ「${cause.name}」が非表示のため、表示されていません`;
-  const proceed = await confirmAction(
-    `「${target ?? cause.name}」は${why}。\n\n` +
-      'マップには描かれないので、位置を変えても見た目では確かめられません。このまま位置を調整しますか？',
-    { title: '非表示のレイヤー', kind: 'warning' },
-  );
+  const name = target ?? cause.name;
+  const message = cause.isSelf
+    ? t('poseGuard.hiddenSelf', { name })
+    : t('poseGuard.hiddenByGroup', { name, group: cause.name });
+  const proceed = await confirmAction(message, { title: t('poseGuard.hiddenTitle'), kind: 'warning' });
   if (proceed) acceptedHidden.set(id, cause.id);
   return proceed;
 }
@@ -83,15 +83,17 @@ export async function chooseSharedPoseMode(
   const remembered = rememberedSharedPoseMode(groupId, sharing);
   if (remembered) return remembered;
   const key = sharedKey(groupId, sharing);
-  const names = [...new Set(sharing.map((l) => `「${l.name}」`))].join('、');
-  const answer = await chooseAction(
-    `${names} は、このグループの外のレイヤーと姿勢を共有しています。\n\n` +
-      '外のレイヤーも一緒に動かすか、このグループのマップだけを動かす（姿勢の連動を外す）かを選んでください。',
-    {
-      title: 'グループの移動',
-      labels: { yes: '外も一緒に動かす', no: 'このグループだけ動かす', cancel: 'キャンセル' },
-    },
+  const names = [...new Set(sharing.map((l) => t('common.quotedName', { name: l.name })))].join(
+    t('common.listSeparator'),
   );
+  const answer = await chooseAction(t('poseGuard.sharedPose', { names }), {
+    title: t('poseGuard.sharedTitle'),
+    labels: {
+      yes: t('poseGuard.moveOutside'),
+      no: t('poseGuard.moveGroupOnly'),
+      cancel: t('common.cancel'),
+    },
+  });
   if (answer === 'cancel') return null;
   const mode: SharedPoseMode = answer === 'yes' ? 'move_all' : 'unlink';
   sharedChoices.set(key, mode);

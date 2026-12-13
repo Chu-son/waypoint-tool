@@ -1,14 +1,14 @@
 import React from 'react';
 import * as LucideIcons from 'lucide-react';
+import { cn } from '../../utils/cn';
 
 interface DynamicIconProps {
   name?: string;
-  size?: number;
   className?: string;
   fallback?: React.ReactNode;
 }
 
-export const DynamicIcon: React.FC<DynamicIconProps> = ({ name, size = 16, className, fallback = null }) => {
+export const DynamicIcon: React.FC<DynamicIconProps> = ({ name, className, fallback = null }) => {
   if (!name) return <>{fallback}</>;
 
   // Try exact match
@@ -18,6 +18,6 @@ export const DynamicIcon: React.FC<DynamicIconProps> = ({ name, size = 16, class
     return <>{fallback}</>;
   }
 
-  const Component = IconComponent as React.ComponentType<{ size?: number; className?: string }>;
-  return <Component size={size} className={className} />;
+  const Component = IconComponent as React.ComponentType<{ className?: string }>;
+  return <Component className={cn('size-icon-md', className)} />;
 };

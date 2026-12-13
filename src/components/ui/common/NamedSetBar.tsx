@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { confirmAction } from '../../../services/notify';
+import { useT } from '../../../hooks/useT';
 import { AlertBox } from './AlertBox';
 import { Button } from './Button';
 import { InlineNameInput } from './InlineNameInput';
@@ -17,9 +18,9 @@ interface NamedSet {
 export interface NamedSetBarTexts {
   /** Accessible name of the drop-down, e.g. "Layer visibility set". */
   selectLabel: string;
-  /** What a set stores, e.g. "display" or "suppression". */
+  /** What a set stores, already translated, e.g. "display" or "suppression". Goes into the buttons' names. */
   stateNoun: string;
-  /** Asked before deleting, e.g. `表示セット「Night」を削除しますか？`. */
+  /** Asked before deleting, e.g. `Delete the visibility set "Night"?`. */
   confirmDelete: (name: string) => string;
 }
 
@@ -57,13 +58,14 @@ export function NamedSetBar<T extends NamedSet>({
   const [editing, setEditing] = useState<Editing>(null);
   const active = sets.find((s) => s.id === activeId) ?? null;
   const { stateNoun } = texts;
+  const t = useT();
 
   const handleDelete = async () => {
     if (active && (await confirmAction(texts.confirmDelete(active.name)))) onDelete(active.id);
   };
 
   return (
-    <div className="p-2.5 space-y-2 bg-surface-panel/40 border border-border-base/40 rounded-lg">
+    <div className="p-2.5 space-y-2 bg-surface-group border border-border-group rounded-group">
       <div className="flex items-center gap-1.5">
         <Select
           aria-label={texts.selectLabel}
@@ -72,7 +74,7 @@ export function NamedSetBar<T extends NamedSet>({
           onChange={(e) => onApply(e.target.value)}
         >
           <option value="" disabled>
-            {sets.length === 0 ? 'No saved sets' : 'Select a set...'}
+            {t(sets.length === 0 ? 'namedSet.none' : 'namedSet.placeholder')}
           </option>
           {sets.map((s) => (
             <option key={s.id} value={s.id}>
@@ -83,41 +85,41 @@ export function NamedSetBar<T extends NamedSet>({
         <Button
           variant="ghost"
           size="icon-sm"
-          title={`Save the current ${stateNoun} as a new set`}
-          aria-label={`Save ${stateNoun} as new set`}
+          title={t('namedSet.saveNew', { noun: stateNoun })}
+          aria-label={t('namedSet.saveNewShort', { noun: stateNoun })}
           onClick={() => setEditing('new')}
         >
-          <Plus size={14} />
+          <Plus className="size-icon-sm" />
         </Button>
         <Button
           variant="ghost"
           size="icon-sm"
-          title={`Update the selected set with the current ${stateNoun}`}
-          aria-label={`Update set with current ${stateNoun}`}
+          title={t('namedSet.overwrite', { noun: stateNoun })}
+          aria-label={t('namedSet.overwriteShort', { noun: stateNoun })}
           disabled={!active}
           onClick={() => active && onOverwrite(active.id)}
         >
-          <Save size={14} />
+          <Save className="size-icon-sm" />
         </Button>
         <Button
           variant="ghost"
           size="icon-sm"
-          title="Rename the selected set"
-          aria-label="Rename set"
+          title={t('namedSet.rename')}
+          aria-label={t('namedSet.renameShort')}
           disabled={!active}
           onClick={() => setEditing('rename')}
         >
-          <Pencil size={14} />
+          <Pencil className="size-icon-sm" />
         </Button>
         <Button
           variant="ghost"
           size="icon-sm"
-          title="Delete the selected set"
-          aria-label="Delete set"
+          title={t('namedSet.delete')}
+          aria-label={t('namedSet.deleteShort')}
           disabled={!active}
           onClick={handleDelete}
         >
-          <Trash2 size={14} />
+          <Trash2 className="size-icon-sm" />
         </Button>
       </div>
 
@@ -142,7 +144,7 @@ export function NamedSetBar<T extends NamedSet>({
           title={undecidedWarning.title}
           action={
             <Button size="xs" variant="secondary" onClick={() => onOverwrite(active.id)}>
-              Update
+              {t('common.update')}
             </Button>
           }
         >

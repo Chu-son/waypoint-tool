@@ -7,6 +7,7 @@ import {
   WorkflowPluginInputConfig,
 } from '../../../types/customUi';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { executeWorkflowAction } from '../../../services/workflowActions';
 import { Button } from '../common/Button';
 import { FormField } from '../common/FormField';
@@ -45,6 +46,7 @@ export function SimplifiedControls({
   pluginInputsConfig,
   allowedAnnotationTools,
 }: SimplifiedControlsProps) {
+  const t = useT();
   const [controlValues, setControlValues] = useState<Record<string, any>>(() => {
     const init: Record<string, any> = {};
     controls?.forEach((c) => {
@@ -203,7 +205,7 @@ export function SimplifiedControls({
             if (c.type === 'toggle') {
               return (
                 <div key={idx} className="flex items-center justify-between py-1">
-                  <span className="text-xs font-medium text-text-base">{c.label}</span>
+                  <span className="text-label font-medium text-text-base">{c.label}</span>
                   <ToggleSwitch checked={!!val} onChange={(checked) => handleControlChange(c, checked)} />
                 </div>
               );
@@ -231,8 +233,10 @@ export function SimplifiedControls({
 
       {/* Plugin Inputs (e.g. sweep_rect, seed_points, annotation selection) */}
       {showPluginInputs && targetPlugin?.manifest?.inputs && targetPlugin.manifest.inputs.length > 0 && (
-        <div className="space-y-3 bg-surface-panel/40 p-3 rounded-lg border border-border-base/40">
-          <FieldLabel>{targetPlugin.manifest.name || targetPluginId} の領域・入力指定</FieldLabel>
+        <div className="space-y-3 bg-surface-group p-3 rounded-group border border-border-group">
+          <FieldLabel>
+            {t('workflow.pluginInputs', { name: targetPlugin.manifest.name || targetPluginId || '' })}
+          </FieldLabel>
           <div className="space-y-2.5">
             {targetPlugin.manifest.inputs
               .filter((inp) => !pluginInputsFilter || pluginInputsFilter.includes(inp.id || inp.name || ''))
@@ -271,8 +275,10 @@ export function SimplifiedControls({
 
       {/* Simplified Plugin Parameters */}
       {simplifiedParams && simplifiedParams.length > 0 && (
-        <div className="space-y-3 bg-surface-panel/40 p-3 rounded-lg border border-border-base/40">
-          <FieldLabel>{pluginTarget ? `パラメータ設定 (${pluginTarget})` : 'パラメータ設定'}</FieldLabel>
+        <div className="space-y-3 bg-surface-group p-3 rounded-group border border-border-group">
+          <FieldLabel>
+            {pluginTarget ? t('workflow.paramsFor', { plugin: pluginTarget }) : t('workflow.params')}
+          </FieldLabel>
           {simplifiedParams.map((p, idx) => {
             const currentVal = pluginProperties[p.paramKey] ?? p.default ?? p.options?.[0]?.value;
 
@@ -286,7 +292,7 @@ export function SimplifiedControls({
                       const num = Number(raw);
                       handleParamChange(p.paramKey, isNaN(num) ? raw : num);
                     }}
-                    className="h-8 text-xs"
+                    className="h-8 text-label"
                   >
                     {p.options?.map((opt, oIdx) => (
                       <option key={oIdx} value={opt.value}>
@@ -337,26 +343,26 @@ export function SimplifiedControls({
                 <Button
                   variant={variant}
                   className={cn(
-                    'w-full justify-center shadow-sm py-2.5 font-bold gap-2 text-xs',
-                    variant === 'primary' && 'shadow-md py-3 text-sm',
+                    'w-full justify-center shadow-sm py-2.5 font-bold gap-2 text-label',
+                    variant === 'primary' && 'shadow-md py-3 text-title',
                   )}
                   disabled={btn.disabled || isAnyExecuting}
                   onClick={() => handleButtonClick(btn, idx)}
                 >
                   {isExecuting ? (
                     <>
-                      <Loader2 size={14} className="animate-spin" />
-                      <span>実行中...</span>
+                      <Loader2 className="size-icon-sm animate-spin" />
+                      <span>{t('workflow.running')}</span>
                     </>
                   ) : (
                     <>
-                      {btn.icon && <DynamicIcon name={btn.icon} size={15} />}
+                      {btn.icon && <DynamicIcon name={btn.icon} className="size-icon-md" />}
                       <span>{btn.label}</span>
                     </>
                   )}
                 </Button>
                 {btn.description && (
-                  <span className="text-[11px] text-text-muted mt-1 px-1 leading-snug">{btn.description}</span>
+                  <span className="text-caption text-text-muted mt-1 px-1 leading-snug">{btn.description}</span>
                 )}
               </div>
             );

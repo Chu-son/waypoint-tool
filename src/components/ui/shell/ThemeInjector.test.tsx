@@ -7,7 +7,22 @@ import { resetAppStore } from '../../../test/store';
 describe('ThemeInjector', () => {
   beforeEach(() => {
     document.documentElement.style.cssText = '';
-    resetAppStore({ themeMode: 'dark', themePreset: 'default' });
+    resetAppStore({ themeMode: 'dark', themePreset: 'default', designStyle: 'linear' });
+  });
+
+  it('applies the chosen design style and follows a change of it', () => {
+    render(<ThemeInjector />);
+    const root = document.documentElement;
+    expect(root.dataset.designStyle).toBe('linear');
+    const linearRadius = root.style.getPropertyValue('--radius-group');
+
+    act(() => {
+      useAppStore.getState().setDesignStyle('carbon');
+    });
+
+    expect(root.dataset.designStyle).toBe('carbon');
+    expect(root.style.getPropertyValue('--radius-group')).not.toBe(linearRadius);
+    expect(useAppStore.getState().designStyle).toBe('carbon');
   });
 
   it('injects preset theme CSS variables into document.documentElement when Custom UI mode is active', () => {
