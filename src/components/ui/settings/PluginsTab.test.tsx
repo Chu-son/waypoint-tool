@@ -41,6 +41,17 @@ describe('PluginsTab', () => {
     expect(screen.getByText('Pipeline')).toBeInTheDocument();
   });
 
+  it('shows the plugin list in Japanese when the interface language is Japanese', () => {
+    renderWithStore(<PluginsTab bundledSdkVersion="1.0.0" globalPythonPath="/usr/bin/python3" />, {
+      language: 'ja',
+      plugins: { [libPlugin.id]: libPlugin },
+      pluginSettings: [settingFor(libPlugin, 0)],
+    });
+    expect(screen.getByText('インストール済みのプラグイン')).toBeInTheDocument();
+    expect(screen.getByText('共有ライブラリ')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('全体の設定: /usr/bin/python3')).toBeInTheDocument();
+  });
+
   it('labels preinstalled plugins, and only those', () => {
     renderWithStore(<PluginsTab bundledSdkVersion="1.0.0" globalPythonPath="/usr/bin/python3" />, {
       plugins: { [pythonPlugin.id]: { ...pythonPlugin, is_builtin: true }, [libPlugin.id]: libPlugin },
@@ -72,7 +83,7 @@ describe('PluginsTab', () => {
 
     await waitFor(() => expect(BackendAPI.checkPythonPackages).toHaveBeenCalledWith('/usr/bin/python3', ['numpy']));
 
-    fireEvent.click(await screen.findByRole('button', { name: /Setup venv \(仮想環境の作成\)/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Setup venv/i }));
 
     expect(screen.getByText(/Virtual Environment Setup - Python Generator/i)).toBeInTheDocument();
   });

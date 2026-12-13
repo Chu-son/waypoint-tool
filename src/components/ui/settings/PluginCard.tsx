@@ -29,6 +29,7 @@ import { AlertBox } from '../common/AlertBox';
 import { resolvePluginDependencies } from '../../../utils/dependencyResolver';
 import { PluginInstance } from '../../../types/store';
 import { notify } from '../../../services/notify';
+import { useT } from '../../../hooks/useT';
 
 import type { PluginSetting } from '../../../types/store';
 
@@ -63,6 +64,7 @@ export function PluginCard({
   const setPlugins = useAppStore((state) => state.setPlugins);
   const [expandedDepIssues, setExpandedDepIssues] = useState<Record<string, boolean>>({});
   const isEnabled = setting.enabled;
+  const t = useT();
 
   return (
     <div
@@ -84,25 +86,26 @@ export function PluginCard({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold text-text-base text-title">
-                  {plugin ? plugin.manifest.name : 'Unknown Plugin'}
+                  {plugin ? plugin.manifest.name : t('settings.plugins.unknown')}
                 </span>
                 <span className="text-caption px-2 py-0.5 rounded-full bg-surface-field text-text-muted border border-border-base uppercase font-bold tracking-widest shadow-sm">
-                  {plugin ? plugin.manifest.type : 'MISSING'} {setting.isBuiltin ? '' : '(Custom)'}
+                  {plugin ? plugin.manifest.type : t('settings.plugins.typeMissing')}{' '}
+                  {setting.isBuiltin ? '' : t('settings.plugins.custom')}
                 </span>
                 {setting.isBuiltin && (
                   <span className="text-caption px-2 py-0.5 rounded-full bg-surface-field text-text-base border border-border-base uppercase font-bold tracking-wider shadow-sm">
-                    Preinstalled
+                    {t('settings.plugins.preinstalled')}
                   </span>
                 )}
                 {plugin?.manifest.type === 'python_library' && (
                   <span className="text-caption px-2 py-0.5 rounded-full bg-accent-automation/15 text-accent-automation border border-accent-automation/30 uppercase font-bold tracking-wider shadow-sm">
-                    Shared Library
+                    {t('settings.plugins.sharedLibrary')}
                   </span>
                 )}
                 {plugin?.manifest.type === 'pipeline' && (
                   <span className="text-caption px-2 py-0.5 rounded-full bg-primary-base/20 text-primary-text border border-primary-base/40 uppercase font-bold tracking-wider shadow-sm flex items-center gap-1">
                     <Workflow className="size-icon-sm" />
-                    Pipeline
+                    {t('settings.plugins.pipeline')}
                   </span>
                 )}
                 {plugin?.manifest.category && (
@@ -135,6 +138,8 @@ export function PluginCard({
                 }
               }}
               className="h-7 w-7 text-text-muted disabled:opacity-30"
+              aria-label={t('common.moveUp')}
+              title={t('common.moveUp')}
             >
               <ChevronUp className="size-icon-md" />
             </Button>
@@ -155,6 +160,8 @@ export function PluginCard({
                 }
               }}
               className="h-7 w-7 text-text-muted disabled:opacity-30"
+              aria-label={t('common.moveDown')}
+              title={t('common.moveDown')}
             >
               <ChevronDown className="size-icon-md" />
             </Button>
@@ -169,6 +176,8 @@ export function PluginCard({
                   setPluginSettings(newSettings);
                 }}
                 className="h-7 w-7 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
+                aria-label={t('settings.plugins.remove')}
+                title={t('settings.plugins.remove')}
               >
                 <Trash2 className="size-icon-md" />
               </Button>
@@ -179,11 +188,15 @@ export function PluginCard({
         <div className="grid grid-cols-12 gap-6 pt-1">
           {/* Icon Config */}
           <div className="col-span-12 md:col-span-5 space-y-2.5">
-            <FieldLabel>Plugin Icon</FieldLabel>
+            <FieldLabel>{t('settings.plugins.icon')}</FieldLabel>
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-group bg-surface-group border border-border-group flex items-center justify-center shrink-0 overflow-hidden shadow-subtle group/icon">
                 {setting.icon?.startsWith('data:image/') ? (
-                  <img src={setting.icon} alt="icon" className="w-full h-full object-contain" />
+                  <img
+                    src={setting.icon}
+                    alt={t('settings.plugins.iconAlt')}
+                    className="w-full h-full object-contain"
+                  />
                 ) : (
                   (() => {
                     const iconName = setting.icon || plugin?.manifest?.icon || 'Puzzle';
@@ -219,14 +232,17 @@ export function PluginCard({
                       setPluginSettings(newSettings);
                     }}
                   >
-                    <option value="default">Default</option>
-                    <option value="Puzzle">Puzzle</option>
-                    <option value="Sparkles">Sparkles</option>
-                    <option value="Map">Map</option>
-                    <option value="PenTool">PenTool</option>
-                    <option value="Wand2">Wand</option>
-                    <option value="ImageIcon">Image</option>
-                    {setting.icon?.startsWith('data:image/') && <option value="custom">Custom Image</option>}
+                    <option value="default">{t('settings.plugins.iconDefault')}</option>
+                    {/* Icon names, the same in every language. */}
+                    <option value="Puzzle">{'Puzzle'}</option>
+                    <option value="Sparkles">{'Sparkles'}</option>
+                    <option value="Map">{'Map'}</option>
+                    <option value="PenTool">{'PenTool'}</option>
+                    <option value="Wand2">{'Wand'}</option>
+                    <option value="ImageIcon">{'Image'}</option>
+                    {setting.icon?.startsWith('data:image/') && (
+                      <option value="custom">{t('settings.plugins.iconCustom')}</option>
+                    )}
                   </Select>
                   <Button
                     variant="secondary"
@@ -235,7 +251,9 @@ export function PluginCard({
                       const { DialogAPI, BackendAPI } = await import('../../../api');
                       const selectedPath = await DialogAPI.open({
                         multiple: false,
-                        filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'svg', 'webp'] }],
+                        filters: [
+                          { name: t('settings.plugins.images'), extensions: ['png', 'jpg', 'jpeg', 'svg', 'webp'] },
+                        ],
                       });
                       if (selectedPath) {
                         const pathStr = typeof selectedPath === 'string' ? selectedPath : (selectedPath as any).path;
@@ -247,12 +265,12 @@ export function PluginCard({
                           setPluginSettings(newSettings);
                         } catch (err) {
                           console.error('Failed to read image', err);
-                          void notify('画像の読み込みに失敗しました。');
+                          void notify(t('settings.plugins.imageFailed'));
                         }
                       }
                     }}
                   >
-                    Browse
+                    {t('common.browse')}
                   </Button>
                   {setting.icon && (
                     <Button
@@ -265,6 +283,8 @@ export function PluginCard({
                         setPluginSettings(newSettings);
                       }}
                       className="h-8 w-8 text-danger-base/60 hover:text-danger-base hover:bg-danger-base/10"
+                      aria-label={t('settings.plugins.iconRemove')}
+                      title={t('settings.plugins.iconRemove')}
                     >
                       <Trash2 className="size-icon-sm" />
                     </Button>
@@ -277,7 +297,7 @@ export function PluginCard({
           {/* Interpreter Override */}
           {plugin && (plugin.manifest.type === 'python' || plugin.manifest.type === 'python_library') && (
             <div className="col-span-12 md:col-span-7 space-y-2.5">
-              <FieldLabel>Python Interpreter Override</FieldLabel>
+              <FieldLabel>{t('settings.plugins.pythonOverride')}</FieldLabel>
               <BrowseInput
                 value={setting.pythonOverridePath || ''}
                 onChange={(val) => {
@@ -289,7 +309,7 @@ export function PluginCard({
                     updatePluginSetting(setting.id, { pythonOverridePath: val });
                   }
                 }}
-                placeholder={`Global: ${globalPythonPath}`}
+                placeholder={t('settings.plugins.pythonGlobal', { path: globalPythonPath })}
                 list="python-envs"
                 size="sm"
                 inputClassName="font-mono"
@@ -305,20 +325,27 @@ export function PluginCard({
               {plugin.is_builtin ? (
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-accent-automation/10 text-accent-automation border border-accent-automation/20 text-caption font-bold">
                   <Check className="size-icon-sm" />
-                  <span>SDK Bundled {bundledSdkVersion ? `v${bundledSdkVersion}` : ''}</span>
+                  <span>
+                    {t('settings.plugins.sdkBundled', {
+                      version: bundledSdkVersion ? `v${bundledSdkVersion}` : '',
+                    }).trim()}
+                  </span>
                 </div>
               ) : plugin.sdk_version ? (
                 plugin.sdk_version === bundledSdkVersion ? (
                   <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-status-success/10 text-status-success border border-status-success/20 text-caption font-bold">
                     <Check className="size-icon-sm" />
-                    <span>SDK v{plugin.sdk_version} (Up to date)</span>
+                    <span>{t('settings.plugins.sdkUpToDate', { version: plugin.sdk_version })}</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-status-warning/10 text-status-warning border border-status-warning/20 text-caption font-bold">
                       <AlertCircle className="size-icon-sm" />
                       <span>
-                        SDK v{plugin.sdk_version} (v{bundledSdkVersion} available)
+                        {t('settings.plugins.sdkOutdated', {
+                          version: plugin.sdk_version,
+                          latest: bundledSdkVersion ?? '',
+                        })}
                       </span>
                     </div>
                     <button
@@ -337,21 +364,21 @@ export function PluginCard({
                               if (!newMap[s.id] && plugins[s.id]) newMap[s.id] = plugins[s.id];
                             });
                           setPlugins(newMap);
-                          void notify(`SDK を v${newVersion} に更新しました。`);
+                          void notify(t('settings.plugins.sdkUpdated', { version: newVersion }));
                         } catch (err) {
-                          void notify(`SDK 更新に失敗しました: ${String(err)}`);
+                          void notify(t('settings.plugins.sdkUpdateFailed', { error: String(err) }));
                         }
                       }}
                       className="text-caption font-bold text-status-warning hover:text-status-warning/80 flex items-center gap-1 bg-status-warning/5 hover:bg-status-warning/10 px-2 py-0.5 rounded-row transition-colors"
                     >
-                      <RefreshCw className="size-icon-sm" /> Update SDK
+                      <RefreshCw className="size-icon-sm" /> {t('settings.plugins.updateSdk')}
                     </button>
                   </div>
                 )
               ) : (
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-danger-base/10 text-danger-base border border-danger-base/20 text-caption font-bold">
                   <AlertCircle className="size-icon-sm" />
-                  <span>SDK Missing</span>
+                  <span>{t('settings.plugins.sdkMissing')}</span>
                 </div>
               )}
             </div>
@@ -378,7 +405,7 @@ export function PluginCard({
                   {depReport.isValid ? (
                     <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-control bg-status-success/10 text-status-success border border-status-success/20 text-caption font-bold">
                       <Check className="size-icon-sm" />
-                      <span>Dependencies OK</span>
+                      <span>{t('settings.plugins.depsOk')}</span>
                     </div>
                   ) : (
                     <button
@@ -392,7 +419,7 @@ export function PluginCard({
                       className="flex items-center gap-1.5 px-2 py-0.5 rounded-row bg-status-warning/15 text-status-warning border border-status-warning/30 text-caption font-bold hover:bg-status-warning/20 transition-colors cursor-pointer"
                     >
                       <AlertTriangle className="size-icon-sm" />
-                      <span>Dependency Issues ({depReport.issues.length})</span>
+                      <span>{t('settings.plugins.depsIssues', { count: depReport.issues.length })}</span>
                       {isExpanded ? <ChevronUp className="size-icon-sm" /> : <ChevronDown className="size-icon-sm" />}
                     </button>
                   )}
@@ -432,7 +459,7 @@ export function PluginCard({
                 <div className="flex justify-between items-center flex-wrap gap-2">
                   <span className="text-caption font-semibold text-text-muted flex items-center gap-1.5">
                     <Package className="size-icon-sm text-primary-text" />
-                    Python Packages ({pythonDeps.length})
+                    {t('settings.plugins.pythonPackages', { count: pythonDeps.length })}
                   </span>
                   {hasMissing && (
                     <Button
@@ -442,7 +469,7 @@ export function PluginCard({
                       className="h-6 text-caption gap-1 text-primary-text border-primary-base/30 hover:bg-primary-base/10"
                     >
                       <Terminal className="size-icon-sm" />
-                      Setup venv (仮想環境の作成)
+                      {t('settings.plugins.setupVenv')}
                     </Button>
                   )}
                 </div>
@@ -485,8 +512,8 @@ export function PluginCard({
           })()}
 
         {!plugin && (
-          <AlertBox variant="danger" title="Source Not Found">
-            Plugin source not found. Was it deleted or moved?
+          <AlertBox variant="danger" title={t('settings.plugins.sourceNotFound')}>
+            {t('settings.plugins.sourceNotFoundBody')}
           </AlertBox>
         )}
       </div>

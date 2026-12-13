@@ -61,6 +61,9 @@ const TRANSLATED_FILES = [
   'src/components/ui/settings/GeneralTab.tsx',
   'src/components/ui/settings/AppearanceTab.tsx',
   'src/components/ui/settings/RobotFootprintTab.tsx',
+  'src/components/ui/settings/PluginsTab.tsx',
+  'src/components/ui/settings/PluginCard.tsx',
+  'src/components/ui/settings/VenvSetupModal.tsx',
   'src/components/ui/settings/SettingsPage.tsx',
 ];
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, RefreshCw, Puzzle } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { Button } from '../common/Button';
 import { TabSectionHeader } from './TabSectionHeader';
 import { SettingsPage } from './SettingsPage';
@@ -20,6 +21,7 @@ interface PluginsTabProps {
 }
 
 export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabProps) {
+  const t = useT();
   const plugins = useAppStore((state) => state.plugins) || {};
   const rawPluginSettings = useAppStore((state) => state.pluginSettings);
   const pluginSettings = Array.isArray(rawPluginSettings) ? rawPluginSettings : [];
@@ -57,8 +59,8 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
     <SettingsPage
       header={
         <TabSectionHeader
-          title="Installed Plugins"
-          subtitle="Manage Generator plugins order and visibility on the Tool Panel."
+          title={t('settings.plugins.title')}
+          subtitle={t('settings.plugins.subtitle')}
           icon={Puzzle}
           actions={
             <>
@@ -70,18 +72,18 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
                     const reloadPlugins = useAppStore.getState().reloadPlugins;
                     await reloadPlugins();
                   } catch (err) {
-                    void notify(`リロードに失敗しました: ${String(err)}`);
+                    void notify(t('settings.plugins.reloadFailed', { error: String(err) }));
                   }
                 }}
                 className="text-text-muted hover:text-text-base border-border-base"
               >
-                <RefreshCw className="size-icon-sm mr-1" /> Reload All
+                <RefreshCw className="size-icon-sm mr-1" /> {t('settings.plugins.reloadAll')}
               </Button>
               <Button variant="secondary" size="sm" onClick={() => importPluginFolders(lastDirectory)}>
-                <Plus className="size-icon-sm mr-1" /> Add Folder
+                <Plus className="size-icon-sm mr-1" /> {t('settings.plugins.addFolder')}
               </Button>
               <Button variant="primary" size="sm" onClick={() => scaffoldNewPlugin(lastDirectory)}>
-                <Plus className="size-icon-sm mr-1" /> Create New
+                <Plus className="size-icon-sm mr-1" /> {t('settings.plugins.createNew')}
               </Button>
             </>
           }
@@ -95,7 +97,7 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
           return (
             <AlertBox
               variant="danger"
-              title="Missing Plugin Sources"
+              title={t('settings.plugins.missingTitle')}
               action={
                 <Button
                   variant="secondary"
@@ -103,8 +105,8 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
                   onClick={async () => {
                     const { DialogAPI } = await import('../../../api');
                     const confirmed = await DialogAPI.ask(
-                      `${missingCount}個の欠落したプラグイン設定を削除します。よろしいですか？`,
-                      { title: '一括削除の確認', kind: 'warning' },
+                      t('settings.plugins.missingConfirm', { count: missingCount }),
+                      { title: t('settings.plugins.missingConfirmTitle'), kind: 'warning' },
                     );
                     if (confirmed) {
                       const nextSettings = pluginSettings.filter((s) => !!plugins[s.id]);
@@ -113,12 +115,13 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
                   }}
                   className="bg-danger-base/10 hover:bg-danger-base/20 border-danger-base/20 text-danger-base hover:text-danger-base"
                 >
-                  Cleanup All
+                  {t('settings.plugins.missingCleanup')}
                 </Button>
               }
             >
-              {missingCount} {missingCount === 1 ? "plugin setting doesn't" : "plugin settings don't"} match any
-              installed folder.
+              {t(missingCount === 1 ? 'settings.plugins.missingOne' : 'settings.plugins.missingMany', {
+                count: missingCount,
+              })}
             </AlertBox>
           );
         }
@@ -127,7 +130,7 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
 
       <div className="space-y-4">
         {pluginSettings.length === 0 ? (
-          <EmptyState message="No plugins installed." />
+          <EmptyState message={t('settings.plugins.empty')} />
         ) : (
           [...pluginSettings]
             .sort((a, b) => a.order - b.order)
