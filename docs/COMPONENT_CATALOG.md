@@ -312,7 +312,7 @@
   - **概要**: `designStyle`（Carbon / Linear / Fluent 2 / Material 3）、`themeMode`（Light / Dark）、アクセント（`themePreset`。`'default'` はスタイル標準のアクセント）、および Custom UI（`customUiConfig.theme`。`style` でスタイルを固定できる）のカラー・カスタムCSS変数を `utils/design/resolveDesign.ts` の `resolveDesignVariables` で CSS 変数一式にし、`color-scheme` とともに DOM の `:root` に注入する。UI サイズ（`uiScale`）は `html` の `font-size` を倍率にする（100% のときは指定しない）。アンマウント時にクリーンアップする。
   - **主要Props**: なし
 - **デザインスタイル** (`src/utils/design/`): `types.ts`（`DESIGN_STYLE_IDS`、`DesignPalette`、`DesignShape`）、`styles/{carbon,linear,fluent,material}.ts`（スタイルごとの色と形）、`accent.ts`（`withAccent`、`readableTextOn`、`contrastRatio`、`hexWithAlpha`）、`resolveDesign.ts`（`DESIGN_STYLES`、`isDesignStyleId`、`resolveDesignVariables`）、`uiScale.ts`（`UI_SCALES`、`normalizeUiScale`、`stepUiScale`、`formatUiScale`）。トークンの使い方は [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)。
-- **表示言語と文言** (`src/utils/i18n/`): `language.ts`（`LANGUAGES`、`LanguageSetting`、`resolveLanguage`、`normalizeLanguageSetting`、`LANGUAGE_NATIVE_NAMES`）、`translate.ts`（`t`、`translate`、`MessageKey`、`setCurrentLanguage`）、`messages/ja.ts`・`messages/en.ts`（辞書）。
+- **表示言語と文言** (`src/utils/i18n/`): `language.ts`（`LANGUAGES`、`LanguageSetting`、`resolveLanguage`、`normalizeLanguageSetting`、`LANGUAGE_NATIVE_NAMES`）、`translate.ts`（`t`、`translate`、`MessageKey`、`Translate`（helper が受け取る `t` の型）、`isMessageKey`、`setCurrentLanguage` / `getCurrentLanguage`）、`messages/ja.ts`・`messages/en.ts`（辞書）。
   - **主要Props**: なし
 - **`WorkflowPanel`** ([`src/components/ui/workflow/WorkflowPanel.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/workflow/WorkflowPanel.tsx))
   - **概要**: Custom UI モード時にステップバイステップの作業手順をガイドするワークフローパネル。各ステップのアクションボタン、簡易パラメータ、プラグイン入力フォームを表示。

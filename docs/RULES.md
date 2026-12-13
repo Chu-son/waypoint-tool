@@ -250,7 +250,17 @@
 - コンポーネントは `useT()`（`hooks/useT.ts`）の `t` を使う。言語を変えるとその場で描き直される。通知・ダイアログ・エラーなど、出すときに一度だけ作る文字は `utils/i18n/translate.ts` の `t()` を使う（ストアのスライスや utils からも呼べる。ストアは import しない）。
 - モジュールの最上位で文言を作らない（言語を変えても作り直されない）。表の定義などにはキー（`MessageKey`）を持たせ、描画時に `t()` で訳す。React の `key` に文言を使わない。
 - 訳さないもの: ユーザーが付けた名前、プロジェクトやエクスポートに保存される値（既定名を含む）、テンプレートの中身、YAML / JSON のキー、プラグインが返す文字。
-- 辞書に移したファイルは `eslint.config.js` の `TRANSLATED_FILES` に足す。そこでは JSX に直接書いた文字と、`title` / `label` / `placeholder` などへの文字列リテラルが ESLint のエラーになる。
+- 訳した文字を作る helper は、`t` を引数（型 `Translate`）で受け取る。コンポーネントからは `useT()` の `t`、ストアや utils からは `translate.ts` の `t` を渡す。
+- データから作るキー（`` `mode.annotationTool.${tool}` ``）は `isMessageKey` で確かめてから引く。
+- データに付ける表示名は、文字ではなく種類と値で持ち、表示するときに訳す（例: エクスポートのツリーの `ExportFileSource` と `exportSourceLabel(source, t)`。行の `key` は言語に依らない `exportSourceId`）。
+- ファイルダイアログのフィルター名など、定数の表に入る文字は getter か関数にして、参照したときに訳す。
+- 名前を並べる書式は `common.quotedName`（「A」/ "A"）と `common.listSeparator`（、/ , ）を使う。言語を判定して分岐しない。
+- クラスコンポーネント（`ErrorBoundary`）ではフックが使えないので、文字を出す小さな関数コンポーネントを中に置く。
+- キャンバス（PixiJS）の文字も辞書から出す。ラベルを作る `useMemo` の依存に `useT()` の `t` を入れると、言語を変えたときだけ作り直される（[PERFORMANCE.md](./PERFORMANCE.md) §1.2）。
+- 辞書に移したファイルは `eslint.config.js` の `TRANSLATED_FILES` に足す。そこでは JSX に直接書いた文字と、`title` / `label` / `placeholder` / `fallbackTitle` などへの文字列リテラルが ESLint のエラーになる。
+  - 両方の言語で同じ記号や単位（`'X (m)'`、`'WP'`）は `label={'X (m)'}` のように波括弧で囲んで渡す。
+  - PixiJS の要素（`pixiContainer` など）の `label` はデバッグ用の名前で画面に出ないため、対象外。
+- 訳さずに英語のまま出すもの: Rust（バックエンド）が返すエラー文、プラグインの manifest と結果の文字（[PLUGIN_GUIDE.md](./PLUGIN_GUIDE.md) §3）。
 
 ### 8.2 用語集
 日本語画面では一般名詞はカタカナ、操作（ボタン・メニュー）は日本語の動詞にする。ファイル形式・言語名・キー名は英語のまま。

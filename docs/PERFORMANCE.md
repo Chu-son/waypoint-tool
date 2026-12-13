@@ -45,6 +45,7 @@
 - **パンは React state にしない**: パン位置は `MapCanvas` の ref で持ち、ワールドコンテナの `x`/`y` を直接書き換える。JSX に `x`/`y` を書くと再描画で上書きされるので書かない。位置に追従する必要がある `GeoTileLayer` だけが `viewportStore`（`useSyncExternalStore`）を購読する。ズーム倍率は線幅やラベルに影響するため React state のままにする。
 - **Pixi ツリーのコミットに合わせて処理する**: @pixi/react は `Application` の子を別の React root で、外側のコンポーネントより後からコミットする。Pixi オブジェクトの状態を揃える処理は、Pixi ツリー内に置いたコンポーネントの `useLayoutEffect`（`MapCanvas` の `AfterPixiCommit`）で行う。外側の effect で行うと、倍率と位置が 1 フレームずれることがある。
 - **モーダルが開いている間は描画を止める**: `CanvasTickerPause` が、`Modal` が 1 つでも開いている間（`modalStack`）、`app.ticker` を止める。最後の 1 つが閉じると再開し、その時点の状態を描く。モーダルの下で描画が続くと、WebView がフレームごとにモーダルも合成し直し、モーダルの操作が重くなる。止めている間も、エクスポートの画像は `captureCanvasPng()` が自分で描画してから読むので取れる。`Modal` を使わない独自のオーバーレイは対象外。
+- **表示言語で変わる文字は、言語が変わったときだけ作り直す**: キャンバスの文字は `useT()` の `t` で作り、ラベルを作る `useMemo` の依存に `t` を入れる（`WaypointLayer` の `items`）。`t` は言語が変わったときだけ別の関数になるので、ほかの操作で作り直されることはない。`draw` の中で文字を作らない。
 - **キャンバスの画像は描画直後に読む**: `preserveDrawingBuffer` は毎フレームのコストになるため使わない。画像が必要なときは `captureCanvasPng()`（`src/components/canvas/canvasCapture.ts`）で、`render()` の直後に同期で `toDataURL()` する。
 
 ### 1.3 React の状態と再描画
