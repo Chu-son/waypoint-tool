@@ -90,6 +90,7 @@ export const createImportSlice: StateCreator<AppState, [], [], ImportSlice> = (s
           exportRegions: [...state.exportRegions, ...data.exportRegions],
           layerVisibilitySets: [...state.layerVisibilitySets, ...data.layerVisibilitySets],
           waypointSuppressionSets: [...state.waypointSuppressionSets, ...data.waypointSuppressionSets],
+          attributeCardOffsets: { ...state.attributeCardOffsets, ...data.attributeCardOffsets },
           nodes: { ...state.nodes, ...data.nodes },
           rootNodeIds: [...state.rootNodeIds, ...data.rootNodeIds],
           annotationObjects: {

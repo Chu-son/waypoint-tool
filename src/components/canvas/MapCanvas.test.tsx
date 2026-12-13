@@ -18,6 +18,8 @@ vi.mock('pixi.js', () => {
   }
   return {
     Container: () => ({ destroy: vi.fn() }),
+    CullerPlugin: {},
+    extensions: { add: vi.fn() },
     Sprite: () => ({ destroy: vi.fn() }),
     Graphics: () => ({ clear: vi.fn(), drawCircle: vi.fn(), destroy: vi.fn() }),
     Texture: {

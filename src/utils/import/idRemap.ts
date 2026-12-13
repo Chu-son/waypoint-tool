@@ -59,6 +59,8 @@ export interface RemappedNodes {
   waypointSuppressionSets: WaypointSuppressionSet[];
   /** 旧抑制セット ID → 新 ID。エクスポートプロファイルの参照付け替えに使う。 */
   suppressionSetIdMap: Map<string, string>;
+  /** 旧ノード ID → 新 ID。 */
+  nodeIdMap: ReadonlyMap<string, string>;
 }
 
 /** ルートから辿れるノードだけを新しい ID で複製し、抑制セットのキーも付け替える。 */
@@ -91,6 +93,7 @@ export function remapNodes(
     rootNodeIds: result.newTopLevelIds,
     waypointSuppressionSets,
     suppressionSetIdMap,
+    nodeIdMap: result.idMap,
   };
 }
 

@@ -11,6 +11,24 @@ import { Kbd } from '../common/Kbd';
 import { DEFAULT_UI_SCALE, UI_SCALES, formatUiScale } from '../../../utils/design/uiScale';
 import { useT } from '../../../hooks/useT';
 import { translate, type MessageKey, type MessageParams } from '../../../utils/i18n/translate';
+import {
+  ATTRIBUTE_CARD_DENSITIES,
+  ATTRIBUTE_CARD_TARGETS,
+  type AttributeCardDensity,
+  type AttributeCardTarget,
+} from '../../../stores/slices/attributeCardSlice';
+
+const ATTRIBUTE_CARD_TARGET_KEYS: Record<AttributeCardTarget, MessageKey> = {
+  all: 'menu.view.cards.all',
+  selected: 'menu.view.cards.selected',
+  selected_hover: 'menu.view.cards.selectedHover',
+};
+
+const ATTRIBUTE_CARD_DENSITY_KEYS: Record<AttributeCardDensity, MessageKey> = {
+  full: 'menu.view.cardDetail.full',
+  minimized: 'menu.view.cardDetail.minimized',
+  auto: 'menu.view.cardDetail.auto',
+};
 
 import * as LucideIcons from 'lucide-react';
 
@@ -245,6 +263,12 @@ export function TopMenu() {
   const setRightPanelOpen = useAppStore((state) => state.setRightPanelOpen);
   const showProperties = useAppStore((state) => state.showProperties);
   const setShowProperties = useAppStore((state) => state.setShowProperties);
+  const attributeCardTarget = useAppStore((state) => state.attributeCardTarget);
+  const setAttributeCardTarget = useAppStore((state) => state.setAttributeCardTarget);
+  const attributeCardDensity = useAppStore((state) => state.attributeCardDensity);
+  const setAttributeCardDensity = useAppStore((state) => state.setAttributeCardDensity);
+  const movedCardCount = useAppStore((state) => Object.keys(state.attributeCardOffsets).length);
+  const resetAllAttributeCards = useAppStore((state) => state.resetAllAttributeCards);
   const resetWindowLayout = useAppStore((state) => state.resetWindowLayout);
   const uiScale = useAppStore((state) => state.uiScale);
   const stepUiScale = useAppStore((state) => state.stepUiScale);
@@ -432,6 +456,29 @@ export function TopMenu() {
           checked: showProperties,
           action: () => setShowProperties(!showProperties),
         }),
+        ...ATTRIBUTE_CARD_TARGETS.map((target) =>
+          item(ATTRIBUTE_CARD_TARGET_KEYS[target], {
+            id: `view_attribute_cards_${target}`,
+            checked: attributeCardTarget === target,
+            disabled: !showProperties,
+            action: () => setAttributeCardTarget(target),
+          }),
+        ),
+        ...ATTRIBUTE_CARD_DENSITIES.map((density) =>
+          item(ATTRIBUTE_CARD_DENSITY_KEYS[density], {
+            id: `view_attribute_card_density_${density}`,
+            checked: attributeCardDensity === density,
+            disabled: !showProperties,
+            action: () => setAttributeCardDensity(density),
+          }),
+        ),
+        movedCardCount > 0
+          ? item(
+              'menu.view.resetCardPositionsCount',
+              { id: 'view_reset_attribute_cards', action: resetAllAttributeCards },
+              { count: movedCardCount },
+            )
+          : item('menu.view.resetCardPositions', { id: 'view_reset_attribute_cards', disabled: true }),
         DIVIDER,
         item('menu.view.paths', { id: 'view_show_paths', checked: showPaths, action: () => setShowPaths(!showPaths) }),
         item('menu.view.grid', { id: 'view_show_grid', checked: showGrid, action: () => setShowGrid(!showGrid) }),
@@ -598,6 +645,12 @@ export function TopMenu() {
     canRedo,
     selectedNodeIds,
     showProperties,
+    attributeCardTarget,
+    setAttributeCardTarget,
+    attributeCardDensity,
+    setAttributeCardDensity,
+    movedCardCount,
+    resetAllAttributeCards,
     showPaths,
     showGrid,
     showFootprints,

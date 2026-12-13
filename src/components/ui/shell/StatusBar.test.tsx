@@ -15,7 +15,8 @@ const renderStatusBar = (state: Partial<AppState> = {}) =>
       makeWaypoint('wp-2', { name: 'wp_02', transform: makeTransform(3, 4) }),
     ]),
     cursorPosition: { x: 1.234, y: 5.678 },
-    mapScale: 1.5,
+    // 30 px/m shows a 0.05 m/px map at 1.5 times its size.
+    mapScale: 30,
     ...layerStackState(makeMap('map-1')),
     enableSnapping: true,
     ...state,
@@ -29,6 +30,14 @@ describe('StatusBar', () => {
     expect(screen.getByText('150%')).toBeInTheDocument();
     expect(screen.getByText('0.050m/px')).toBeInTheDocument();
     expect(screen.getByText('Snap')).toBeInTheDocument();
+  });
+
+  it('counts the zoom from the reference resolution of the app settings, not from the active map', () => {
+    renderStatusBar({ ...layerStackState(makeMap('map-1', { info: { resolution: 0.1, origin: [0, 0, 0] } })) });
+    expect(screen.getByText('150%')).toBeInTheDocument();
+
+    act(() => getAppState().setZoomReferenceResolution(0.1));
+    expect(screen.getByText('300%')).toBeInTheDocument();
   });
 
   it('returns from waypoint-add mode to select mode via the Esc button', () => {
@@ -55,7 +64,7 @@ describe('StatusBar', () => {
   it('shows the UI size apart from the map zoom, and switches it from its menu', async () => {
     const { user } = renderStatusBar({ uiScale: 1.125 });
     const button = screen.getByRole('button', { name: /UI 112\.5%/ });
-    expect(screen.getByText('150%')).toHaveAttribute('title', 'Map Zoom');
+    expect(screen.getByText('150%')).toHaveAttribute('title', expect.stringContaining('Map zoom'));
 
     await user.click(button);
     expect(screen.getByRole('menuitem', { name: /112\.5%/ })).toHaveAttribute('aria-checked', 'true');

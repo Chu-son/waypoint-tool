@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAppStore } from '../../stores/appStore';
-import { ListTree, Folder, Layers } from 'lucide-react';
+import { ListTree, Folder, Layers, RotateCcw } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useClampedMenuPosition } from '../../hooks/useClampedMenuPosition';
 import { useT } from '../../hooks/useT';
@@ -28,6 +28,16 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
   const revealInTree = useAppStore((state) => state.revealInTree);
   const selectNodes = useAppStore((state) => state.selectNodes);
   const selectAnnotationObjects = useAppStore((state) => state.selectAnnotationObjects);
+  const resetAttributeCards = useAppStore((state) => state.resetAttributeCards);
+  // Pressed on one of several selected waypoints: the menu acts on the whole selection.
+  const cardIds = useAppStore((state) => {
+    if (target.type !== 'node') return null;
+    const { selectedNodeIds } = state;
+    return selectedNodeIds.length > 1 && selectedNodeIds.includes(target.id) ? selectedNodeIds : null;
+  });
+  const movedCardCount = useAppStore((state) =>
+    target.type === 'node' ? (cardIds ?? [target.id]).filter((id) => id in state.attributeCardOffsets).length : 0,
+  );
 
   useEffect(() => {
     let isActive = false;
@@ -64,6 +74,11 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
 
   const handleReveal = () => {
     revealInTree(target.type, target.id);
+    onClose();
+  };
+
+  const handleResetCard = () => {
+    resetAttributeCards(cardIds ?? [target.id]);
     onClose();
   };
 
@@ -106,6 +121,19 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
         <ListTree className="size-icon-sm text-primary-text" />
         <span>{t('canvas.menu.revealInTree')}</span>
       </button>
+
+      {movedCardCount > 0 && (
+        <button
+          type="button"
+          onClick={handleResetCard}
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-group hover:bg-surface-hover text-left w-full transition-colors text-text-base font-medium"
+        >
+          <RotateCcw className="size-icon-sm text-primary-text" />
+          <span>
+            {cardIds ? t('canvas.menu.resetSelectedCards', { count: movedCardCount }) : t('canvas.menu.resetCard')}
+          </span>
+        </button>
+      )}
 
       {/* 所属グループ / ジェネレータ全体を選択 */}
       <button

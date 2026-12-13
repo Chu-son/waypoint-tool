@@ -13,6 +13,13 @@ import {
   isMapEditSubTool,
 } from '../../utils/mapEditTools';
 import { createDefaultDockLayout, dockLayoutFromLegacy, normalizeDockLayout } from '../../utils/dockLayout';
+import {
+  isAttributeCardDensity,
+  isAttributeCardTarget,
+  type AttributeCardDensity,
+  type AttributeCardTarget,
+} from '../slices/attributeCardSlice';
+import { DEFAULT_ZOOM_REFERENCE_RESOLUTION, isValidZoomReferenceResolution } from '../../utils/zoomPercent';
 
 export const STORAGE_VERSION = 5;
 
@@ -51,6 +58,9 @@ export interface PersistedStorageState {
   uiScale?: number;
   language?: LanguageSetting;
   showProperties?: boolean;
+  attributeCardTarget?: AttributeCardTarget;
+  attributeCardDensity?: AttributeCardDensity;
+  zoomReferenceResolution?: number;
   mapEditFillValue?: number;
   mapEditBrushSize?: number;
   mapEditLineWidth?: number;
@@ -85,6 +95,9 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   uiScale: DEFAULT_UI_SCALE,
   language: DEFAULT_LANGUAGE_SETTING,
   showProperties: true,
+  attributeCardTarget: 'all',
+  attributeCardDensity: 'auto',
+  zoomReferenceResolution: DEFAULT_ZOOM_REFERENCE_RESOLUTION,
   mapEditFillValue: 0,
   mapEditBrushSize: 10,
   mapEditLineWidth: DEFAULT_MAP_EDIT_LINE_WIDTH,
@@ -172,6 +185,11 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
     collapsedInspectorGroups: Array.isArray(state.collapsedInspectorGroups)
       ? state.collapsedInspectorGroups.filter((id: unknown): id is string => typeof id === 'string')
       : [],
+    attributeCardTarget: isAttributeCardTarget(state.attributeCardTarget) ? state.attributeCardTarget : 'all',
+    attributeCardDensity: isAttributeCardDensity(state.attributeCardDensity) ? state.attributeCardDensity : 'auto',
+    zoomReferenceResolution: isValidZoomReferenceResolution(state.zoomReferenceResolution)
+      ? state.zoomReferenceResolution
+      : DEFAULT_ZOOM_REFERENCE_RESOLUTION,
     mapEditSubTool: isMapEditSubTool(state.mapEditSubTool) ? state.mapEditSubTool : DEFAULT_MAP_EDIT_SUB_TOOL,
     mapEditLineWidth:
       typeof state.mapEditLineWidth === 'number' && Number.isFinite(state.mapEditLineWidth)
