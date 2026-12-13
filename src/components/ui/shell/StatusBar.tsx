@@ -29,6 +29,7 @@ import {
 } from '../../../utils/statusUtils';
 import { cn } from '../../../utils/cn';
 import { useT } from '../../../hooks/useT';
+import { UiScaleControl } from './UiScaleControl';
 
 function ModeIcon({ icon }: { icon: StatusIconType }) {
   const size = 12;
@@ -358,6 +359,8 @@ export const StatusBar: React.FC = () => {
             {`${mapResolution.toFixed(3)}m/px`}
           </span>
         )}
+
+        <UiScaleControl />
 
         {/* Zoom & Fit Controls */}
         <div className="flex items-center gap-1 shrink-0">

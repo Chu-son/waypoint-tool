@@ -218,7 +218,9 @@ export const en = {
   'status.saved': 'Saved',
   'status.savedTitle': 'All changes are saved',
   'status.resolutionTitle': 'Map image resolution',
-  'status.zoomTitle': 'Zoom',
+  'status.zoomTitle': 'Map Zoom',
+  'status.uiScale': 'UI {scale}',
+  'status.uiScaleTitle': 'UI size (click to choose; Ctrl+= larger, Ctrl+- smaller, Ctrl+0 100%)',
   'status.fit': 'Fit',
   'status.fitTitle': 'Fit all maps in view',
 

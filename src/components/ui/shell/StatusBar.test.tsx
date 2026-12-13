@@ -52,6 +52,26 @@ describe('StatusBar', () => {
     expect(getAppState().selectedNodeIds).toEqual([]);
   });
 
+  it('shows the UI size apart from the map zoom, and switches it from its menu', async () => {
+    const { user } = renderStatusBar({ uiScale: 1.125 });
+    const button = screen.getByRole('button', { name: /UI 112\.5%/ });
+    expect(screen.getByText('150%')).toHaveAttribute('title', 'Map Zoom');
+
+    await user.click(button);
+    expect(screen.getByRole('menuitem', { name: /112\.5%/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('menuitem', { name: /^100%/ })).toHaveTextContent('Ctrl+0');
+    await user.click(screen.getByRole('menuitem', { name: /^150%/ }));
+
+    expect(getAppState().uiScale).toBe(1.5);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /UI 150%/ })).toBeInTheDocument();
+
+    // A second press on the button closes the open menu.
+    await user.click(screen.getByRole('button', { name: /UI 150%/ }));
+    await user.click(screen.getByRole('button', { name: /UI 150%/ }));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
   it('toggles snapping', () => {
     renderStatusBar();
     fireEvent.click(screen.getByRole('button', { name: /snap/i }));

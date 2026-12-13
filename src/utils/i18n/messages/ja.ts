@@ -221,7 +221,9 @@ export const ja = {
   'status.saved': '保存済',
   'status.savedTitle': 'すべての変更が保存されています',
   'status.resolutionTitle': 'マップ画像の解像度',
-  'status.zoomTitle': 'ズーム倍率',
+  'status.zoomTitle': 'マップのズーム倍率',
+  'status.uiScale': 'UI {scale}',
+  'status.uiScaleTitle': 'UI サイズ（クリックで選択。Ctrl+= で大きく、Ctrl+- で小さく、Ctrl+0 で 100%）',
   'status.fit': 'フィット',
   'status.fitTitle': 'マップ全体にフィット表示',
 

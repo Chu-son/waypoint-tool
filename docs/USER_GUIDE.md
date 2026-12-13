@@ -59,7 +59,7 @@
 | **Accent Color** | Style Default / Indigo / Emerald / Ocean / Amber / Purple / Midnight | ボタン・フォーカス枠・選択の色。Style Default は選んだスタイル標準の色です。 |
 | **UI Size** | 90% / 100% / 112.5% / 125% / 150% | 文字・アイコン・ボタン・パネル幅をまとめて拡大縮小します。小さいモニターでは 90%、高解像度のモニターでは 125〜150% が目安です。キャンバスの地図やウェイポイントの大きさは変わりません。 |
 
-UI サイズはキーボードでも変えられます: `Ctrl` + `=`（または テンキーの `+`）で大きく、`Ctrl` + `-` で小さく、`Ctrl` + `0` で 100% に戻ります。`View` メニューの「Larger UI Size」「Smaller UI Size」「Reset UI Size」でも同じです。
+UI サイズはキーボードでも変えられます: `Ctrl` + `=`（または テンキーの `+`）で大きく、`Ctrl` + `-` で小さく、`Ctrl` + `0` で 100% に戻ります。`View` メニューの「Larger UI Size」「Smaller UI Size」「Reset UI Size」でも同じです。今の UI サイズは画面下のステータスバーに `UI 112.5%` のように表示され（その右の % はマップのズーム倍率です）、クリックすると選択肢から切り替えられます。
 
 > 以前の版で外観を設定していた場合も、更新後は Carbon スタイルになります。以前の見た目に戻すには、Design Style で **Linear** を選んでください（Accent Color は以前の選択のまま残っています）。
 
