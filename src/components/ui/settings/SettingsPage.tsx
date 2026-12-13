@@ -54,8 +54,10 @@ export function SettingsPage({ header, children }: SettingsPageProps) {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="shrink-0 px-4 sm:px-6 md:px-8 py-3 sm:py-4 border-b border-border-base">{header}</div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 sm:py-6">
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">{children}</div>
+      {/* The vertical padding is inside the scroll area's content, not on it: a section heading (`PageSection`)
+          then sticks flush with the top edge instead of leaving a gap the contents show through. */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 md:px-8">
+        <div className="py-4 sm:py-6 space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">{children}</div>
       </div>
     </div>
   );

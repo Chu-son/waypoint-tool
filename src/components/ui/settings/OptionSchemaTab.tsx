@@ -5,6 +5,7 @@ import { useT } from '../../../hooks/useT';
 import { DefinitionDef, GlobalFieldDef, OptionDef } from '../../../types/store';
 import { Button } from '../common/Button';
 import { TabSectionHeader } from './TabSectionHeader';
+import { PageSection } from '../common/PageSection';
 import {
   DiscardChangesButton,
   ReportSettingsDraft,
@@ -174,18 +175,17 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
           />
         }
       >
-        <TabSectionHeader
+        <PageSection
+          variant="plain"
           title={t('settings.optionSchema.globals')}
-          subtitle={t('settings.optionSchema.globalsHelp')}
+          description={t('settings.optionSchema.globalsHelp')}
           icon={Globe}
           actions={
             <Button variant="secondary" size="sm" onClick={handleAddGlobal}>
               <Plus className="size-icon-sm mr-1" /> {t('settings.optionSchema.addGlobal')}
             </Button>
           }
-        />
-
-        <div className="space-y-3 px-1">
+        >
           {localGlobals.map((field, i) => (
             <FieldEditor
               key={i}
@@ -202,20 +202,19 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
             />
           ))}
           {localGlobals.length === 0 && <EmptyState message={t('settings.optionSchema.noGlobals')} />}
-        </div>
+        </PageSection>
 
-        <TabSectionHeader
+        <PageSection
+          variant="plain"
           title={t('settings.optionSchema.options')}
-          subtitle={t('settings.optionSchema.optionsHelp')}
+          description={t('settings.optionSchema.optionsHelp')}
           icon={Database}
           actions={
             <Button variant="secondary" size="sm" onClick={handleAddOption}>
               <Plus className="size-icon-sm mr-1" /> {t('settings.optionSchema.addField')}
             </Button>
           }
-        />
-
-        <div className="space-y-3 px-1">
+        >
           {localOptions.map((opt, i) => (
             <FieldEditor
               key={i}
@@ -232,21 +231,20 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
             />
           ))}
           {localOptions.length === 0 && <EmptyState message={t('settings.optionSchema.noOptions')} />}
-        </div>
+        </PageSection>
 
-        <TabSectionHeader
+        <PageSection
+          variant="plain"
           title={t('settings.optionSchema.definitions')}
-          subtitle={t('settings.optionSchema.definitionsHelp')}
+          description={t('settings.optionSchema.definitionsHelp')}
           icon={BookMarked}
-        />
-
-        <div className="px-1">
+        >
           <DefinitionListEditor
             definitions={localDefinitions}
             onChange={setLocalDefinitions}
             isAppliedAndUnchanged={isAppliedAndUnchanged}
           />
-        </div>
+        </PageSection>
       </SettingsPage>
     </SchemaGlobalsContext.Provider>
   );

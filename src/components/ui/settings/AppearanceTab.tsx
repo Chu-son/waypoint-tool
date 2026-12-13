@@ -17,7 +17,7 @@ import { Moon, Sun, Palette, SlidersHorizontal, Map as MapIcon } from 'lucide-re
 import { cn } from '../../../utils/cn';
 import { TabSectionHeader } from './TabSectionHeader';
 import { SettingsPage } from './SettingsPage';
-import { SettingsSection } from './SettingsSection';
+import { PageSection } from '../common/PageSection';
 
 const DESIGN_STYLE_DESCRIPTIONS: Record<DesignStyleId, MessageKey> = {
   carbon: 'settings.appearance.designStyle.carbon',
@@ -88,7 +88,7 @@ export function AppearanceTab() {
       }
     >
       {/* 1. Theme & Accent Colors */}
-      <SettingsSection
+      <PageSection
         title={t('settings.appearance.style')}
         description={t('settings.appearance.styleDescription')}
         icon={SlidersHorizontal}
@@ -216,10 +216,10 @@ export function AppearanceTab() {
         {isCustomUiMode && customUiConfig?.theme && (
           <p className="text-caption text-text-muted">{t('settings.appearance.customUiTheme')}</p>
         )}
-      </SettingsSection>
+      </PageSection>
 
       {/* 2. Canvas & Path Appearance */}
-      <SettingsSection
+      <PageSection
         title={t('settings.appearance.canvas')}
         description={t('settings.appearance.canvasDescription')}
         icon={MapIcon}
@@ -301,10 +301,10 @@ export function AppearanceTab() {
             </div>
           </FormField>
         </div>
-      </SettingsSection>
+      </PageSection>
 
       {/* 3. Occupancy Grid & Map Thresholds */}
-      <SettingsSection
+      <PageSection
         title={t('settings.appearance.occupancy')}
         description={t('settings.appearance.occupancyDescription')}
       >
@@ -415,7 +415,7 @@ export function AppearanceTab() {
             <option value={1}>{t('settings.appearance.negate1')}</option>
           </Select>
         </FormField>
-      </SettingsSection>
+      </PageSection>
     </SettingsPage>
   );
 }

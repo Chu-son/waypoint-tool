@@ -297,9 +297,9 @@
 - **`SettingsPage`** ([`src/components/ui/settings/SettingsPage.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/SettingsPage.tsx))
   - **概要**: 設定タブの枠。見出し（`header`）を固定し、本文だけをスクロールさせるので、Apply などのボタンが常に見える。同じファイルに、下書きをモーダルへ知らせる `useReportSettingsDraft(report, isDirty, apply, discard)`、見出しに置く `UnappliedBadge`（未適用の変更）と `DiscardChangesButton`（変更を破棄）がある。
   - **主要Props**: `header`, `children`
-- **`SettingsSection`** ([`src/components/ui/settings/SettingsSection.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/SettingsSection.tsx))
-  - **概要**: 設定項目を論理的なグループにまとめるセクションカード部品。ヘッダー（タイトル、説明、アイコン、右上アクション）とコンテンツスロットを提供。
-  - **主要Props**: `title`, `description`, `icon`, `actions`, `children`
+- **`PageSection`** ([`src/components/ui/common/PageSection.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/PageSection.tsx))
+  - **概要**: スクロールするモーダル本文（設定の各タブなど）の区切り。見出し（タイトル、説明、アイコン、右端のボタン）は、その区切りが見えている間スクロール領域の上端に残り、次の区切りの見出しに押し出されて入れ替わる。`variant="card"`（既定）は中身もカードに入れ、`variant="plain"` は見出しの帯だけ（中身が自分でカードを持つ一覧向け）。規則は [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) §5 ⑤。
+  - **主要Props**: `title`, `description`, `icon`, `actions`, `variant`, `children`
 - **`SettingsRow`** ([`src/components/ui/settings/SettingsRow.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/settings/SettingsRow.tsx))
   - **概要**: 左側ラベル・説明と右側コントロールを均一に配置する設定行部品。水平・垂直レイアウトをサポート。
   - **主要Props**: `label`, `labelRight`, `description`, `children`, `vertical`

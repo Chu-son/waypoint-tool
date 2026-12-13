@@ -199,11 +199,14 @@ Tailwind CSSのクラス文字列を直接JSXに長く書くことは、可読�
 - 例: `<Kbd>Esc</Kbd>`, `<Kbd>Ctrl</Kbd><Kbd>Z</Kbd>`
 
 ### ④ グループ（カード）の見せ方
-- インスペクターのまとまりは `InspectorGroup`（見出し帯が開閉ボタンを兼ねる）、設定のセクションは `settings/SettingsSection`、設定ページの見出しカードは `settings/TabSectionHeader` で作ります（どちらも `bg-surface-group border border-border-group rounded-group shadow-group`）。
+- インスペクターのまとまりは `InspectorGroup`（見出し帯が開閉ボタンを兼ねる）、モーダル本文の区切りは `common/PageSection`、設定ページの見出しカードは `settings/TabSectionHeader` で作ります（どちらも `bg-surface-group border border-border-group rounded-group shadow-group`）。`TabSectionHeader` はページの見出し専用で、本文の区切りには使いません（区切りと見分けられなくなるため）。
 - グループの中の区切りは `border-border-base`、グループ同士の区切りはグループ自身の枠か面の段差に任せます。グループの中にさらにカードを入れるとき（条件エディタ、バリアントの一覧など）は、外側と同じ面の色だと区切りが見えなくなるスタイル（Carbon / Material）があるので、内側には `bg-surface-field` や `border-border-strong` を使って外側と見分けられるようにしてください。
 
 ### ⑤ 設定ページ
 - 設定モーダルの各タブは `SettingsPage` で作ります。見出し（タイトル・説明・Apply などのボタン）は固定され、本文だけがスクロールします。
+- 本文を区切るときは `PageSection` を使います。区切りの見出しは、その区切りが見えている間スクロール領域の上端に残り、次の区切りの見出しに押し出されて入れ替わります（`position: sticky`）。中身をカードにまとめるときは `variant="card"`（既定）、中身が自分でカードを持つ一覧（オプションスキーマのフィールドなど）は `variant="plain"`。
+  - この規則は設定以外のモーダルにも当てはめます。スクロールする本文に区切りの見出しを置くときは `PageSection` を使います。
+  - 固定が効くように、区切りとスクロール領域の間に `overflow: hidden` / `auto` の要素を挟まないでください（はみ出しを切るときは `overflow-clip`）。スクロール領域自身には上下の余白を付けず、内側の要素に付けます（付けると見出しが余白の分だけ下で止まり、隙間から中身が見えます）。
 - Apply で反映するタブ（Option Schema / Robot Footprint）は、`useReportSettingsDraft` で下書きの有無をモーダルに知らせ、見出しに `UnappliedBadge` と `DiscardChangesButton` を置きます。モーダルはタブの移動や閉じる操作の前に、未適用の変更をどうするかを確認します。
 
 ### ⑥ PixiJS キャンバスデザイン定数 (`canvasConstants.ts`)
@@ -318,6 +321,7 @@ const buttonVariants = cva(
 | セクションタイトル・大文字見出し | `FieldLabel`, `SectionDivider` |
 | インスペクターのまとまり（畳めるカード） | `properties/InspectorGroup` |
 | 設定タブの枠（固定見出し＋スクロール本文） | `settings/SettingsPage` |
+| スクロールするモーダル本文の区切り（見出しがスクロール中も上に残る） | `PageSection`（variant: card, plain） |
 | 警告・エラー・情報メッセージ枠 | `AlertBox` (variant: info, warning, danger) |
 | 空データ・選択なし状態の表示 | `EmptyState` |
 | ファイル・ディレクトリ参照入力 | `BrowseInput` |

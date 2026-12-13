@@ -6,7 +6,7 @@ import { BrowseInput } from '../common/BrowseInput';
 import { ToggleSwitch } from '../common/ToggleSwitch';
 import { Sliders, Terminal, Settings2, Zap } from 'lucide-react';
 import { TabSectionHeader } from './TabSectionHeader';
-import { SettingsSection } from './SettingsSection';
+import { PageSection } from '../common/PageSection';
 import { SettingsPage } from './SettingsPage';
 import { useT } from '../../../hooks/useT';
 import {
@@ -45,7 +45,7 @@ export function GeneralTab() {
       }
     >
       {/* 1. System & Coordinate Conventions */}
-      <SettingsSection
+      <PageSection
         title={t('settings.general.conventions')}
         description={t('settings.general.conventionsDescription')}
         icon={Settings2}
@@ -121,10 +121,10 @@ export function GeneralTab() {
             {lastDirectory || t('common.none')}
           </div>
         </FormField>
-      </SettingsSection>
+      </PageSection>
 
       {/* 2. Performance */}
-      <SettingsSection
+      <PageSection
         title={t('settings.general.performance')}
         description={t('settings.general.performanceDescription')}
         icon={Zap}
@@ -136,10 +136,10 @@ export function GeneralTab() {
             title={t('settings.general.blendCache')}
           />
         </FormField>
-      </SettingsSection>
+      </PageSection>
 
       {/* 3. Python Environment */}
-      <SettingsSection
+      <PageSection
         title={t('settings.general.python')}
         description={t('settings.general.pythonDescription')}
         icon={Terminal}
@@ -152,7 +152,7 @@ export function GeneralTab() {
             list="python-envs"
           />
         </FormField>
-      </SettingsSection>
+      </PageSection>
     </SettingsPage>
   );
 }
