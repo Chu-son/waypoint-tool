@@ -17,6 +17,8 @@ import { cn } from '../../../utils/cn';
 import type { TreeDirectoryNode, TreeFileNode } from '../../../utils/exportTemplateEngine';
 import { formatSessionTimestamp } from '../../../utils/exportPackage';
 import type { ExportTargetType } from '../../../types/store';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/messages/ja';
 
 interface ExportTreePaneProps {
   treeNodes: (TreeDirectoryNode | TreeFileNode)[];
@@ -54,41 +56,37 @@ export const ExportTreePane = memo(function ExportTreePane({
   hasSelectedItem,
   onSetSelectedItemFolder,
 }: ExportTreePaneProps) {
+  const t = useT();
   return (
     <div className="w-1/2 border-r border-border-base flex flex-col">
       <div className="p-3 border-b border-border-base flex items-center justify-between bg-surface-group-head">
         <span className="text-caption font-bold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
           <FolderOpen className="size-icon-sm" />
-          出力ツリープレビュー (Virtual Directory)
+          {t('export.tree.title')}
         </span>
         <div className="flex items-center gap-1">
-          <span
-            className="text-caption font-mono text-text-muted"
-            title="ファイル名の {{YYYYMMDD}} などと、バックアップ名に使う日時（この画面を開いた時刻）"
-          >
-            基準時刻 {formatSessionTimestamp(sessionDate)}
+          <span className="text-caption font-mono text-text-muted" title={t('export.tree.sessionHelp')}>
+            {t('export.tree.sessionTime', { time: formatSessionTimestamp(sessionDate) })}
           </span>
           <Button
             variant="ghost"
             size="icon-sm"
             className="h-6 w-6"
-            aria-label="基準時刻を現在時刻に更新"
-            title="基準時刻を現在時刻に更新"
+            aria-label={t('export.tree.refreshTime')}
+            title={t('export.tree.refreshTime')}
             onClick={onRefreshSessionDate}
           >
             <RefreshCw className="size-icon-sm" />
           </Button>
           <Button variant="ghost" size="xs" className="h-6 text-caption px-1.5" onClick={onToggleAllEnabled}>
-            {allEnabled ? '全解除' : '全選択'}
+            {allEnabled ? t('common.deselectAll') : t('common.selectAll')}
           </Button>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-1 text-label">
         {!hasItems ? (
-          <div className="p-6 text-center text-text-muted/60 text-label">
-            エクスポート項目がありません。下部のボタンから追加してください。
-          </div>
+          <div className="p-6 text-center text-text-muted/60 text-label">{t('export.tree.empty')}</div>
         ) : (
           <TreeNodes
             nodes={treeNodes}
@@ -111,7 +109,8 @@ export const ExportTreePane = memo(function ExportTreePane({
           onClick={() => onAddItem('waypoint_default')}
           className="flex-1 text-label h-7 flex items-center justify-center gap-1"
         >
-          <FileText className="size-icon-sm text-primary-text" />＋ Waypoint出力
+          <FileText className="size-icon-sm text-primary-text" />
+          {t('export.tree.addWaypoint')}
         </Button>
         <Button
           variant="outline"
@@ -119,7 +118,8 @@ export const ExportTreePane = memo(function ExportTreePane({
           onClick={() => onAddItem('map_all_regions')}
           className="flex-1 text-label h-7 flex items-center justify-center gap-1"
         >
-          <MapIcon className="size-icon-sm text-accent-generator" />＋ マップ領域出力
+          <MapIcon className="size-icon-sm text-accent-generator" />
+          {t('export.tree.addMap')}
         </Button>
       </div>
     </div>
@@ -152,6 +152,7 @@ interface FolderRowProps {
  * expand to this folder, the button lists them to choose from.
  */
 function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFolder }: FolderRowProps) {
+  const t = useT();
   const [choosing, setChoosing] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, () => setChoosing(false), choosing);
@@ -187,11 +188,11 @@ function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFo
             variant="ghost"
             size="icon-sm"
             className="h-5 w-5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            aria-label={`フォルダ「${name}」を選択中の項目の出力先にする`}
+            aria-label={t('export.tree.setFolder', { folder: name })}
             title={
               canSet
-                ? `選択中の項目の出力先にする (${directoryPatterns.join(' / ')})`
-                : '項目を選ぶと、その出力先にできます'
+                ? t('export.tree.setFolderHelp', { patterns: directoryPatterns.join(' / ') })
+                : t('export.tree.setFolderDisabled')
             }
             disabled={!canSet}
             onClick={(e) => {
@@ -205,7 +206,7 @@ function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFo
           {choosing && (
             <div
               role="menu"
-              aria-label={`フォルダ「${name}」のパターン`}
+              aria-label={t('export.tree.folderPatterns', { folder: name })}
               className="absolute right-0 top-full z-10 mt-1 min-w-48 rounded-control border border-border-base bg-surface-panel py-1 shadow-lg"
             >
               {directoryPatterns.map((pattern) => (
@@ -285,7 +286,7 @@ interface TreeFileRowProps {
   isSelected: boolean;
   isConflict: boolean;
   alertLevel: ExportItemAlert['level'] | undefined;
-  alertMessage: string | undefined;
+  alertMessage: MessageKey | undefined;
   onSelectItem: (id: string) => void;
   onToggleItemEnabled: (id: string, enabled: boolean) => void;
 }
@@ -306,6 +307,7 @@ const TreeFileRow = memo(function TreeFileRow({
   onSelectItem,
   onToggleItemEnabled,
 }: TreeFileRowProps) {
+  const t = useT();
   return (
     <div
       onClick={() => onSelectItem(itemId)}
@@ -345,7 +347,7 @@ const TreeFileRow = memo(function TreeFileRow({
 
       <div className="flex items-center gap-1.5 shrink-0 ml-2">
         {alertMessage && (
-          <span role="img" aria-label={alertMessage} title={alertMessage} className="flex">
+          <span role="img" aria-label={t(alertMessage)} title={t(alertMessage)} className="flex">
             <AlertTriangle
               className={`size-icon-sm ${alertLevel === 'error' ? 'text-text-danger' : 'text-status-warning'}`}
             />
@@ -353,7 +355,7 @@ const TreeFileRow = memo(function TreeFileRow({
         )}
         {isConflict && (
           <span className="text-caption px-1.5 py-0.2 rounded-control bg-status-warning/20 text-status-warning font-bold">
-            既存
+            {t('export.tree.exists')}
           </span>
         )}
         <span className="text-caption text-text-muted font-normal">{sourceLabel}</span>

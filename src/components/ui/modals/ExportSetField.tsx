@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Label } from '../common/Label';
 import { Select } from '../common/Select';
+import { useT } from '../../../hooks/useT';
 
 interface ExportSetFieldProps {
   /** The set the item exports with; undefined means the current state. */
@@ -27,6 +28,7 @@ export function ExportSetField({
   missingMessage,
   help,
 }: ExportSetFieldProps) {
+  const t = useT();
   const isMissing = value !== undefined && !sets.some((s) => s.id === value);
 
   return (
@@ -39,7 +41,7 @@ export function ExportSetField({
         onChange={(e) => onChange(e.target.value || undefined)}
       >
         <option value="">{currentOptionLabel}</option>
-        {isMissing && <option value={value}>（削除されたセット）</option>}
+        {isMissing && <option value={value}>{t('export.set.deleted')}</option>}
         {sets.map((s) => (
           <option key={s.id} value={s.id}>
             {s.name}

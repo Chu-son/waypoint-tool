@@ -38,6 +38,7 @@ import { resolveOptionsSchema } from '../../../utils/optionSchema';
 import { prepareLayersForExport } from '../../../services/mapRasterize';
 import { DEFAULT_EXPORT_PROFILES, DEFAULT_ACTIVE_EXPORT_PROFILE_ID } from '../../../stores/migrations/projectMigration';
 import { confirmAction, notify } from '../../../services/notify';
+import { useT } from '../../../hooks/useT';
 import { captureCanvasPng } from '../../canvas/canvasCapture';
 
 const NO_TEMPLATES: ExportTemplate[] = [];
@@ -61,6 +62,7 @@ interface UseExportPlanOptions {
  * check and execution. Used only while the dialog is open.
  */
 export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
+  const t = useT();
   const rawExportProfiles = useAppStore((state) => state.exportProfiles);
   const storeProfiles =
     Array.isArray(rawExportProfiles) && rawExportProfiles.length > 0 ? rawExportProfiles : DEFAULT_EXPORT_PROFILES;
@@ -266,10 +268,10 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
 
   const handleDeleteProfile = async () => {
     if (exportProfiles.length <= 1) {
-      void notify('最後のプロファイルは削除できません。');
+      void notify(t('export.lastProfile'));
       return;
     }
-    if (await confirmAction(`プロファイル「${activeProfile.name}」を削除しますか？`)) {
+    if (await confirmAction(t('export.confirmDeleteProfile', { profile: activeProfile.name }))) {
       removeExportProfile(activeProfile.id);
     }
   };
@@ -354,20 +356,18 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   const handleExecuteExport = async () => {
     const enabledItems = activeProfile.items.filter((i) => i.enabled);
     if (enabledItems.length === 0) {
-      void notify('エクスポート対象の項目が選択されていません。');
+      void notify(t('export.noItems'));
       return;
     }
 
     if (!rootDir) {
-      void notify('出力先ルートフォルダを指定してください。');
+      void notify(t('export.noRoot'));
       return;
     }
 
     const missingTemplatePatterns = findMissingTemplatePatterns(enabledItems, exportTemplates);
     if (missingTemplatePatterns.length > 0) {
-      void notify(
-        `ウェイポイント出力が参照するカスタムテンプレートが見つかりません。出力項目のテンプレートを選び直してください。\n${missingTemplatePatterns.join('\n')}`,
-      );
+      void notify(t('export.missingTemplates', { paths: missingTemplatePatterns.join('\n') }));
       return;
     }
 
@@ -377,26 +377,20 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
 
     const invalidCount = countWaypointsWithInvalidOptions(rootNodeIds, nodes, optionsSchema);
     if (invalidCount > 0) {
-      const proceed = await confirmAction(
-        `${invalidCount} 件のウェイポイントで、必須項目が未入力、または値の型がスキーマと一致していません。このままエクスポートを続けますか？`,
-      );
+      const proceed = await confirmAction(t('export.invalidWaypoints', { count: invalidCount }));
       if (!proceed) return;
     }
 
     const mapProblems = findMapVisibilityProblems(enabledItems, layerVisibilitySets, useAppStore.getState());
     if (mapProblems.missingSetPatterns.length > 0) {
-      void notify(
-        `マップ出力が参照するレイヤー表示セットが削除されています。出力項目の表示セットを選び直してください。\n${mapProblems.missingSetPatterns.join('\n')}`,
-      );
+      void notify(t('export.missingVisibilitySets', { paths: mapProblems.missingSetPatterns.join('\n') }));
       return;
     }
 
     const waypointTree = { rootNodeIds, nodes };
     const suppressionProblems = findWaypointSuppressionProblems(enabledItems, waypointSuppressionSets, waypointTree);
     if (suppressionProblems.missingSetPatterns.length > 0) {
-      void notify(
-        `ウェイポイント出力が参照する抑制セットが削除されています。出力項目の抑制セットを選び直してください。\n${suppressionProblems.missingSetPatterns.join('\n')}`,
-      );
+      void notify(t('export.missingSuppressionSets', { paths: suppressionProblems.missingSetPatterns.join('\n') }));
       return;
     }
 
@@ -405,42 +399,35 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     );
     const duplicateWaypointPaths = findDuplicateOutputPaths(waypointFiles);
     if (duplicateWaypointPaths.length > 0) {
-      void notify(
-        `同じ出力先に複数のウェイポイントファイルが書き込まれます。出力パスパターンに {{set}} などを含めて、ファイル名が重ならないようにしてください。\n${duplicateWaypointPaths.join('\n')}`,
-      );
+      void notify(t('export.duplicateWaypointFiles', { paths: duplicateWaypointPaths.join('\n') }));
       return;
     }
 
     const mapFiles = resolvedFiles.filter((f) => f.item.enabled && f.item.type.startsWith('map'));
     const duplicatePaths = findDuplicateOutputPaths(mapFiles);
     if (duplicatePaths.length > 0) {
-      void notify(
-        `同じ出力先に複数のマップが書き込まれます。出力パスパターンに {{set}} や {{name}} を含めて、ファイル名が重ならないようにしてください。\n${duplicatePaths.join('\n')}`,
-      );
+      void notify(t('export.duplicateMaps', { paths: duplicatePaths.join('\n') }));
       return;
     }
 
     const conflictingLists = mapLists.filter((l) => l.hasConflictingModes).map((l) => l.file.fullPath);
     if (conflictingLists.length > 0) {
-      void notify(
-        `同じマップ一覧ファイルに出力する項目の間で、既存ファイルの扱いが異なります。扱いをそろえてください。\n${conflictingLists.join('\n')}`,
-      );
+      void notify(t('export.conflictingMapLists', { paths: conflictingLists.join('\n') }));
       return;
     }
 
+    const undecidedDetail = (undecided: { setName: string; count: number }[]) =>
+      undecided.map((u) => t('export.undecidedLine', { setName: u.setName, count: u.count })).join('\n');
+
     if (mapProblems.undecided.length > 0) {
-      const detail = mapProblems.undecided.map((u) => `「${u.setName}」: ${u.count} 件`).join('\n');
-      const proceed = await confirmAction(
-        `セットの保存後に追加されたレイヤーがあります。これらは現在の表示状態のまま出力されます。このままエクスポートを続けますか？\n${detail}`,
-      );
+      const detail = undecidedDetail(mapProblems.undecided);
+      const proceed = await confirmAction(t('export.undecidedLayers', { detail }));
       if (!proceed) return;
     }
 
     if (suppressionProblems.undecided.length > 0) {
-      const detail = suppressionProblems.undecided.map((u) => `「${u.setName}」: ${u.count} 件`).join('\n');
-      const proceed = await confirmAction(
-        `抑制セットの保存後に追加されたウェイポイントやグループがあります。これらは現在の抑制状態のまま出力されます。このままエクスポートを続けますか？\n${detail}`,
-      );
+      const detail = undecidedDetail(suppressionProblems.undecided);
+      const proceed = await confirmAction(t('export.undecidedWaypoints', { detail }));
       if (!proceed) return;
     }
 
@@ -450,17 +437,18 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
 
       await runWithLoading(
         {
-          message: 'エクスポートを実行中...',
-          detail: `${enabledItems.length} 件の構成を出力中`,
+          message: t('export.running'),
+          detail: t('export.runningDetail', { count: enabledItems.length }),
           blocking: true,
         },
         async (report) => {
-          const showStep = (step: string) => report({ detail: `${enabledItems.length} 件の構成を出力中\n${step}` });
+          const showStep = (step: string) =>
+            report({ detail: `${t('export.runningDetail', { count: enabledItems.length })}\n${step}` });
 
           // 1. Prepare map raster layers if map export is required
           let preparedLayers: any[] = [];
           if (hasMapItems) {
-            await showStep('マップレイヤーを準備中...');
+            await showStep(t('export.step.layers'));
             // Hidden layers are prepared too: each map item chooses its layers with its own visibility.
             preparedLayers = await prepareLayersForExport(useAppStore.getState(), { includeHidden: true });
           }
@@ -468,7 +456,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
           // 2. Extract map shot canvas if requested
           let imageDataB64: string | undefined = undefined;
           if (hasMapShot) {
-            await showStep('マップ画像を取得中...');
+            await showStep(t('export.step.mapShot'));
             useAppStore.getState().triggerFitToMaps();
             await new Promise((r) => setTimeout(r, 800));
             imageDataB64 = captureCanvasPng()?.split(',')[1];
@@ -511,7 +499,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
           });
 
           // 4. Invoke Backend API
-          await showStep('ファイルを書き出し中...');
+          await showStep(t('export.step.write'));
           const result = await BackendAPI.executeExportPackage({
             root_dir: rootDir,
             conflict_resolution: activeProfile.conflictResolution,
@@ -529,9 +517,9 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
             map_lists: mapLists.map((l) => ({ path: l.file.fullPath, entries: l.entries, append: l.append })),
           });
 
-          let alertMsg = `エクスポートが完了しました。\n出力ファイル数: ${result.exported_files_count} 件`;
+          let alertMsg = t('export.done', { count: result.exported_files_count });
           if (result.backed_up_files && result.backed_up_files.length > 0) {
-            alertMsg += `\nバックアップ作成: ${result.backed_up_files.length} 件 (.bak)`;
+            alertMsg += `\n${t('export.doneBackups', { count: result.backed_up_files.length })}`;
           }
           void notify(alertMsg);
           onClose();
@@ -539,7 +527,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
       );
     } catch (err) {
       console.error('Failed to execute export:', err);
-      void notify(`エクスポートに失敗しました:\n${String(err)}`);
+      void notify(t('export.failed', { error: String(err) }));
     }
   };
 

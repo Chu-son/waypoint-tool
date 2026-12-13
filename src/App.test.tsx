@@ -176,6 +176,6 @@ describe('App Integration', () => {
       exportButton.click();
     });
 
-    expect(screen.getByText(/統合エクスポート/)).toBeInTheDocument();
+    expect(screen.getByText('Integrated Export')).toBeInTheDocument();
   });
 });

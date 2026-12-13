@@ -2,6 +2,7 @@ import { AlertTriangle } from 'lucide-react';
 import type { DefaultExportFormat, ExportTargetItem, ExportTemplate } from '../../../types/store';
 import { isTemplateMissing } from '../../../utils/exportPackage';
 import { TemplateSnapshotNotice } from '../settings/TemplateSnapshotNotice';
+import { useT } from '../../../hooks/useT';
 
 interface ExportWaypointSourceFieldProps {
   item: ExportTargetItem;
@@ -21,13 +22,15 @@ export function ExportWaypointSourceField({
   exportTemplates,
   onChange,
 }: ExportWaypointSourceFieldProps) {
+  const t = useT();
   const missing = isTemplateMissing(item, exportTemplates);
-  const template = item.type === 'waypoint_template' ? exportTemplates.find((t) => t.id === item.sourceId) : undefined;
+  const template =
+    item.type === 'waypoint_template' ? exportTemplates.find((tpl) => tpl.id === item.sourceId) : undefined;
 
   return (
     <>
       <select
-        aria-label="出力ソース"
+        aria-label={t('export.item.sourceAria')}
         value={item.type === 'waypoint_template' ? `tmpl:${item.sourceId}` : `def:${item.sourceId}`}
         onChange={(e) => {
           const val = e.target.value;
@@ -39,28 +42,29 @@ export function ExportWaypointSourceField({
         }}
         className="h-8 text-label rounded-control bg-surface-base border border-border-base text-text-base px-2"
       >
-        <optgroup label="標準フォーマット">
+        <optgroup label={t('export.item.standardFormats')}>
           {defaultExportFormats.map((f) => (
             <option key={f.id} value={`def:${f.id}`}>
-              {f.name} (.{f.extension})
+              {`${f.name} (.${f.extension})`}
             </option>
           ))}
         </optgroup>
         {(exportTemplates.length > 0 || missing) && (
-          <optgroup label="カスタムテンプレート">
-            {exportTemplates.map((t) => (
-              <option key={t.id} value={`tmpl:${t.id}`}>
-                {t.name} (.{t.extension}){t.scope === 'snapshot' ? ' [写し]' : ''}
+          <optgroup label={t('export.item.customTemplates')}>
+            {exportTemplates.map((tpl) => (
+              <option key={tpl.id} value={`tmpl:${tpl.id}`}>
+                {`${tpl.name} (.${tpl.extension})`}
+                {tpl.scope === 'snapshot' ? ` ${t('template.scope.snapshot')}` : ''}
               </option>
             ))}
-            {missing && <option value={`tmpl:${item.sourceId}`}>（見つからないテンプレート）</option>}
+            {missing && <option value={`tmpl:${item.sourceId}`}>{t('export.item.missingTemplateOption')}</option>}
           </optgroup>
         )}
       </select>
       {missing && (
         <p role="alert" className="flex items-start gap-1 text-caption text-text-danger">
           <AlertTriangle className="size-icon-sm shrink-0 mt-0.5" />
-          選択していたカスタムテンプレートがこのPCにありません。テンプレートを選び直さないとエクスポートできません。
+          {t('export.item.missingTemplate')}
         </p>
       )}
       {template && <TemplateSnapshotNotice template={template} />}

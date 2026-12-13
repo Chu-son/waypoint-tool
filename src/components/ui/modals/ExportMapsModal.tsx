@@ -11,8 +11,10 @@ import { FieldLabel } from '../common/FieldLabel';
 import { EmptyState } from '../common/EmptyState';
 import { prepareLayersForExport } from '../../../services/mapRasterize';
 import { notify } from '../../../services/notify';
+import { useT } from '../../../hooks/useT';
 
 export function ExportMapsModal() {
+  const t = useT();
   const isOpen = useAppStore((state) => state.isExportMapsModalOpen);
   const onClose = () => useAppStore.getState().setExportMapsModalOpen(false);
 
@@ -34,7 +36,7 @@ export function ExportMapsModal() {
   const handleExport = async () => {
     const selectedRegionIds = Object.keys(selectedRegions).filter((id) => selectedRegions[id]);
     if (selectedRegionIds.length === 0) {
-      void notify('At least one export region must be selected.');
+      void notify(t('exportMaps.noneSelected'));
       return;
     }
 
@@ -60,8 +62,8 @@ export function ExportMapsModal() {
 
         await runWithLoading(
           {
-            message: 'マップをエクスポート中...',
-            detail: `${regionsToExport.length} 件のマップ領域を出力中`,
+            message: t('exportMaps.running'),
+            detail: t('exportMaps.runningDetail', { count: regionsToExport.length }),
             blocking: true,
           },
           async () => {
@@ -77,12 +79,12 @@ export function ExportMapsModal() {
           },
         );
 
-        void notify('マップのエクスポートが完了しました。');
+        void notify(t('exportMaps.done'));
         onClose();
       }
     } catch (err) {
       console.error('Failed to export maps:', err);
-      void notify(`マップのエクスポートに失敗しました。\nエラー詳細: ${String(err)}`);
+      void notify(t('exportMaps.failed', { error: String(err) }));
     }
   };
 
@@ -91,13 +93,13 @@ export function ExportMapsModal() {
       <ModalHeader
         onClose={onClose}
         icon={<Download className="size-icon-lg text-accent-generator" />}
-        title="Export Maps"
+        title={t('exportMaps.title')}
       />
 
       <ModalContent className="p-0">
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           <div className="space-y-4">
-            <FieldLabel>Export Format</FieldLabel>
+            <FieldLabel>{t('exportMaps.format')}</FieldLabel>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 cursor-pointer text-title">
                 <input
@@ -106,7 +108,7 @@ export function ExportMapsModal() {
                   onChange={() => setExportFormat('ros_standard')}
                   className="accent-primary-base"
                 />
-                ROS Standard (.pgm + .yaml)
+                {'ROS Standard (.pgm + .yaml)'}
               </label>
               <label className="flex items-center gap-2 cursor-pointer text-title">
                 <input
@@ -115,14 +117,14 @@ export function ExportMapsModal() {
                   onChange={() => setExportFormat('png_only')}
                   className="accent-primary-base"
                 />
-                Image Only (.png)
+                {'Image Only (.png)'}
               </label>
             </div>
           </div>
 
           <div className="space-y-4">
             <div className="flex items-center justify-between ml-1">
-              <FieldLabel>Export Regions</FieldLabel>
+              <FieldLabel>{t('exportMaps.regions')}</FieldLabel>
               {exportRegions.length > 0 && (
                 <Button
                   variant="ghost"
@@ -135,12 +137,12 @@ export function ExportMapsModal() {
                     setSelectedRegions(newSelected);
                   }}
                 >
-                  {exportRegions.every((r) => selectedRegions[r.id]) ? 'Deselect All' : 'Select All'}
+                  {exportRegions.every((r) => selectedRegions[r.id]) ? t('common.deselectAll') : t('common.selectAll')}
                 </Button>
               )}
             </div>
             {exportRegions.length === 0 ? (
-              <EmptyState message="No export regions defined. Use the 'Add Export Region' tool to draw regions on the canvas first." />
+              <EmptyState message={t('exportMaps.empty', { tool: t('tools.addExportRegion') })} />
             ) : (
               <div className="space-y-2">
                 {exportRegions.map((region) => (
@@ -165,14 +167,14 @@ export function ExportMapsModal() {
             <OptionCard
               checked={outputMapList}
               onChange={setOutputMapList}
-              title="Generate Map List File"
-              description="Creates a text file containing the names of all exported maps."
+              title={t('exportMaps.mapList')}
+              description={t('exportMaps.mapListHelp')}
             >
               {outputMapList && (
                 <Input
                   value={mapListFilename}
                   onChange={(e) => setMapListFilename(e.target.value)}
-                  placeholder="map_list.txt"
+                  placeholder={'map_list.txt'}
                   className="h-8 text-title mt-2 font-mono"
                   onClick={(e) => e.preventDefault()}
                 />
@@ -184,7 +186,7 @@ export function ExportMapsModal() {
 
       <ModalFooter>
         <Button variant="ghost" onClick={onClose} className="px-6 text-text-muted font-bold">
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button
           variant="primary"
@@ -193,7 +195,7 @@ export function ExportMapsModal() {
           className="min-w-40"
         >
           <FolderOpen className="size-icon-md mr-2" />
-          Select Output Folder
+          {t('exportMaps.selectFolder')}
         </Button>
       </ModalFooter>
     </Modal>
