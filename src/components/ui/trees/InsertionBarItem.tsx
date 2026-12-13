@@ -1,6 +1,7 @@
 import { GripVertical, X } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useT } from '../../../hooks/useT';
 
 export const INSERTION_BAR_ID = '__insertion_bar__';
 
@@ -11,6 +12,7 @@ interface InsertionBarItemProps {
 }
 
 export function InsertionBarItem({ depth = 0, isAtEnd = false, onReset }: InsertionBarItemProps) {
+  const t = useT();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: INSERTION_BAR_ID,
   });
@@ -42,7 +44,7 @@ export function InsertionBarItem({ depth = 0, isAtEnd = false, onReset }: Insert
           {...attributes}
           {...listeners}
           className="cursor-grab active:cursor-grabbing text-primary-text hover:text-primary-text/80 p-0.5 rounded-row hover:bg-primary-base/10 shrink-0 touch-none transition-colors"
-          title="ドラッグして挿入位置を移動"
+          title={t('tree.wp.insertDrag')}
         >
           <GripVertical className="size-icon-sm" />
         </div>
@@ -61,7 +63,7 @@ export function InsertionBarItem({ depth = 0, isAtEnd = false, onReset }: Insert
               onReset();
             }}
             className="shrink-0 p-0.5 rounded-row text-text-muted hover:text-text-base hover:bg-surface-hover transition-colors"
-            title="末尾に戻す"
+            title={t('tree.wp.insertReset')}
           >
             <X className="size-icon-sm" />
           </button>

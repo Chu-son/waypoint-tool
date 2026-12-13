@@ -13,7 +13,6 @@ import {
   Edit2,
   ArrowDownToLine,
   Scissors,
-  ClipboardPaste,
   Ban,
   Eye,
   EyeOff,
@@ -43,8 +42,12 @@ import { INSERTION_BAR_ID, InsertionBarItem } from './InsertionBarItem';
 import { SortableTreeNodeItem } from './WaypointTreeRow';
 import { useStableCallback } from '../../../hooks/useStableCallback';
 import { effectiveWaypointFlags, flagsOf } from '../../../utils/waypointFlags';
+import { useT } from '../../../hooks/useT';
+import { TREE_MENU_SHORTCUT } from './core/treeMenuShortcuts';
+import { PasteMenuItems } from './core/PasteMenuItems';
 
 export function WaypointTree() {
+  const t = useT();
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
   const nodes = useAppStore((state) => state.nodes);
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
@@ -404,7 +407,7 @@ export function WaypointTree() {
       {/* Header Bar */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
-          <span className="text-label font-bold text-text-base uppercase tracking-wider">Waypoints</span>
+          <span className="text-label font-bold text-text-base uppercase tracking-wider">{t('tree.wp.title')}</span>
           <span className="text-caption px-1.5 py-0.2 rounded-full bg-surface-hover text-text-muted font-bold">
             {totalWaypointsCount}
           </span>
@@ -474,9 +477,7 @@ export function WaypointTree() {
             </ul>
           </SortableContext>
           {rootNodeIds.length === 0 && (
-            <div className="text-title text-text-muted/60 italic p-4 text-center">
-              No items yet. Drag to create points on the map.
-            </div>
+            <div className="text-title text-text-muted/60 italic p-4 text-center">{t('tree.wp.empty')}</div>
           )}
         </div>
 
@@ -489,7 +490,7 @@ export function WaypointTree() {
           ) : activeDragNode ? (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-row bg-surface-raised border border-primary-base shadow-modal text-label text-text-base">
               <GripVertical className="size-icon-sm text-primary-text" />
-              <span className="font-semibold">{activeDragNode.name || 'Waypoint'}</span>
+              <span className="font-semibold">{activeDragNode.name || t('tree.defaultWaypoint')}</span>
               {selectedNodeIds.length > 1 && (
                 <span className="px-1.5 py-0.2 rounded-full bg-primary-base text-text-inverse font-bold text-caption">
                   +{selectedNodeIds.length}
@@ -504,20 +505,7 @@ export function WaypointTree() {
       {contextMenu && (
         <ContextMenu x={contextMenu.x} y={contextMenu.y} onClose={() => setContextMenu(null)}>
           {contextMenu.nodeId === null ? (
-            <>
-              <ContextMenuItem
-                icon={<ClipboardPaste className="size-icon-sm text-primary-text" />}
-                onSelect={() => pasteMapElements({ asGroup: false })}
-              >
-                貼り付け (Paste)
-              </ContextMenuItem>
-              <ContextMenuItem
-                icon={<FolderPlus className="size-icon-sm text-primary-text" />}
-                onSelect={() => pasteMapElements({ asGroup: true })}
-              >
-                グループで貼り付け
-              </ContextMenuItem>
-            </>
+            <PasteMenuItems onPaste={(asGroup) => pasteMapElements({ asGroup })} />
           ) : (
             (() => {
               const contextNodeId = contextMenu.nodeId;
@@ -532,7 +520,7 @@ export function WaypointTree() {
               // 対象がすべて抑制済み（非表示）なら解除、そうでなければまとめて抑制（非表示に）する
               const allSuppressed = targetIds.every((id) => nodes[id]?.suppressed === true);
               const allHidden = targetIds.every((id) => nodes[id]?.hidden === true);
-              const countSuffix = targetIds.length > 1 ? ` (${targetIds.length})` : '';
+              const count = targetIds.length;
 
               return (
                 <>
@@ -540,21 +528,24 @@ export function WaypointTree() {
                     emphasis="strong"
                     icon={<FolderPlus className="size-icon-sm text-accent-anchor" />}
                     onSelect={handleCreateGroup}
+                    shortcut={TREE_MENU_SHORTCUT.group}
                   >
-                    {targetIds.length > 1 ? `選択項目をグループ化 (${targetIds.length})` : 'グループ化 (Group)'}
+                    {count > 1 ? t('tree.menu.groupN', { count }) : t('tree.menu.group')}
                   </ContextMenuItem>
                   <ContextMenuItem
                     icon={<Edit2 className="size-icon-sm text-primary-text" />}
                     onSelect={() => setEditingNodeId(contextNodeId)}
+                    shortcut={TREE_MENU_SHORTCUT.rename}
                   >
-                    名前を変更 (Rename)
+                    {t('tree.menu.rename')}
                   </ContextMenuItem>
                   {isContainer && (
                     <ContextMenuItem
                       icon={<Unlink className="size-icon-sm text-accent-anchor" />}
                       onSelect={() => ungroupNode(contextNodeId)}
+                      shortcut={TREE_MENU_SHORTCUT.ungroup}
                     >
-                      グループ解除 (Ungroup)
+                      {t('tree.menu.ungroup')}
                     </ContextMenuItem>
                   )}
                   <ContextMenuItem
@@ -571,7 +562,7 @@ export function WaypointTree() {
                       setInsertionTarget({ parentId: targetParentId, index: idx + 1 });
                     }}
                   >
-                    この直後に挿入を設定
+                    {t('tree.wp.menu.insertAfter')}
                   </ContextMenuItem>
                   {isInsertable && (
                     <ContextMenuItem
@@ -581,7 +572,7 @@ export function WaypointTree() {
                         setExpandedNodes((prev) => new Set([...prev, contextNodeId]));
                       }}
                     >
-                      グループ内の先頭に挿入を設定
+                      {t('tree.wp.menu.insertAtGroupStart')}
                     </ContextMenuItem>
                   )}
 
@@ -591,7 +582,9 @@ export function WaypointTree() {
                     icon={<Ban className="size-icon-sm text-exclusion-suppressed" />}
                     onSelect={() => setNodesSuppressed(targetIds, !allSuppressed)}
                   >
-                    {(allSuppressed ? '抑制を解除する' : '抑制する') + countSuffix}
+                    {count > 1
+                      ? t(allSuppressed ? 'tree.wp.menu.unsuppressN' : 'tree.wp.menu.suppressN', { count })
+                      : t(allSuppressed ? 'tree.wp.menu.unsuppress' : 'tree.wp.menu.suppress')}
                   </ContextMenuItem>
                   <ContextMenuItem
                     icon={
@@ -603,7 +596,9 @@ export function WaypointTree() {
                     }
                     onSelect={() => setNodesHidden(targetIds, !allHidden)}
                   >
-                    {(allHidden ? '表示する' : '非表示にする') + countSuffix}
+                    {count > 1
+                      ? t(allHidden ? 'tree.menu.showN' : 'tree.menu.hideN', { count })
+                      : t(allHidden ? 'tree.menu.show' : 'tree.menu.hide')}
                   </ContextMenuItem>
 
                   <ContextMenuSeparator />
@@ -611,46 +606,39 @@ export function WaypointTree() {
                   <ContextMenuItem
                     icon={<Scissors className="size-icon-sm text-accent-automation" />}
                     onSelect={() => cutSelectedMapElements()}
+                    shortcut={TREE_MENU_SHORTCUT.cut}
                   >
-                    {isMultiSelected ? `選択項目を切り取り (${targetIds.length})` : '切り取り (Cut)'}
+                    {isMultiSelected ? t('tree.menu.cutN', { count }) : t('tree.menu.cut')}
                   </ContextMenuItem>
                   <ContextMenuItem
                     icon={<Copy className="size-icon-sm text-accent-automation" />}
                     onSelect={() => copySelectedMapElements()}
+                    shortcut={TREE_MENU_SHORTCUT.copy}
                   >
-                    {isMultiSelected ? `選択項目をコピー (${targetIds.length})` : 'コピー (Copy)'}
+                    {isMultiSelected ? t('tree.menu.copyN', { count }) : t('tree.menu.copy')}
                   </ContextMenuItem>
-                  <ContextMenuItem
-                    icon={<ClipboardPaste className="size-icon-sm text-primary-text" />}
-                    onSelect={() => pasteMapElements({ asGroup: false })}
-                  >
-                    貼り付け (Paste)
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    icon={<FolderPlus className="size-icon-sm text-primary-text" />}
-                    onSelect={() => pasteMapElements({ asGroup: true })}
-                  >
-                    グループで貼り付け
-                  </ContextMenuItem>
+                  <PasteMenuItems onPaste={(asGroup) => pasteMapElements({ asGroup })} />
                   <ContextMenuItem
                     icon={<Copy className="size-icon-sm text-accent-automation" />}
                     onSelect={() => duplicateNodes(targetIds)}
+                    shortcut={TREE_MENU_SHORTCUT.duplicate}
                   >
-                    {isMultiSelected ? `選択項目を複製 (${targetIds.length})` : '複製 (Duplicate)'}
+                    {isMultiSelected ? t('tree.menu.duplicateN', { count }) : t('tree.menu.duplicate')}
                   </ContextMenuItem>
                   <ContextMenuItem
                     icon={<Code2 className="size-icon-sm text-accent-automation" />}
                     onSelect={() => {
                       const titleName =
-                        targetNode?.name || (targetNode?.type === 'generator' ? 'Generator' : 'Waypoint');
+                        targetNode?.name ||
+                        t(targetNode?.type === 'generator' ? 'tree.defaultGenerator' : 'tree.defaultWaypoint');
                       openPluginDataModal(
-                        `内部プロパティ: ${titleName}`,
+                        t('tree.internal.node', { name: titleName }),
                         targetNode?.plugin_data,
-                        `ノードID: ${targetNode?.id} • 内部メタデータ (Read-only)`,
+                        t('tree.internal.byNode', { id: targetNode?.id ?? '' }),
                       );
                     }}
                   >
-                    内部プロパティを表示
+                    {t('tree.menu.showInternal')}
                   </ContextMenuItem>
                   <ContextMenuItem
                     icon={<Layers className="size-icon-sm text-text-muted" />}
@@ -659,14 +647,14 @@ export function WaypointTree() {
                       activateTab('inspector');
                     }}
                   >
-                    インスペクターを開く
+                    {t('tree.menu.openInspector')}
                   </ContextMenuItem>
                   {!isContainer && !isMultiSelected && (
                     <ContextMenuItem
                       icon={<Anchor className="size-icon-sm text-accent-anchor" />}
                       onSelect={() => setAnchorNode(anchorNodeId === contextNodeId ? null : contextNodeId)}
                     >
-                      {anchorNodeId === contextNodeId ? 'アンカー設定を解除' : 'アンカーに設定'}
+                      {anchorNodeId === contextNodeId ? t('tree.wp.menu.clearAnchor') : t('tree.wp.menu.setAnchor')}
                     </ContextMenuItem>
                   )}
 
@@ -676,8 +664,9 @@ export function WaypointTree() {
                     tone="danger"
                     icon={<Trash2 className="size-icon-sm" />}
                     onSelect={() => removeNodes(targetIds)}
+                    shortcut={TREE_MENU_SHORTCUT.delete}
                   >
-                    {isMultiSelected ? `選択項目を削除 (${targetIds.length})` : '削除 (Delete)'}
+                    {isMultiSelected ? t('tree.menu.deleteN', { count }) : t('tree.menu.delete')}
                   </ContextMenuItem>
                 </>
               );

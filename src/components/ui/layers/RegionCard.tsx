@@ -5,6 +5,7 @@ import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { historyEditHandlers } from '../../../stores/history/historyEditHandlers';
 import { ExportRegion } from '../../../types/store';
 import { LayerCardShell } from './LayerCardShell';
+import { useT } from '../../../hooks/useT';
 
 interface RegionCardProps {
   region: ExportRegion;
@@ -16,6 +17,7 @@ interface RegionCardProps {
 
 export function RegionCard({ region, index, onToggleVisible, onRemove, onUpdateRegion }: RegionCardProps) {
   const [showSettings, setShowSettings] = useState(false);
+  const t = useT();
 
   return (
     <LayerCardShell
@@ -27,28 +29,28 @@ export function RegionCard({ region, index, onToggleVisible, onRemove, onUpdateR
           value={region.name}
           onChange={(e) => onUpdateRegion({ name: e.target.value })}
           onClick={(e) => e.stopPropagation()}
-          placeholder="Region Name"
+          placeholder={t('layers.region.namePlaceholder')}
           className="h-6 text-title font-bold bg-transparent border-none p-0 focus:ring-0 focus:bg-surface-field truncate max-w-[140px]"
         />
       }
       subBadges={
         <span className="text-caption font-bold uppercase px-1 py-0.2 rounded-control bg-accent-generator/20 text-accent-generator">
-          Region {index + 1}
+          {t('layers.region.badge', { index: index + 1 })}
         </span>
       }
       showSettings={showSettings}
       onToggleSettings={() => setShowSettings(!showSettings)}
-      settingsTooltip="Region Bounds Settings"
+      settingsTooltip={t('layers.region.settings')}
       onToggleVisible={onToggleVisible}
       onRemove={onRemove}
-      removeTooltip="Remove Region"
+      removeTooltip={t('layers.region.remove')}
     >
       <div className="space-y-2">
-        <span className="text-caption font-bold text-text-base">Region Bounds</span>
+        <span className="text-caption font-bold text-text-base">{t('layers.region.bounds')}</span>
         <div className="grid grid-cols-2 gap-2">
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="X (m)"
+            label={t('layers.region.x')}
             value={region.rect.x}
             step={0.1}
             precision={2}
@@ -56,7 +58,7 @@ export function RegionCard({ region, index, onToggleVisible, onRemove, onUpdateR
           />
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="Y (m)"
+            label={t('layers.region.y')}
             value={region.rect.y}
             step={0.1}
             precision={2}
@@ -64,7 +66,7 @@ export function RegionCard({ region, index, onToggleVisible, onRemove, onUpdateR
           />
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="Width (m)"
+            label={t('layers.region.width')}
             value={region.rect.width}
             min={0}
             step={0.1}
@@ -73,7 +75,7 @@ export function RegionCard({ region, index, onToggleVisible, onRemove, onUpdateR
           />
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="Height (m)"
+            label={t('layers.region.height')}
             value={region.rect.height}
             min={0}
             step={0.1}

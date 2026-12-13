@@ -76,11 +76,14 @@ export interface ContextMenuItemProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect'>, VariantProps<typeof itemVariants> {
   icon?: React.ReactNode;
   onSelect: () => void;
+  /** Key names of the shortcut for the same action (`Ctrl+G`), shown at the right end. Not translated. */
+  shortcut?: string;
 }
 
 export function ContextMenuItem({
   icon,
   onSelect,
+  shortcut,
   tone,
   emphasis,
   className,
@@ -101,6 +104,7 @@ export function ContextMenuItem({
     >
       {icon}
       <span>{children}</span>
+      {shortcut && <kbd className="ml-auto pl-4 font-mono text-caption text-text-muted">{shortcut}</kbd>}
     </button>
   );
 }

@@ -6,6 +6,7 @@ import { utmZoneFromLon } from '../../../utils/geo/utm';
 import { FieldLabel } from '../common/FieldLabel';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { Select } from '../common/Select';
+import { useT } from '../../../hooks/useT';
 
 interface GeoOriginFieldsProps {
   origin: GeoOrigin;
@@ -15,6 +16,7 @@ interface GeoOriginFieldsProps {
 
 /** Where the world origin (0, 0) lies on Earth, entered as latitude/longitude or as UTM. */
 export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFieldsProps) {
+  const t = useT();
   const kindId = useId();
   const hemisphereId = useId();
   const latLonOrigin = convertOrigin(origin, 'latlon');
@@ -23,15 +25,15 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
   return (
     <div className="space-y-2">
       <div className="flex flex-col gap-1">
-        <FieldLabel htmlFor={kindId}>Origin format</FieldLabel>
+        <FieldLabel htmlFor={kindId}>{t('layers.geo.originFormat')}</FieldLabel>
         <Select
           id={kindId}
           value={origin.kind}
           onChange={(e) => onChangeKind(e.target.value as GeoOrigin['kind'])}
           className="text-label border-border-base h-7"
         >
-          <option value="latlon">Latitude / Longitude</option>
-          <option value="utm">UTM</option>
+          <option value="latlon">{t('layers.geo.latlon')}</option>
+          <option value="utm">{'UTM'}</option>
         </Select>
       </div>
 
@@ -39,7 +41,7 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
         <div className="grid grid-cols-2 gap-1.5">
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="Latitude (°)"
+            label={t('layers.geo.latitude')}
             value={origin.lat}
             precision={8}
             min={-90}
@@ -48,7 +50,7 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
           />
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="Longitude (°)"
+            label={t('layers.geo.longitude')}
             value={origin.lon}
             precision={8}
             min={-180}
@@ -60,7 +62,7 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
         <div className="grid grid-cols-2 gap-1.5">
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="UTM zone"
+            label={t('layers.geo.utmZone')}
             value={origin.zone}
             precision={0}
             min={1}
@@ -69,7 +71,7 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
           />
           <div className="space-y-0.5">
             <FieldLabel htmlFor={hemisphereId} className="mb-0.5">
-              Hemisphere
+              {t('layers.geo.hemisphere')}
             </FieldLabel>
             <Select
               id={hemisphereId}
@@ -77,20 +79,20 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
               onChange={(e) => onChange({ ...origin, hemisphere: e.target.value === 'S' ? 'S' : 'N' })}
               className="text-label border-border-base h-7"
             >
-              <option value="N">North</option>
-              <option value="S">South</option>
+              <option value="N">{t('layers.geo.north')}</option>
+              <option value="S">{t('layers.geo.south')}</option>
             </Select>
           </div>
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="Easting (m)"
+            label={t('layers.geo.easting')}
             value={origin.easting}
             precision={3}
             onChange={(easting) => onChange({ ...origin, easting })}
           />
           <LabeledNumericInput
             {...historyEditHandlers}
-            label="Northing (m)"
+            label={t('layers.geo.northing')}
             value={origin.northing}
             precision={3}
             onChange={(northing) => onChange({ ...origin, northing })}
@@ -99,9 +101,7 @@ export function GeoOriginFields({ origin, onChange, onChangeKind }: GeoOriginFie
       )}
 
       {origin.kind === 'utm' && naturalZone !== origin.zone && (
-        <p className="text-caption text-text-muted px-0.5">
-          These coordinates lie in zone {naturalZone}; check the zone number.
-        </p>
+        <p className="text-caption text-text-muted px-0.5">{t('layers.geo.zoneMismatch', { zone: naturalZone })}</p>
       )}
     </div>
   );

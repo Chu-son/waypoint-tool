@@ -5,6 +5,7 @@ import { InlineNameInput } from '../../common/InlineNameInput';
 import { TREE_TOGGLE_MUTED, TreeToggleButton } from './TreeToggleButton';
 import { cn } from '../../../../utils/cn';
 import type { DropPosition } from '../../../../utils/treeOps';
+import { useT } from '../../../../hooks/useT';
 
 /** Indentation per level and before level 0 (px). Deep rows stop indenting so the name keeps room. */
 export const TREE_INDENT_PX = 10;
@@ -77,6 +78,7 @@ export function TreeRow({
     drag.setNodeRef(el);
     drop.setNodeRef(el);
   };
+  const t = useT();
   const { name, icon, badges, actions, visible, hiddenByAncestor, title } = content;
   const shownDimmed = visible === false || hiddenByAncestor;
 
@@ -121,7 +123,7 @@ export function TreeRow({
           <div
             {...drag.attributes}
             {...drag.listeners}
-            aria-label={`${name} をドラッグして移動`}
+            aria-label={t('tree.dragToMove', { name })}
             className="cursor-grab active:cursor-grabbing text-text-muted/50 hover:text-text-muted shrink-0 touch-none"
           >
             <GripVertical className="size-icon-sm" />
@@ -134,7 +136,7 @@ export function TreeRow({
                 e.stopPropagation();
                 onToggleExpand();
               }}
-              aria-label={isExpanded ? `${name} を折りたたむ` : `${name} を展開`}
+              aria-label={t(isExpanded ? 'tree.collapseItem' : 'tree.expandItem', { name })}
               className="p-0.5 hover:bg-surface-hover rounded-chip text-text-muted hover:text-text-base shrink-0"
             >
               <ChevronRight
@@ -158,7 +160,7 @@ export function TreeRow({
           {holdsSelection && (
             <span
               className="w-2 h-2 rounded-full shrink-0 bg-primary-base ring-2 ring-surface-panel"
-              title="選択中の項目を含んでいます"
+              title={t('tree.holdsSelection')}
             />
           )}
           {badges}
@@ -171,10 +173,8 @@ export function TreeRow({
               pressed={visible}
               toneClassName={visible && !hiddenByAncestor ? 'text-text-base' : TREE_TOGGLE_MUTED}
               icon={visible ? <Eye className="size-icon-sm" /> : <EyeOff className="size-icon-sm" />}
-              label={visible ? `${name} を非表示にする` : `${name} を表示する`}
-              title={
-                hiddenByAncestor ? '上のグループが非表示のため表示されていません' : visible ? '表示中' : '非表示中'
-              }
+              label={t(visible ? 'tree.hideItem' : 'tree.showItem', { name })}
+              title={hiddenByAncestor ? t('tree.hiddenByAncestor') : visible ? t('tree.visible') : t('tree.hidden')}
               onToggle={onToggleVisible}
             />
           )}

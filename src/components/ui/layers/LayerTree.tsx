@@ -11,6 +11,7 @@ import { layerItemKind } from '../../../utils/layerSelection';
 import type { DropTarget, TreeModel, TreeRowInfo } from '../../../utils/treeCore';
 import { cn } from '../../../utils/cn';
 import { LayerTreeContextMenu, type LayerMenuState } from './LayerTreeContextMenu';
+import { useT } from '../../../hooks/useT';
 
 export const LAYER_TREE_ID = 'layers';
 
@@ -28,6 +29,7 @@ const Badge = ({ children, title, className }: { children: React.ReactNode; titl
 
 /** The layer stack as a tree: maps, custom layers and groups, top of the stack first. */
 export function LayerTree() {
+  const t = useT();
   const { rootLayerIds, layerGroups, mapLayers, customLayers, selection } = useAppStore(
     useShallow((state) => ({
       rootLayerIds: state.rootLayerIds,
@@ -105,21 +107,18 @@ export function LayerTree() {
         badges: (
           <>
             {shared > 1 && (
-              <Badge title="同じマップを他のレイヤーと共有しています" className="bg-primary-base/15 text-primary-text">
+              <Badge title={t('layers.badge.shared')} className="bg-primary-base/15 text-primary-text">
                 ×{shared}
               </Badge>
             )}
             {map.origin_override && (
-              <Badge
-                title="このレイヤーだけの位置を持っています"
-                className="bg-accent-generator/20 text-accent-generator"
-              >
-                Own
+              <Badge title={t('layers.badge.ownPose')} className="bg-accent-generator/20 text-accent-generator">
+                {t('layers.badge.own')}
               </Badge>
             )}
             {map.clip && (
-              <Badge title="使用領域を限定しています" className="bg-accent-generator/20 text-accent-generator">
-                Clip
+              <Badge title={t('layers.badge.clipped')} className="bg-accent-generator/20 text-accent-generator">
+                {t('layers.badge.clip')}
               </Badge>
             )}
           </>
@@ -128,9 +127,9 @@ export function LayerTree() {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`${map.name} を編集対象マップにする`}
+            aria-label={t('layers.setEditTarget', { name: map.name })}
             aria-pressed={isTarget}
-            title="編集対象マップ（手描きの塗りの基準）"
+            title={t('layers.editTarget')}
             onClick={(e) => {
               e.stopPropagation();
               useAppStore.getState().setActiveMapLayerId(map.id);
@@ -157,24 +156,18 @@ export function LayerTree() {
         <Sparkles className="size-icon-sm text-accent-automation" />
       ),
       badges: layer.is_reference ? (
-        <Badge
-          title="参照レイヤー（合成・エクスポートしない）"
-          className="bg-accent-reference/20 text-accent-reference"
-        >
-          <Bookmark className="size-icon-sm inline fill-accent-reference" /> Ref
+        <Badge title={t('layers.badge.reference')} className="bg-accent-reference/20 text-accent-reference">
+          <Bookmark className="size-icon-sm inline fill-accent-reference" /> {t('layers.badge.ref')}
         </Badge>
       ) : undefined,
       actions: (
         <Button
           variant="ghost"
           size="sm"
-          aria-label={
-            isManual
-              ? isEditing
-                ? `${layer.name} のベクター編集を終了`
-                : `${layer.name} をベクター編集`
-              : `${layer.name} のパラメータを編集`
-          }
+          aria-label={t(
+            isManual ? (isEditing ? 'layers.stopVectorEdit' : 'layers.startVectorEdit') : 'layers.editParams',
+            { name: layer.name },
+          )}
           aria-pressed={isManual ? isEditing : undefined}
           onClick={(e) => {
             e.stopPropagation();
@@ -211,7 +204,7 @@ export function LayerTree() {
     <>
       <TreeView
         treeId={LAYER_TREE_ID}
-        ariaLabel="Layers"
+        ariaLabel={t('layers.title')}
         model={model}
         selectedIds={selectedIds}
         onSelectionChange={select}
@@ -224,7 +217,7 @@ export function LayerTree() {
         onDrop={(ids, target) => useAppStore.getState().moveLayerItems(ids, target.targetId, target.position)}
         onItemContextMenu={(e, id) => setMenu({ id, x: e.clientX, y: e.clientY })}
         onBackgroundContextMenu={(e) => setMenu({ id: null, x: e.clientX, y: e.clientY })}
-        emptyState={<EmptyState message="No maps or custom layers. Click above to add." />}
+        emptyState={<EmptyState message={t('layers.empty')} />}
       />
       {menu && (
         <LayerTreeContextMenu

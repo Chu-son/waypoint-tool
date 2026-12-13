@@ -15,9 +15,11 @@ import { Slider } from '../common/Slider';
 import { ToggleSwitch } from '../common/ToggleSwitch';
 import { CardFrame } from './LayerCardShell';
 import { GeoOriginFields } from './GeoOriginFields';
+import { useT } from '../../../hooks/useT';
 
 /** Card for the geographic base map (OSM / satellite tiles behind every layer): source, origin and alignment. */
 export function GeoMapCard() {
+  const t = useT();
   const { geoMap, isAligning } = useAppStore(
     useShallow((state) => ({ geoMap: state.geoMap, isAligning: state.appMode.mode === 'geo_map_align' })),
   );
@@ -56,7 +58,7 @@ export function GeoMapCard() {
       <div className="flex items-center justify-between gap-2 relative z-10">
         <span className="text-title font-bold text-text-base flex items-center gap-1.5">
           <Globe className="size-icon-sm text-accent-reference" />
-          Geo Base Map
+          {t('layers.geo.title')}
         </span>
         <div className="flex items-center gap-1.5">
           {enabled && (
@@ -66,12 +68,12 @@ export function GeoMapCard() {
               className="h-7 w-7 text-text-muted hover:text-text-base"
               onClick={() => setIsOpen(!isOpen)}
               aria-expanded={isOpen}
-              title={isOpen ? 'Collapse settings' : 'Expand settings'}
+              title={isOpen ? t('layers.geo.collapse') : t('layers.geo.expand')}
             >
               {isOpen ? <ChevronUp className="size-icon-md" /> : <ChevronDown className="size-icon-md" />}
             </Button>
           )}
-          <ToggleSwitch checked={enabled} onChange={setGeoMapEnabled} title="Show geo base map" />
+          <ToggleSwitch checked={enabled} onChange={setGeoMapEnabled} title={t('layers.geo.show')} />
         </div>
       </div>
 
@@ -79,7 +81,7 @@ export function GeoMapCard() {
         <div className="relative z-10 mt-2.5 pt-2.5 border-t border-border-base space-y-3">
           <div className="space-y-2">
             <div className="flex flex-col gap-1">
-              <FieldLabel htmlFor={basemapId}>Base map</FieldLabel>
+              <FieldLabel htmlFor={basemapId}>{t('layers.geo.basemap')}</FieldLabel>
               <Select
                 id={basemapId}
                 value={geoMap.basemapId}
@@ -88,7 +90,7 @@ export function GeoMapCard() {
               >
                 {BASEMAP_CHOICES.map((choice) => (
                   <option key={choice.id} value={choice.id}>
-                    {choice.label}
+                    {t(`layers.geo.basemap.${choice.id}`)}
                   </option>
                 ))}
               </Select>
@@ -97,26 +99,26 @@ export function GeoMapCard() {
             {geoMap.basemapId === 'custom' && (
               <div className="space-y-2">
                 <div className="flex flex-col gap-1">
-                  <FieldLabel htmlFor={urlId}>Tile URL template</FieldLabel>
+                  <FieldLabel htmlFor={urlId}>{t('layers.geo.tileUrl')}</FieldLabel>
                   <Input
                     {...historyEditHandlers}
                     id={urlId}
                     value={customBasemap.urlTemplate}
                     onChange={(e) => updateCustomBasemap({ urlTemplate: e.target.value })}
                     className="h-7 text-caption font-mono"
-                    placeholder="https://example.com/{z}/{x}/{y}.png"
+                    placeholder={'https://example.com/{z}/{x}/{y}.png'}
                     spellCheck={false}
                   />
                   {!isValidTileTemplate(customBasemap.urlTemplate) && (
                     <p role="alert" className="text-caption text-danger-base">
-                      Use an http(s) URL containing {'{z}'}, {'{x}'} and {'{y}'}.
+                      {t('layers.geo.tileUrlInvalid')}
                     </p>
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   <LabeledNumericInput
                     {...historyEditHandlers}
-                    label="Max zoom"
+                    label={t('layers.geo.maxZoom')}
                     value={customBasemap.maxZoom}
                     precision={0}
                     min={0}
@@ -125,7 +127,7 @@ export function GeoMapCard() {
                   />
                   <div className="space-y-0.5">
                     <FieldLabel htmlFor={attributionId} className="mb-0.5">
-                      Attribution
+                      {t('layers.geo.attribution')}
                     </FieldLabel>
                     <Input
                       {...historyEditHandlers}
@@ -141,23 +143,22 @@ export function GeoMapCard() {
 
             <Slider
               {...historyEditHandlers}
-              label="Opacity"
+              label={t('common.opacity')}
               valueDisplay={`${Math.round(geoMap.opacity * 100)}%`}
               min="0"
               max="1"
               step="0.05"
               value={geoMap.opacity}
-              aria-label="Base map opacity"
+              aria-label={t('layers.geo.opacityAria')}
               onChange={(e) => setGeoMapOpacity(parseFloat(e.target.value))}
             />
             <p className="text-caption text-text-muted px-0.5">
-              {source.attribution || 'No attribution set'} — tiles are downloaded from the provider; follow its usage
-              policy.
+              {t('layers.geo.usagePolicy', { attribution: source.attribution || t('layers.geo.noAttribution') })}
             </p>
           </div>
 
           <div className="space-y-2 pt-2 border-t border-border-base">
-            <span className="text-caption font-bold text-text-base">World origin (0, 0) is at</span>
+            <span className="text-caption font-bold text-text-base">{t('layers.geo.originAt')}</span>
             <GeoOriginFields origin={geoMap.origin} onChange={setGeoOrigin} onChangeKind={setGeoOriginKind} />
           </div>
 
@@ -165,23 +166,23 @@ export function GeoMapCard() {
             <div className="flex items-center justify-between">
               <span className="text-caption font-bold text-text-base flex items-center gap-1.5">
                 <Move className="size-icon-sm text-accent-generator" />
-                Alignment
+                {t('layers.geo.alignment')}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-6 px-1.5 text-caption text-text-muted hover:text-text-base gap-1"
                 onClick={resetGeoAlignment}
-                title="Reset offset and rotation"
+                title={t('layers.geo.resetAlignment')}
               >
                 <RotateCcw className="size-icon-sm" />
-                <span>Reset</span>
+                <span>{t('common.reset')}</span>
               </Button>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
-              {numberField('Offset X (m)', 'dx', 3, 0.1)}
-              {numberField('Offset Y (m)', 'dy', 3, 0.1)}
-              {numberField('Rotation (°)', 'yawDeg', 2, 1)}
+              {numberField(t('layers.geo.offsetX'), 'dx', 3, 0.1)}
+              {numberField(t('layers.geo.offsetY'), 'dy', 3, 0.1)}
+              {numberField(t('layers.geo.rotation'), 'yawDeg', 2, 1)}
             </div>
             <PoseAdjuster
               {...historyEditHandlers}
@@ -201,10 +202,10 @@ export function GeoMapCard() {
               className="w-full gap-1.5"
               aria-pressed={isAligning}
               onClick={() => setActiveTool(isAligning ? 'select' : 'geo_align')}
-              title="Drag on the canvas to move the map, Shift+drag to rotate it about the origin"
+              title={t('layers.geo.alignTitle')}
             >
               <Move className="size-icon-sm" />
-              <span>{isAligning ? 'Done aligning' : 'Align on canvas'}</span>
+              <span>{isAligning ? t('layers.geo.doneAligning') : t('layers.geo.align')}</span>
             </Button>
           </div>
         </div>

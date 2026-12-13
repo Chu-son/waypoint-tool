@@ -11,8 +11,10 @@ import { GeoMapCard } from './GeoMapCard';
 import { RegionCard } from './RegionCard';
 import { LayerVisibilitySetBar } from './LayerVisibilitySetBar';
 import { LayerTree } from './LayerTree';
+import { useT } from '../../../hooks/useT';
 
 export function LayerPanel() {
+  const t = useT();
   const hasLayers = useAppStore((state) => state.mapLayers.length > 0 || state.customLayers.length > 0);
   const hasTreeItems = useAppStore((state) => state.rootLayerIds.length > 0);
   const exportRegions = useAppStore((state) => state.exportRegions);
@@ -43,17 +45,17 @@ export function LayerPanel() {
           className="w-full shadow-xs border-border-base font-medium"
         >
           <FolderOpen className="size-icon-md text-accent-generator" />
-          <span>Load Map</span>
+          <span>{t('layers.loadMap')}</span>
         </Button>
 
         <Button
           onClick={() => setIsNewCustomLayerModalOpen(true)}
           variant="secondary"
           className="w-full shadow-xs border-border-base font-medium"
-          title="Create Custom Layer (Manual vector drawing or plugin generator)"
+          title={t('layers.customLayerTitle')}
         >
           <Plus className="size-icon-md text-primary-text" />
-          <span>Custom Layer</span>
+          <span>{t('layers.customLayer')}</span>
         </Button>
       </div>
 
@@ -67,7 +69,7 @@ export function LayerPanel() {
         {hasLayers && (
           <div className="flex items-center justify-between px-2.5 py-1.5 bg-surface-group border border-border-group rounded-group shadow-sm">
             <span className="text-caption font-bold text-text-muted flex items-center gap-1.5">
-              <span>Preview</span>
+              <span>{t('layers.preview')}</span>
             </span>
             <div className="flex items-center gap-1.5">
               <Button
@@ -80,14 +82,10 @@ export function LayerPanel() {
                     : 'text-text-muted hover:text-text-base hover:bg-surface-hover',
                 )}
                 onClick={() => setShowOccupancyHighlight(!showOccupancyHighlight)}
-                title={
-                  showOccupancyHighlight
-                    ? 'Occupancy Highlight: ON (3値色分けプレビュー解除)'
-                    : 'Occupancy Highlight: OFF (3値色分けプレビュー表示)'
-                }
+                title={showOccupancyHighlight ? t('layers.occupancyOn') : t('layers.occupancyOff')}
               >
                 <Palette className="size-icon-sm" />
-                <span>Occupancy</span>
+                <span>{t('layers.occupancy')}</span>
               </Button>
 
               <Button
@@ -100,14 +98,10 @@ export function LayerPanel() {
                     : 'text-text-muted hover:text-text-base hover:bg-surface-hover',
                 )}
                 onClick={() => setIsExportPreview(!isExportPreview)}
-                title={
-                  isExportPreview
-                    ? 'Merged Map Preview: ON (クリックで解除)'
-                    : 'Merged Map Preview: OFF (クリックで有効化)'
-                }
+                title={isExportPreview ? t('layers.mergedOn') : t('layers.mergedOff')}
               >
                 <ScanEye className="size-icon-sm" />
-                <span>Merged</span>
+                <span>{t('layers.merged')}</span>
               </Button>
             </div>
           </div>
@@ -118,7 +112,7 @@ export function LayerPanel() {
           {hasTreeItems && (
             <div className="flex items-center gap-2 ml-1">
               <FieldLabel className="flex items-center gap-2 flex-1">
-                Layers
+                {t('layers.title')}
                 <div className="h-px flex-1 bg-border-base/20" />
               </FieldLabel>
               <Button
@@ -126,8 +120,8 @@ export function LayerPanel() {
                 size="icon-xs"
                 className="text-text-muted hover:text-accent-anchor"
                 onClick={handleGroup}
-                aria-label="グループ"
-                title="選択した項目をグループ化（未選択なら空のグループを追加） Ctrl+G"
+                aria-label={t('layers.group')}
+                title={t('layers.groupTitle')}
               >
                 <FolderPlus className="size-icon-sm" />
               </Button>
@@ -152,7 +146,7 @@ export function LayerPanel() {
                   )}
                 />
                 <FieldLabel className="flex items-center gap-2 flex-1 cursor-pointer">
-                  Export Regions
+                  {t('layers.exportRegions')}
                   <span className="text-caption font-normal text-text-muted bg-surface-hover px-1.5 py-0.2 rounded-full">
                     {exportRegions.length}
                   </span>
@@ -171,7 +165,7 @@ export function LayerPanel() {
                       exportRegions.forEach((r) => updateExportRegion(r.id, { visible: !allVisible })),
                     );
                 }}
-                title={exportRegions.every((r) => r.visible) ? 'Hide All Regions' : 'Show All Regions'}
+                title={exportRegions.every((r) => r.visible) ? t('layers.hideAllRegions') : t('layers.showAllRegions')}
               >
                 {exportRegions.every((r) => r.visible) ? (
                   <Eye className="size-icon-sm" />

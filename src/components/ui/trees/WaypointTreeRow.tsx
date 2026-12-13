@@ -8,6 +8,7 @@ import { WaypointNode } from '../../../types/store';
 import { InlineNameInput } from '../common/InlineNameInput';
 import { TREE_TOGGLE_MUTED, TreeToggleButton } from './core/TreeToggleButton';
 import type { EffectiveWaypointFlags } from '../../../utils/waypointFlags';
+import { useT } from '../../../hooks/useT';
 
 interface TreeItemRowProps {
   id: string;
@@ -74,6 +75,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
   const flags = { suppressed, hidden, suppressedByAncestor, hiddenByAncestor };
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const plugins = useAppStore((state) => state.plugins);
+  const t = useT();
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -88,15 +90,17 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
   const isContainer = isGenerator || isGroup;
 
   const pluginName =
-    isGenerator && node.plugin_id && plugins[node.plugin_id] ? plugins[node.plugin_id].manifest.name : 'Generator';
+    isGenerator && node.plugin_id && plugins[node.plugin_id]
+      ? plugins[node.plugin_id].manifest.name
+      : t('tree.defaultGenerator');
 
   const defaultDisplayName = isGenerator
     ? pluginName
     : isGroup
-      ? node.name || 'Group'
+      ? node.name || t('tree.defaultGroup')
       : node.name
-        ? `Waypoint (${node.name})`
-        : 'Waypoint';
+        ? t('tree.defaultWaypointNamed', { name: node.name })
+        : t('tree.defaultWaypoint');
 
   const childCount = node.children_ids?.length || 0;
   const rowName = isContainer ? node.name || defaultDisplayName : defaultDisplayName;
@@ -152,7 +156,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
                 e.stopPropagation();
                 onToggleExpand?.(id);
               }}
-              aria-label={isExpanded ? 'Collapse' : 'Expand'}
+              aria-label={t(isExpanded ? 'tree.collapseItem' : 'tree.expandItem', { name: rowName })}
               aria-expanded={!!isExpanded}
               className="p-0.5 hover:bg-surface-hover rounded-row text-text-muted hover:text-text-base transition-transform shrink-0"
             >
@@ -187,7 +191,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
               {!isContainer && (
                 <span
                   className="opacity-60 font-mono text-caption shrink-0"
-                  title={globalIndex === undefined ? '抑制中のため番号はありません' : undefined}
+                  title={globalIndex === undefined ? t('tree.wp.noIndex') : undefined}
                 >
                   [{globalIndex === undefined ? '—' : globalIndex + indexStartIndex}]
                 </span>
@@ -199,7 +203,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
                 {rowName}
               </span>
               {isAnchor && (
-                <span title="Anchor Point" className="shrink-0 flex items-center">
+                <span title={t('tree.wp.anchor')} className="shrink-0 flex items-center">
                   <Anchor className="size-icon-sm text-accent-anchor" />
                 </span>
               )}
@@ -213,7 +217,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
                 'w-2 h-2 rounded-full shrink-0 animate-pulse ring-2 ring-surface-panel shadow-xs',
                 isGenerator ? 'bg-accent-generator' : 'bg-primary-base',
               )}
-              title="選択中の子要素を含んでいます"
+              title={t('tree.holdsSelection')}
             />
           )}
 
@@ -229,13 +233,13 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
           <TreeToggleButton
             pressed={ownSuppressed}
             icon={<Ban className="size-icon-sm" />}
-            label={ownSuppressed ? `${rowName} の抑制を解除する` : `${rowName} を抑制する`}
+            label={t(ownSuppressed ? 'tree.wp.unsuppressItem' : 'tree.wp.suppressItem', { name: rowName })}
             title={
               flags.suppressedByAncestor
-                ? '上のグループが抑制されているため、経路・エクスポートから外れています'
+                ? t('tree.wp.suppressedByAncestor')
                 : ownSuppressed
-                  ? '抑制中：経路・エクスポート・番号から外れています（クリックで解除）'
-                  : '抑制する：経路・エクスポート・番号から外す'
+                  ? t('tree.wp.suppressed')
+                  : t('tree.wp.suppress')
             }
             toneClassName={
               ownSuppressed && !flags.suppressedByAncestor ? 'text-exclusion-suppressed' : TREE_TOGGLE_MUTED
@@ -246,13 +250,13 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
           <TreeToggleButton
             pressed={ownHidden}
             icon={flags.hidden ? <EyeOff className="size-icon-sm" /> : <Eye className="size-icon-sm" />}
-            label={ownHidden ? `${rowName} を表示する` : `${rowName} を非表示にする`}
+            label={t(ownHidden ? 'tree.showItem' : 'tree.hideItem', { name: rowName })}
             title={
               flags.hiddenByAncestor
-                ? '上のグループが非表示のため、キャンバスに描かれていません'
+                ? t('tree.wp.hiddenByAncestor')
                 : ownHidden
-                  ? '非表示中：キャンバスに描きません（経路・エクスポートには残ります）'
-                  : '非表示にする：キャンバスに描かない（経路・エクスポートには残る）'
+                  ? t('tree.wp.hidden')
+                  : t('tree.wp.hide')
             }
             toneClassName={ownHidden && !flags.hiddenByAncestor ? 'text-exclusion-hidden' : TREE_TOGGLE_MUTED}
             revealOnHover={!flags.hidden}

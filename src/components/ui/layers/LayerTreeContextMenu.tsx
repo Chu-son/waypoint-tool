@@ -19,6 +19,8 @@ import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from '../common/Co
 import { useAppStore } from '../../../stores/appStore';
 import { confirmRemoveLayerItems, groupLayerItems, ungroupLayerItems } from '../../../services/layerCommands';
 import { parentOf } from '../../../utils/layerTree';
+import { useT } from '../../../hooks/useT';
+import { TREE_MENU_SHORTCUT } from '../trees/core/treeMenuShortcuts';
 
 export interface LayerMenuState {
   /** The item the menu was opened on; null for the empty area of the tree. */
@@ -50,6 +52,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
       activeCustomLayerId: s.activeCustomLayerId,
     })),
   );
+  const t = useT();
   // Actions are stable; the menu reads the state it shows from `data`.
   const store = useAppStore.getState();
   const state = { ...store, ...data };
@@ -61,7 +64,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
           icon={<FolderPlus className="size-icon-sm text-accent-anchor" />}
           onSelect={() => state.addLayerGroup()}
         >
-          新しいグループ
+          {t('layers.menu.newGroup')}
         </ContextMenuItem>
       </ContextMenu>
     );
@@ -71,7 +74,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
   const selected = state.selection.type === 'layers' ? state.selection.ids : [];
   const ids = selected.includes(id) ? selected : [id];
   const isMulti = ids.length > 1;
-  const count = isMulti ? ` (${ids.length})` : '';
+  const count = ids.length;
 
   const group = state.layerGroups[id];
   const map = state.mapLayers.find((l) => l.id === id);
@@ -98,7 +101,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
           icon={<Crop className="size-icon-sm text-primary-text" />}
           onSelect={() => state.setActiveMapLayerId(map.id)}
         >
-          編集対象マップに設定
+          {t('layers.menu.setEditTarget')}
         </ContextMenuItem>
       )}
       {!isMulti && custom?.type === 'manual' && (
@@ -106,7 +109,9 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
           icon={<Pencil className="size-icon-sm text-primary-text" />}
           onSelect={() => onToggleVectorEdit(custom.id)}
         >
-          {state.isMapEditMode && state.activeCustomLayerId === custom.id ? 'ベクター編集を終了' : 'ベクター編集を開始'}
+          {state.isMapEditMode && state.activeCustomLayerId === custom.id
+            ? t('layers.menu.stopVectorEdit')
+            : t('layers.menu.startVectorEdit')}
         </ContextMenuItem>
       )}
       {!isMulti && custom?.type === 'plugin' && (
@@ -115,35 +120,44 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
             icon={<Settings2 className="size-icon-sm text-text-muted" />}
             onSelect={() => state.setSelection({ type: 'layers', ids: [custom.id], selectedObjectId: null })}
           >
-            パラメータ編集 / 再生成
+            {t('layers.menu.editParams')}
           </ContextMenuItem>
           <ContextMenuItem
             icon={<Code2 className="size-icon-sm text-accent-automation" />}
             onSelect={() =>
               state.openPluginDataModal(
-                `カスタムレイヤー: ${custom.name}`,
+                t('tree.internal.customLayer', { name: custom.name }),
                 custom.plugin_data,
-                `プラグイン: ${custom.plugin_id || 'Unknown'} • 内部メタデータ (Read-only)`,
+                t('tree.internal.byPlugin', { plugin: custom.plugin_id || t('tree.internal.unknown') }),
               )
             }
           >
-            内部プロパティを表示
+            {t('tree.menu.showInternal')}
           </ContextMenuItem>
         </>
       )}
 
       {/* Rename, duplicate */}
       {!isMulti && (
-        <ContextMenuItem icon={<Pencil className="size-icon-sm text-text-muted" />} onSelect={() => onRename(id)}>
-          名前を変更 (F2)
+        <ContextMenuItem
+          icon={<Pencil className="size-icon-sm text-text-muted" />}
+          onSelect={() => onRename(id)}
+          shortcut={TREE_MENU_SHORTCUT.rename}
+        >
+          {t('tree.menu.rename')}
         </ContextMenuItem>
       )}
       {canDuplicate && (
         <ContextMenuItem
           icon={<Copy className="size-icon-sm text-text-muted" />}
           onSelect={() => state.duplicateLayerItems(ids)}
+          shortcut={TREE_MENU_SHORTCUT.duplicate}
         >
-          {map && !isMulti ? '複製（別の領域を使う）' : `複製${count}`}
+          {map && !isMulti
+            ? t('layers.menu.duplicateMap')
+            : isMulti
+              ? t('tree.menu.duplicateN', { count })
+              : t('tree.menu.duplicate')}
         </ContextMenuItem>
       )}
       {!isMulti && map && (sharedCount > 1 || map.origin_override) && (
@@ -157,7 +171,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
           }
           onSelect={() => state.setMapLayerPoseLinked(map.id, !!map.origin_override)}
         >
-          {map.origin_override ? '位置を再共有' : '位置の共有を解除'}
+          {map.origin_override ? t('layers.menu.relinkPose') : t('layers.menu.unlinkPose')}
         </ContextMenuItem>
       )}
       {!isMulti && custom && (
@@ -169,7 +183,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
           }
           onSelect={() => state.updateCustomLayer(custom.id, { is_reference: !custom.is_reference })}
         >
-          {custom.is_reference ? '参照レイヤー解除' : '参照レイヤーに設定'}
+          {custom.is_reference ? t('layers.menu.clearReference') : t('layers.menu.setReference')}
         </ContextMenuItem>
       )}
 
@@ -180,15 +194,17 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
         emphasis="strong"
         icon={<FolderPlus className="size-icon-sm text-accent-anchor" />}
         onSelect={() => groupLayerItems(ids)}
+        shortcut={TREE_MENU_SHORTCUT.group}
       >
-        {`グループ化${count} (Ctrl+G)`}
+        {isMulti ? t('tree.menu.groupN', { count }) : t('tree.menu.group')}
       </ContextMenuItem>
       {hasGroups && (
         <ContextMenuItem
           icon={<Unlink className="size-icon-sm text-accent-anchor" />}
           onSelect={() => ungroupLayerItems(ids)}
+          shortcut={TREE_MENU_SHORTCUT.ungroup}
         >
-          グループ解除 (Ctrl+Shift+G)
+          {t('tree.menu.ungroup')}
         </ContextMenuItem>
       )}
       {!isMulti && parentId && (
@@ -196,7 +212,7 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
           icon={<FolderOutput className="size-icon-sm text-text-muted" />}
           onSelect={() => state.moveLayerItems([id], parentId, 'before')}
         >
-          グループから出す
+          {t('layers.menu.moveOutOfGroup')}
         </ContextMenuItem>
       )}
 
@@ -211,7 +227,9 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
         }
         onSelect={() => state.setLayerItemsVisible(ids, !allVisible)}
       >
-        {allVisible ? `非表示にする${count}` : `表示する${count}`}
+        {isMulti
+          ? t(allVisible ? 'tree.menu.hideN' : 'tree.menu.showN', { count })
+          : t(allVisible ? 'tree.menu.hide' : 'tree.menu.show')}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
@@ -220,8 +238,13 @@ export function LayerTreeContextMenu({ menu, onClose, onRename, onToggleVectorEd
         tone="danger"
         icon={<Trash2 className="size-icon-sm" />}
         onSelect={() => void confirmRemoveLayerItems(ids)}
+        shortcut={TREE_MENU_SHORTCUT.delete}
       >
-        {group && !isMulti ? 'グループごと削除 (Delete)' : `削除${count} (Delete)`}
+        {group && !isMulti
+          ? t('layers.menu.deleteGroup')
+          : isMulti
+            ? t('tree.menu.deleteN', { count })
+            : t('tree.menu.delete')}
       </ContextMenuItem>
     </ContextMenu>
   );

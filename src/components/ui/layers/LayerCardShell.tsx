@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Trash2, ChevronUp, ChevronDown, SlidersHorizontal, Copy } from 'lucide-react';
 import { Button } from '../common/Button';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 export function CardFrame({
   visible = true,
@@ -83,6 +84,7 @@ export function LayerCardShell({
   duplicateTooltip = 'Duplicate',
   children,
 }: LayerCardShellProps) {
+  const t = useT();
   const hasReorder = !!onMoveUp && !!onMoveDown;
 
   return (
@@ -100,7 +102,7 @@ export function LayerCardShell({
                   onMoveUp?.();
                 }}
                 disabled={isFirst}
-                title="Move Up"
+                title={t('common.moveUp')}
               >
                 <ChevronUp className="size-icon-sm" />
               </Button>
@@ -113,7 +115,7 @@ export function LayerCardShell({
                   onMoveDown?.();
                 }}
                 disabled={isLast}
-                title="Move Down"
+                title={t('common.moveDown')}
               >
                 <ChevronDown className="size-icon-sm" />
               </Button>
@@ -172,7 +174,7 @@ export function LayerCardShell({
               e.stopPropagation();
               onToggleVisible();
             }}
-            title="Toggle Visibility"
+            title={t('layers.card.toggleVisibility')}
           >
             {visible ? <Eye className="size-icon-md" /> : <EyeOff className="size-icon-md" />}
           </Button>

@@ -57,8 +57,8 @@ describe('LayerPanel', () => {
   it('toggles map layer visibility', () => {
     renderWithStore(<LayerPanel />, twoMaps());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Map 1 を非表示にする' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Map 2 を表示する' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Map 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show Map 2' }));
 
     expect(getAppState().mapLayers.map((l) => [l.id, l.visible])).toEqual([
       ['l1', false],
@@ -175,7 +175,7 @@ describe('LayerPanel', () => {
 
     it('stops at the end of a group instead of leaving it', () => {
       renderWithStore(<LayerPanel />, withGroup());
-      fireEvent.click(screen.getByRole('button', { name: 'Floor を展開' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Expand Floor' }));
       fireEvent.click(within(row('Map B')).getByText('Map B'));
 
       fireEvent.keyDown(tree(), { key: 'ArrowDown', altKey: true });
@@ -185,10 +185,10 @@ describe('LayerPanel', () => {
 
     it('takes a layer out of its group from the context menu, right above the group', () => {
       renderWithStore(<LayerPanel />, withGroup());
-      fireEvent.click(screen.getByRole('button', { name: 'Floor を展開' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Expand Floor' }));
 
       openMenu('Map B');
-      fireEvent.click(screen.getByText('グループから出す'));
+      fireEvent.click(screen.getByText('Move Out of Group'));
 
       expect(getAppState().rootLayerIds).toEqual(['a', 'b', 'floor', 'c']);
     });
@@ -199,25 +199,25 @@ describe('LayerPanel', () => {
       renderWithStore(<LayerPanel />, withGroup());
       expect(within(tree()).queryByRole('treeitem', { name: 'Wall' })).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Floor を展開' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Expand Floor' }));
       expect(row('Wall')).toHaveAttribute('aria-level', '2');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Floor を折りたたむ' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse Floor' }));
       expect(within(tree()).queryByRole('treeitem', { name: 'Wall' })).not.toBeInTheDocument();
     });
 
     it('hides a group without changing the flags of the layers inside', () => {
       renderWithStore(<LayerPanel />, withGroup());
-      fireEvent.click(screen.getByRole('button', { name: 'Floor を展開' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Expand Floor' }));
 
-      fireEvent.click(screen.getByRole('button', { name: 'Floor を非表示にする' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Hide Floor' }));
 
       expect(getAppState().layerGroups.floor.visible).toBe(false);
       expect(getAppState().mapLayers.find((l) => l.id === 'b')?.visible).toBe(true);
       // The layer inside keeps its own (on) eye and says why it is not drawn.
-      expect(screen.getByRole('button', { name: 'Map B を非表示にする' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'Hide Map B' })).toHaveAttribute(
         'title',
-        '上のグループが非表示のため表示されていません',
+        'Not shown because a group above is hidden',
       );
     });
 
@@ -227,7 +227,7 @@ describe('LayerPanel', () => {
       fireEvent.click(within(row('Map C')).getByText('Map C'), { ctrlKey: true });
 
       openMenu('Map C');
-      fireEvent.click(screen.getByText(/^グループ化 \(2\)/));
+      fireEvent.click(screen.getByText('Group Selected (2)'));
 
       const [groupId] = getAppState().rootLayerIds;
       expect(getAppState().layerGroups[groupId]).toMatchObject({ name: 'Group 1', children_ids: ['a', 'c'] });
@@ -239,7 +239,7 @@ describe('LayerPanel', () => {
       renderWithStore(<LayerPanel />, withGroup());
 
       openMenu('Floor');
-      fireEvent.click(screen.getByText(/^グループ解除/));
+      fireEvent.click(screen.getByText('Ungroup'));
 
       expect(getAppState().rootLayerIds).toEqual(['a', 'wall', 'b', 'c']);
     });
@@ -247,7 +247,7 @@ describe('LayerPanel', () => {
     it('adds an empty group from the header button when nothing is selected', () => {
       renderWithStore(<LayerPanel />, twoMaps());
 
-      fireEvent.click(screen.getByRole('button', { name: 'グループ' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Group' }));
 
       const [groupId] = getAppState().rootLayerIds;
       expect(getAppState().layerGroups[groupId]).toMatchObject({ children_ids: [] });
@@ -259,7 +259,7 @@ describe('LayerPanel', () => {
       renderWithStore(<LayerPanel />, withGroup());
 
       openMenu('Floor');
-      fireEvent.click(screen.getByText(/グループごと削除/));
+      fireEvent.click(screen.getByText('Delete Group'));
 
       await waitFor(() => expect(getLayerOrder()).toEqual(['a', 'c']));
       expect(ask.mock.calls[0][0]).toMatch(/マップ（1 枚）の削除は元に戻せません/);
@@ -272,7 +272,7 @@ describe('LayerPanel', () => {
       renderWithStore(<LayerPanel />, twoMaps());
 
       openMenu('Map 1');
-      fireEvent.click(screen.getByText(/^削除/));
+      fireEvent.click(screen.getByText('Delete'));
 
       await waitFor(() => expect(getAppState().mapLayers.map((l) => l.id)).toEqual(['l2']));
     });
@@ -282,7 +282,7 @@ describe('LayerPanel', () => {
       renderWithStore(<LayerPanel />, twoMaps());
 
       openMenu('Map 1');
-      fireEvent.click(screen.getByText(/^削除/));
+      fireEvent.click(screen.getByText('Delete'));
 
       await waitFor(() => expect(ask).toHaveBeenCalled());
       expect(getAppState().mapLayers).toHaveLength(2);
@@ -295,7 +295,7 @@ describe('LayerPanel', () => {
       );
 
       openMenu('Map 2');
-      fireEvent.click(screen.getByText('複製（別の領域を使う）'));
+      fireEvent.click(screen.getByText('Duplicate (Separate Region)'));
 
       const layerOrder = getLayerOrder();
       expect(getAppState().mapLayers).toHaveLength(3);
@@ -313,7 +313,7 @@ describe('LayerPanel', () => {
       );
 
       openMenu('Wall');
-      fireEvent.click(screen.getByText(/^複製/));
+      fireEvent.click(screen.getByText('Duplicate'));
 
       const copy = getAppState().customLayers.find((l) => l.name === 'Wall (copy)');
       expect(copy?.type === 'manual' && copy.editObjects).toHaveLength(1);
@@ -325,15 +325,15 @@ describe('LayerPanel', () => {
       vi.spyOn(DialogAPI, 'ask').mockResolvedValue(true);
       renderWithStore(<LayerPanel />, layerStackState(makeMap('l1', { name: 'Map 1' })));
       openMenu('Map 1');
-      fireEvent.click(screen.getByText('複製（別の領域を使う）'));
+      fireEvent.click(screen.getByText('Duplicate (Separate Region)'));
 
       openMenu('Map 1 (copy)');
-      fireEvent.click(screen.getByText(/^削除/));
+      fireEvent.click(screen.getByText('Delete'));
       await waitFor(() => expect(getAppState().mapLayers).toHaveLength(1));
       expect(getAppState().mapSources).toHaveLength(1);
 
       openMenu('Map 1');
-      fireEvent.click(screen.getByText(/^削除/));
+      fireEvent.click(screen.getByText('Delete'));
       await waitFor(() => expect(getAppState().mapLayers).toHaveLength(0));
       expect(getAppState().mapSources).toHaveLength(0);
     });
@@ -342,14 +342,14 @@ describe('LayerPanel', () => {
   it('unlinks and re-links the pose of a copy from the context menu', () => {
     renderWithStore(<LayerPanel />, layerStackState(makeMap('l1', { name: 'Map 1' })));
     openMenu('Map 1');
-    fireEvent.click(screen.getByText('複製（別の領域を使う）'));
+    fireEvent.click(screen.getByText('Duplicate (Separate Region)'));
 
     openMenu('Map 1 (copy)');
-    fireEvent.click(screen.getByText('位置の共有を解除'));
+    fireEvent.click(screen.getByText('Stop Sharing Position'));
     expect(within(row('Map 1 (copy)')).getByText('Own')).toBeInTheDocument();
 
     openMenu('Map 1 (copy)');
-    fireEvent.click(screen.getByText('位置を再共有'));
+    fireEvent.click(screen.getByText('Share Position Again'));
     expect(within(row('Map 1 (copy)')).queryByText('Own')).not.toBeInTheDocument();
   });
 
@@ -364,9 +364,9 @@ describe('LayerPanel', () => {
     expect(within(row('Ref Layer')).getByText('Ref')).toBeInTheDocument();
 
     openMenu('Ref Layer');
-    fireEvent.click(screen.getByText('参照レイヤー解除'));
+    fireEvent.click(screen.getByText('Unset Reference Layer'));
     openMenu('Normal Layer');
-    fireEvent.click(screen.getByText('参照レイヤーに設定'));
+    fireEvent.click(screen.getByText('Set as Reference Layer'));
 
     const byId = Object.fromEntries(getAppState().customLayers.map((l) => [l.id, l]));
     expect(byId.cl1.is_reference).toBe(false);
@@ -376,10 +376,10 @@ describe('LayerPanel', () => {
   it('starts and stops vector editing of a hand-drawn layer from its row', () => {
     renderWithStore(<LayerPanel />, layerStackState(makeManualCustomLayer('w', { name: 'Wall' })));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Wall をベクター編集' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit vectors of Wall' }));
     expect(getAppState().appMode).toMatchObject({ mode: 'custom_layer_edit', targetLayerId: 'w' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Wall のベクター編集を終了' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop editing vectors of Wall' }));
     expect(getAppState().appMode.mode).toBe('select');
   });
 
@@ -437,7 +437,7 @@ describe('LayerPanel', () => {
       expect(getAppState().mapLayers[0].name).toBe('Annex');
 
       openMenu('Annex');
-      fireEvent.click(screen.getByText(/^名前を変更/));
+      fireEvent.click(screen.getByText('Rename'));
       const input = within(tree()).getByDisplayValue('Annex');
       fireEvent.change(input, { target: { value: 'Annex 2' } });
       fireEvent.keyDown(input, { key: 'Enter' });
@@ -462,5 +462,17 @@ describe('LayerPanel', () => {
     act(() => getAppState().setSelection({ type: 'layers', ids: ['b'], selectedObjectId: null }));
 
     expect(row('Map B')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows the panel and the layer menu in Japanese', () => {
+    renderWithStore(<LayerPanel />, { ...withGroup(), language: 'ja' });
+
+    expect(screen.getByText('マップを読み込む')).toBeInTheDocument();
+    expect(screen.getByRole('tree', { name: 'レイヤー' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Floor を展開' })).toBeInTheDocument();
+
+    fireEvent.contextMenu(screen.getByText('Floor'));
+    expect(screen.getByText('グループ解除')).toBeInTheDocument();
+    expect(screen.getByText('グループごと削除')).toBeInTheDocument();
   });
 });
