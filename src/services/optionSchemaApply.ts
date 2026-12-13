@@ -2,6 +2,7 @@ import { useAppStore } from '../stores/appStore';
 import type { OptionsSchema, OptionValue } from '../types/options';
 import { collectPresetScopes, inlineRemovedPresets } from '../utils/optionPresets';
 import { normalizeOptionsSchema, validateSchema } from '../utils/optionSchema';
+import { t } from '../utils/i18n/translate';
 import { confirmAction, notify } from './notify';
 
 /**
@@ -18,7 +19,7 @@ import { confirmAction, notify } from './notify';
 export async function applyOptionsSchema(schema: OptionsSchema): Promise<boolean> {
   const schemaErrors = validateSchema(schema);
   if (schemaErrors.length > 0) {
-    void notify(`スキーマの定義に誤りがあります。\n${schemaErrors[0].message} (${schemaErrors[0].path})`);
+    void notify(t('schemaApply.invalid', { message: schemaErrors[0].message, path: schemaErrors[0].path }));
     return false;
   }
 
@@ -49,9 +50,7 @@ export async function applyOptionsSchema(schema: OptionsSchema): Promise<boolean
       const result = inlineRemovedPresets(previous, optionValuesList, oldGlobalValues, removals);
 
       if (result.count > 0) {
-        const proceed = await confirmAction(
-          `削除されたプリセットへの参照が ${result.count} 件あります。実際の値に展開してから保存しますか？`,
-        );
+        const proceed = await confirmAction(t('schemaApply.expandPresets', { count: result.count }));
         if (!proceed) return false;
 
         state.runInHistoryTransaction(() => {

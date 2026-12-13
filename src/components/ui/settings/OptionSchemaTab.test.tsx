@@ -276,7 +276,7 @@ describe('OptionSchemaTab Definitions (named, reusable types)', () => {
 
     await user.click(screen.getByRole('button', { name: /Apply/ }));
 
-    expect(message).toHaveBeenCalledWith(expect.stringContaining('循環'), undefined);
+    expect(message).toHaveBeenCalledWith(expect.stringContaining('Circular'), undefined);
     expect(getAppState().optionsSchema).toBeNull();
   });
 
@@ -440,7 +440,7 @@ describe('OptionSchemaTab Presets', () => {
     await user.click(screen.getByRole('button', { name: 'Remove options.tolerance preset[0]' }));
     await user.click(screen.getByRole('button', { name: /Apply/ }));
 
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('1 件'));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('1 reference(s)'));
     expect(getAppState().nodes['node-1'].options).toEqual({ tolerance: 0.1 });
     expect(getAppState().optionsSchema?.options[0].presets).toEqual([]);
   });

@@ -1,5 +1,6 @@
 import { PluginInstance, PluginInputDef, OptionDef } from '../types/store';
 import type { PipelineExecutionSetup } from '../types/pipelineSetup';
+import { t } from './i18n/translate';
 
 /**
  * Checks if a given plugin input definition is bound by the pipeline step bindings.
@@ -61,7 +62,7 @@ export function extractPipelineParameters(
     setup.defaultProperties[stepId] = {};
 
     if (!stepId || !pluginId) {
-      setup.errors.push(`Invalid step definition in pipeline: missing step_id or plugin_id.`);
+      setup.errors.push(t('pluginRun.invalidStep'));
       continue;
     }
 
@@ -70,7 +71,7 @@ export function extractPipelineParameters(
       if (!setup.missingPlugins.includes(pluginId)) {
         setup.missingPlugins.push(pluginId);
       }
-      setup.errors.push(`Plugin "${pluginId}" for step "${stepId}" was not found.`);
+      setup.errors.push(t('pluginRun.stepPluginNotFound', { plugin: pluginId, step: stepId }));
       continue;
     }
 

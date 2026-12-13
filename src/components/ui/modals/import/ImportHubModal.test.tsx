@@ -276,7 +276,10 @@ describe('ImportHubModal: export template', () => {
     await openTemplate({ nope: true }, []);
 
     await waitFor(() =>
-      expect(DialogAPI.message).toHaveBeenCalledWith(expect.stringContaining('テンプレート'), expect.anything()),
+      expect(DialogAPI.message).toHaveBeenCalledWith(
+        expect.stringContaining('Not a valid waypoint template file'),
+        expect.anything(),
+      ),
     );
     expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
   });

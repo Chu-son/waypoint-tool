@@ -262,7 +262,7 @@ describe('LayerPanel', () => {
       fireEvent.click(screen.getByText('Delete Group'));
 
       await waitFor(() => expect(getLayerOrder()).toEqual(['a', 'c']));
-      expect(ask.mock.calls[0][0]).toMatch(/マップ（1 枚）の削除は元に戻せません/);
+      expect(ask.mock.calls[0][0]).toMatch(/Removing maps \(1\) cannot be undone/);
     });
   });
 

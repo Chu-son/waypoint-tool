@@ -1,5 +1,43 @@
 import { ExportTargetItem } from '../types/store';
 import { splitPathPattern } from './exportPathParts';
+import type { Translate } from './i18n/translate';
+
+/** What an export file is made from. Shown next to the file in the export tree (`exportSourceLabel`). */
+export type ExportFileSource =
+  | { kind: 'waypoints'; name: string }
+  | { kind: 'mapShot' }
+  | { kind: 'map'; name: string; format: 'PNG' | 'PGM' }
+  | { kind: 'mapYaml'; name: string }
+  | { kind: 'mapList' };
+
+/** The label of a file's source in the current language. */
+export function exportSourceLabel(source: ExportFileSource, t: Translate): string {
+  switch (source.kind) {
+    case 'waypoints':
+      return t('exportSource.waypoints', { name: source.name });
+    case 'mapShot':
+      return t('exportSource.mapShot');
+    case 'map':
+      return t('exportSource.map', { name: source.name, format: source.format });
+    case 'mapYaml':
+      return t('exportSource.mapYaml', { name: source.name });
+    case 'mapList':
+      return t('exportSource.mapList');
+  }
+}
+
+/** An id for a file's source that does not depend on the language: tells apart the files of one item. */
+export function exportSourceId(source: ExportFileSource): string {
+  switch (source.kind) {
+    case 'waypoints':
+    case 'mapYaml':
+      return `${source.kind}:${source.name}`;
+    case 'map':
+      return `map:${source.name}:${source.format}`;
+    default:
+      return source.kind;
+  }
+}
 
 export interface ExportVariableContext {
   now?: Date;
@@ -106,7 +144,7 @@ export interface TreeFileNode {
   relativePath: string;
   fullPath: string;
   item: ExportTargetItem;
-  sourceLabel: string;
+  source: ExportFileSource;
   isPairSecondary?: boolean; // ROS Standard の .yaml や ウェイポイントの .png など
 }
 
@@ -127,7 +165,7 @@ export interface ResolvedExportFile {
   relativePath: string;
   fullPath: string;
   fileName: string;
-  sourceLabel: string;
+  source: ExportFileSource;
   isPairSecondary?: boolean;
   /** The folder of the file as the item's path pattern writes it, before variables are expanded. */
   directoryPattern: string;
@@ -241,9 +279,9 @@ export function resolveExportFiles(
       }
 
       const directoryPattern = splitPathPattern(item.relativePathPattern).directory;
-      pushFile(item, relativePath, `Waypoints: ${tmplName}`, directoryPattern);
+      pushFile(item, relativePath, { kind: 'waypoints', name: tmplName }, directoryPattern);
       if (item.includeMapImage) {
-        pushFile(item, `${base}.png`, `Map Shot (PNG)`, directoryPattern, true);
+        pushFile(item, `${base}.png`, { kind: 'mapShot' }, directoryPattern, true);
       }
     }
   }
@@ -253,7 +291,7 @@ export function resolveExportFiles(
   function pushFile(
     item: ExportTargetItem,
     relativePath: string,
-    sourceLabel: string,
+    source: ExportFileSource,
     directoryPattern: string,
     isPairSecondary?: boolean,
   ) {
@@ -262,7 +300,7 @@ export function resolveExportFiles(
       relativePath,
       fullPath: normalizedRoot ? `${normalizedRoot}/${relativePath}` : relativePath,
       fileName: relativePath.split('/').pop() || relativePath,
-      sourceLabel,
+      source,
       directoryPattern,
       ...(isPairSecondary ? { isPairSecondary } : {}),
     });
@@ -276,11 +314,11 @@ export function resolveExportFiles(
     pushFile(
       item,
       `${base}.${isPng ? 'png' : 'pgm'}`,
-      `Map: ${regionName} (${isPng ? 'PNG' : 'PGM'})`,
+      { kind: 'map', name: regionName, format: isPng ? 'PNG' : 'PGM' },
       directoryPattern,
     );
     if (item.mapFormat === 'ros_standard') {
-      pushFile(item, `${base}.yaml`, `Map YAML: ${regionName}`, directoryPattern, true);
+      pushFile(item, `${base}.yaml`, { kind: 'mapYaml', name: regionName }, directoryPattern, true);
     }
   }
 }
@@ -342,7 +380,7 @@ export function resolveMapListFiles(files: ResolvedExportFile[]): ResolvedMapLis
           relativePath,
           fullPath: joinDir(dirOf(file.fullPath), listName),
           fileName: listName,
-          sourceLabel: 'Map List',
+          source: { kind: 'mapList' },
           isPairSecondary: true,
           directoryPattern: file.directoryPattern,
         },
@@ -378,7 +416,7 @@ export function buildExportTreePreview(files: ResolvedExportFile[]): (TreeDirect
         relativePath: file.relativePath,
         fullPath: file.fullPath,
         item: file.item,
-        sourceLabel: file.sourceLabel,
+        source: file.source,
         isPairSecondary: file.isPairSecondary,
       });
       continue;
@@ -422,7 +460,7 @@ export function buildExportTreePreview(files: ResolvedExportFile[]): (TreeDirect
       relativePath: file.relativePath,
       fullPath: file.fullPath,
       item: file.item,
-      sourceLabel: file.sourceLabel,
+      source: file.source,
       isPairSecondary: file.isPairSecondary,
     });
   }

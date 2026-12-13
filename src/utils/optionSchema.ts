@@ -11,6 +11,7 @@ import type {
   ValueType,
 } from '../types/options';
 import { coerceValue, isPresetRef, resolvePresets, validateValue } from './optionValues';
+import { t } from './i18n/translate';
 
 const SCALAR_TYPES: ReadonlySet<ScalarType> = new Set(['string', 'float', 'integer', 'boolean']);
 const VALUE_TYPES: ReadonlySet<ValueType> = new Set([...SCALAR_TYPES, 'list', 'object', 'map', 'union', 'any', 'ref']);
@@ -439,7 +440,7 @@ function validateFieldList(
   fields.forEach((f, i) => {
     const fieldPath = `${path}[${i}]`;
     if (!f.name || f.name.trim() === '') {
-      errors.push({ path: fieldPath, message: 'キー名を空にすることはできません。' });
+      errors.push({ path: fieldPath, message: t('schemaCheck.emptyKey') });
     } else {
       seen.set(f.name, (seen.get(f.name) ?? 0) + 1);
     }
@@ -450,7 +451,7 @@ function validateFieldList(
     }
   });
   seen.forEach((count, name) => {
-    if (count > 1) errors.push({ path, message: `キー名が重複しています: ${name}` });
+    if (count > 1) errors.push({ path, message: t('schemaCheck.duplicateKey', { name }) });
   });
 }
 
@@ -466,7 +467,7 @@ function validatePresets(
   errors: SchemaValidationError[],
 ): void {
   if (spec.preset_only && (spec.presets ?? []).length === 0) {
-    errors.push({ path, message: 'プリセットからのみ選択可能にする場合は、1件以上プリセットを定義してください。' });
+    errors.push({ path, message: t('schemaCheck.presetOnlyNeedsPreset') });
   }
   if (!spec.presets || spec.presets.length === 0) return;
 
@@ -477,18 +478,18 @@ function validatePresets(
   spec.presets.forEach((p, i) => {
     const presetPath = `${path}.presets[${i}]`;
     if (!p.name || p.name.trim() === '') {
-      errors.push({ path: presetPath, message: 'プリセット名を空にすることはできません。' });
+      errors.push({ path: presetPath, message: t('schemaCheck.emptyPresetName') });
     } else {
       seen.set(p.name, (seen.get(p.name) ?? 0) + 1);
     }
     if (isPresetRef(p.value)) {
-      errors.push({ path: presetPath, message: 'プリセットの値に別のプリセットを参照することはできません。' });
+      errors.push({ path: presetPath, message: t('schemaCheck.presetRefersPreset') });
     } else {
       errors.push(...validateValue(resolved, p.value, `${presetPath}.value`));
     }
   });
   seen.forEach((count, name) => {
-    if (count > 1) errors.push({ path, message: `プリセット名が重複しています: ${name}` });
+    if (count > 1) errors.push({ path, message: t('schemaCheck.duplicatePreset', { name }) });
   });
 }
 
@@ -502,11 +503,11 @@ function validateNestedShape(
   validatePresets(spec, path, definitionsByName, errors);
   if (spec.type === 'ref') {
     if (!spec.ref || spec.ref.trim() === '') {
-      errors.push({ path, message: '参照先の型名を指定してください。' });
+      errors.push({ path, message: t('schemaCheck.refNeedsType') });
     } else if (!definitionsByName.has(spec.ref)) {
-      errors.push({ path, message: `未定義の型を参照しています: ${spec.ref}` });
+      errors.push({ path, message: t('schemaCheck.unknownRef', { ref: spec.ref }) });
     } else if (refChain.has(spec.ref)) {
-      errors.push({ path, message: `循環参照しています: ${[...refChain, spec.ref].join(' → ')}` });
+      errors.push({ path, message: t('schemaCheck.circularRef', { chain: [...refChain, spec.ref].join(' → ') }) });
     } else {
       const nextChain = new Set(refChain);
       nextChain.add(spec.ref);
@@ -534,20 +535,20 @@ function validateNestedShape(
     (spec.variants ?? []).forEach((v, i) => {
       const variantPath = `${path}.variants[${i}]`;
       if (!v.value || v.value.trim() === '') {
-        errors.push({ path: variantPath, message: 'バリアントの値を空にすることはできません。' });
+        errors.push({ path: variantPath, message: t('schemaCheck.emptyVariant') });
       } else {
         seenVariants.set(v.value, (seenVariants.get(v.value) ?? 0) + 1);
       }
       if (v.fields.some((f) => f.name === discriminator)) {
         errors.push({
           path: variantPath,
-          message: `フィールド名を判別キー "${discriminator}" と同じにすることはできません。`,
+          message: t('schemaCheck.fieldIsDiscriminator', { key: discriminator }),
         });
       }
       validateFieldList(v.fields, `${variantPath}.fields`, definitionsByName, errors);
     });
     seenVariants.forEach((count, value) => {
-      if (count > 1) errors.push({ path, message: `バリアントの値が重複しています: ${value}` });
+      if (count > 1) errors.push({ path, message: t('schemaCheck.duplicateVariant', { value }) });
     });
   }
 }
@@ -557,13 +558,13 @@ function validateDefinitions(definitions: DefinitionDef[], errors: SchemaValidat
   definitions.forEach((d, i) => {
     const path = `definitions[${i}]`;
     if (!d.name || d.name.trim() === '') {
-      errors.push({ path, message: '型名を空にすることはできません。' });
+      errors.push({ path, message: t('schemaCheck.emptyTypeName') });
     } else {
       seen.set(d.name, (seen.get(d.name) ?? 0) + 1);
     }
   });
   seen.forEach((count, name) => {
-    if (count > 1) errors.push({ path: 'definitions', message: `型名が重複しています: ${name}` });
+    if (count > 1) errors.push({ path: 'definitions', message: t('schemaCheck.duplicateType', { name }) });
   });
 }
 
@@ -578,9 +579,9 @@ function validateGlobalLinks(
   if (link !== undefined) {
     const g = ctx.globals.find((x) => x.name === link);
     if (ctx.inGlobals) {
-      errors.push({ path: `${path}.default_global`, message: 'グローバル変数に default_global は指定できません。' });
+      errors.push({ path: `${path}.default_global`, message: t('schemaCheck.globalHasDefaultGlobal') });
     } else if (!g) {
-      errors.push({ path: `${path}.default_global`, message: `未定義のグローバル変数を参照しています: ${link}` });
+      errors.push({ path: `${path}.default_global`, message: t('schemaCheck.unknownGlobal', { name: link }) });
     } else if (g.value !== undefined) {
       const resolvedField = resolveTypeSpec(spec, ctx.definitionsByName);
       errors.push(...validateValue(resolvedField, resolvePresets(g, g.value), `${path}.default_global(${link})`));

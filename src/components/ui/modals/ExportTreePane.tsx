@@ -14,6 +14,7 @@ import type { ExportItemAlert } from './exportItemAlerts';
 import { Button } from '../common/Button';
 import { Checkbox } from '../common/Checkbox';
 import { cn } from '../../../utils/cn';
+import { exportSourceId, exportSourceLabel } from '../../../utils/exportTemplateEngine';
 import type { TreeDirectoryNode, TreeFileNode } from '../../../utils/exportTemplateEngine';
 import { formatSessionTimestamp } from '../../../utils/exportPackage';
 import type { ExportTargetType } from '../../../types/store';
@@ -237,9 +238,10 @@ function FolderRow({ depth, name, directoryPatterns, canSet, onSetSelectedItemFo
  * (one per folder), and a list can collect the maps of several items, so they are keyed by their path.
  */
 const fileKey = (node: TreeFileNode) =>
-  node.sourceLabel === 'Map List' ? `list:${node.relativePath}` : `${node.item.id}:${node.sourceLabel}`;
+  node.source.kind === 'mapList' ? `list:${node.relativePath}` : `${node.item.id}:${exportSourceId(node.source)}`;
 
 function TreeNodes({ nodes, depth, ...rowProps }: TreeNodesProps) {
+  const t = useT();
   return nodes.map((node) =>
     node.type === 'directory' ? (
       <div key={`dir:${node.relativePath}`} className="space-y-0.5">
@@ -262,7 +264,7 @@ function TreeNodes({ nodes, depth, ...rowProps }: TreeNodesProps) {
         enabled={node.item.enabled}
         name={node.name}
         fullPath={node.fullPath}
-        sourceLabel={node.sourceLabel}
+        sourceLabel={exportSourceLabel(node.source, t)}
         isPairSecondary={!!node.isPairSecondary}
         isSelected={rowProps.selectedItemId === node.item.id}
         isConflict={rowProps.conflictFiles.has(node.fullPath)}

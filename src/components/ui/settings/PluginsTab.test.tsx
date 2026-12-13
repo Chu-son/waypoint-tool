@@ -136,7 +136,7 @@ describe('PluginsTab', () => {
       expect(getAppState().pluginSettings).toContainEqual(
         expect.objectContaining({ id: 'new_plugin', path: '/path/to/new_plugin' }),
       );
-      expect(alert).toHaveBeenCalledWith("Plugin 'New Custom Plugin' をインポートしました。");
+      expect(alert).toHaveBeenCalledWith('Imported plugin "New Custom Plugin".');
     });
 
     it('imports every plugin found under a parent directory', async () => {
@@ -152,7 +152,7 @@ describe('PluginsTab', () => {
       await waitFor(() => expect(getAppState().plugins.plugin_b).toEqual(pluginB));
       expect(getAppState().plugins.plugin_a).toEqual(pluginA);
       expect(getAppState().pluginSettings.map((s) => s.id)).toEqual(expect.arrayContaining(['plugin_a', 'plugin_b']));
-      expect(alert).toHaveBeenCalledWith(expect.stringContaining('2 個のプラグインを一括インポートしました'));
+      expect(alert).toHaveBeenCalledWith(expect.stringContaining('Imported 2 plugins'));
     });
 
     it('tells the user when the folder contains no plugins', async () => {
@@ -164,9 +164,7 @@ describe('PluginsTab', () => {
       fireEvent.click(screen.getByRole('button', { name: /Add Folder/i }));
 
       await waitFor(() =>
-        expect(alert).toHaveBeenCalledWith(
-          '指定されたディレクトリに有効なプラグイン (manifest.json) が見つかりませんでした。',
-        ),
+        expect(alert).toHaveBeenCalledWith('No valid plugin (manifest.json) was found in the selected folder.'),
       );
       expect(Object.keys(getAppState().plugins)).toHaveLength(3);
     });

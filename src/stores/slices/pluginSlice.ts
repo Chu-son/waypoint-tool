@@ -1,5 +1,6 @@
 import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
+import { t } from '../../utils/i18n/translate';
 import {
   PluginInstance,
   PluginSetting,
@@ -211,7 +212,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
     const needsSelection = plugin.manifest.needs?.includes('selected_points') || false;
 
     if (needsSelection && selectedNodeIds.length === 0 && !params.existingExecutionId) {
-      throw new Error('This plugin requires selecting waypoint(s) on the canvas first.');
+      throw new Error(t('pluginRun.needsSelection'));
     }
 
     const contextData: any = {
@@ -247,7 +248,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
       } else if (consumedIds.length > 0) {
         sourceSnapshot = captureSourceSnapshot(consumedIds, nodes);
       } else {
-        throw new Error('This plugin requires selecting a range of waypoints first.');
+        throw new Error(t('pluginRun.needsRange'));
       }
       contextData.waypoint_range = flattenSourceSnapshot(sourceSnapshot);
     }
@@ -534,8 +535,8 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
     });
 
     if (unmatchedStashCount > 0) {
-      void notify(`${unmatchedStashCount} 件の手動編集は、再生成後の対応する点が見つからず適用できませんでした。`, {
-        title: '再生成',
+      void notify(t('regen.unmatchedEdits', { count: unmatchedStashCount }), {
+        title: t('regen.title'),
         kind: 'warning',
       });
     }
@@ -632,7 +633,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
         const targetPlugin = get().plugins[step.plugin_id];
 
         if (!targetPlugin) {
-          throw new Error(`Plugin "${step.plugin_id}" for step "${stepId}" was not found.`);
+          throw new Error(t('pluginRun.stepPluginNotFound', { plugin: step.plugin_id, step: stepId }));
         }
 
         const stepExecutionId = uuidv4();
@@ -705,7 +706,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
         // 4. Validate requirements
         const needsSelection = targetPlugin.manifest?.needs?.includes('selected_points');
         if (needsSelection && initialSelectedPoints.length === 0 && !existingExecutionId) {
-          throw new Error(`Step "${stepId}" requires selecting waypoint(s) on the canvas first.`);
+          throw new Error(t('pluginRun.stepNeedsSelection', { step: stepId }));
         }
 
         const contextData: any = {

@@ -372,7 +372,7 @@ describe('pluginSlice - generators that consume a waypoint range (needs: waypoin
       stashToApply: stash,
     });
 
-    expect(message).toHaveBeenCalledWith(expect.stringContaining('1 件'), expect.anything());
+    expect(message).toHaveBeenCalledWith(expect.stringContaining('1 manual edit(s)'), expect.anything());
   });
 });
 

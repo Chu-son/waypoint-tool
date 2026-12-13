@@ -14,6 +14,7 @@ import type { StrictProjectData } from '../../types/project';
 import type { WaypointNode, WaypointSuppressionSet } from '../../types/waypoint';
 import { diffByKey, type ItemDiff } from '../diff/itemDiff';
 import { deepEqual } from '../optionValues';
+import { t } from '../i18n/translate';
 import { collectPresetScopes, inlineRemovedPresets } from '../optionPresets';
 import {
   createExecutionIdRemapper,
@@ -158,13 +159,13 @@ export interface TemplateImportItem {
   status: 'added' | 'changed' | 'unchanged';
 }
 
-const comparableTemplate = (t: ExportTemplate) => ({
-  name: t.name,
-  extension: t.extension,
-  suffix: t.suffix,
-  content: t.content,
-  engine: t.engine ?? 'handlebars',
-  importMapping: t.importMapping,
+const comparableTemplate = (tmpl: ExportTemplate) => ({
+  name: tmpl.name,
+  extension: tmpl.extension,
+  suffix: tmpl.suffix,
+  content: tmpl.content,
+  engine: tmpl.engine ?? 'handlebars',
+  importMapping: tmpl.importMapping,
 });
 
 /** 取り込み元のテンプレートを名前で今のテンプレートと突き合わせる。 */
@@ -172,11 +173,11 @@ export function diffTemplates(
   currentTemplates: readonly ExportTemplate[],
   incoming: readonly ExportTemplate[],
 ): TemplateImportItem[] {
-  return incoming.map((t) => {
-    const match = currentTemplates.find((c) => c.name === t.name);
-    if (!match) return { incoming: t, status: 'added' };
-    const same = deepEqual(comparableTemplate(match), comparableTemplate(t));
-    return { incoming: t, match, status: same ? 'unchanged' : 'changed' };
+  return incoming.map((tmpl) => {
+    const match = currentTemplates.find((c) => c.name === tmpl.name);
+    if (!match) return { incoming: tmpl, status: 'added' };
+    const same = deepEqual(comparableTemplate(match), comparableTemplate(tmpl));
+    return { incoming: tmpl, match, status: same ? 'unchanged' : 'changed' };
   });
 }
 
@@ -188,7 +189,7 @@ export function importableTemplates(
   incoming: Pick<StrictProjectData, 'export_templates' | 'export_template_snapshots'>,
   currentTemplates: readonly ExportTemplate[],
 ): ExportTemplate[] {
-  const known = new Set([...currentTemplates, ...incoming.export_templates].map((t) => t.id));
+  const known = new Set([...currentTemplates, ...incoming.export_templates].map((tmpl) => tmpl.id));
   return [...incoming.export_templates, ...incoming.export_template_snapshots.filter((s) => !known.has(s.id))];
 }
 
@@ -385,31 +386,29 @@ export function buildProjectImportPlan(
 
   // 5. エクスポートプロファイル。参照先は取り込み後の ID に付け替える。解決できない参照は無効にして知らせる。
   if (has('exportProfiles')) {
-    const currentTemplateIds = new Set(currentTemplates.map((t) => t.id));
+    const currentTemplateIds = new Set(currentTemplates.map((tmpl) => tmpl.id));
     const remapItem = (profileName: string, item: ExportTargetItem): ExportTargetItem => {
       const next: ExportTargetItem = { ...item, id: uuidv4() };
-      const disable = (what: string) => {
+      const disable = (key: 'importPlan.noTemplate' | 'importPlan.noRegion') => {
         next.enabled = false;
-        warnings.push(`プロファイル「${profileName}」の項目を無効にしました（${what}が見つかりません）。`);
+        warnings.push(t(key, { profile: profileName }));
       };
       if (item.type === 'waypoint_template') {
         const mapped =
           templateIdMap.get(item.sourceId) ?? (currentTemplateIds.has(item.sourceId) ? item.sourceId : null);
         if (mapped) next.sourceId = mapped;
-        else disable('テンプレート');
+        else disable('importPlan.noTemplate');
       } else if (item.type === 'map_region' && !RESERVED_REGION_SOURCE_IDS.has(item.sourceId)) {
         const mapped = regionIdMap.get(item.sourceId);
         if (mapped) next.sourceId = mapped;
-        else disable('エクスポート範囲');
+        else disable('importPlan.noRegion');
       }
       if (item.visibilitySetId) {
         const mapped = visibilitySetIdMap.get(item.visibilitySetId);
         if (mapped) next.visibilitySetId = mapped;
         else {
           delete next.visibilitySetId;
-          warnings.push(
-            `プロファイル「${profileName}」のレイヤー表示セットが見つからないため、現在の表示を使うようにしました。`,
-          );
+          warnings.push(t('importPlan.noVisibilitySet', { profile: profileName }));
         }
       }
       if (item.suppressionSetId) {
@@ -417,9 +416,7 @@ export function buildProjectImportPlan(
         if (mapped) next.suppressionSetId = mapped;
         else {
           delete next.suppressionSetId;
-          warnings.push(
-            `プロファイル「${profileName}」の抑制セットが見つからないため、現在の抑制状態を使うようにしました。`,
-          );
+          warnings.push(t('importPlan.noSuppressionSet', { profile: profileName }));
         }
       }
       return next;
@@ -486,7 +483,7 @@ function inlineMissingPresets(
   plan.data.annotationObjects = plan.data.annotationObjects.map((a, i) =>
     a.options ? ({ ...a, options: result.optionValuesList[nodeIds.length + i] } as AnnotationObject) : a,
   );
-  warnings.push(`取り込み先のスキーマに無いプリセットへの参照 ${result.count} 件を、プリセットの値に展開しました。`);
+  warnings.push(t('importPlan.presetsExpanded', { count: result.count }));
 }
 
 function warnMissingPlugins(plan: ProjectImportPlan, installed: ReadonlySet<string>, warnings: string[]): void {
@@ -500,7 +497,7 @@ function warnMissingPlugins(plan: ProjectImportPlan, installed: ReadonlySet<stri
   const calc = plan.settingsPatch.active_path_calculator_plugin_id ?? null;
   if (calc && !installed.has(calc)) missing.add(calc);
   if (missing.size > 0) {
-    warnings.push(`インストールされていないプラグインを使うデータがあります: ${[...missing].join(', ')}`);
+    warnings.push(t('importPlan.missingPlugins', { plugins: [...missing].join(', ') }));
   }
 }
 

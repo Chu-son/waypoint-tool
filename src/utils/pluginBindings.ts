@@ -1,6 +1,7 @@
 /**
  * Resolution of pipeline step bindings such as `$steps.filter.custom_layers[0]` or `$inputs.roi`.
  */
+import { t } from './i18n/translate';
 
 /** Follow a dotted/indexed path (`a.b[0].c`). Falls back to the step's `raw` output for each key. */
 export function getPathValue(obj: any, path: string): any {
@@ -45,7 +46,7 @@ export function resolveBindingExpression(
 
     const stepOut = stepOutputs[stepId];
     if (!stepOut) {
-      throw new Error(`Referenced step "${stepId}" output was not found for binding "${expr}".`);
+      throw new Error(t('pluginRun.bindingNotFound', { step: stepId, expr }));
     }
 
     const val = getPathValue(stepOut, path);

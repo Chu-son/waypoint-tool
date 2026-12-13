@@ -5,6 +5,7 @@
 import { DialogAPI } from '../api';
 import { useAppStore } from '../stores/appStore';
 import { descendantLayerIds, topLevelInStackOrder } from '../utils/layerTree';
+import { t } from '../utils/i18n/translate';
 
 /** Ids selected in the layer tree, or none when something else is selected. */
 export function selectedLayerItemIds(): string[] {
@@ -47,11 +48,14 @@ export async function confirmRemoveLayerItems(ids: string[]): Promise<boolean> {
     state.mapLayers.find((l) => l.id === id)?.name ??
     state.customLayers.find((l) => l.id === id)?.name ??
     id;
-  const subject = items.length === 1 ? `'${nameOf(items[0])}'` : `${items.length} 個の項目`;
-  const lines = [`${subject} を削除しますか？`];
-  if (groupCount > 0) lines.push(`グループの中のレイヤー（${layerIds.length} 枚）も削除されます。`);
-  if (mapCount > 0) lines.push(`マップ（${mapCount} 枚）の削除は元に戻せません。`);
-  const confirmed = await DialogAPI.ask(lines.join('\n'), { title: 'Remove Layers', kind: 'warning' });
+  const lines = [
+    items.length === 1
+      ? t('layerRemove.confirmOne', { name: nameOf(items[0]) })
+      : t('layerRemove.confirmMany', { count: items.length }),
+  ];
+  if (groupCount > 0) lines.push(t('layerRemove.groupLayers', { count: layerIds.length }));
+  if (mapCount > 0) lines.push(t('layerRemove.maps', { count: mapCount }));
+  const confirmed = await DialogAPI.ask(lines.join('\n'), { title: t('layerRemove.title'), kind: 'warning' });
   if (!confirmed) return false;
 
   const store = useAppStore.getState();

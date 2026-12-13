@@ -5,6 +5,7 @@ import type { ExportTemplate } from '../types/export';
 import type { OptionsSchema } from '../types/options';
 import type { StrictProjectData } from '../types/project';
 import { normalizeOptionsSchema } from '../utils/optionSchema';
+import { t } from '../utils/i18n/translate';
 
 /**
  * インポート対象ファイルの選択と読み込み。
@@ -16,12 +17,21 @@ export class ImportFileError extends Error {}
 
 export type FileFilter = { name: string; extensions: string[] };
 
+/** フィルターの表示名は参照した時点の言語で作る（getter）ので、言語を切り替えても追従する。 */
 export const IMPORT_FILE_FILTERS = {
-  waypoints: [{ name: 'Waypoint File', extensions: ['yaml', 'yml', 'json'] }],
-  optionSchema: [{ name: 'Options Schema', extensions: ['json', 'yaml', 'yml'] }],
-  template: [{ name: 'Waypoint Export Template', extensions: ['wpt_template'] }],
-  project: [{ name: 'Waypoint Project', extensions: ['wptroj'] }],
-} satisfies Record<string, FileFilter[]>;
+  get waypoints(): FileFilter[] {
+    return [{ name: t('fileFilter.waypoints'), extensions: ['yaml', 'yml', 'json'] }];
+  },
+  get optionSchema(): FileFilter[] {
+    return [{ name: t('fileFilter.optionSchema'), extensions: ['json', 'yaml', 'yml'] }];
+  },
+  get template(): FileFilter[] {
+    return [{ name: t('fileFilter.template'), extensions: ['wpt_template'] }];
+  },
+  get project(): FileFilter[] {
+    return [{ name: t('fileFilter.project'), extensions: ['wptroj'] }];
+  },
+};
 
 const directoryOf = (path: string): string => {
   const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
@@ -48,7 +58,7 @@ async function readJson(path: string): Promise<unknown> {
   try {
     return JSON.parse(text);
   } catch {
-    throw new ImportFileError('ファイルの形式が不正です（JSONではありません）。');
+    throw new ImportFileError(t('importFile.notJson'));
   }
 }
 
@@ -62,7 +72,7 @@ export async function readOptionsSchemaFile(path: string): Promise<OptionsSchema
   } else {
     raw = await readJson(path);
     if (!isRecord(raw) || !Array.isArray(raw.options)) {
-      throw new ImportFileError('有効な Options Schema ファイルではありません。');
+      throw new ImportFileError(t('importFile.invalidSchema'));
     }
   }
   // 旧形式（item_type がフラットに置かれた list 等）を含む可能性があるため、必ず正規化を通す。
@@ -83,7 +93,7 @@ export async function readTemplateFile(path: string): Promise<TemplateFileData> 
     !parsed.extension ||
     typeof parsed.content !== 'string'
   ) {
-    throw new ImportFileError('有効な Waypoint テンプレートファイルではありません。');
+    throw new ImportFileError(t('importFile.invalidTemplate'));
   }
   return {
     name: parsed.name,
@@ -98,6 +108,6 @@ export async function readTemplateFile(path: string): Promise<TemplateFileData> 
 /** プロジェクトファイル（.wptroj）を読み、現在の形式へ移行・正規化して返す。 */
 export async function readProjectFile(path: string): Promise<StrictProjectData> {
   const raw = await BackendAPI.loadProject(path);
-  if (!isRecord(raw)) throw new ImportFileError('有効なプロジェクトファイルではありません。');
+  if (!isRecord(raw)) throw new ImportFileError(t('importFile.invalidProject'));
   return migrateAndNormalizeProjectData(raw);
 }

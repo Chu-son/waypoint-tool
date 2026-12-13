@@ -29,6 +29,7 @@ import {
 import { applyGlobalDefaultLinks } from '../../utils/optionSchema';
 import { DEFAULT_GEO_MAP } from '../migrations/geoMapNormalization';
 import { notify, notifyError } from '../../services/notify';
+import { t } from '../../utils/i18n/translate';
 import { buildProjectData } from '../serialization/projectSerializer';
 import { setWithoutHistoryOf } from '../history/historyGuard';
 import { isGlobalTemplate, mergeOpenedProjectTemplates } from '../../utils/exportTemplateScope';
@@ -126,7 +127,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
     setIsDirty(false);
     addRecentProject(finalPath);
     set({ currentProjectPath: finalPath });
-    void notify('プロジェクトを保存しました。');
+    void notify(t('project.saved'));
   };
 
   return {
@@ -447,7 +448,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
 
         return await runWithLoading(
           {
-            message: 'プロジェクトを読み込み中...',
+            message: t('project.loading'),
             detail: fileName,
             blocking: true,
           },
@@ -467,7 +468,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         );
       } catch (err) {
         console.error('Failed to load project:', err);
-        void notifyError(`プロジェクトの読み込みに失敗しました。\nエラー詳細: ${String(err)}`);
+        void notifyError(t('common.errorDetail', { message: t('project.loadFailed'), error: String(err) }));
         return false;
       }
     },
@@ -478,7 +479,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         const selectedPath = await DialogAPI.open({
           multiple: false,
           defaultPath: lastDirectory || undefined,
-          filters: [{ name: 'Waypoint Project', extensions: ['wptroj'] }],
+          filters: [{ name: t('fileFilter.project'), extensions: ['wptroj'] }],
         });
 
         if (selectedPath) {
@@ -489,7 +490,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         return false;
       } catch (err) {
         console.error('Failed to open project dialog:', err);
-        void notifyError(`プロジェクト選択ダイアログの起動に失敗しました。\nエラー詳細: ${String(err)}`);
+        void notifyError(t('common.errorDetail', { message: t('project.openDialogFailed'), error: String(err) }));
         return false;
       }
     },
@@ -499,7 +500,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
       try {
         const savePath = await DialogAPI.save({
           defaultPath: lastDirectory || undefined,
-          filters: [{ name: 'Waypoint Project', extensions: ['wptroj'] }],
+          filters: [{ name: t('fileFilter.project'), extensions: ['wptroj'] }],
         });
 
         if (savePath) {
@@ -511,7 +512,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         }
       } catch (err) {
         console.error('Failed to save project as:', err);
-        void notifyError(`プロジェクトの保存に失敗しました。\nエラー詳細: ${String(err)}`);
+        void notifyError(t('common.errorDetail', { message: t('project.saveFailed'), error: String(err) }));
       }
     },
 
@@ -523,13 +524,10 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           return;
         }
 
-        const confirmed = await DialogAPI.ask(
-          `現在のプロジェクトを上書き保存しますか？\n保存先: ${currentProjectPath}`,
-          {
-            title: '上書き保存の確認',
-            kind: 'info',
-          },
-        );
+        const confirmed = await DialogAPI.ask(t('project.overwriteConfirm', { path: currentProjectPath }), {
+          title: t('project.overwriteTitle'),
+          kind: 'info',
+        });
 
         if (!confirmed) {
           return;
@@ -538,7 +536,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         await executeSaveProject(currentProjectPath);
       } catch (err) {
         console.error('Failed to overwrite save project:', err);
-        void notifyError(`プロジェクトの上書き保存に失敗しました。\nエラー詳細: ${String(err)}`);
+        void notifyError(t('common.errorDetail', { message: t('project.overwriteFailed'), error: String(err) }));
       }
     },
   };

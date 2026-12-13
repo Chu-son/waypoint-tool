@@ -523,7 +523,7 @@ describe('buildProjectImportPlan: presets and plugins', () => {
 
     const [node] = Object.values(plan.data.nodes);
     expect(node.options).toEqual({ mode: 'F' });
-    expect(plan.warnings.join('\n')).toContain('プリセット');
+    expect(plan.warnings.join('\n')).toContain('presets missing from the target schema');
   });
 
   it('keeps the preset reference when the destination schema has it', () => {

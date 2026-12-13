@@ -4,6 +4,7 @@ import { BackendAPI } from '../../api';
 import { prepareLayersForExport } from '../../services/mapRasterize';
 import { resolvePythonPath } from '../../utils/pythonPath';
 import { getActiveWaypointIds } from '../../utils/treeUtils';
+import { t } from '../../utils/i18n/translate';
 
 export type PathSegments = Array<Array<{ x: number; y: number }>>;
 
@@ -118,7 +119,7 @@ export const createPathCalculatorSlice: StateCreator<AppState, [], [], PathCalcu
       set({ isCalculatingPath: true });
       get().startLoading({
         id: LOADING_TASK_ID,
-        message: '経路を計算中...',
+        message: t('pathCalc.running'),
         detail: plugin.manifest.name || plugin.id,
         blocking: false,
       });
