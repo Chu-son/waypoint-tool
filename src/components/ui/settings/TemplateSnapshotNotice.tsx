@@ -1,5 +1,6 @@
 import { AlertTriangle, Info } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { Button } from '../common/Button';
 import type { ExportTemplate } from '../../../types/store';
 
@@ -15,6 +16,7 @@ interface TemplateSnapshotNoticeProps {
  * Shows nothing otherwise.
  */
 export function TemplateSnapshotNotice({ template }: TemplateSnapshotNoticeProps) {
+  const t = useT();
   const isMismatched = useAppStore((state) => state.exportTemplateSnapshotMismatchIds.includes(template.id));
   const setExportTemplateScope = useAppStore((state) => state.setExportTemplateScope);
 
@@ -26,7 +28,7 @@ export function TemplateSnapshotNotice({ template }: TemplateSnapshotNoticeProps
       >
         <p className="flex items-start gap-1">
           <AlertTriangle className="size-icon-sm shrink-0 mt-0.5" />
-          テンプレート「{template.name}」はこのPCに登録されていないため、プロジェクトに保存された写しを使っています。
+          {t('template.snapshot.warning', { name: template.name })}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -35,7 +37,7 @@ export function TemplateSnapshotNotice({ template }: TemplateSnapshotNoticeProps
             className="h-6 text-caption"
             onClick={() => setExportTemplateScope(template.id, 'global')}
           >
-            このPCのグローバルに登録
+            {t('template.snapshot.registerGlobal')}
           </Button>
           <Button
             variant="outline"
@@ -43,7 +45,7 @@ export function TemplateSnapshotNotice({ template }: TemplateSnapshotNoticeProps
             className="h-6 text-caption"
             onClick={() => setExportTemplateScope(template.id, 'local')}
           >
-            このプロジェクト専用にする
+            {t('template.snapshot.makeLocal')}
           </Button>
         </div>
       </div>
@@ -54,8 +56,7 @@ export function TemplateSnapshotNotice({ template }: TemplateSnapshotNoticeProps
     return (
       <p role="note" className="flex items-start gap-1 text-caption text-text-muted">
         <Info className="size-icon-sm shrink-0 mt-0.5" />
-        このPCのテンプレート「{template.name}
-        」は、プロジェクトを保存したときの内容と異なります。このPCのテンプレートで出力します。
+        {t('template.snapshot.mismatch', { name: template.name })}
       </p>
     );
   }

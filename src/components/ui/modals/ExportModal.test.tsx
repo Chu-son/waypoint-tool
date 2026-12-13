@@ -1103,7 +1103,7 @@ describe('ExportModal UI', () => {
         render(<ExportModal isOpen={true} onClose={onClose} />);
 
         expect(screen.getByRole('combobox', { name: '出力ソース' })).toHaveDisplayValue('Robot JSON (.json) [写し]');
-        expect(screen.getByRole('status')).toHaveTextContent('プロジェクトに保存された写しを使っています');
+        expect(screen.getByRole('status')).toHaveTextContent('the copy saved in the project is used');
         expect(
           screen.getByRole('img', { name: 'プロジェクトに保存されたテンプレートの写しを使っています' }),
         ).toBeInTheDocument();
@@ -1119,7 +1119,7 @@ describe('ExportModal UI', () => {
         setUpWithSnapshot();
         render(<ExportModal isOpen={true} onClose={vi.fn()} />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'このPCのグローバルに登録' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Register as global on this PC' }));
 
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
         expect(persistedTemplateIds()).toEqual(['tmpl_json']);
@@ -1132,7 +1132,7 @@ describe('ExportModal UI', () => {
         setUpWithSnapshot();
         render(<ExportModal isOpen={true} onClose={vi.fn()} />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'このプロジェクト専用にする' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Keep in this project only' }));
 
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
         expect(persistedTemplateIds()).toEqual([]);
@@ -1146,7 +1146,7 @@ describe('ExportModal UI', () => {
         useAppStore.setState({ exportTemplateSnapshotMismatchIds: ['tmpl_json'] });
         render(<ExportModal isOpen={true} onClose={vi.fn()} />);
 
-        expect(screen.getByRole('note')).toHaveTextContent('プロジェクトを保存したときの内容と異なります');
+        expect(screen.getByRole('note')).toHaveTextContent('differs from the one the project was saved with');
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
       });
     });

@@ -64,6 +64,8 @@ const TRANSLATED_FILES = [
   'src/components/ui/settings/PluginsTab.tsx',
   'src/components/ui/settings/PluginCard.tsx',
   'src/components/ui/settings/VenvSetupModal.tsx',
+  'src/components/ui/settings/ExportTemplatesTab.tsx',
+  'src/components/ui/settings/TemplateSnapshotNotice.tsx',
   'src/components/ui/settings/SettingsPage.tsx',
 ];
 

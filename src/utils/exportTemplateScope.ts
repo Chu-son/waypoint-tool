@@ -1,15 +1,16 @@
 import type { ExportProfile, ExportTemplate } from '../types/export';
+import { t as currentLanguageT, type Translate } from './i18n/translate';
 
 /** Whether the template is kept in this PC's app settings (templates without a scope are global). */
 export function isGlobalTemplate(template: Pick<ExportTemplate, 'scope'>): boolean {
   return template.scope === undefined || template.scope === 'global';
 }
 
-/** The badge that tells where a template is kept. */
-export function templateScopeLabel(template: Pick<ExportTemplate, 'scope'>): string {
-  if (template.scope === 'local') return '[Local]';
-  if (template.scope === 'snapshot') return '[写し]';
-  return '[Global]';
+/** The badge that tells where a template is kept. Components pass the `t` of `useT()` so it follows the language. */
+export function templateScopeLabel(template: Pick<ExportTemplate, 'scope'>, t: Translate = currentLanguageT): string {
+  if (template.scope === 'local') return t('template.scope.local');
+  if (template.scope === 'snapshot') return t('template.scope.snapshot');
+  return t('template.scope.global');
 }
 
 /** The parts of a template that decide what an export writes. */

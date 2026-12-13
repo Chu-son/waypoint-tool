@@ -126,13 +126,22 @@ describe('ExportTemplatesTab template copies saved with the project', () => {
   it('marks a copy the project was saved with, and makes it a global template of this PC on request', async () => {
     const { user } = renderWithStore(<ExportTemplatesTab />, { exportTemplates: [snapshot] });
 
-    expect(screen.getByText('[写し]')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('このPCに登録されていない');
+    expect(screen.getByText('[Snapshot]')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('is not registered on this PC');
 
-    await user.click(screen.getByRole('button', { name: 'このPCのグローバルに登録' }));
+    await user.click(screen.getByRole('button', { name: 'Register as global on this PC' }));
 
     expect(screen.getByText('[Global]')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(getAppState().exportTemplates[0].scope).toBe('global');
+  });
+
+  it('says the same in Japanese when the interface language is Japanese', () => {
+    renderWithStore(<ExportTemplatesTab />, { language: 'ja', exportTemplates: [snapshot] });
+
+    expect(screen.getByText('カスタムエクスポートテンプレート')).toBeInTheDocument();
+    expect(screen.getByText('[写し]')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('この PC に登録されていない');
+    expect(screen.getByRole('button', { name: 'この PC のグローバルに登録' })).toBeInTheDocument();
   });
 });

@@ -531,6 +531,58 @@ export const ja = {
   'settings.venv.log.updating': 'プラグイン "{id}" のインタープリターの設定を更新中...',
   'settings.venv.log.updated': 'プラグインの Python インタープリターを {path} にしました。',
   'settings.venv.log.error': 'エラー: {error}',
+
+  // 設定 › エクスポートテンプレート
+  'common.save': '保存',
+  'template.scope.global': '[グローバル]',
+  'template.scope.local': '[ローカル]',
+  'template.scope.snapshot': '[写し]',
+  'template.snapshot.warning':
+    'テンプレート「{name}」はこの PC に登録されていないため、プロジェクトに保存された写しを使っています。',
+  'template.snapshot.registerGlobal': 'この PC のグローバルに登録',
+  'template.snapshot.makeLocal': 'このプロジェクト専用にする',
+  'template.snapshot.mismatch':
+    'この PC のテンプレート「{name}」は、プロジェクトを保存したときの内容と異なります。この PC のテンプレートで出力します。',
+  'settings.templates.title': 'カスタムエクスポートテンプレート',
+  'settings.templates.subtitle': 'ウェイポイントを独自の形式でエクスポートするためのテンプレートを定義します。',
+  'settings.templates.new': '新しいテンプレート',
+  'settings.templates.copy': 'テンプレートをコピー',
+  'settings.templates.export': 'テンプレートをエクスポート',
+  'settings.templates.delete': 'テンプレートを削除',
+  'settings.templates.name': '名前',
+  'settings.templates.namePlaceholder': 'テンプレート名',
+  'settings.templates.suffix': 'サフィックス',
+  'settings.templates.extension': '拡張子',
+  'settings.templates.ext': '拡張子',
+  'settings.templates.engine': 'テンプレートエンジン',
+  'settings.templates.engineShort': 'エンジン',
+  'settings.templates.engineJinja': 'Jinja（if / for、計算、フィルター）',
+  'settings.templates.scope': '保存先',
+  'settings.templates.scopeGlobal': 'グローバル（すべてのプロジェクトで使える）',
+  'settings.templates.scopeLocal': 'ローカル（このプロジェクトだけ）',
+  'settings.templates.scopeHelp':
+    '作った後は保存先を直接は変えられません。必要なら後でテンプレートをコピーしてください。',
+  'settings.templates.exported': 'テンプレートをエクスポートしました。',
+  'settings.templates.exportFailed': 'エクスポートに失敗しました。\n詳細: {error}',
+  'settings.templates.fileFilter': 'ウェイポイントのエクスポートテンプレート',
+  'settings.templates.profileTitle': 'エクスポート構成（プロファイル）について',
+  'settings.templates.profileBody':
+    'どのテンプレートやマップを、どのフォルダー階層（例: {example}）や名前・変数で出力するかは、エクスポート画面で設定・編集・保存できます。',
+  'settings.templates.openExport': 'エクスポート画面を開く',
+  'settings.templates.defaultFormats': '既定の形式',
+  'settings.templates.customTemplates': 'カスタムテンプレート',
+  'settings.templates.engines': 'テンプレートエンジン',
+  'settings.templates.enginesBody':
+    'Jinja（新しいテンプレートにおすすめ）では {% for wp in waypoints %}、{% if %}、計算、tojson / toyaml などのフィルターが使えます。Handlebars のテンプレートも、互換のため {{#each waypoints}} で引き続き動きます。',
+  'settings.templates.coreFields': '基本フィールド',
+  'settings.templates.globalFields': 'グローバルフィールド',
+  'settings.templates.geoOrigin': '地理原点',
+  'settings.templates.geoOriginHelp':
+    '位置合わせ後のマップ原点（ワールド座標 (0,0)）の緯度経度・UTM。heading はワールド X 軸が東から反時計回りに何度回っているか',
+  'settings.templates.customOptions': 'カスタムオプション',
+  'settings.templates.rawOptions': '入力したオプション',
+  'settings.templates.rawOptionsHelp': '値を明示的に入力したフィールドのみ（未設定は含まない）',
+  'settings.templates.empty': 'カスタムテンプレートはありません。「新しいテンプレート」で作れます。',
 } as const;
 
 export type MessageKey = keyof typeof ja;
