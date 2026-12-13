@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
+import { useAppStore } from '../../../stores/appStore';
 
 describe('KeyboardShortcutsModal', () => {
   it('renders correctly when open', () => {
@@ -31,5 +32,16 @@ describe('KeyboardShortcutsModal', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(mockOnClose).toHaveBeenCalled();
+  });
+
+  it('lists the shortcuts in Japanese, keeping key names as they are', () => {
+    useAppStore.setState({ language: 'ja' });
+    render(<KeyboardShortcutsModal isOpen={true} onClose={vi.fn()} />);
+
+    expect(screen.getByText('キーボードショートカット')).toBeInTheDocument();
+    expect(screen.getByText('プロジェクトを保存')).toBeInTheDocument();
+    expect(screen.getAllByText('左クリック').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Ctrl').length).toBeGreaterThan(0);
+    useAppStore.setState({ language: 'system' });
   });
 });

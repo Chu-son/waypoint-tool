@@ -7,6 +7,7 @@ import { MousePointer2, Plus, FolderOpen, Clock, FileText } from 'lucide-react';
 import { AppAPI } from '../../../api';
 import { cn } from '../../../utils/cn';
 import { confirmDiscardChanges } from '../../../services/projectGuard';
+import { useT } from '../../../hooks/useT';
 
 export interface WelcomeModalProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
   const loadProject = useAppStore((state) => state.loadProject);
   const loadProjectFromPath = useAppStore((state) => state.loadProjectFromPath);
 
+  const t = useT();
   const [version, setVersion] = useState<string>('');
 
   useEffect(() => {
@@ -74,8 +76,8 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
       <ModalHeader onClose={isInitialLaunch ? undefined : handleClose}>
         <div className="flex items-center gap-2">
           <MousePointer2 className="size-icon-lg text-primary-text rotate-45 transform fill-primary-base" />
-          <span className="font-bold text-text-base">Waypoint Tool</span>
-          {version && <span className="text-label text-text-muted font-mono font-normal ml-1">v{version}</span>}
+          <span className="font-bold text-text-base">{'Waypoint Tool'}</span>
+          {version && <span className="text-label text-text-muted font-mono font-normal ml-1">{`v${version}`}</span>}
         </div>
       </ModalHeader>
 
@@ -84,10 +86,8 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
         <div className="w-64 bg-surface-group border-r border-border-base flex flex-col justify-between p-6 shrink-0">
           <div className="space-y-6">
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-text-base">ようこそ</h2>
-              <p className="text-label text-text-muted leading-relaxed">
-                プロジェクトを新規作成するか、既存のプロジェクトを開いて作業を開始してください。
-              </p>
+              <h2 className="text-base font-bold text-text-base">{t('welcome.title')}</h2>
+              <p className="text-label text-text-muted leading-relaxed">{t('welcome.lead')}</p>
             </div>
 
             <div className="space-y-2.5">
@@ -97,7 +97,7 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
                 className="w-full justify-start gap-2.5 h-11 px-4 text-title font-semibold shadow-md shadow-primary-base/10"
               >
                 <Plus className="size-icon-lg" />
-                <span>新規プロジェクト</span>
+                <span>{t('welcome.new')}</span>
               </Button>
 
               <Button
@@ -106,12 +106,14 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
                 className="w-full justify-start gap-2.5 h-11 px-4 text-title font-medium"
               >
                 <FolderOpen className="size-icon-lg" />
-                <span>プロジェクトを開く...</span>
+                <span>{t('welcome.open')}</span>
               </Button>
             </div>
           </div>
 
-          <div className="text-caption text-text-muted/60 text-center font-mono">ROS 2 Waypoint & Path Planning</div>
+          <div className="text-caption text-text-muted/60 text-center font-mono">
+            {'ROS 2 Waypoint & Path Planning'}
+          </div>
         </div>
 
         {/* Right Pane: Recent Projects */}
@@ -119,17 +121,19 @@ export function WelcomeModal({ isOpen, onClose }: WelcomeModalProps) {
           <div className="px-6 py-4 border-b border-border-base flex items-center justify-between">
             <div className="flex items-center gap-2 text-title font-bold text-text-base">
               <Clock className="size-icon-md text-text-muted" />
-              <span>最近開いたプロジェクト</span>
+              <span>{t('welcome.recent')}</span>
             </div>
             {recentProjects.length > 0 && (
-              <span className="text-label text-text-muted">{recentProjects.length} 件</span>
+              <span className="text-label text-text-muted">
+                {t('welcome.recentCount', { count: recentProjects.length })}
+              </span>
             )}
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-2">
             {recentProjects.length === 0 ? (
               <div className="h-full flex items-center justify-center py-12">
-                <EmptyState message="最近開いたプロジェクトの履歴はありません" />
+                <EmptyState message={t('welcome.noRecent')} />
               </div>
             ) : (
               recentProjects.map((item) => (

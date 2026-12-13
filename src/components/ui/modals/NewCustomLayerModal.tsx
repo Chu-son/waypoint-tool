@@ -7,6 +7,7 @@ import { Checkbox } from '../common/Checkbox';
 import { FieldLabel } from '../common/FieldLabel';
 import { Pencil, Sparkles, Plus, Bookmark } from 'lucide-react';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 interface NewCustomLayerModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface NewCustomLayerModalProps {
 }
 
 export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProps) {
+  const t = useT();
   const customLayers = useAppStore((state) => state.customLayers) || [];
   const plugins = useAppStore((state) => state.plugins) || {};
   const addManualCustomLayer = useAppStore((state) => state.addManualCustomLayer);
@@ -56,22 +58,19 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="xl">
-      <ModalHeader title="Create Custom Layer" onClose={onClose} />
+      <ModalHeader title={t('newCustomLayer.title')} onClose={onClose} />
       <ModalContent className="space-y-6">
         {/* Option 1: Manual Vector Layer */}
         <div className="space-y-3">
-          <FieldLabel className="text-label">Option 1: Manual Vector Drawing</FieldLabel>
+          <FieldLabel className="text-label">{t('newCustomLayer.manualHeading')}</FieldLabel>
           <div className="p-4 rounded-group border border-border-group bg-surface-group hover:border-primary-base/50 transition-all space-y-3">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-control bg-primary-base/10 text-primary-text">
                 <Pencil className="size-icon-lg" />
               </div>
               <div className="flex-1 space-y-1">
-                <h4 className="text-title font-bold text-text-base">Manual Vector Layer</h4>
-                <p className="text-label text-text-muted">
-                  Draw obstacle boxes, circular forbidden zones, or freehand erase/paint brush strokes directly onto the
-                  canvas.
-                </p>
+                <h4 className="text-title font-bold text-text-base">{t('newCustomLayer.manualTitle')}</h4>
+                <p className="text-label text-text-muted">{t('newCustomLayer.manualDesc')}</p>
               </div>
             </div>
 
@@ -91,7 +90,7 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
                 className="h-8 text-label font-medium gap-1.5 shrink-0"
               >
                 <Plus className="size-icon-sm" />
-                <span>Create Manual Layer</span>
+                <span>{t('newCustomLayer.create')}</span>
               </Button>
             </div>
 
@@ -101,7 +100,7 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
                 <Bookmark
                   className={`size-icon-sm ${isReferenceManual ? 'text-accent-reference fill-accent-reference' : ''}`}
                 />
-                参照用レイヤーとして作成（マップ合成・エクスポートから除外）
+                {t('newCustomLayer.reference')}
               </span>
             </label>
           </div>
@@ -109,10 +108,10 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
 
         {/* Option 2: Generator Plugins */}
         <div className="space-y-3">
-          <FieldLabel className="text-label">Option 2: Plugin Generator</FieldLabel>
+          <FieldLabel className="text-label">{t('newCustomLayer.pluginHeading')}</FieldLabel>
           {layerPlugins.length === 0 ? (
             <div className="p-4 rounded-group border border-border-group bg-surface-group text-center text-label text-text-muted">
-              No <code>map_layer_generator</code> plugins currently installed.
+              {t('newCustomLayer.noPlugins', { category: 'map_layer_generator' })}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 max-h-64 overflow-y-auto pr-1">
@@ -149,7 +148,7 @@ export function NewCustomLayerModal({ isOpen, onClose }: NewCustomLayerModalProp
                       handleSelectPlugin(plugin.id);
                     }}
                   >
-                    Select
+                    {t('newCustomLayer.select')}
                   </Button>
                 </div>
               ))}

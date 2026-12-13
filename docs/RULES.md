@@ -20,6 +20,7 @@
 > **【重要】**
 > ショートカットキーを**追加・変更・削除**した場合は、**必ずユーザー向けのHelp（ショートカット一覧モーダル等）も合わせて修正してください。**
 > - 対象ファイル例: `src/components/ui/modals/KeyboardShortcutsModal.tsx`
+> - 操作名は辞書（`messages/ja.ts` / `en.ts`）の `shortcuts.action.<id>` に日英とも追加する。マウス操作などキー欄で訳す語は `shortcuts.key.*`。
 
 内部の実装（`ShortcutManager`等）だけを変更して、UI上の説明（Help）の更新を忘れることがないよう徹底してください。
 

@@ -28,6 +28,7 @@ describe('NewCustomLayerModal', () => {
       customLayers: [],
       activeCustomLayerId: null,
       dockLayout: createDefaultDockLayout(),
+      language: 'system',
     });
   });
 

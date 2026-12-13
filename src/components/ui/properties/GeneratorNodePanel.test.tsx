@@ -7,7 +7,7 @@ import { getAppState } from '../../../test/store';
 import { makePlugin, makeTransform, makeWaypoint, waypointTree } from '../../../test/fixtures';
 import { quaternionToYaw } from '../../../utils/transformUtils';
 
-const CONFLICT_TITLE = '手動変更の検知 - 再生成の確認';
+const CONFLICT_TITLE = 'Manual Edits Found: Confirm Regeneration';
 const plugin = makePlugin('test-gen', { name: 'Test Generator', category: 'waypoint_generator' });
 
 /** A generator whose single generated waypoint (baseline 1, 2, yaw 0) now sits at `current`. */
@@ -59,10 +59,10 @@ describe('GeneratorNodePanel', () => {
 
       fireEvent.click(screen.getByText('Re-Generate Path'));
       expect(await screen.findByText(CONFLICT_TITLE)).toBeInTheDocument();
-      expect(screen.getByText('1 箇所')).toBeInTheDocument();
+      expect(screen.getByText(/, 1 have manual changes/)).toBeInTheDocument();
       expect(BackendAPI.runPlugin).not.toHaveBeenCalled();
 
-      fireEvent.click(screen.getByText('スタッシュして適用'));
+      fireEvent.click(screen.getByText('Stash and Apply'));
 
       await waitFor(() => expect(getAppState().nodes['child-1']).toBeUndefined());
       const { transform } = generatedChild();
@@ -75,7 +75,7 @@ describe('GeneratorNodePanel', () => {
       renderGenerator(makeTransform(2, 2, 0));
 
       fireEvent.click(screen.getByText('Re-Generate Path'));
-      fireEvent.click(await screen.findByText('編集を破棄して再生成'));
+      fireEvent.click(await screen.findByText('Discard Edits and Regenerate'));
 
       await waitFor(() => expect(getAppState().nodes['child-1']).toBeUndefined());
       expect(generatedChild().transform).toMatchObject({ x: 1, y: 2 });
@@ -85,7 +85,7 @@ describe('GeneratorNodePanel', () => {
       renderGenerator(makeTransform(2, 2, 0));
 
       fireEvent.click(screen.getByText('Re-Generate Path'));
-      fireEvent.click(await screen.findByText('再生成を中断 (キャンセル)'));
+      fireEvent.click(await screen.findByText('Cancel Regeneration'));
 
       await waitFor(() => expect(screen.queryByText(CONFLICT_TITLE)).not.toBeInTheDocument());
       expect(BackendAPI.runPlugin).not.toHaveBeenCalled();

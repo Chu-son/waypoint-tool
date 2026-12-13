@@ -3,8 +3,10 @@ import { useAppStore } from '../../../stores/appStore';
 import { X, Code2, Copy, Check, FileJson, Info } from 'lucide-react';
 import { Button } from '../common/Button';
 import { PluginDataViewer } from '../common/PluginDataViewer';
+import { useT } from '../../../hooks/useT';
 
 export function PluginDataModal() {
+  const t = useT();
   const pluginDataModalState = useAppStore((state) => state.pluginDataModalState);
   const closePluginDataModal = useAppStore((state) => state.closePluginDataModal);
   const [copied, setCopied] = useState(false);
@@ -36,9 +38,9 @@ export function PluginDataModal() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-title font-bold text-text-base">{title || '内部プロパティ (Plugin Data)'}</h3>
+                <h3 className="text-title font-bold text-text-base">{title || t('pluginData.title')}</h3>
                 <span className="text-caption px-1.5 py-0.5 rounded-control bg-surface-hover text-text-muted border border-border-base font-mono">
-                  Read-only
+                  {t('pluginData.readOnly')}
                 </span>
               </div>
               {subtitle && <p className="text-label text-text-muted mt-0.5">{subtitle}</p>}
@@ -48,6 +50,7 @@ export function PluginDataModal() {
             variant="ghost"
             size="icon"
             onClick={closePluginDataModal}
+            aria-label={t('common.close')}
             className="h-8 w-8 text-text-muted hover:text-text-base rounded-group"
           >
             <X className="size-icon-md" />
@@ -57,16 +60,14 @@ export function PluginDataModal() {
         {/* Info Banner */}
         <div className="px-5 py-2.5 bg-accent-automation/5 border-b border-accent-automation/15 flex items-center gap-2 text-label text-accent-automation">
           <Info className="size-icon-sm shrink-0 text-accent-automation" />
-          <span>
-            プラグインが内部計算結果として出力した読み取り専用のメタデータです。他のプラグインへの入力パイプライン等でも参照されます。
-          </span>
+          <span>{t('pluginData.info')}</span>
         </div>
 
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {hasData ? (
             <div className="bg-surface-group rounded-group p-3 border border-border-group">
-              <PluginDataViewer data={data} title="Structured Data" defaultExpanded={true} />
+              <PluginDataViewer data={data} title={t('pluginData.structured')} defaultExpanded={true} />
             </div>
           ) : (
             <div className="text-center py-12 flex flex-col items-center justify-center space-y-3 bg-surface-group rounded-group border border-dashed border-border-group">
@@ -74,11 +75,8 @@ export function PluginDataModal() {
                 <FileJson className="size-7" />
               </div>
               <div>
-                <p className="text-label font-semibold text-text-base">内部プロパティ（plugin_data）はありません</p>
-                <p className="text-caption text-text-muted mt-1 max-w-sm">
-                  このオブジェクトを生成したプラグインは、内部メタデータ（<code>plugin_data</code>
-                  ）を出力していないか、データが空です。
-                </p>
+                <p className="text-label font-semibold text-text-base">{t('pluginData.empty')}</p>
+                <p className="text-caption text-text-muted mt-1 max-w-sm">{t('pluginData.emptyBody')}</p>
               </div>
             </div>
           )}
@@ -90,12 +88,12 @@ export function PluginDataModal() {
             {hasData && (
               <Button variant="secondary" size="sm" onClick={handleCopyAll} className="gap-1.5 text-label shadow-xs">
                 {copied ? <Check className="size-icon-sm text-status-success" /> : <Copy className="size-icon-sm" />}
-                <span>{copied ? 'コピー完了' : 'JSON をコピー'}</span>
+                <span>{copied ? t('common.copied') : t('pluginData.copyJson')}</span>
               </Button>
             )}
           </div>
           <Button variant="primary" size="sm" onClick={closePluginDataModal} className="px-5 text-label font-semibold">
-            閉じる
+            {t('common.close')}
           </Button>
         </div>
       </div>
