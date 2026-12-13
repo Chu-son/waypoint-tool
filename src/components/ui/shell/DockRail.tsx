@@ -1,7 +1,7 @@
 import { Fragment, type KeyboardEvent, type MouseEvent } from 'react';
 import type { DockGroupIndex, DockSide, PanelTab } from '../../../types/ui';
 import { cn } from '../../../utils/cn';
-import { useLanguage, useT } from '../../../hooks/useT';
+import { useT } from '../../../hooks/useT';
 import type { MessageKey } from '../../../utils/i18n/translate';
 
 export interface DockRailGroup {
@@ -43,10 +43,9 @@ function moveFocusWithArrows(e: KeyboardEvent<HTMLElement>) {
  */
 export function DockRail({ side, groups, onTabClick, onTabContextMenu }: DockRailProps) {
   const t = useT();
-  // Latin labels on the left rail read bottom to top (turned 180°). Japanese stays top to bottom on both rails:
-  // turning it would stand kana and kanji on their heads.
-  const language = useLanguage();
-  const readsUpward = side === 'left' && language !== 'ja';
+  // Labels are a horizontal line turned on its side (every glyph, kana and kanji too, lies down): top to bottom on
+  // the right rail, and turned 180° to read bottom to top on the left one.
+  const readsUpward = side === 'left';
   const hasTop = groups[0].tabs.length > 0;
   return (
     <div
@@ -98,7 +97,12 @@ export function DockRail({ side, groups, onTabClick, onTabContextMenu }: DockRai
                     )}
                   >
                     <span className="shrink-0">{tab.icon}</span>
-                    <span className={cn('[writing-mode:vertical-rl] whitespace-nowrap', readsUpward && 'rotate-180')}>
+                    <span
+                      className={cn(
+                        '[writing-mode:vertical-rl] [text-orientation:sideways] whitespace-nowrap',
+                        readsUpward && 'rotate-180',
+                      )}
+                    >
                       {tab.title}
                     </span>
                   </button>
