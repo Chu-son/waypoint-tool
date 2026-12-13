@@ -242,13 +242,12 @@ describe('PanelRegistry', () => {
       expect(el.type).toBe(PropertiesPanel);
     });
 
-    it('returns PluginParamsPanel for plugin_interaction mode', () => {
+    it('keeps the inspector of the generator while its inputs are edited on the canvas', () => {
       const el = resolveInspectorComponent(
-        { mode: 'plugin_interaction', pluginId: 'wp-gen', inputKey: 'pos' },
-        { type: 'none' },
-        { manifest: { category: 'waypoint_generator' } },
+        { mode: 'generator_input_edit', nodeId: 'gen', inputKey: 'pos' },
+        { type: 'nodes', ids: ['gen'] },
       );
-      expect(el.type).toBe(PluginParamsPanel);
+      expect(el.type).toBe(PropertiesPanel);
     });
 
     it('returns CustomLayerInspector for custom_layer_edit mode regardless of selection', () => {

@@ -74,6 +74,8 @@ export const AnnotationLayer = memo(function AnnotationLayer({
   const selectedAnnotations = useMemo(() => new Set(selectedAnnotationIds), [selectedAnnotationIds]);
   const safeScale = Math.max(scale, 0.001);
   const isPlacing = isAnnotationEditMode && activeAnnotationSubTool !== 'select';
+  // While the inputs of a generator are edited, annotations do not react (nor show a pointer cursor over them).
+  const ignored = useAppStore((state) => state.appMode.mode === 'generator_input_edit');
 
   // Label style with outline for readability
   const labelStyle = useMemo(
@@ -532,7 +534,7 @@ export const AnnotationLayer = memo(function AnnotationLayer({
   }
 
   return (
-    <pixiContainer label="annotation-layer">
+    <pixiContainer label="annotation-layer" interactiveChildren={!ignored}>
       {annotationOrder.map((id) => {
         const obj = annotationObjects[id];
         if (!obj) return null;

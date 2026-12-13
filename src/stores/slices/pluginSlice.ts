@@ -26,6 +26,8 @@ import { findNodeParentId } from '../../utils/treeUtils';
 import { baseMapResolution, insertBelowCustomLayers } from '../../utils/layerStack';
 import { captureSnapshot, restoreSnapshot } from '../history/historyModel';
 import { resolvePythonPath } from '../../utils/pythonPath';
+import { coordinateInputsChanged, interactionKeyOf } from '../../utils/pluginInputTransform';
+import { generatorInputEditTarget } from '../generatorInputEdit';
 import { resolveBindingExpression } from '../../utils/pluginBindings';
 import {
   extractAnnotationsFromRawResult,
@@ -53,6 +55,15 @@ export interface ExecutePluginParams {
   stashToApply?: GeneratorStash;
 }
 
+/**
+ * One step of the undo of the generator input editor (`generator_input_edit`): the values the changed inputs
+ * had before it. `mergeKey` joins consecutive edits of one field (typing in the inspector) into one step.
+ */
+export type GeneratorInputEdit = { values: Record<string, unknown>; mergeKey?: string };
+
+/** Steps the generator input editor keeps; older ones are dropped. */
+const MAX_GENERATOR_INPUT_EDITS = 100;
+
 export type PluginSlice = {
   plugins: Record<string, PluginInstance>;
   pluginSettings: PluginSetting[];
@@ -61,6 +72,14 @@ export type PluginSlice = {
   pluginActiveProperties: Record<string, any>;
   activeInputIndex: number;
   activePipelineInputRef: { stepId: string; inputId: string } | null;
+  /**
+   * The undo and redo steps of the generator input editor. The inputs are not part of the project history:
+   * while the editor is open, undo and redo step through these instead (see `historySlice`).
+   */
+  generatorInputUndo: GeneratorInputEdit[];
+  generatorInputRedo: GeneratorInputEdit[];
+  /** The inputs as they were when the input editor opened: what its Cancel puts back. */
+  generatorInputEditOrigin: Record<string, unknown> | null;
 
   setPlugins: (plugins: Record<string, PluginInstance>) => void;
   setPluginSettings: (settings: PluginSetting[]) => void;
@@ -71,6 +90,12 @@ export type PluginSlice = {
   setPluginActiveProperties: (props: Record<string, any>) => void;
   setActiveInputIndex: (index: number) => void;
   setActivePipelineInputRef: (ref: { stepId: string; inputId: string } | null) => void;
+  /** Records the values `values` had before an edit as one undo step of the input editor. */
+  recordGeneratorInputEdit: (values: Record<string, unknown>, mergeKey?: string) => void;
+  undoGeneratorInputEdit: () => void;
+  redoGeneratorInputEdit: () => void;
+  /** Puts the inputs the editor can change back as they were when it opened, and closes it. */
+  cancelGeneratorInputEdit: () => void;
   reloadPlugins: () => Promise<void>;
 
   executeGeneratorPlugin: (params: ExecutePluginParams) => Promise<{
@@ -96,6 +121,23 @@ export type PluginSlice = {
   detachFromPipeline: (params: { nodeId?: string; customLayerId?: string; annotationGroupId?: string }) => void;
 };
 
+/** Puts back the newest step of `from`, keeping the values it replaces as a step of `to`. */
+function stepGeneratorInputEdit(
+  state: AppState,
+  from: 'generatorInputUndo' | 'generatorInputRedo',
+  to: 'generatorInputUndo' | 'generatorInputRedo',
+): Partial<AppState> {
+  const stack = state[from];
+  const step = stack[stack.length - 1];
+  if (!step) return {};
+  const current = Object.fromEntries(Object.keys(step.values).map((key) => [key, state.pluginInteractionData[key]]));
+  return {
+    pluginInteractionData: { ...state.pluginInteractionData, ...step.values },
+    [from]: stack.slice(0, -1),
+    [to]: [...state[to], { values: current }],
+  };
+}
+
 export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (set, get) => ({
   plugins: {},
   pluginSettings: [],
@@ -104,6 +146,9 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
   pluginActiveProperties: {},
   activeInputIndex: 0,
   activePipelineInputRef: null,
+  generatorInputUndo: [],
+  generatorInputRedo: [],
+  generatorInputEditOrigin: null,
 
   setPlugins: (plugins) => {
     const merged: Record<string, PluginInstance> = { ...plugins };
@@ -183,6 +228,38 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
   setActiveInputIndex: (index) => set({ activeInputIndex: index }),
 
   setActivePipelineInputRef: (ref) => set({ activePipelineInputRef: ref }),
+
+  recordGeneratorInputEdit: (values, mergeKey) =>
+    set((state) => {
+      const last = state.generatorInputUndo[state.generatorInputUndo.length - 1];
+      if (mergeKey !== undefined && last?.mergeKey === mergeKey) return { generatorInputRedo: [] };
+      return {
+        generatorInputUndo: [...state.generatorInputUndo, { values, mergeKey }].slice(-MAX_GENERATOR_INPUT_EDITS),
+        generatorInputRedo: [],
+      };
+    }),
+
+  undoGeneratorInputEdit: () =>
+    set((state) => stepGeneratorInputEdit(state, 'generatorInputUndo', 'generatorInputRedo')),
+  redoGeneratorInputEdit: () =>
+    set((state) => stepGeneratorInputEdit(state, 'generatorInputRedo', 'generatorInputUndo')),
+
+  cancelGeneratorInputEdit: () => {
+    const state = get();
+    const target = generatorInputEditTarget(state);
+    const origin = state.generatorInputEditOrigin;
+    if (target && origin) {
+      const restored = { ...state.pluginInteractionData };
+      for (const input of target.inputs) {
+        const key = interactionKeyOf(input);
+        if (!key) continue;
+        if (key in origin) restored[key] = origin[key];
+        else delete restored[key];
+      }
+      set({ pluginInteractionData: restored });
+    }
+    get().transitionToMode({ mode: 'select' });
+  },
 
   executeGeneratorPlugin: async (params) => {
     const {
@@ -316,6 +393,13 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
           if (existingParent.children_ids && existingParent.children_ids.length > 0) {
             store.removeNodes(existingParent.children_ids);
           }
+          // Inputs placed anew give an output somewhere else: the reference pose of the earlier output (from
+          // a bulk move) no longer fits it, and the pose goes back to the centre of the new output.
+          const placedAnew = coordinateInputsChanged(
+            inputs,
+            existingParent.generator_params?.interaction_data,
+            finalContextData.interaction_data,
+          );
           store.updateNode(parentId, {
             plugin_id: plugin.id,
             source_execution_id: executionId,
@@ -323,6 +407,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
             plugin_data: waypointPluginData || rawResult.plugin_data || existingParent.plugin_data,
             name: waypointGroupName || existingParent.name,
             baseline_waypoints: baselineWaypoints,
+            ...(placedAnew && { base_pose: undefined }),
           });
           resultingParentWaypointId = parentId;
         } else {

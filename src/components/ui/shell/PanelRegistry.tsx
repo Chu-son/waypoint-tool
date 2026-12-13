@@ -71,7 +71,7 @@ export function resolveInspectorComponent(
   }
 
   // 2. Primary mode specific inspector requirements (matching docs/STATE_MACHINE.md §4.2)
-  if (appMode?.mode === 'generator_add' || appMode?.mode === 'plugin_interaction') {
+  if (appMode?.mode === 'generator_add') {
     if (activePlugin?.manifest?.category === 'map_layer_generator') {
       return <CustomLayerInspector />;
     }

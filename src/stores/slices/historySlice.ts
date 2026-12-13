@@ -45,6 +45,16 @@ const warn = (message: string) => {
   if (import.meta.env?.MODE !== 'production') console.warn(`[history] ${message}`);
 };
 
+const editsGeneratorInputs = (state: AppState) => state.appMode.mode === 'generator_input_edit';
+
+/** Whether `undo` has something to put back (the input editor's own steps while it is open). */
+export const selectCanUndo = (state: AppState): boolean =>
+  (editsGeneratorInputs(state) ? state.generatorInputUndo : state.historyPast).length > 0;
+
+/** Whether `redo` has something to put back (the input editor's own steps while it is open). */
+export const selectCanRedo = (state: AppState): boolean =>
+  (editsGeneratorInputs(state) ? state.generatorInputRedo : state.historyFuture).length > 0;
+
 export const createHistorySlice: StateCreator<AppState, [], [], HistorySlice> = (set, get) => {
   /** Putting a recorded state back is not a change to record. */
   const setRestoring = setWithoutHistoryOf(set);
@@ -146,8 +156,25 @@ export const createHistorySlice: StateCreator<AppState, [], [], HistorySlice> = 
       }
     },
 
-    undo: () => step('historyPast', 'historyFuture'),
-    redo: () => step('historyFuture', 'historyPast'),
+    // While the inputs of a generator are edited on the canvas, undo and redo step through those edits only:
+    // they are not in the project history, and an older project step could put back the generator and
+    // overwrite inputs not yet regenerated.
+    undo: () => {
+      if (editsGeneratorInputs(get())) {
+        get().abortCanvasGestures?.();
+        get().undoGeneratorInputEdit();
+        return;
+      }
+      step('historyPast', 'historyFuture');
+    },
+    redo: () => {
+      if (editsGeneratorInputs(get())) {
+        get().abortCanvasGestures?.();
+        get().redoGeneratorInputEdit();
+        return;
+      }
+      step('historyFuture', 'historyPast');
+    },
 
     clearHistory: () =>
       set({ historyPast: [], historyFuture: [], historyTransactionDepth: 0, historyTransaction: null }),

@@ -123,8 +123,12 @@ export function ShortcutManager() {
         duplicateSelectedMapElements,
       } = useAppStore.getState();
 
+      // While the inputs of a generator are edited, the generator stays selected as what is edited: the keys
+      // that would delete, cut, duplicate or paste over the selection do nothing (STATE_MACHINE §3.1).
+      const editsGeneratorInputs = currentState.appMode?.mode === 'generator_input_edit';
+
       // Basic Actions
-      if (e.key === 'Delete' || e.key === 'Backspace') {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !editsGeneratorInputs) {
         if (selectedEditObjectId && activeCustomLayerId) {
           removeEditObject?.(activeCustomLayerId, selectedEditObjectId);
           if (setSelectedEditObjectId) setSelectedEditObjectId(null);
@@ -204,15 +208,15 @@ export function ShortcutManager() {
             break;
           case 'x':
             e.preventDefault();
-            void cutSelectedMapElements?.();
+            if (!editsGeneratorInputs) void cutSelectedMapElements?.();
             break;
           case 'v':
             e.preventDefault();
-            void pasteMapElements?.({ asGroup: e.shiftKey });
+            if (!editsGeneratorInputs) void pasteMapElements?.({ asGroup: e.shiftKey });
             break;
           case 'd':
             e.preventDefault();
-            duplicateSelectedMapElements?.();
+            if (!editsGeneratorInputs) duplicateSelectedMapElements?.();
             break;
           case 'g': {
             // Grouping follows what is selected: layers or annotations.

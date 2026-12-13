@@ -1,7 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useAppStore } from '../appStore';
 import { getVisibleTabs, resetAppStore } from '../../test/store';
-import { makeManualCustomLayer, makeMap } from '../../test/fixtures';
+import {
+  makeGenerator,
+  makeManualCustomLayer,
+  makeMap,
+  makePlugin,
+  makeWaypoint,
+  waypointTree,
+} from '../../test/fixtures';
 
 describe('interactionSlice', () => {
   beforeEach(() => {
@@ -622,6 +629,106 @@ describe('interactionSlice', () => {
       const dupIds = useAppStore.getState().duplicateSelectedMapElements();
       expect(dupIds).toHaveLength(1);
       expect(useAppStore.getState().nodes[dupIds[0]].transform?.x).toBe(10);
+    });
+  });
+
+  describe('Generator input editor (generator_input_edit)', () => {
+    const goalPlugin = makePlugin('gen', { inputs: [{ id: 'goal', name: 'goal', label: 'Goal', type: 'point' }] });
+    const child = makeWaypoint('c');
+
+    beforeEach(() => {
+      useAppStore.setState({
+        ...waypointTree([makeGenerator('gen', [child]), child, makeWaypoint('w')]),
+        plugins: { gen: goalPlugin },
+      });
+    });
+
+    const startEditing = () => {
+      useAppStore.getState().selectNodes(['w']);
+      useAppStore.getState().transitionToMode({ mode: 'generator_input_edit', nodeId: 'gen', inputKey: 'goal' });
+    };
+    const state = () => useAppStore.getState();
+
+    it('selects the generator alone and brings its inspector forward', () => {
+      useAppStore.setState({ autoFocusInspector: false });
+      startEditing();
+
+      expect(state().selection).toEqual({ type: 'nodes', ids: ['gen'] });
+      expect(state().selectedNodeIds).toEqual(['gen']);
+      expect(state().activeTool).toBe('generator_input');
+      expect(getVisibleTabs()).toContain('inspector');
+    });
+
+    it('ends on Escape, leaving the generator selected', () => {
+      startEditing();
+
+      expect(state().handleGlobalEscape()).toBe(true);
+
+      expect(state().appMode.mode).toBe('select');
+      expect(state().selectedNodeIds).toEqual(['gen']);
+    });
+
+    it('ends when the generator is removed', () => {
+      startEditing();
+
+      state().removeNodes(['gen']);
+
+      expect(state().appMode.mode).toBe('select');
+    });
+
+    it('does not start for an input that is not edited on the canvas', () => {
+      state().selectNodes(['gen']);
+      state().transitionToMode({ mode: 'generator_input_edit', nodeId: 'gen', inputKey: 'missing' });
+
+      expect(state().appMode.mode).toBe('select');
+    });
+
+    it('steps through its own undo while open, and the project history again once it ends', () => {
+      state().updateNode('w', { name: 'renamed' });
+      startEditing();
+      state().recordGeneratorInputEdit({ goal: undefined });
+      state().updatePluginInteractionData('goal', { x: 1, y: 2 });
+
+      state().undo();
+      expect(state().pluginInteractionData.goal).toBeUndefined();
+      expect(state().nodes.w.name).toBe('renamed');
+      state().redo();
+      expect(state().pluginInteractionData.goal).toEqual({ x: 1, y: 2 });
+
+      state().transitionToMode({ mode: 'select' });
+      state().undo();
+      expect(state().nodes.w.name).toBe('w');
+      expect(state().pluginInteractionData.goal).toEqual({ x: 1, y: 2 });
+    });
+
+    it('joins edits with the same merge key into one undo step', () => {
+      startEditing();
+      state().recordGeneratorInputEdit({ goal: 'a' }, 'inspector:goal');
+      state().recordGeneratorInputEdit({ goal: 'b' }, 'inspector:goal');
+      state().recordGeneratorInputEdit({ goal: 'c' });
+
+      expect(state().generatorInputUndo.map((step) => step.values.goal)).toEqual(['a', 'c']);
+    });
+
+    it('goes on with the same undo when switching to another input of the generator, and starts anew for another', () => {
+      const twoInputs = makePlugin('gen', {
+        inputs: [
+          { id: 'goal', name: 'goal', label: 'Goal', type: 'point' },
+          { id: 'start', name: 'start', label: 'Start', type: 'point' },
+        ],
+      });
+      useAppStore.setState({ plugins: { gen: twoInputs } });
+      startEditing();
+      state().recordGeneratorInputEdit({ goal: undefined });
+      state().updatePluginInteractionData('goal', { x: 1, y: 2 });
+
+      state().transitionToMode({ mode: 'generator_input_edit', nodeId: 'gen', inputKey: 'start' });
+      state().undo();
+      expect(state().pluginInteractionData.goal).toBeUndefined();
+
+      state().transitionToMode({ mode: 'select' });
+      startEditing();
+      expect(state().generatorInputUndo).toEqual([]);
     });
   });
 });

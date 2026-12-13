@@ -12,6 +12,25 @@ const REFERENCE_INPUTS = new Set(['waypoint', 'annotation', 'custom_layer']);
 /** The key a plugin input's value is stored under in `interaction_data`. */
 export const interactionKeyOf = (input: Pick<PluginInputDef, 'name' | 'id'>): string => input.name || input.id;
 
+/** Whether an input is given as coordinates on the canvas (a point, a list of points or a rectangle). */
+export const isCoordinateInput = (input: Pick<PluginInputDef, 'type'>): boolean => COORDINATE_INPUTS.has(input.type);
+
+/**
+ * Whether a coordinate input of `inputs` has another value in `after` than in `before` (stored interaction
+ * data): the output of a run with `after` is then placed anew, not where the earlier output was moved to.
+ */
+export function coordinateInputsChanged(
+  inputs: PluginInputDef[],
+  before: Record<string, unknown> | undefined,
+  after: Record<string, unknown> | undefined,
+): boolean {
+  return inputs.some((input) => {
+    if (!isCoordinateInput(input)) return false;
+    const key = interactionKeyOf(input);
+    return JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key]);
+  });
+}
+
 /**
  * How a plugin's output follows a move when it is run again:
  * - `full`: every position comes from inputs that move (coordinates, or the fixed waypoint range).

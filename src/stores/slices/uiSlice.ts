@@ -44,7 +44,8 @@ export type UISlice = {
     | 'add_export_region'
     | 'measure'
     | 'geo_align'
-    | 'map_clip';
+    | 'map_clip'
+    | 'generator_input';
   isSidebarOpen: boolean;
   mouseCenteredZoom: boolean;
   visibleAttributes: string[];

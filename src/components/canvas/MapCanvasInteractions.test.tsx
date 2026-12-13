@@ -31,6 +31,7 @@ import { detectGeneratorModifications } from '../../utils/generatorStashUtils';
 import { CLIP_HANDLES } from '../../utils/mapClip';
 import type { AppState } from '../../stores/appStore';
 import type { PolylineEditObject } from '../../types/layer';
+import type { PluginInputDef } from '../../types/plugin';
 import { MAX_FOCUSED_CARDS, ZOOM_SETTLE_MS } from './layers/WaypointLayer';
 
 vi.mock('@pixi/react', () => import('../../test/mocks/pixi').then((m) => m.pixiReactMock));
@@ -1121,7 +1122,318 @@ describe('MapCanvas tools', () => {
 
       expect(getAppState().pluginInteractionData.start).toMatchObject({ x: 25, y: -40 });
     });
+
+    const activate = (inputs: PluginInputDef[]) => {
+      const view = renderCanvas({ plugins: { gen: makePlugin('gen', { inputs }) } });
+      act(() => {
+        getAppState().setActivePlugin('gen');
+        getAppState().setActiveTool('add_generator');
+      });
+      return view;
+    };
+
+    it('turns a placed point toward where the pointer is dragged', () => {
+      const { pointer } = activate([{ id: 'start', name: 'start', label: 'Start', type: 'point' }]);
+
+      pointer.down(25, -40);
+      pointer.move(25, 10);
+      pointer.up(25, 10);
+
+      const start = getAppState().pluginInteractionData.start;
+      expect(start).toMatchObject({ x: 25, y: -40 });
+      expect(quaternionToYaw(start)).toBeCloseTo(Math.PI / 2, 5);
+    });
+
+    it('draws a rectangle input by dragging', () => {
+      const { pointer } = activate([{ id: 'area', name: 'area', label: 'Area', type: 'rectangle' }]);
+
+      pointer.down(-100, -50);
+      pointer.move(100, 50);
+      pointer.up(100, 50);
+
+      expect(getAppState().pluginInteractionData.area).toMatchObject({
+        center: { x: 0, y: 0 },
+        width: 200,
+        height: 100,
+        yaw: 0,
+      });
+    });
+
+    describe('a list of points', () => {
+      const pointsInput: PluginInputDef[] = [{ id: 'stops', name: 'stops', label: 'Stops', type: 'points' }];
+
+      it('adds a point with each click, moves one by dragging it, and removes one with a right-click', () => {
+        const { pointer } = activate(pointsInput);
+        const stops = () => getAppState().pluginInteractionData.stops;
+
+        pointer.down(0, 0);
+        pointer.up(0, 0);
+        pointer.down(100, 0);
+        pointer.up(100, 0);
+        expect(stops()).toMatchObject([
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ]);
+
+        pointer.down(100, 0);
+        pointer.move(100, 60);
+        pointer.up(100, 60);
+        expect(stops()).toMatchObject([
+          { x: 0, y: 0 },
+          { x: 100, y: 60 },
+        ]);
+
+        pointer.down(0, 0, { button: 2 });
+        expect(stops()).toMatchObject([{ x: 100, y: 60 }]);
+      });
+
+      it('turns a new point toward the drag when the input has headings', () => {
+        const { pointer } = activate([{ ...pointsInput[0], allow_yaw: true }]);
+
+        pointer.down(0, 0);
+        pointer.move(-50, 0);
+        pointer.up(-50, 0);
+
+        const [stop] = getAppState().pluginInteractionData.stops;
+        expect(stop).toMatchObject({ x: 0, y: 0 });
+        expect(Math.abs(quaternionToYaw(stop))).toBeCloseTo(Math.PI, 5);
+      });
+    });
   });
+  describe('editing the inputs of a generator on the canvas', () => {
+    // The generated waypoint `p` sits right on the `goal` input, as a route's first point often does.
+    const p = makeWaypoint('p', { transform: makeTransform(50, 20) });
+    const inputs: PluginInputDef[] = [
+      { id: 'goal', name: 'goal', label: 'Goal', type: 'point' },
+      { id: 'area', name: 'area', label: 'Area', type: 'rectangle' },
+      { id: 'stops', name: 'stops', label: 'Stops', type: 'points' },
+    ];
+    const goal = { x: 50, y: 20, qx: 0, qy: 0, qz: 0, qw: 1 };
+    const area = { center: { x: -200, y: -200 }, width: 100, height: 50, yaw: 0 };
+    const stops = [
+      { x: 200, y: 0 },
+      { x: 250, y: 0 },
+    ];
+
+    function editInputs(inputKey = 'goal', state: Partial<AppState> = {}) {
+      const view = renderCanvas(
+        {
+          ...waypointTree([makeGenerator('gen', [p]), p, makeWaypoint('w', { transform: makeTransform(-50, -50) })]),
+          plugins: { gen: makePlugin('gen', { inputs }) },
+          ...state,
+        },
+        { withShortcuts: true },
+      );
+      act(() => {
+        getAppState().selectNodes(['gen']);
+        getAppState().transitionToMode({ mode: 'generator_input_edit', nodeId: 'gen', inputKey });
+        // The inspector of the generator loads these from what the output was made with.
+        getAppState().updatePluginInteractionData('goal', goal);
+        getAppState().updatePluginInteractionData('area', area);
+        getAppState().updatePluginInteractionData('stops', stops);
+      });
+      return view;
+    }
+    const data = () => getAppState().pluginInteractionData;
+
+    it('moves the point input even where a generated waypoint lies under it, leaving the waypoint alone', () => {
+      const { pointer, container } = editInputs();
+
+      fireEvent.pointerDown(waypointAt(container, 50, 20), { button: 0, pointerId: 1, ...toScreen(50, 20) });
+      pointer.move(80, 60);
+      pointer.up(80, 60);
+
+      expect(data().goal).toMatchObject({ x: 80, y: 60, qz: 0, qw: 1 });
+      expect(getAppState().nodes.p.transform).toMatchObject({ x: 50, y: 20 });
+      expect(getAppState().selectedNodeIds).toEqual(['gen']);
+      expect(getAppState().appMode.mode).toBe('generator_input_edit');
+      // The project itself did not change: the inputs take effect when the generator is regenerated.
+      expect(getAppState().historyPast).toHaveLength(0);
+    });
+
+    it('shows with the cursor what a press grabs, and gives the cursor back to the tool when editing ends', () => {
+      const { pointer, viewport } = editInputs();
+      const hover = (x: number, y: number) => {
+        pointer.move(x, y, { buttons: 0 });
+        return viewport.style.cursor;
+      };
+
+      expect(hover(50, 20)).toBe('move'); // the point, over the waypoint under it
+      expect(hover(82, 20)).toBe('grab'); // the heading handle
+      expect(hover(-200, -200)).toBe('move'); // inside the rectangle
+      expect(hover(-150, -175)).toBe('nesw-resize'); // its top-right corner
+      expect(hover(-50, -50)).toBe('crosshair'); // the other waypoint: a press places the input anew
+
+      pointer.down(50, 20);
+      pointer.move(60, 20);
+      expect(viewport.style.cursor).toBe('grabbing');
+      pointer.up(60, 20);
+      expect(viewport.style.cursor).toBe('move');
+
+      escape();
+      expect(getAppState().appMode.mode).toBe('select');
+      expect(viewport.style.cursor).toBe('');
+    });
+
+    it('turns the point with the handle along its heading', () => {
+      const { pointer } = editInputs();
+
+      pointer.down(82, 20); // 32 px ahead of the point at zoom 1
+      pointer.move(50, 80);
+      pointer.up(50, 80);
+
+      expect(data().goal).toMatchObject({ x: 50, y: 20 });
+      expect(quaternionToYaw(data().goal)).toBeCloseTo(Math.PI / 2, 5);
+    });
+
+    it('places the point again where empty space is pressed, turned toward the drag', () => {
+      const { pointer } = editInputs();
+
+      pointer.down(-100, 100);
+      pointer.move(-150, 100);
+      pointer.up(-150, 100);
+
+      expect(data().goal).toMatchObject({ x: -100, y: 100 });
+      expect(Math.abs(quaternionToYaw(data().goal))).toBeCloseTo(Math.PI, 5);
+    });
+
+    it('places the input being edited, not a waypoint or an annotation pressed on', () => {
+      const { pointer, container } = editInputs('goal', {
+        annotationObjects: { ann: makePointAnnotation('ann', { x: 0, y: -100 }) },
+        annotationOrder: ['ann'],
+        rootAnnotationIds: ['ann'],
+      });
+
+      fireEvent.pointerDown(waypointAt(container, -50, -50), { button: 0, pointerId: 1, ...toScreen(-50, -50) });
+      pointer.up(-50, -50);
+      expect(data().goal).toMatchObject({ x: -50, y: -50 });
+
+      fireEvent.pointerDown(waypointAt(container, 0, -100), { button: 0, pointerId: 1, ...toScreen(0, -100) });
+      pointer.move(10, -90);
+      pointer.up(10, -90);
+      expect(data().goal).toMatchObject({ x: 0, y: -100 });
+
+      const { nodes, annotationObjects, selectedNodeIds, selectedAnnotationIds } = getAppState();
+      expect(nodes.w.transform).toMatchObject({ x: -50, y: -50 });
+      expect(annotationObjects.ann).toMatchObject({ x: 0, y: -100 });
+      expect(selectedNodeIds).toEqual(['gen']);
+      expect(selectedAnnotationIds).toEqual([]);
+    });
+
+    it('moves a rectangle by its inside and draws it anew on empty space', () => {
+      const { pointer } = editInputs('area');
+
+      pointer.down(-200, -200);
+      pointer.move(-150, -180);
+      pointer.up(-150, -180);
+      expect(data().area).toMatchObject({ center: { x: -150, y: -180 }, width: 100, height: 50 });
+
+      pointer.down(100, 100);
+      pointer.move(160, 140);
+      pointer.up(160, 140);
+      expect(data().area).toMatchObject({ center: { x: 130, y: 120 }, width: 60, height: 40, yaw: 0 });
+    });
+
+    it('adds a point to a list on empty space, moves one by dragging it and removes one with a right-click', () => {
+      const { pointer } = editInputs('stops');
+
+      pointer.down(300, 0);
+      pointer.up(300, 0);
+      pointer.down(250, 0);
+      pointer.move(250, 40);
+      pointer.up(250, 40);
+      pointer.down(200, 0, { button: 2 });
+
+      expect(data().stops).toMatchObject([
+        { x: 250, y: 40 },
+        { x: 300, y: 0 },
+      ]);
+    });
+
+    it('puts the input back when Escape is pressed mid-drag, and ends editing on the next Escape', () => {
+      const { pointer } = editInputs();
+
+      pointer.down(50, 20);
+      pointer.move(90, 90);
+      escape();
+      pointer.up(90, 90);
+      expect(data().goal).toEqual(goal);
+      expect(getAppState().appMode.mode).toBe('generator_input_edit');
+
+      escape();
+      expect(getAppState().appMode.mode).toBe('select');
+      expect(getAppState().selectedNodeIds).toEqual(['gen']);
+    });
+
+    it('keeps the edited inputs after editing ends, for the inspector to regenerate with', () => {
+      const { pointer } = editInputs();
+
+      pointer.down(50, 20);
+      pointer.move(90, 90);
+      pointer.up(90, 90);
+      escape();
+
+      expect(data().goal).toMatchObject({ x: 90, y: 90 });
+    });
+
+    it('undoes and redoes the edits of the inputs one drag at a time, leaving the project history alone', () => {
+      const { pointer } = editInputs();
+      act(() => getAppState().updateNode('w', { name: 'renamed' }));
+      const projectSteps = getAppState().historyPast.length;
+
+      pointer.down(50, 20);
+      pointer.move(60, 20);
+      pointer.up(60, 20);
+      pointer.down(60, 20);
+      pointer.move(70, 20);
+      pointer.up(70, 20);
+
+      fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+      expect(data().goal).toMatchObject({ x: 60, y: 20 });
+      fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+      expect(data().goal).toMatchObject({ x: 50, y: 20 });
+      fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+      expect(data().goal).toMatchObject({ x: 50, y: 20 });
+      expect(getAppState().nodes.w.name).toBe('renamed');
+      expect(getAppState().historyPast).toHaveLength(projectSteps);
+
+      fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
+      expect(data().goal).toMatchObject({ x: 60, y: 20 });
+    });
+
+    it('does not delete, cut or duplicate the generator with the keyboard meanwhile', () => {
+      editInputs();
+
+      fireEvent.keyDown(window, { key: 'Delete' });
+      fireEvent.keyDown(window, { key: 'Backspace' });
+      fireEvent.keyDown(window, { key: 'x', ctrlKey: true });
+      fireEvent.keyDown(window, { key: 'd', ctrlKey: true });
+
+      expect(getAppState().rootNodeIds).toEqual(['gen', 'w']);
+      expect(getAppState().appMode.mode).toBe('generator_input_edit');
+    });
+
+    it('ends editing once something else is selected', () => {
+      editInputs();
+
+      act(() => getAppState().selectNodes(['w']));
+
+      expect(getAppState().appMode.mode).toBe('select');
+      expect(getAppState().selectedNodeIds).toEqual(['w']);
+    });
+
+    it('does not mark the reference pose of the generator meanwhile', () => {
+      const { container } = editInputs();
+      // Away from the marker, which sits at the centre of the generated waypoint while the generator is selected.
+      act(() => getAppState().updatePluginInteractionData('goal', { ...goal, x: 0, y: 100 }));
+      const markerAt = () => container.querySelector('pixigraphics[x="50"][y="20"]');
+      expect(markerAt()).toBeNull();
+
+      escape();
+      expect(markerAt()).not.toBeNull();
+    });
+  });
+
   describe('a gesture aborted midway', () => {
     /** Nothing of the aborted gesture is left: no undo step and no transaction left open. */
     const expectNothingRecorded = () => {

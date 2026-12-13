@@ -128,12 +128,8 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
         case 'export_region_edit':
           normalizedMode = { mode: 'export_region_edit' };
           break;
-        case 'plugin_interaction':
-          normalizedMode = {
-            mode: 'plugin_interaction',
-            pluginId: mode.pluginId,
-            inputKey: mode.inputKey,
-          };
+        case 'generator_input_edit':
+          normalizedMode = { mode: 'generator_input_edit', nodeId: mode.nodeId, inputKey: mode.inputKey };
           break;
         case 'element_paste':
           normalizedMode = {
@@ -173,6 +169,21 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
         const updates: Partial<AppState> = {
           appMode: normalizedMode,
         };
+        // The undo of the input editor and what its Cancel puts back belong to one editing session: switching
+        // to another input of the same generator goes on with it.
+        const sameEditSession =
+          currentMode.mode === 'generator_input_edit' &&
+          normalizedMode.mode === 'generator_input_edit' &&
+          currentMode.nodeId === normalizedMode.nodeId;
+        if (
+          !sameEditSession &&
+          (currentMode.mode === 'generator_input_edit' || normalizedMode.mode === 'generator_input_edit')
+        ) {
+          updates.generatorInputUndo = [];
+          updates.generatorInputRedo = [];
+          updates.generatorInputEditOrigin =
+            normalizedMode.mode === 'generator_input_edit' ? { ...state.pluginInteractionData } : null;
+        }
 
         switch (normalizedMode.mode) {
           case 'select':
@@ -180,7 +191,8 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.isMapEditMode = false;
             updates.isAnnotationEditMode = false;
             updates.activePluginId = null;
-            updates.pluginInteractionData = {};
+            // The inputs edited on the canvas stay in the inspector of the generator until it is regenerated.
+            if (currentMode.mode !== 'generator_input_edit') updates.pluginInteractionData = {};
             updates.elementCopyState = null;
             // Leaving vector editing deselects its layer (STATE_MACHINE §6); a layer selected while already
             // selecting stays selected (the inspector of a hand-drawn layer switches to the select tool).
@@ -267,20 +279,19 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
               updates.selection = { type: 'none' };
             }
             break;
-          case 'plugin_interaction':
-            updates.activeTool = 'add_generator';
+          case 'generator_input_edit':
+            // The generator stays selected alone: its inspector is where the inputs are typed and regenerated.
+            // The canvas reacts to its inputs only (STATE_MACHINE §3.1).
+            updates.activeTool = 'generator_input';
             updates.isMapEditMode = false;
             updates.isAnnotationEditMode = false;
             updates.elementCopyState = null;
+            updates.selection = { type: 'nodes', ids: [normalizedMode.nodeId] };
+            updates.selectedNodeIds = [normalizedMode.nodeId];
             updates.selectedAnnotationIds = [];
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (state.selection?.type === 'layers' || state.selection?.type === 'annotations') {
-              updates.selection = { type: 'none' };
-            }
-            if (normalizedMode.pluginId) {
-              updates.activePluginId = normalizedMode.pluginId;
-            }
+            applyInspectorTabUpdates(state, updates, true);
             break;
           case 'element_paste':
             updates.activeTool = 'select';
@@ -601,12 +612,14 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
       // Tier 5: Mutually Exclusive Selection
       // While a hand-drawn layer is edited, its selection is the edit target: Escape lets go of the picked
       // shape only, and otherwise leaves the layer selected for Tier 6 to end the mode.
+      // The inputs of a generator are edited while it is selected: Escape ends the editor (Tier 6) and leaves it
+      // selected.
       if (state.appMode.mode === 'custom_layer_edit') {
         if (state.selectedEditObjectId) {
           get().setSelectedEditObjectId(null);
           return true;
         }
-      } else if (state.selection.type !== 'none') {
+      } else if (state.appMode.mode !== 'generator_input_edit' && state.selection.type !== 'none') {
         get().setSelection({ type: 'none' });
         return true;
       }
