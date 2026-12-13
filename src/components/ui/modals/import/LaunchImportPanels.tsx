@@ -5,6 +5,7 @@ import { ModalContent, ModalFooter } from '../../common/Modal';
 import { Button } from '../../common/Button';
 import { importPluginFolders } from '../../../../services/pluginImport';
 import { importMapFromDialog } from '../../../../services/mapImport';
+import { useT } from '../../../../hooks/useT';
 import type { ImportPanelProps } from './types';
 
 interface LaunchImportPanelProps extends ImportPanelProps {
@@ -17,6 +18,7 @@ interface LaunchImportPanelProps extends ImportPanelProps {
 /** ファイル選択と取り込みを既存の流れに任せる種類（マップ、プラグイン）の入口。 */
 function LaunchImportPanel({ description, actionLabel, onLaunch, onClose }: LaunchImportPanelProps) {
   const [isBusy, setIsBusy] = useState(false);
+  const t = useT();
 
   const handleLaunch = async () => {
     setIsBusy(true);
@@ -38,7 +40,7 @@ function LaunchImportPanel({ description, actionLabel, onLaunch, onClose }: Laun
       </ModalContent>
       <ModalFooter>
         <Button variant="ghost" onClick={onClose} className="px-6 text-text-muted font-bold">
-          Cancel
+          {t('common.cancel')}
         </Button>
       </ModalFooter>
     </>
@@ -46,11 +48,12 @@ function LaunchImportPanel({ description, actionLabel, onLaunch, onClose }: Laun
 }
 
 export function MapImportPanel({ onClose }: ImportPanelProps) {
+  const t = useT();
   return (
     <LaunchImportPanel
       onClose={onClose}
-      description="Add a map (ROS map YAML or an image map) to the project as a new layer."
-      actionLabel="Choose map file..."
+      description={t('import.map.desc')}
+      actionLabel={t('import.map.action')}
       onLaunch={() => importMapFromDialog({ fitToMaps: true })}
     />
   );
@@ -58,11 +61,12 @@ export function MapImportPanel({ onClose }: ImportPanelProps) {
 
 export function PluginImportPanel({ onClose }: ImportPanelProps) {
   const lastDirectory = useAppStore((state) => state.lastDirectory);
+  const t = useT();
   return (
     <LaunchImportPanel
       onClose={onClose}
-      description="Add plugins from a folder that contains one or more plugin folders. Plugins are installed for this application, not for a single project."
-      actionLabel="Choose plugin folder..."
+      description={t('import.plugins.desc')}
+      actionLabel={t('import.plugins.action')}
       onLaunch={() => importPluginFolders(lastDirectory)}
     />
   );

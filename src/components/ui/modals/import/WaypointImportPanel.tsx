@@ -16,6 +16,8 @@ import { buildWaypointsFromImport, DEFAULT_IMPORT_MAPPING } from '../../../../ut
 import { resolveOptionsSchema } from '../../../../utils/optionSchema';
 import { IMPORT_FILE_FILTERS, pickImportFile } from '../../../../services/importFiles';
 import { notify } from '../../../../services/notify';
+import { useT } from '../../../../hooks/useT';
+import type { Translate } from '../../../../utils/i18n/translate';
 import type { ImportPanelProps } from './types';
 import { templateScopeLabel } from '../../../../utils/exportTemplateScope';
 
@@ -24,25 +26,42 @@ type PreviewState = {
   errors: string[];
 } | null;
 
-const MAPPING_FIELDS: { key: keyof ImportFieldMapping; label: string; hint: string }[] = [
-  { key: 'itemsPath', label: 'Items Path', hint: 'e.g. poses (leave empty if root is the array)' },
-  { key: 'x', label: 'X', hint: 'e.g. x or position.x' },
-  { key: 'y', label: 'Y', hint: 'e.g. y or position.y' },
-  { key: 'z', label: 'Z', hint: 'e.g. z or position.z' },
-  { key: 'yaw', label: 'Yaw', hint: 'leave empty to use quaternion fields instead' },
-  { key: 'qx', label: 'Quaternion X', hint: 'used only when Yaw is empty' },
-  { key: 'qy', label: 'Quaternion Y', hint: 'used only when Yaw is empty' },
-  { key: 'qz', label: 'Quaternion Z', hint: 'used only when Yaw is empty' },
-  { key: 'qw', label: 'Quaternion W', hint: 'used only when Yaw is empty' },
-  {
-    key: 'optionsPath',
-    label: 'Options Path',
-    hint: 'only needed if the template outputs per-waypoint custom properties (e.g. options); leave empty otherwise',
-  },
-];
+const MAPPING_FIELDS = [
+  'itemsPath',
+  'x',
+  'y',
+  'z',
+  'yaw',
+  'qx',
+  'qy',
+  'qz',
+  'qw',
+  'optionsPath',
+] as const satisfies readonly (keyof ImportFieldMapping)[];
+
+type MappingField = (typeof MAPPING_FIELDS)[number];
+
+/** 対応づけの欄に出す入力例。 */
+const mappingHint = (key: MappingField, t: Translate): string => {
+  switch (key) {
+    case 'itemsPath':
+      return t('import.wp.hint.itemsPath');
+    case 'x':
+    case 'y':
+    case 'z':
+      return t('import.wp.hint.axis', { axis: key });
+    case 'yaw':
+      return t('import.wp.hint.yaw');
+    case 'optionsPath':
+      return t('import.wp.hint.optionsPath');
+    default:
+      return t('import.wp.hint.quaternion');
+  }
+};
 
 /** 外部のウェイポイントファイル（yaml / json）を、書式とフィールドの対応づけを指定して取り込む。 */
 export function WaypointImportPanel({ onClose }: ImportPanelProps) {
+  const t = useT();
   const exportTemplates = useAppStore((state) => state.exportTemplates);
   const defaultExportFormats = useAppStore((state) => state.defaultExportFormats);
   const rawOptionsSchema = useAppStore((state) => state.optionsSchema);
@@ -58,14 +77,17 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
   const [preview, setPreview] = useState<PreviewState>(null);
   const [isBusy, setIsBusy] = useState(false);
 
-  const selectedTemplate = useMemo(() => exportTemplates.find((t) => t.id === formatId), [exportTemplates, formatId]);
+  const selectedTemplate = useMemo(
+    () => exportTemplates.find((tpl) => tpl.id === formatId),
+    [exportTemplates, formatId],
+  );
   const isCustomTemplate = !!selectedTemplate;
 
-  const autoDetectMapping = async (t: ExportTemplate) => {
+  const autoDetectMapping = async (tpl: ExportTemplate) => {
     setMappingError(null);
     try {
       setIsBusy(true);
-      const detected = await BackendAPI.inferImportMapping(t.content, t.engine);
+      const detected = await BackendAPI.inferImportMapping(tpl.content, tpl.engine);
       setMapping(detected);
     } catch (err) {
       setMappingError(String(err));
@@ -79,12 +101,12 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
     setFormatId(id);
     setPreview(null);
     setMappingError(null);
-    const t = exportTemplates.find((x) => x.id === id);
-    if (!t) return;
-    if (t.importMapping) {
-      setMapping(t.importMapping);
+    const tpl = exportTemplates.find((x) => x.id === id);
+    if (!tpl) return;
+    if (tpl.importMapping) {
+      setMapping(tpl.importMapping);
     } else {
-      await autoDetectMapping(t);
+      await autoDetectMapping(tpl);
     }
   };
 
@@ -97,14 +119,14 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
 
   const runParse = async () => {
     if (!filePath) {
-      void notify('Please select a file to import.');
+      void notify(t('import.wp.noFile'));
       return null;
     }
     try {
       setIsBusy(true);
       return await runWithLoading(
         {
-          message: 'ウェイポイントファイルを解析中...',
+          message: t('import.wp.parsing'),
           detail: filePath ? filePath.split('/').pop() : undefined,
           blocking: true,
         },
@@ -115,7 +137,7 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
         },
       );
     } catch (err) {
-      void notify(`ファイルの解析に失敗しました。\nエラー詳細: ${String(err)}`);
+      void notify(t('import.wp.parseFailed', { error: String(err) }));
       return null;
     } finally {
       setIsBusy(false);
@@ -136,8 +158,8 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
       result.nodes.forEach((node) => addNode(node));
     });
 
-    const errorSummary = result.errors.length > 0 ? `\n(${result.errors.length}件をスキップしました)` : '';
-    void notify(`${result.nodes.length}件のウェイポイントをインポートしました。${errorSummary}`);
+    const errorSummary = result.errors.length > 0 ? `\n${t('import.wp.skipped', { count: result.errors.length })}` : '';
+    void notify(`${t('import.wp.done', { count: result.nodes.length })}${errorSummary}`);
     onClose();
   };
 
@@ -146,23 +168,23 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
       <ModalContent className="p-0">
         <div className="flex-1 overflow-y-auto p-6 space-y-8">
           <div className="space-y-3">
-            <FieldLabel>Source File</FieldLabel>
-            <BrowseInput value={filePath ?? ''} placeholder="No file selected" onBrowseClick={handleSelectFile} />
+            <FieldLabel>{t('import.sourceFile')}</FieldLabel>
+            <BrowseInput value={filePath ?? ''} placeholder={t('import.noFile')} onBrowseClick={handleSelectFile} />
           </div>
 
           <div className="space-y-3">
-            <FieldLabel>File Format / Template</FieldLabel>
+            <FieldLabel>{t('import.wp.format')}</FieldLabel>
             <Select value={formatId} onChange={(e) => void handleSelectFormat(e.target.value)}>
               {defaultExportFormats
                 .filter((f) => f.enabled)
                 .map((f) => (
                   <option key={f.id} value={f.id}>
-                    {f.name} (.{f.extension})
+                    {`${f.name} (.${f.extension})`}
                   </option>
                 ))}
-              {exportTemplates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} (.{t.extension}) {templateScopeLabel(t)}
+              {exportTemplates.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {`${tpl.name} (.${tpl.extension}) ${templateScopeLabel(tpl, t)}`}
                 </option>
               ))}
             </Select>
@@ -171,7 +193,7 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
           {isCustomTemplate && (
             <div className="space-y-4 bg-surface-group p-4 rounded-group border border-border-group shadow-inner">
               <div className="flex items-center justify-between">
-                <FieldLabel>Field Mapping</FieldLabel>
+                <FieldLabel>{t('import.wp.mapping')}</FieldLabel>
                 <Button
                   variant="ghost"
                   onClick={() => selectedTemplate && autoDetectMapping(selectedTemplate)}
@@ -179,21 +201,21 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
                   className="text-caption px-3 py-1"
                 >
                   <Wand2 className="size-icon-sm mr-1.5" />
-                  Auto-detect from Template
+                  {t('import.wp.autoDetect')}
                 </Button>
               </div>
               {mappingError && (
-                <AlertBox variant="danger" title="Mapping Error">
+                <AlertBox variant="danger" title={t('import.wp.mappingError')}>
                   {mappingError}
                 </AlertBox>
               )}
               <div className="grid grid-cols-2 gap-3">
-                {MAPPING_FIELDS.map(({ key, label, hint }) => (
+                {MAPPING_FIELDS.map((key) => (
                   <div key={key} className="space-y-1">
-                    <Label className="text-caption text-text-muted">{label}</Label>
+                    <Label className="text-caption text-text-muted">{t(`import.wp.field.${key}`)}</Label>
                     <Input
                       value={mapping[key] ?? ''}
-                      placeholder={hint}
+                      placeholder={mappingHint(key, t)}
                       onChange={(e) => setMapping((prev) => ({ ...prev, [key]: e.target.value || undefined }))}
                     />
                   </div>
@@ -206,15 +228,15 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
             <OptionCard
               checked={applyOptionsSchema}
               onChange={setApplyOptionsSchema}
-              title="Apply Custom Option Schema"
-              description="Coerces option values to the schema's declared types and fills in missing values with their defaults."
+              title={t('import.wp.applySchema')}
+              description={t('import.wp.applySchemaHelp')}
             />
           </div>
 
           {preview && (
             <AlertBox
               variant={preview.errors.length > 0 ? 'warning' : 'info'}
-              title={`${preview.count} waypoint(s) ready to import`}
+              title={t('import.wp.ready', { count: preview.count })}
             >
               {preview.errors.length > 0 && (
                 <ul className="list-disc list-inside space-y-0.5 mt-1">
@@ -230,13 +252,13 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
 
       <ModalFooter>
         <Button variant="ghost" onClick={onClose} className="px-6 text-text-muted font-bold">
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button variant="ghost" onClick={handlePreview} disabled={!filePath || isBusy} className="px-6">
-          Preview
+          {t('import.wp.preview')}
         </Button>
         <Button onClick={handleImport} disabled={!filePath || isBusy}>
-          Import
+          {t('common.import')}
         </Button>
       </ModalFooter>
     </>

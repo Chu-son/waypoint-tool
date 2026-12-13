@@ -4,7 +4,8 @@ import { useAppStore } from '../../../../stores/appStore';
 import type { ImportCategory } from '../../../../types/modal';
 import { Modal, ModalContent, ModalHeader } from '../../common/Modal';
 import { Button } from '../../common/Button';
-import { IMPORT_CATEGORIES, getImportCategory } from './importCategories';
+import { useT } from '../../../../hooks/useT';
+import { IMPORT_CATEGORIES } from './importCategories';
 import { MapImportPanel, PluginImportPanel } from './LaunchImportPanels';
 import { OptionSchemaImportPanel } from './OptionSchemaImportPanel';
 import { ProjectImportPanel } from './ProjectImportPanel';
@@ -40,6 +41,7 @@ function ImportHubContent({ onClose }: { onClose: () => void }) {
   const initialCategory = useAppStore((state) => state.importModalCategory);
   const [category, setCategory] = useState<ImportCategory | null>(initialCategory);
   const Panel = category ? PANELS[category] : null;
+  const t = useT();
 
   return (
     <Modal isOpen onClose={onClose} size="3xl" className="h-[85vh]">
@@ -49,23 +51,23 @@ function ImportHubContent({ onClose }: { onClose: () => void }) {
             variant="ghost"
             size="icon-sm"
             onClick={() => setCategory(null)}
-            aria-label="Back to import types"
-            title="Back"
+            aria-label={t('import.back')}
+            title={t('import.backShort')}
           >
             <ArrowLeft className="size-icon-md" />
           </Button>
         )}
         <Upload className="size-icon-lg text-primary-text" />
-        <span className="truncate">{category ? `Import ${getImportCategory(category).label}` : 'Import'}</span>
+        <span className="truncate">{category ? t(`import.title.${category}`) : t('import.title')}</span>
       </ModalHeader>
 
       {Panel ? (
         <Panel onClose={onClose} />
       ) : (
         <ModalContent className="p-6">
-          <p className="mb-4 text-body text-text-muted">What would you like to import?</p>
+          <p className="mb-4 text-body text-text-muted">{t('import.question')}</p>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {IMPORT_CATEGORIES.map(({ id, label, description, icon: Icon }) => (
+            {IMPORT_CATEGORIES.map(({ id, icon: Icon }) => (
               <li key={id}>
                 <button
                   type="button"
@@ -74,8 +76,10 @@ function ImportHubContent({ onClose }: { onClose: () => void }) {
                 >
                   <Icon className="size-icon-lg mt-0.5 shrink-0 text-primary-text" />
                   <span className="space-y-1">
-                    <span className="block text-title font-bold text-text-base">{label}</span>
-                    <span className="block text-caption leading-relaxed text-text-muted">{description}</span>
+                    <span className="block text-title font-bold text-text-base">{t(`import.category.${id}`)}</span>
+                    <span className="block text-caption leading-relaxed text-text-muted">
+                      {t(`import.category.${id}.desc`)}
+                    </span>
                   </span>
                 </button>
               </li>

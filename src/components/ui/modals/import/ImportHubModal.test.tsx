@@ -364,4 +364,34 @@ describe('ImportHubModal: from another project', () => {
 
     expect(screen.getByText('About Undo')).toBeInTheDocument();
   });
+
+  it('shows the categories and their differences in Japanese', async () => {
+    vi.spyOn(DialogAPI, 'open').mockResolvedValue('/tmp/other.wptroj');
+    vi.spyOn(BackendAPI, 'loadProject').mockResolvedValue(project);
+    const { user } = renderWithStore(<ImportHubModal isOpen onClose={vi.fn()} />, {
+      ...PAST_WELCOME,
+      language: 'ja',
+      importModalCategory: 'project',
+    });
+    await user.click(screen.getByRole('button', { name: '参照' }));
+    await screen.findByText('設定');
+
+    expect(screen.getByText('ほかのプロジェクトからインポート')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'ロボットの外形を取り込む' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'オプションスキーマの詳細を表示' }));
+    expect(screen.getByRole('checkbox', { name: 'options:speed を取り込む' })).toBeChecked();
+  });
+});
+
+describe('ImportHubModal: Japanese', () => {
+  it('asks what to import in Japanese', async () => {
+    const { user } = renderWithStore(<ImportHubModal isOpen onClose={vi.fn()} />, { ...PAST_WELCOME, language: 'ja' });
+
+    expect(screen.getByText('何をインポートしますか？')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^ウェイポイント/ }));
+
+    expect(screen.getByText('ウェイポイントをインポート')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'インポート' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '種類の選択に戻る' })).toBeInTheDocument();
+  });
 });

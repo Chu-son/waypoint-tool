@@ -47,10 +47,9 @@ export type ProjectImportCategoryId =
  */
 export type ProjectImportMode = 'items' | 'value' | 'additive';
 
+/** 名前と説明は辞書の `import.project.cat.<id>` と `import.project.cat.<id>.desc` から引く。 */
 export interface ProjectImportCategory {
   id: ProjectImportCategoryId;
-  label: string;
-  description: string;
   kind: 'settings' | 'data';
   mode: ProjectImportMode;
   /** `value` のカテゴリが置き換えるプロジェクトデータのキー。 */
@@ -58,47 +57,18 @@ export interface ProjectImportCategory {
 }
 
 export const PROJECT_IMPORT_CATEGORIES: readonly ProjectImportCategory[] = [
-  {
-    id: 'optionSchema',
-    label: 'Option Schema',
-    description: 'オプション・グローバル値・型定義',
-    kind: 'settings',
-    mode: 'items',
-  },
-  {
-    id: 'templates',
-    label: 'Export Templates',
-    description: 'プロジェクトのエクスポートテンプレート',
-    kind: 'settings',
-    mode: 'items',
-  },
-  {
-    id: 'exportProfiles',
-    label: 'Export Profiles',
-    description: '出力先と出力対象の組み合わせ',
-    kind: 'settings',
-    mode: 'items',
-  },
+  { id: 'optionSchema', kind: 'settings', mode: 'items' },
+  { id: 'templates', kind: 'settings', mode: 'items' },
+  { id: 'exportProfiles', kind: 'settings', mode: 'items' },
   {
     id: 'exportFormat',
-    label: 'Export Format',
-    description: '既定の書式、開始インデックス、小数桁数、整数の float 出力',
     kind: 'settings',
     mode: 'value',
     keys: ['default_export_formats', 'index_start_index', 'export_integers_as_float', 'decimal_precision'],
   },
-  {
-    id: 'robotFootprint',
-    label: 'Robot Footprint',
-    description: 'ロボットの外形',
-    kind: 'settings',
-    mode: 'value',
-    keys: ['robot_footprint'],
-  },
+  { id: 'robotFootprint', kind: 'settings', mode: 'value', keys: ['robot_footprint'] },
   {
     id: 'pathSettings',
-    label: 'Path Settings',
-    description: '経路計算プラグインと経路の表示',
     kind: 'settings',
     mode: 'value',
     keys: [
@@ -113,56 +83,16 @@ export const PROJECT_IMPORT_CATEGORIES: readonly ProjectImportCategory[] = [
   },
   {
     id: 'conditionalStyles',
-    label: 'Conditional Styles',
-    description: '条件付きスタイルのルール',
     kind: 'settings',
     mode: 'value',
     keys: ['conditional_styles', 'conditional_styles_enabled'],
   },
-  {
-    id: 'mapDisplay',
-    label: 'Map Display',
-    description: '占有グリッドのしきい値と既定の地図の不透明度',
-    kind: 'settings',
-    mode: 'value',
-    keys: ['occupancy_settings', 'default_map_opacity'],
-  },
-  {
-    id: 'geoMap',
-    label: 'Background Map',
-    description: '背景地図（OSM／衛星画像）の設定',
-    kind: 'settings',
-    mode: 'value',
-    keys: ['geo_map'],
-  },
-  {
-    id: 'waypoints',
-    label: 'Waypoints',
-    description: 'ウェイポイント、グループ、抑制セット',
-    kind: 'data',
-    mode: 'additive',
-  },
-  {
-    id: 'maps',
-    label: 'Maps & Layers',
-    description: 'マップ、カスタムレイヤー、レイヤー表示セット',
-    kind: 'data',
-    mode: 'additive',
-  },
-  {
-    id: 'annotations',
-    label: 'Annotations',
-    description: 'アノテーションとグループ',
-    kind: 'data',
-    mode: 'additive',
-  },
-  {
-    id: 'exportRegions',
-    label: 'Export Regions',
-    description: 'マップ出力の範囲',
-    kind: 'data',
-    mode: 'additive',
-  },
+  { id: 'mapDisplay', kind: 'settings', mode: 'value', keys: ['occupancy_settings', 'default_map_opacity'] },
+  { id: 'geoMap', kind: 'settings', mode: 'value', keys: ['geo_map'] },
+  { id: 'waypoints', kind: 'data', mode: 'additive' },
+  { id: 'maps', kind: 'data', mode: 'additive' },
+  { id: 'annotations', kind: 'data', mode: 'additive' },
+  { id: 'exportRegions', kind: 'data', mode: 'additive' },
 ];
 
 export const getProjectImportCategory = (id: ProjectImportCategoryId): ProjectImportCategory =>

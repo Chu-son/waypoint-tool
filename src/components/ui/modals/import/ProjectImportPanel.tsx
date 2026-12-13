@@ -14,14 +14,12 @@ import {
 import { notify, notifyError } from '../../../../services/notify';
 import { applyProjectImportPlan } from '../../../../services/projectImport';
 import { PROJECT_IMPORT_CATEGORIES, type ProjectImportCategoryId } from '../../../../utils/import/projectImportPlan';
+import { useT } from '../../../../hooks/useT';
 import { ProjectImportCategoryRow } from './ProjectImportCategoryRow';
 import { useProjectImport } from './useProjectImport';
 import type { ImportPanelProps } from './types';
 
-const GROUPS = [
-  { kind: 'settings', title: 'Settings', hint: 'Compared with this project. Open a row to see the differences.' },
-  { kind: 'data', title: 'Data', hint: 'Added to this project under new ids; nothing existing is replaced.' },
-] as const;
+const GROUPS = ['settings', 'data'] as const;
 
 /** Categories whose import Undo takes back (`importSlice.applyProjectImport`, step 2). */
 const UNDOABLE_CATEGORIES: ProjectImportCategoryId[] = ['waypoints', 'annotations', 'maps', 'exportRegions', 'geoMap'];
@@ -31,6 +29,7 @@ const UNDOABLE_CATEGORIES: ProjectImportCategoryId[] = ['waypoints', 'annotation
  * 設定は今のプロジェクトとの差分を見て採否を決め、データは新しい ID で追加する。
  */
 export function ProjectImportPanel({ onClose }: ImportPanelProps) {
+  const t = useT();
   const runWithLoading = useAppStore((state) => state.runWithLoading);
   const state = useProjectImport();
   const [filePath, setFilePath] = useState<string | null>(null);
@@ -43,12 +42,12 @@ export function ProjectImportPanel({ onClose }: ImportPanelProps) {
     setFilePath(path);
     try {
       const data = await runWithLoading(
-        { message: 'プロジェクトを読み込み中...', detail: path.split(/[/\\]/).pop(), blocking: true },
+        { message: t('import.project.loading'), detail: path.split(/[/\\]/).pop(), blocking: true },
         () => readProjectFile(path),
       );
       state.load(data);
     } catch (err) {
-      void notifyError(err instanceof ImportFileError ? err.message : `読み込みに失敗しました。\n詳細: ${String(err)}`);
+      void notifyError(err instanceof ImportFileError ? err.message : t('import.readFailed', { error: String(err) }));
     }
   };
 
@@ -58,7 +57,7 @@ export function ProjectImportPanel({ onClose }: ImportPanelProps) {
     try {
       const applied = await applyProjectImportPlan(plan);
       if (!applied) return;
-      void notify('選択した内容を取り込みました。');
+      void notify(t('import.project.imported'));
       onClose();
     } finally {
       setIsBusy(false);
@@ -71,19 +70,19 @@ export function ProjectImportPanel({ onClose }: ImportPanelProps) {
     <>
       <ModalContent className="space-y-6 p-6">
         <div className="space-y-3">
-          <FieldLabel>Project File</FieldLabel>
-          <BrowseInput value={filePath ?? ''} placeholder="No file selected" onBrowseClick={handleSelectFile} />
+          <FieldLabel>{t('import.project.file')}</FieldLabel>
+          <BrowseInput value={filePath ?? ''} placeholder={t('import.noFile')} onBrowseClick={handleSelectFile} />
         </div>
 
         {loaded &&
-          GROUPS.map((group) => (
-            <div key={group.kind} className="space-y-2">
+          GROUPS.map((kind) => (
+            <div key={kind} className="space-y-2">
               <div>
-                <FieldLabel>{group.title}</FieldLabel>
-                <p className="mt-0.5 text-caption text-text-muted">{group.hint}</p>
+                <FieldLabel>{t(`import.project.${kind}`)}</FieldLabel>
+                <p className="mt-0.5 text-caption text-text-muted">{t(`import.project.${kind}Hint`)}</p>
               </div>
               <ul className="space-y-1.5">
-                {PROJECT_IMPORT_CATEGORIES.filter((c) => c.kind === group.kind).map((c) => (
+                {PROJECT_IMPORT_CATEGORIES.filter((c) => c.kind === kind).map((c) => (
                   <ProjectImportCategoryRow key={c.id} id={c.id} state={state} />
                 ))}
               </ul>
@@ -91,20 +90,18 @@ export function ProjectImportPanel({ onClose }: ImportPanelProps) {
           ))}
 
         {schemaErrors.length > 0 && (
-          <AlertBox variant="danger" title="The merged option schema is not valid">
+          <AlertBox variant="danger" title={t('import.project.schemaInvalid')}>
             <ul className="list-disc list-inside space-y-0.5 mt-1">
               {schemaErrors.slice(0, 5).map((e, i) => (
-                <li key={i}>
-                  {e.message} ({e.path})
-                </li>
+                <li key={i}>{`${e.message} (${e.path})`}</li>
               ))}
             </ul>
-            Select the definitions or globals these items depend on, or leave the items out.
+            {t('import.schema.invalidHelp')}
           </AlertBox>
         )}
 
         {plan && plan.warnings.length > 0 && (
-          <AlertBox variant="warning" title="Please check before importing">
+          <AlertBox variant="warning" title={t('import.project.warnings')}>
             <ul className="list-disc list-inside space-y-0.5 mt-1">
               {plan.warnings.map((w, i) => (
                 <li key={i}>{w}</li>
@@ -114,19 +111,18 @@ export function ProjectImportPanel({ onClose }: ImportPanelProps) {
         )}
 
         {hasUndoableData && (
-          <AlertBox variant="info" title="About Undo">
-            Undo removes the imported waypoints, annotations, custom layers, layer visibility sets and export regions,
-            and puts the base map settings back. Imported maps and other settings stay.
+          <AlertBox variant="info" title={t('import.project.undo')}>
+            {t('import.project.undoBody')}
           </AlertBox>
         )}
       </ModalContent>
 
       <ModalFooter>
         <Button variant="ghost" onClick={onClose} className="px-6 text-text-muted font-bold">
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button onClick={handleImport} disabled={!state.canImport || isBusy}>
-          Import
+          {t('common.import')}
         </Button>
       </ModalFooter>
     </>

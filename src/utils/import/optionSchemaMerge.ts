@@ -5,12 +5,6 @@ export type SchemaSection = 'options' | 'globals' | 'definitions';
 
 export const SCHEMA_SECTIONS: readonly SchemaSection[] = ['options', 'globals', 'definitions'];
 
-export const SCHEMA_SECTION_LABELS: Record<SchemaSection, string> = {
-  options: 'Options',
-  globals: 'Globals',
-  definitions: 'Definitions',
-};
-
 type SchemaItem = OptionDef | GlobalFieldDef | DefinitionDef;
 
 export interface SchemaItemDiff extends ItemDiff<SchemaItem> {
