@@ -1,5 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/messages/ja';
 import { ConditionalStyleRule, TargetElementType } from '../../../types/store';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
@@ -16,7 +18,22 @@ import { ConditionGroupEditor, type ConditionScope } from './ConditionEditor';
 import { StyleOverrideEditor } from './StyleOverrideEditor';
 import { listPropertyPaths, resolveOptionsSchema } from '../../../utils/optionSchema';
 
+const TARGET_LABELS: Record<TargetElementType, MessageKey> = {
+  waypoint: 'settings.conditionalStyles.target.waypoint',
+  path: 'settings.conditionalStyles.target.path',
+  footprint: 'settings.conditionalStyles.target.footprint',
+  annotation: 'settings.conditionalStyles.target.annotation',
+};
+
+const ADD_BUTTONS: { target: TargetElementType; className: string }[] = [
+  { target: 'waypoint', className: 'text-primary-text hover:bg-primary-base/10' },
+  { target: 'path', className: 'text-accent-generator hover:bg-accent-generator/10' },
+  { target: 'footprint', className: 'text-accent-anchor hover:bg-accent-anchor/10' },
+  { target: 'annotation', className: 'text-accent-reference hover:bg-accent-reference/10' },
+];
+
 export function ConditionalStylesTab() {
+  const t = useT();
   const conditionalStyles = useAppStore((state) => state.conditionalStyles) || [];
   const conditionalStylesEnabled = useAppStore((state) => state.conditionalStylesEnabled);
   const setConditionalStyles = useAppStore((state) => state.setConditionalStyles);
@@ -109,19 +126,19 @@ export function ConditionalStylesTab() {
   };
 
   const handleImportJson = () => {
-    const input = prompt('条件付き書式のJSON設定を貼り付けてください:');
+    const input = prompt(t('settings.conditionalStyles.importPrompt'));
     if (!input) return;
     try {
       const parsed = JSON.parse(input);
       if (Array.isArray(parsed)) {
         setConditionalStyles(parsed);
         if (parsed.length > 0) setSelectedRuleId(parsed[0].id);
-        void notify(`${parsed.length} 個のルールをインポートしました。`);
+        void notify(t('settings.conditionalStyles.imported', { count: parsed.length }));
       } else {
-        void notify('無効なJSONフォーマットです。配列である必要があります。');
+        void notify(t('settings.conditionalStyles.importNotArray'));
       }
     } catch (e: any) {
-      void notify(`インポート失敗: ${e.message}`);
+      void notify(t('settings.conditionalStyles.importFailed', { error: e.message }));
     }
   };
 
@@ -129,8 +146,8 @@ export function ConditionalStylesTab() {
     <SettingsPage
       header={
         <TabSectionHeader
-          title="Conditional Styles"
-          subtitle="Dynamically decorate waypoints, paths, footprints, and annotations based on custom options and conditions."
+          title={t('settings.conditionalStyles.title')}
+          subtitle={t('settings.conditionalStyles.subtitle')}
           icon={Sparkles}
         />
       }
@@ -140,7 +157,7 @@ export function ConditionalStylesTab() {
         {/* Master Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-surface-group rounded-group border border-border-group">
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-label font-semibold text-text-base">書式オーバーレイを適用:</span>
+            <span className="text-label font-semibold text-text-base">{t('settings.conditionalStyles.enabled')}</span>
             <ToggleSwitch
               checked={conditionalStylesEnabled}
               onChange={(checked) => setConditionalStylesEnabled(checked)}
@@ -153,20 +170,20 @@ export function ConditionalStylesTab() {
               size="sm"
               onClick={handleExportJson}
               className="gap-1 text-label h-8"
-              title="全ルールをJSON形式でクリップボードにコピー"
+              title={t('settings.conditionalStyles.exportJsonHelp')}
             >
               {copySuccess ? <Check className="size-icon-sm text-success-base" /> : <Copy className="size-icon-sm" />}
-              <span>{copySuccess ? 'コピー完了' : 'JSONエクスポート'}</span>
+              <span>{copySuccess ? t('common.copied') : t('settings.conditionalStyles.exportJson')}</span>
             </Button>
             <Button
               variant="secondary"
               size="sm"
               onClick={handleImportJson}
               className="gap-1 text-label h-8"
-              title="JSONからルールを一括インポート"
+              title={t('settings.conditionalStyles.importHelp')}
             >
               <Upload className="size-icon-sm" />
-              <span>インポート</span>
+              <span>{t('common.import')}</span>
             </Button>
           </div>
         </div>
@@ -178,59 +195,30 @@ export function ConditionalStylesTab() {
         <div className="lg:col-span-4 space-y-3">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <FieldLabel>ルール一覧 ({conditionalStyles.length})</FieldLabel>
+              <FieldLabel>{t('settings.conditionalStyles.ruleList', { count: conditionalStyles.length })}</FieldLabel>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleAddRule('waypoint')}
-                className="text-caption h-7 px-2 text-primary-text hover:bg-primary-base/10 border-border-base gap-1 justify-start"
-                title="ウェイポイント用ルールを追加"
-              >
-                <Plus className="size-icon-sm shrink-0" />
-                <span className="truncate">Waypoint</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleAddRule('path')}
-                className="text-caption h-7 px-2 text-accent-generator hover:bg-accent-generator/10 border-border-base gap-1 justify-start"
-                title="パス線分用ルールを追加"
-              >
-                <Plus className="size-icon-sm shrink-0" />
-                <span className="truncate">Path</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleAddRule('footprint')}
-                className="text-caption h-7 px-2 text-accent-anchor hover:bg-accent-anchor/10 border-border-base gap-1 justify-start"
-                title="フットプリント用ルールを追加"
-              >
-                <Plus className="size-icon-sm shrink-0" />
-                <span className="truncate">Footprint</span>
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => handleAddRule('annotation')}
-                className="text-caption h-7 px-2 text-accent-reference hover:bg-accent-reference/10 border-border-base gap-1 justify-start"
-                title="アノテーション用ルールを追加"
-              >
-                <Plus className="size-icon-sm shrink-0" />
-                <span className="truncate">Annotation</span>
-              </Button>
+              {ADD_BUTTONS.map(({ target, className }) => (
+                <Button
+                  key={target}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleAddRule(target)}
+                  className={cn('text-caption h-7 px-2 border-border-base gap-1 justify-start', className)}
+                  title={t('settings.conditionalStyles.addRule', { target: t(TARGET_LABELS[target]) })}
+                >
+                  <Plus className="size-icon-sm shrink-0" />
+                  <span className="truncate">{t(TARGET_LABELS[target])}</span>
+                </Button>
+              ))}
             </div>
           </div>
 
           {conditionalStyles.length === 0 ? (
             <div className="text-center py-8 bg-surface-group border border-dashed border-border-group rounded-group space-y-2">
               <Sparkles className="size-6 mx-auto text-primary-text opacity-40" />
-              <p className="text-label text-text-muted">登録されているルールはありません。</p>
-              <p className="text-caption text-text-muted/70">
-                上の追加ボタンから目的の要素に合わせたルールを作成してください。
-              </p>
+              <p className="text-label text-text-muted">{t('settings.conditionalStyles.empty')}</p>
+              <p className="text-caption text-text-muted/70">{t('settings.conditionalStyles.emptyHelp')}</p>
             </div>
           ) : (
             <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-1">
@@ -297,7 +285,7 @@ export function ConditionalStylesTab() {
                           handleMoveRule(idx, 'up');
                         }}
                         className="h-6 w-6 p-0 text-text-muted hover:text-text-base disabled:opacity-20"
-                        title="上へ移動"
+                        title={t('common.moveUp')}
                       >
                         <ChevronUp className="size-icon-sm" />
                       </Button>
@@ -310,7 +298,7 @@ export function ConditionalStylesTab() {
                           handleMoveRule(idx, 'down');
                         }}
                         className="h-6 w-6 p-0 text-text-muted hover:text-text-base disabled:opacity-20"
-                        title="下へ移動"
+                        title={t('common.moveDown')}
                       >
                         <ChevronDown className="size-icon-sm" />
                       </Button>
@@ -322,7 +310,7 @@ export function ConditionalStylesTab() {
                           handleDuplicateRule(rule);
                         }}
                         className="h-6 w-6 p-0 text-text-muted hover:text-text-base"
-                        title="複製"
+                        title={t('common.duplicate')}
                       >
                         <Copy className="size-icon-sm" />
                       </Button>
@@ -337,7 +325,7 @@ export function ConditionalStylesTab() {
                           }
                         }}
                         className="h-6 w-6 p-0 text-text-muted hover:text-danger-base"
-                        title="削除"
+                        title={t('common.delete')}
                       >
                         <Trash2 className="size-icon-sm" />
                       </Button>
@@ -351,11 +339,9 @@ export function ConditionalStylesTab() {
           <div className="p-3 bg-surface-group rounded-group border border-border-group text-caption text-text-muted space-y-1">
             <div className="flex items-center gap-1 text-text-base font-semibold">
               <Info className="size-icon-sm text-primary-text shrink-0" />
-              <span>優先順位と評価ルール</span>
+              <span>{t('settings.conditionalStyles.orderTitle')}</span>
             </div>
-            <p>
-              リストの上にあるルールから順に評価され、複数のルールが一致した場合は未設定プロパティを補完しながらカスケーディング合成されます。
-            </p>
+            <p>{t('settings.conditionalStyles.orderHelp')}</p>
           </div>
         </div>
 
@@ -366,9 +352,11 @@ export function ConditionalStylesTab() {
               {/* Rule Basic Settings */}
               <div className="space-y-3 pb-3 border-b border-border-base">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-label font-bold text-text-base">ルール設定 (Rule Details)</span>
+                  <span className="text-label font-bold text-text-base">
+                    {t('settings.conditionalStyles.ruleDetails')}
+                  </span>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-label text-text-muted">一致時に以降の評価を停止:</span>
+                    <span className="text-label text-text-muted">{t('settings.conditionalStyles.stopIfMatched')}</span>
                     <ToggleSwitch
                       checked={selectedRule.stopIfMatched || false}
                       onChange={(checked) => updateConditionalStyleRule(selectedRule.id, { stopIfMatched: checked })}
@@ -378,7 +366,7 @@ export function ConditionalStylesTab() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-label mb-1">ルール名</Label>
+                    <Label className="text-label mb-1">{t('settings.conditionalStyles.ruleName')}</Label>
                     <Input
                       type="text"
                       value={selectedRule.name}
@@ -388,7 +376,7 @@ export function ConditionalStylesTab() {
                   </div>
 
                   <div>
-                    <Label className="text-label mb-1">対象要素 (Target Element)</Label>
+                    <Label className="text-label mb-1">{t('settings.conditionalStyles.targetElement')}</Label>
                     <Select
                       value={selectedRule.targetElement}
                       onChange={(e) => {
@@ -408,10 +396,11 @@ export function ConditionalStylesTab() {
                       }}
                       className="h-8 text-label"
                     >
-                      <option value="waypoint">ウェイポイント (Waypoint)</option>
-                      <option value="path">パス線分 (Path)</option>
-                      <option value="footprint">ロボットフットプリント (Footprint)</option>
-                      <option value="annotation">アノテーション (Annotation)</option>
+                      {ADD_BUTTONS.map(({ target }) => (
+                        <option key={target} value={target}>
+                          {t(TARGET_LABELS[target])}
+                        </option>
+                      ))}
                     </Select>
                   </div>
                 </div>
@@ -419,7 +408,7 @@ export function ConditionalStylesTab() {
 
               {/* Condition Group Editor */}
               <div className="space-y-2">
-                <FieldLabel>判定条件 (Conditions)</FieldLabel>
+                <FieldLabel>{t('settings.conditionalStyles.conditions')}</FieldLabel>
                 <ConditionGroupEditor
                   group={selectedRule.condition}
                   onChange={(updatedGroup) => updateConditionalStyleRule(selectedRule.id, { condition: updatedGroup })}
@@ -429,7 +418,7 @@ export function ConditionalStylesTab() {
 
               {/* Style Overrides Editor */}
               <div className="space-y-2 pt-2 border-t border-border-base">
-                <FieldLabel>スタイル装飾 (Style Overrides)</FieldLabel>
+                <FieldLabel>{t('settings.conditionalStyles.styleOverrides')}</FieldLabel>
                 <StyleOverrideEditor
                   rule={selectedRule}
                   onChange={(upd) => updateConditionalStyleRule(selectedRule.id, upd)}
@@ -440,7 +429,7 @@ export function ConditionalStylesTab() {
           ) : (
             <div className="text-center py-16 bg-surface-group border border-dashed border-border-group rounded-group space-y-2">
               <Layers className="size-7 mx-auto text-text-muted opacity-30" />
-              <p className="text-label text-text-muted">左のリストからルールを選択して編集してください。</p>
+              <p className="text-label text-text-muted">{t('settings.conditionalStyles.selectRule')}</p>
             </div>
           )}
         </div>

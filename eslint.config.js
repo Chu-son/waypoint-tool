@@ -66,6 +66,9 @@ const TRANSLATED_FILES = [
   'src/components/ui/settings/VenvSetupModal.tsx',
   'src/components/ui/settings/ExportTemplatesTab.tsx',
   'src/components/ui/settings/TemplateSnapshotNotice.tsx',
+  'src/components/ui/settings/ConditionalStylesTab.tsx',
+  'src/components/ui/settings/ConditionEditor.tsx',
+  'src/components/ui/settings/StyleOverrideEditor.tsx',
   'src/components/ui/settings/SettingsPage.tsx',
 ];
 

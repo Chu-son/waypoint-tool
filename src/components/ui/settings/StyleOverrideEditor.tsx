@@ -1,4 +1,5 @@
 import { ConditionalStyleRule, WaypointShape } from '../../../types/store';
+import { useT } from '../../../hooks/useT';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
 import { Label } from '../common/Label';
@@ -9,18 +10,14 @@ interface StyleOverrideEditorProps {
   optionsList: string[];
 }
 
+const SHAPES: readonly WaypointShape[] = ['default', 'circle', 'square', 'diamond', 'star'];
+
 export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverrideEditorProps) {
+  const t = useT();
   const targetElement = rule.targetElement;
 
   if (targetElement === 'waypoint') {
     const wpStyle = rule.style?.waypoint || {};
-    const shapes: { value: WaypointShape; label: string }[] = [
-      { value: 'default', label: '矢印 (Arrow)' },
-      { value: 'circle', label: '円 (Circle)' },
-      { value: 'square', label: '四角形 (Square)' },
-      { value: 'diamond', label: '菱形 (Diamond)' },
-      { value: 'star', label: '星形 (Star)' },
-    ];
 
     const updateWp = (updates: Partial<typeof wpStyle>) => {
       onChange({
@@ -36,22 +33,22 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
       <div className="space-y-3 bg-surface-group p-3 rounded-group border border-border-group">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label className="text-label mb-1">形状 (Shape)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.shape')}</Label>
             <Select
               value={wpStyle.shape || 'default'}
               onChange={(e) => updateWp({ shape: e.target.value as WaypointShape })}
               className="h-8 text-label w-full"
             >
-              {shapes.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
+              {SHAPES.map((s) => (
+                <option key={s} value={s}>
+                  {t(`styleOverride.shape.${s}`)}
                 </option>
               ))}
             </Select>
           </div>
 
           <div>
-            <Label className="text-label mb-1">ラベル表示 (Label)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.label')}</Label>
             <Select
               value={wpStyle.labelVisible === undefined ? 'default' : wpStyle.labelVisible ? 'show' : 'hide'}
               onChange={(e) => {
@@ -60,16 +57,16 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
               }}
               className="h-8 text-label w-full"
             >
-              <option value="default">通常（デフォルト設定に従う）</option>
-              <option value="show">強制表示 (Show)</option>
-              <option value="hide">強制非表示 (Hide)</option>
+              <option value="default">{t('styleOverride.followSettings')}</option>
+              <option value="show">{t('styleOverride.forceShow')}</option>
+              <option value="hide">{t('styleOverride.forceHide')}</option>
             </Select>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label className="text-label mb-1">枠線色 (Border Color)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.borderColor')}</Label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -81,14 +78,14 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
                 type="text"
                 value={wpStyle.color || ''}
                 onChange={(e) => updateWp({ color: e.target.value })}
-                placeholder="Hex (例: #ff0000)"
+                placeholder={t('styleOverride.hexExample', { example: '#ff0000' })}
                 className="h-8 text-label font-mono flex-1 min-w-0"
               />
             </div>
           </div>
 
           <div>
-            <Label className="text-label mb-1">塗り色 (Fill Color)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.fillColor')}</Label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -100,7 +97,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
                 type="text"
                 value={wpStyle.fillColor || ''}
                 onChange={(e) => updateWp({ fillColor: e.target.value })}
-                placeholder="Hex (未指定なら枠色同等)"
+                placeholder={t('styleOverride.fillHexPlaceholder')}
                 className="h-8 text-label font-mono flex-1 min-w-0"
               />
             </div>
@@ -109,7 +106,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label className="text-label mb-1">スケール倍率 (Scale: 0.1 ~ 5.0)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.scaleRange', { min: '0.1', max: '5.0' })}</Label>
             <Input
               type="number"
               step="0.1"
@@ -123,7 +120,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
           </div>
 
           <div>
-            <Label className="text-label mb-1">不透明度 (Opacity: 0.0 ~ 1.0)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.opacityRange')}</Label>
             <Input
               type="number"
               step="0.05"
@@ -157,34 +154,34 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
       <div className="space-y-3 bg-surface-group p-3 rounded-group border border-border-group">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label className="text-label mb-1">適用方向 (Direction)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.direction')}</Label>
             <Select
               value={pStyle.direction || 'outgoing'}
               onChange={(e) => updatePath({ direction: e.target.value as any })}
               className="h-8 text-label w-full"
             >
-              <option value="outgoing">このノードから出る線 (Outgoing)</option>
-              <option value="incoming">このノードへ入る線 (Incoming)</option>
+              <option value="outgoing">{t('styleOverride.direction.outgoing')}</option>
+              <option value="incoming">{t('styleOverride.direction.incoming')}</option>
             </Select>
           </div>
 
           <div>
-            <Label className="text-label mb-1">線種 (Dash Pattern)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.dash')}</Label>
             <Select
               value={pStyle.dashPattern || 'solid'}
               onChange={(e) => updatePath({ dashPattern: e.target.value as any })}
               className="h-8 text-label w-full"
             >
-              <option value="solid">実線 (Solid)</option>
-              <option value="dashed">破線 (Dashed)</option>
-              <option value="dotted">点線 (Dotted)</option>
+              <option value="solid">{t('styleOverride.dash.solid')}</option>
+              <option value="dashed">{t('styleOverride.dash.dashed')}</option>
+              <option value="dotted">{t('styleOverride.dash.dotted')}</option>
             </Select>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label className="text-label mb-1">線の色 (Path Color)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.pathColor')}</Label>
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -196,14 +193,14 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
                 type="text"
                 value={pStyle.color || ''}
                 onChange={(e) => updatePath({ color: e.target.value })}
-                placeholder="Hex (例: #10b981)"
+                placeholder={t('styleOverride.hexExample', { example: '#10b981' })}
                 className="h-8 text-label font-mono flex-1 min-w-0"
               />
             </div>
           </div>
 
           <div>
-            <Label className="text-label mb-1">不透明度 (Opacity)</Label>
+            <Label className="text-label mb-1">{t('common.opacity')}</Label>
             <Input
               type="number"
               step="0.05"
@@ -218,10 +215,10 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
         </div>
 
         <div className="space-y-2 pt-2 border-t border-border-base">
-          <Label className="text-label">線幅の設定方法</Label>
+          <Label className="text-label">{t('styleOverride.widthMode')}</Label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <Label className="text-caption text-text-muted mb-1">固定線幅 (m)</Label>
+              <Label className="text-caption text-text-muted mb-1">{t('styleOverride.fixedWidth')}</Label>
               <Input
                 type="number"
                 step="0.05"
@@ -236,16 +233,16 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
             </div>
 
             <div>
-              <Label className="text-caption text-text-muted mb-1">オプションから直接参照</Label>
+              <Label className="text-caption text-text-muted mb-1">{t('styleOverride.fromOption')}</Label>
               <Select
                 value={pStyle.widthFromOption || ''}
                 onChange={(e) => updatePath({ widthFromOption: e.target.value || undefined })}
                 className="h-8 text-label font-mono w-full"
               >
-                <option value="">(使用しない: 固定値)</option>
+                <option value="">{t('styleOverride.noOption')}</option>
                 {optionsList.map((opt) => (
                   <option key={opt} value={opt}>
-                    options.{opt}
+                    {`options.${opt}`}
                   </option>
                 ))}
               </Select>
@@ -273,36 +270,36 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
       <div className="space-y-3 bg-surface-group p-3 rounded-group border border-border-group">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label className="text-label mb-1">表示モード (Visibility)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.visibility')}</Label>
             <Select
               value={fpStyle.visibleMode || 'default'}
               onChange={(e) => updateFp({ visibleMode: e.target.value as any })}
               className="h-8 text-label w-full"
             >
-              <option value="default">通常設定に従う</option>
-              <option value="force_show">強制表示 (Force Show)</option>
-              <option value="force_hide">強制非表示 (Force Hide)</option>
+              <option value="default">{t('styleOverride.followSettings')}</option>
+              <option value="force_show">{t('styleOverride.forceShow')}</option>
+              <option value="force_hide">{t('styleOverride.forceHide')}</option>
             </Select>
           </div>
 
           <div>
-            <Label className="text-label mb-1">寸法モード (Size Mode)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.sizeMode')}</Label>
             <Select
               value={fpStyle.sizeMode || 'default'}
               onChange={(e) => updateFp({ sizeMode: e.target.value as any })}
               className="h-8 text-label w-full"
             >
-              <option value="default">デフォルト寸法</option>
-              <option value="scale">倍率スケーリング (Scale)</option>
-              <option value="from_option">オプションから直接参照</option>
-              <option value="custom_value">カスタム固定値</option>
+              <option value="default">{t('styleOverride.size.default')}</option>
+              <option value="scale">{t('styleOverride.size.scale')}</option>
+              <option value="from_option">{t('styleOverride.fromOption')}</option>
+              <option value="custom_value">{t('styleOverride.size.custom_value')}</option>
             </Select>
           </div>
         </div>
 
         {fpStyle.sizeMode === 'scale' && (
           <div>
-            <Label className="text-label mb-1">スケール倍率 (Scale: 0.1 ~ 10.0)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.scaleRange', { min: '0.1', max: '10.0' })}</Label>
             <Input
               type="number"
               step="0.1"
@@ -318,16 +315,16 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
 
         {fpStyle.sizeMode === 'from_option' && (
           <div>
-            <Label className="text-label mb-1">参照オプションキー (Option Key)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.optionKey')}</Label>
             <Select
               value={fpStyle.sizeOptionKey || ''}
               onChange={(e) => updateFp({ sizeOptionKey: e.target.value || undefined })}
               className="h-8 text-label font-mono w-full"
             >
-              <option value="">(キーを選択)</option>
+              <option value="">{t('styleOverride.selectKey')}</option>
               {optionsList.map((opt) => (
                 <option key={opt} value={opt}>
-                  options.{opt}
+                  {`options.${opt}`}
                 </option>
               ))}
             </Select>
@@ -337,7 +334,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
         {fpStyle.sizeMode === 'custom_value' && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
-              <Label className="text-label mb-1">半径 (Radius: m)</Label>
+              <Label className="text-label mb-1">{t('styleOverride.radius')}</Label>
               <Input
                 type="number"
                 step="0.05"
@@ -349,7 +346,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
               />
             </div>
             <div>
-              <Label className="text-label mb-1">長さ (Length: m)</Label>
+              <Label className="text-label mb-1">{t('styleOverride.length')}</Label>
               <Input
                 type="number"
                 step="0.05"
@@ -361,7 +358,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
               />
             </div>
             <div>
-              <Label className="text-label mb-1">幅 (Width: m)</Label>
+              <Label className="text-label mb-1">{t('styleOverride.width')}</Label>
               <Input
                 type="number"
                 step="0.05"
@@ -377,7 +374,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <Label className="text-label mb-1">枠線色</Label>
+            <Label className="text-label mb-1">{t('styleOverride.borderColor')}</Label>
             <div className="flex items-center gap-1.5">
               <input
                 type="color"
@@ -389,14 +386,14 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
                 type="text"
                 value={fpStyle.strokeColor || ''}
                 onChange={(e) => updateFp({ strokeColor: e.target.value })}
-                placeholder="Hex"
+                placeholder={'Hex'}
                 className="h-8 text-label font-mono flex-1 min-w-0"
               />
             </div>
           </div>
 
           <div>
-            <Label className="text-label mb-1">塗り色</Label>
+            <Label className="text-label mb-1">{t('styleOverride.fillColor')}</Label>
             <div className="flex items-center gap-1.5">
               <input
                 type="color"
@@ -408,14 +405,14 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
                 type="text"
                 value={fpStyle.fillColor || ''}
                 onChange={(e) => updateFp({ fillColor: e.target.value })}
-                placeholder="Hex"
+                placeholder={'Hex'}
                 className="h-8 text-label font-mono flex-1 min-w-0"
               />
             </div>
           </div>
 
           <div>
-            <Label className="text-label mb-1">塗り不透明度</Label>
+            <Label className="text-label mb-1">{t('styleOverride.fillOpacity')}</Label>
             <Input
               type="number"
               step="0.05"
@@ -449,7 +446,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
       <div className="space-y-3 bg-surface-group p-3 rounded-group border border-border-group">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <Label className="text-label mb-1">表示/非表示 (Visibility)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.visibility')}</Label>
             <Select
               value={annStyle.visible === undefined ? 'default' : annStyle.visible ? 'show' : 'hide'}
               onChange={(e) => {
@@ -458,14 +455,14 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
               }}
               className="h-8 text-label w-full"
             >
-              <option value="default">通常設定に従う</option>
-              <option value="show">強制表示 (Show)</option>
-              <option value="hide">強制非表示 (Hide)</option>
+              <option value="default">{t('styleOverride.followSettings')}</option>
+              <option value="show">{t('styleOverride.forceShow')}</option>
+              <option value="hide">{t('styleOverride.forceHide')}</option>
             </Select>
           </div>
 
           <div>
-            <Label className="text-label mb-1">線幅 (px)</Label>
+            <Label className="text-label mb-1">{t('styleOverride.strokeWidth')}</Label>
             <Input
               type="number"
               step="0.5"
@@ -481,7 +478,7 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <Label className="text-label mb-1">枠線色</Label>
+            <Label className="text-label mb-1">{t('styleOverride.borderColor')}</Label>
             <div className="flex items-center gap-1.5">
               <input
                 type="color"
@@ -493,14 +490,14 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
                 type="text"
                 value={annStyle.strokeColor || ''}
                 onChange={(e) => updateAnn({ strokeColor: e.target.value })}
-                placeholder="Hex"
+                placeholder={'Hex'}
                 className="h-8 text-label font-mono flex-1 min-w-0"
               />
             </div>
           </div>
 
           <div>
-            <Label className="text-label mb-1">塗り色</Label>
+            <Label className="text-label mb-1">{t('styleOverride.fillColor')}</Label>
             <div className="flex items-center gap-1.5">
               <input
                 type="color"
@@ -512,14 +509,14 @@ export function StyleOverrideEditor({ rule, onChange, optionsList }: StyleOverri
                 type="text"
                 value={annStyle.fillColor || ''}
                 onChange={(e) => updateAnn({ fillColor: e.target.value })}
-                placeholder="Hex"
+                placeholder={'Hex'}
                 className="h-8 text-label font-mono flex-1 min-w-0"
               />
             </div>
           </div>
 
           <div>
-            <Label className="text-label mb-1">不透明度</Label>
+            <Label className="text-label mb-1">{t('common.opacity')}</Label>
             <Input
               type="number"
               step="0.05"
