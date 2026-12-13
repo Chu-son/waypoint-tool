@@ -6,7 +6,21 @@ import { ChoicesEditor } from './ChoicesEditor';
 import { FieldListEditor } from './FieldListEditor';
 import { VariantListEditor } from './VariantListEditor';
 import { PresetListEditor } from './PresetListEditor';
+import { useT } from '../../../../hooks/useT';
 import type { TypeSpec, ValueType } from '../../../../types/options';
+
+const VALUE_TYPES: readonly ValueType[] = [
+  'string',
+  'float',
+  'integer',
+  'boolean',
+  'list',
+  'object',
+  'map',
+  'union',
+  'any',
+  'ref',
+];
 
 /**
  * 型仕様に対する更新を適用する。型そのものを変更した場合は、旧い型の付随データ
@@ -49,32 +63,26 @@ export function TypeSpecEditor({
   scope,
   isAppliedAndUnchanged,
 }: TypeSpecEditorProps) {
+  const t = useT();
   return (
     <div className="space-y-2">
-      <SchemaFieldCell label="Type" className="w-56">
+      <SchemaFieldCell label={t('optionSchema.type')} className="w-56">
         <Select
-          aria-label={`${fieldName} type`}
+          aria-label={t('optionSchema.aria.type', { field: fieldName })}
           value={spec.type}
           onChange={(e) => onChange(mergeTypeSpec(spec, { type: e.target.value as ValueType }))}
           className="h-8 text-body"
         >
-          <option value="string">String</option>
-          <option value="float">Float</option>
-          <option value="integer">Integer</option>
-          <option value="boolean">Boolean</option>
-          <option value="list">List (Array)</option>
-          <option value="object">Object (fixed fields)</option>
-          <option value="map">Map (free keys)</option>
-          <option value="union">Union (type-dependent fields)</option>
-          <option value="any">Any (JSON)</option>
-          <option value="ref" disabled={definitionNames.length === 0}>
-            Ref (reuse a definition)
-          </option>
+          {VALUE_TYPES.map((type) => (
+            <option key={type} value={type} disabled={type === 'ref' && definitionNames.length === 0}>
+              {t(`optionSchema.type.${type}`)}
+            </option>
+          ))}
         </Select>
       </SchemaFieldCell>
 
       {spec.type === 'string' && (
-        <SchemaFieldCell label="Choices (optional)" className="max-w-md">
+        <SchemaFieldCell label={t('optionSchema.choices')} className="max-w-md">
           <ChoicesEditor
             values={spec.enum_values ?? []}
             onChange={(enum_values) => onChange({ ...spec, enum_values })}
@@ -84,15 +92,15 @@ export function TypeSpecEditor({
       )}
 
       {spec.type === 'ref' && (
-        <SchemaFieldCell label="Referenced Type" className="w-56">
+        <SchemaFieldCell label={t('optionSchema.refTarget')} className="w-56">
           <Select
-            aria-label={`${fieldName} ref target`}
+            aria-label={t('optionSchema.aria.refTarget', { field: fieldName })}
             value={spec.ref || ''}
             onChange={(e) => onChange({ ...spec, ref: e.target.value })}
             className="h-8 text-body"
           >
             <option value="" disabled hidden>
-              (select)
+              {t('optionSchema.selectPlaceholder')}
             </option>
             {definitionNames.map((n) => (
               <option key={n} value={n}>
@@ -105,7 +113,7 @@ export function TypeSpecEditor({
 
       {spec.type === 'list' && (
         <div className="pl-3 border-l-2 border-border-base space-y-2">
-          <FieldLabel className="ml-1">List Item Type</FieldLabel>
+          <FieldLabel className="ml-1">{t('optionSchema.listItemType')}</FieldLabel>
           <TypeSpecEditor
             spec={spec.item ?? { type: 'string' }}
             onChange={(item) => onChange({ ...spec, item })}
@@ -131,7 +139,7 @@ export function TypeSpecEditor({
 
       {spec.type === 'map' && (
         <div className="pl-3 border-l-2 border-border-base space-y-2">
-          <FieldLabel className="ml-1">Map Value Type</FieldLabel>
+          <FieldLabel className="ml-1">{t('optionSchema.mapValueType')}</FieldLabel>
           <TypeSpecEditor
             spec={spec.value_type ?? { type: 'any' }}
             onChange={(value_type) => onChange({ ...spec, value_type })}
@@ -145,14 +153,14 @@ export function TypeSpecEditor({
 
       {spec.type === 'union' && (
         <div className="pl-3 border-l-2 border-accent-automation/30 space-y-2">
-          <SchemaFieldCell label="Discriminator Key" className="w-48">
+          <SchemaFieldCell label={t('optionSchema.discriminator')} className="w-48">
             <Input
               type="text"
-              aria-label={`${fieldName} discriminator`}
+              aria-label={t('optionSchema.aria.discriminator', { field: fieldName })}
               value={spec.discriminator || 'type'}
               onChange={(e) => onChange({ ...spec, discriminator: e.target.value.trim() || 'type' })}
               className="h-8 text-body font-mono"
-              placeholder="type"
+              placeholder={'type'}
             />
           </SchemaFieldCell>
           <VariantListEditor

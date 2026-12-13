@@ -1,6 +1,7 @@
 import { Plus, Save, Upload, Download, Database, Globe, BookMarked } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { DefinitionDef, GlobalFieldDef, OptionDef } from '../../../types/store';
 import { Button } from '../common/Button';
 import { TabSectionHeader } from './TabSectionHeader';
@@ -41,6 +42,7 @@ interface OptionSchemaTabProps {
 }
 
 export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
+  const t = useT();
   const globalOptionsSchema = useAppStore((state) => state.optionsSchema);
   const setImportModalOpen = useAppStore((state) => state.setImportModalOpen);
 
@@ -81,7 +83,7 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
       globals: localGlobals,
       definitions: localDefinitions,
     });
-    if (applied) void notify('オプションスキーマを保存しました。');
+    if (applied) void notify(t('settings.optionSchema.saved'));
     return applied;
   };
 
@@ -112,17 +114,17 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
       const { DialogAPI, BackendAPI } = await import('../../../api');
       const savePath = await DialogAPI.save({
         defaultPath: 'options_schema.json',
-        filters: [{ name: 'Options Schema', extensions: ['json'] }],
+        filters: [{ name: t('settings.optionSchema.fileFilter'), extensions: ['json'] }],
       });
       if (!savePath) return;
 
       const dataToExport = { options: localOptions, globals: localGlobals, definitions: localDefinitions };
 
       await BackendAPI.writeTextFile(savePath, JSON.stringify(dataToExport, null, 2));
-      void notify('オプションスキーマをエクスポートしました。');
+      void notify(t('settings.optionSchema.exported'));
     } catch (err) {
       console.error('Failed to export options schema:', err);
-      void notify(`エクスポートに失敗しました。\n詳細: ${String(err)}`);
+      void notify(t('settings.optionSchema.exportFailed', { error: String(err) }));
     }
   };
 
@@ -140,9 +142,7 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
 
   const handleImportSchema = async () => {
     if (hasUnappliedEdits) {
-      const proceed = await confirmAction(
-        '適用していない編集内容があります。インポートすると、この編集内容は破棄されます。続けますか？',
-      );
+      const proceed = await confirmAction(t('settings.optionSchema.confirmImport'));
       if (!proceed) return;
     }
     setImportModalOpen(true, 'optionSchema');
@@ -153,21 +153,21 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
       <SettingsPage
         header={
           <TabSectionHeader
-            title="Waypoint Options Schema"
-            subtitle="Define custom properties that can be attached to waypoints."
+            title={t('settings.optionSchema.title')}
+            subtitle={t('settings.optionSchema.subtitle')}
             icon={Database}
             badge={hasUnappliedEdits && <UnappliedBadge />}
             actions={
               <>
                 <DiscardChangesButton isDirty={hasUnappliedEdits} onDiscard={resetToApplied} />
                 <Button variant="secondary" size="sm" onClick={handleImportSchema}>
-                  <Upload className="size-icon-sm mr-1" /> Import
+                  <Upload className="size-icon-sm mr-1" /> {t('common.import')}
                 </Button>
                 <Button variant="secondary" size="sm" onClick={handleExportSchema}>
-                  <Download className="size-icon-sm mr-1" /> Export
+                  <Download className="size-icon-sm mr-1" /> {t('common.export')}
                 </Button>
                 <Button variant="primary" size="sm" onClick={() => void handleSaveOptions()}>
-                  <Save className="size-icon-sm mr-1" /> Apply
+                  <Save className="size-icon-sm mr-1" /> {t('common.apply')}
                 </Button>
               </>
             }
@@ -175,12 +175,12 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
         }
       >
         <TabSectionHeader
-          title="Global Fields"
-          subtitle="Project-wide values, not tied to a waypoint. Reference them in export templates as {{globals.name}}."
+          title={t('settings.optionSchema.globals')}
+          subtitle={t('settings.optionSchema.globalsHelp')}
           icon={Globe}
           actions={
             <Button variant="secondary" size="sm" onClick={handleAddGlobal}>
-              <Plus className="size-icon-sm mr-1" /> Add Global
+              <Plus className="size-icon-sm mr-1" /> {t('settings.optionSchema.addGlobal')}
             </Button>
           }
         />
@@ -190,8 +190,7 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
             <FieldEditor
               key={i}
               field={field}
-              groupLabel="Global field"
-              valueLabel="Value"
+              kind="global"
               value={field.value}
               definitionNames={definitionNames}
               scope={`globals.${field.name}`}
@@ -202,18 +201,16 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
               onRemove={() => setLocalGlobals(localGlobals.filter((_, idx) => idx !== i))}
             />
           ))}
-          {localGlobals.length === 0 && (
-            <EmptyState message="No global fields defined. Click 'Add Global' to create one." />
-          )}
+          {localGlobals.length === 0 && <EmptyState message={t('settings.optionSchema.noGlobals')} />}
         </div>
 
         <TabSectionHeader
-          title="Waypoint Options"
-          subtitle="Per-waypoint properties. A field can be left unset on a waypoint and fall back to its default."
+          title={t('settings.optionSchema.options')}
+          subtitle={t('settings.optionSchema.optionsHelp')}
           icon={Database}
           actions={
             <Button variant="secondary" size="sm" onClick={handleAddOption}>
-              <Plus className="size-icon-sm mr-1" /> Add Field
+              <Plus className="size-icon-sm mr-1" /> {t('settings.optionSchema.addField')}
             </Button>
           }
         />
@@ -223,8 +220,7 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
             <FieldEditor
               key={i}
               field={opt}
-              groupLabel="Option"
-              valueLabel="Default"
+              kind="option"
               value={opt.default}
               definitionNames={definitionNames}
               scope={`options.${opt.name}`}
@@ -235,14 +231,12 @@ export function OptionSchemaTab({ onDraftChange }: OptionSchemaTabProps = {}) {
               onRemove={() => setLocalOptions(localOptions.filter((_, idx) => idx !== i))}
             />
           ))}
-          {localOptions.length === 0 && (
-            <EmptyState message="No custom options defined. Click 'Add Field' to create one." />
-          )}
+          {localOptions.length === 0 && <EmptyState message={t('settings.optionSchema.noOptions')} />}
         </div>
 
         <TabSectionHeader
-          title="Definitions"
-          subtitle="Named, reusable types. Reference them from any field's type as Ref, to avoid repeating the same structure (e.g. a shared action union) in several places."
+          title={t('settings.optionSchema.definitions')}
+          subtitle={t('settings.optionSchema.definitionsHelp')}
           icon={BookMarked}
         />
 

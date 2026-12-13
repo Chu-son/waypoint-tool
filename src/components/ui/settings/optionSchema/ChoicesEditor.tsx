@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { Input } from '../../common/Input';
+import { useT } from '../../../../hooks/useT';
 
 /**
  * `string` 型の選択肢（`enum_values`）をチップとして追加・削除する。
@@ -16,6 +17,7 @@ export function ChoicesEditor({
   onChange: (values: string[]) => void;
   fieldName: string;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState('');
 
   const handleAdd = () => {
@@ -37,7 +39,7 @@ export function ChoicesEditor({
               {v}
               <button
                 type="button"
-                aria-label={`Remove choice ${v}`}
+                aria-label={t('optionSchema.aria.removeChoice', { value: v })}
                 onClick={() => onChange(values.filter((x) => x !== v))}
                 className="text-text-muted hover:text-danger-base"
               >
@@ -50,7 +52,7 @@ export function ChoicesEditor({
       <div className="flex gap-1.5">
         <Input
           type="text"
-          aria-label={`${fieldName} new choice`}
+          aria-label={t('optionSchema.aria.newChoice', { field: fieldName })}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -59,7 +61,7 @@ export function ChoicesEditor({
               handleAdd();
             }
           }}
-          placeholder="例: normal"
+          placeholder={t('optionSchema.choicePlaceholder')}
           className="h-7 text-label font-mono flex-1"
         />
         <Button
@@ -69,7 +71,7 @@ export function ChoicesEditor({
           onClick={handleAdd}
           className="text-primary-text hover:bg-primary-base/10"
         >
-          <Plus className="size-icon-sm mr-1" /> Add Choice
+          <Plus className="size-icon-sm mr-1" /> {t('optionSchema.addChoice')}
         </Button>
       </div>
     </div>

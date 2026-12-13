@@ -646,7 +646,7 @@ describe('SettingsModal unapplied changes', () => {
     const nav = screen.getByRole('navigation', { name: '設定の項目' });
     expect(within(nav).getByRole('group', { name: '適用で反映' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Add Field/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'フィールドを追加' }));
     expect(within(nav).getByRole('button', { name: /オプションスキーマ.*未適用の変更あり/ })).toBeInTheDocument();
     fireEvent.click(within(nav).getByRole('button', { name: '外観' }));
 

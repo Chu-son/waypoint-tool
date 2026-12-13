@@ -69,6 +69,8 @@ const TRANSLATED_FILES = [
   'src/components/ui/settings/ConditionalStylesTab.tsx',
   'src/components/ui/settings/ConditionEditor.tsx',
   'src/components/ui/settings/StyleOverrideEditor.tsx',
+  'src/components/ui/settings/OptionSchemaTab.tsx',
+  'src/components/ui/settings/optionSchema/**/*.tsx',
   'src/components/ui/settings/SettingsPage.tsx',
 ];
 
