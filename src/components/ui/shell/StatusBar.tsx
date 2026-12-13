@@ -28,6 +28,7 @@ import {
   StatusModeVariant,
 } from '../../../utils/statusUtils';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 function ModeIcon({ icon }: { icon: StatusIconType }) {
   const size = 12;
@@ -105,6 +106,9 @@ export const StatusBar: React.FC = () => {
   const setOccupancyHighlightAlpha = useAppStore((state) => state.setOccupancyHighlightAlpha);
   const activeLoadingTasks = useAppStore((state) => state.activeLoadingTasks);
 
+  // Also re-renders the status texts from computeStatusInteraction in a new language.
+  const t = useT();
+
   const backgroundTasks = Object.values(activeLoadingTasks || {}).filter((t) => t.blocking === false);
   const activeBgTask = backgroundTasks.sort((a, b) => b.createdAt - a.createdAt)[0];
 
@@ -147,7 +151,12 @@ export const StatusBar: React.FC = () => {
     const localX = dx * Math.cos(-yaw) - dy * Math.sin(-yaw);
     const localY = dx * Math.sin(-yaw) + dy * Math.cos(-yaw);
 
-    relativeText = `(Rel) Δ: ${dist.toFixed(2)}m (${angleDeg.toFixed(0)}°) [X: ${localX.toFixed(2)} Y: ${localY.toFixed(2)}]`;
+    relativeText = t('status.relative', {
+      dist: dist.toFixed(2),
+      angle: angleDeg.toFixed(0),
+      x: localX.toFixed(2),
+      y: localY.toFixed(2),
+    });
   }
 
   // 統計情報
@@ -168,19 +177,19 @@ export const StatusBar: React.FC = () => {
           <div className="flex items-center gap-2.5 text-caption shrink-0">
             <span className="font-semibold text-text-base flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-accent-reference animate-pulse inline-block" />
-              Highlight:
+              {t('status.highlight')}
             </span>
             <span className="text-occupancy-obstacle font-medium flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-control bg-occupancy-obstacle inline-block" />
-              Obstacle
+              {t('status.obstacle')}
             </span>
             <span className="text-occupancy-free font-medium flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-control bg-occupancy-free inline-block" />
-              Free
+              {t('status.free')}
             </span>
             <span className="text-occupancy-unknown font-medium flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-control bg-occupancy-unknown inline-block" />
-              Unknown
+              {t('status.unknown')}
             </span>
             <div className="flex items-center gap-1.5 ml-1 w-24">
               <Slider
@@ -189,7 +198,7 @@ export const StatusBar: React.FC = () => {
                 step={0.05}
                 value={occupancyHighlightAlpha}
                 onChange={(e) => setOccupancyHighlightAlpha(parseFloat(e.target.value))}
-                title={`Highlight Alpha: ${Math.round(occupancyHighlightAlpha * 100)}%`}
+                title={t('status.highlightAlpha', { value: Math.round(occupancyHighlightAlpha * 100) })}
               />
               <span className="text-caption font-mono shrink-0">{Math.round(occupancyHighlightAlpha * 100)}%</span>
             </div>
@@ -214,9 +223,9 @@ export const StatusBar: React.FC = () => {
                 type="button"
                 onClick={() => handleGlobalEscape()}
                 className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-row bg-surface-base border border-border-base text-text-muted hover:text-text-base hover:border-border-focus hover:bg-surface-hover transition-colors text-caption shrink-0"
-                title={`Escキーまたはクリックで ${statusInfo.escActionLabel}`}
+                title={t('status.escTitle', { action: statusInfo.escActionLabel })}
               >
-                <Kbd className="text-caption px-1 py-0.2">Esc</Kbd>
+                <Kbd className="text-caption px-1 py-0.2">{'Esc'}</Kbd>
                 <span className="text-caption text-text-muted">{statusInfo.escActionLabel}</span>
               </button>
             )}
@@ -236,20 +245,17 @@ export const StatusBar: React.FC = () => {
       <div className="flex items-center justify-center space-x-3 shrink-0 text-caption">
         {cursorPosition ? (
           <>
-            <span className="font-mono text-text-base" title="カーソル世界座標 (X, Y [m])">
-              (World) X: {cursorPosition.x.toFixed(3)}m Y: {cursorPosition.y.toFixed(3)}m
+            <span className="font-mono text-text-base" title={t('status.worldTitle')}>
+              {t('status.world', { x: cursorPosition.x.toFixed(3), y: cursorPosition.y.toFixed(3) })}
             </span>
             {relativeText && (
-              <span
-                className="font-mono text-primary-text/90 hidden md:inline-block"
-                title="直前ノードからの相対距離・方位・ローカル座標"
-              >
+              <span className="font-mono text-primary-text/90 hidden md:inline-block" title={t('status.relativeTitle')}>
                 {relativeText}
               </span>
             )}
           </>
         ) : (
-          <span className="font-mono text-text-muted/50">Cursor outside map</span>
+          <span className="font-mono text-text-muted/50">{t('status.outside')}</span>
         )}
 
         {insertionTarget && (
@@ -257,12 +263,16 @@ export const StatusBar: React.FC = () => {
             type="button"
             onClick={() => useAppStore.getState().setInsertionTarget(null)}
             className="cursor-pointer font-sans text-caption px-1.5 py-0.5 rounded-row bg-primary-base/15 border border-primary-base/40 text-primary-text hover:bg-primary-base/25 transition-colors flex items-center gap-1"
-            title="クリックで挿入位置指定を解除"
+            title={t('status.insertTitle')}
           >
             <MapPin className="size-icon-sm text-primary-text shrink-0" />
             <span>
-              挿入: {insertionTarget.parentId ? nodes[insertionTarget.parentId]?.name || 'Group' : 'ルート'} [
-              {insertionTarget.index}]
+              {t('status.insertAt', {
+                parent: insertionTarget.parentId
+                  ? nodes[insertionTarget.parentId]?.name || t('status.group')
+                  : t('status.root'),
+                index: insertionTarget.index,
+              })}
             </span>
             <X className="size-icon-sm shrink-0 text-primary-text ml-0.5" />
           </button>
@@ -277,8 +287,8 @@ export const StatusBar: React.FC = () => {
             <span
               title={
                 suppressedWaypointsCount > 0
-                  ? `選択ノード数 / 全ウェイポイント数（うち ${suppressedWaypointsCount} 件は抑制中で経路に含まれない）`
-                  : '選択ノード数 / 全ウェイポイント数'
+                  ? t('status.countTitleSuppressed', { count: suppressedWaypointsCount })
+                  : t('status.countTitle')
               }
             >
               {selection.type === 'nodes' && selection.ids.length > 0 ? (
@@ -287,14 +297,16 @@ export const StatusBar: React.FC = () => {
                 <span>0</span>
               )}
               <span className="text-text-muted/60"> / </span>
-              <span>{totalWaypointsCount} WP</span>
+              <span>{t('status.waypointCount', { count: totalWaypointsCount })}</span>
               {suppressedWaypointsCount > 0 && (
-                <span className="text-status-warning"> ({suppressedWaypointsCount} 抑制)</span>
+                <span className="text-status-warning">
+                  {t('status.suppressedCount', { count: suppressedWaypointsCount })}
+                </span>
               )}
             </span>
             {totalDistance > 0 && (
-              <span className="text-text-muted/80 font-mono" title="経路長（抑制したウェイポイントを除く）">
-                ({totalDistance.toFixed(1)}m)
+              <span className="text-text-muted/80 font-mono" title={t('status.pathLengthTitle')}>
+                {`(${totalDistance.toFixed(1)}m)`}
               </span>
             )}
           </div>
@@ -310,10 +322,10 @@ export const StatusBar: React.FC = () => {
               ? 'bg-primary-base/15 border-primary-base/40 text-primary-text'
               : 'bg-surface-base border-border-base text-text-muted/60 hover:text-text-base',
           )}
-          title={enableSnapping ? 'スナップ有効 (クリックで無効化)' : 'スナップ無効 (クリックで有効化)'}
+          title={t(enableSnapping ? 'status.snapOn' : 'status.snapOff')}
         >
           <Magnet className="size-icon-sm" />
-          <span>Snap</span>
+          <span>{t('status.snap')}</span>
         </button>
 
         {/* Dirty / Save Indicator */}
@@ -322,41 +334,44 @@ export const StatusBar: React.FC = () => {
             type="button"
             onClick={() => saveProject()}
             className="flex items-center gap-1 px-1.5 py-0.5 rounded-row bg-status-warning/15 border border-status-warning/40 text-status-warning hover:bg-status-warning/25 transition-colors font-medium text-caption shrink-0"
-            title="未保存の変更があります (Ctrl+S またはクリックで上書き保存)"
+            title={t('status.unsavedTitle')}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-status-warning animate-pulse inline-block" />
-            <span>未保存</span>
+            <span>{t('status.unsaved')}</span>
           </button>
         ) : (
           <span
             className="hidden sm:flex items-center gap-1 text-text-muted/70 text-caption shrink-0"
-            title="すべての変更が保存されています"
+            title={t('status.savedTitle')}
           >
             <Check className="size-icon-sm text-status-success" />
-            <span>保存済</span>
+            <span>{t('status.saved')}</span>
           </span>
         )}
 
         {/* Map Resolution */}
         {typeof mapResolution === 'number' && (
-          <span className="hidden xl:inline-block font-mono text-text-muted/80 shrink-0" title="マップ画像解像度">
-            {mapResolution.toFixed(3)}m/px
+          <span
+            className="hidden xl:inline-block font-mono text-text-muted/80 shrink-0"
+            title={t('status.resolutionTitle')}
+          >
+            {`${mapResolution.toFixed(3)}m/px`}
           </span>
         )}
 
         {/* Zoom & Fit Controls */}
         <div className="flex items-center gap-1 shrink-0">
-          <span className="font-mono text-text-base text-caption" title="ズーム倍率">
+          <span className="font-mono text-text-base text-caption" title={t('status.zoomTitle')}>
             {(mapScale * 100).toFixed(0)}%
           </span>
           <button
             type="button"
             onClick={() => triggerFitToMaps()}
             className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-row bg-surface-base border border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover hover:border-border-focus transition-colors text-caption shrink-0"
-            title="マップ全体にフィット表示"
+            title={t('status.fitTitle')}
           >
             <Maximize2 className="size-icon-sm" />
-            <span>Fit</span>
+            <span>{t('status.fit')}</span>
           </button>
         </div>
       </div>

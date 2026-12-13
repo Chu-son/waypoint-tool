@@ -52,6 +52,8 @@ const untranslatedTextRules = [
   },
 ];
 const TRANSLATED_FILES = [
+  'src/App.tsx',
+  'src/components/ui/shell/**/*.tsx',
   'src/components/ui/modals/SettingsModal.tsx',
   'src/components/ui/settings/GeneralTab.tsx',
   'src/components/ui/settings/SettingsPage.tsx',
@@ -178,6 +180,7 @@ export default tseslint.config(
   {
     // Migrated to the dictionaries: no raw interface text. Repeats the UI rules (see the canvas block above).
     files: TRANSLATED_FILES,
+    ignores: ['src/**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': ['error', noHistoryRecordingInUi, ...designTokenRules, ...untranslatedTextRules],
     },

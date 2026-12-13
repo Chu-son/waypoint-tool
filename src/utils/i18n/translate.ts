@@ -11,6 +11,8 @@ import { resolveLanguage, systemLocale, type Language } from './language';
 
 export type { MessageKey };
 export type MessageParams = Record<string, string | number>;
+/** `t` itself, or `useT()`'s: for helpers that build text for a component. */
+export type Translate = (key: MessageKey, params?: MessageParams) => string;
 
 const MESSAGES: Record<Language, Record<MessageKey, string>> = { ja, en };
 
@@ -24,6 +26,11 @@ export function getCurrentLanguage(): Language {
 export function setCurrentLanguage(language: Language): void {
   currentLanguage = language;
   if (typeof document !== 'undefined') document.documentElement.lang = language;
+}
+
+/** Whether `key` is a message key: for keys built from data (`mode.annotationTool.${tool}`). */
+export function isMessageKey(key: string): key is MessageKey {
+  return Object.prototype.hasOwnProperty.call(ja, key);
 }
 
 /** The text for `key` in `language`, with each `{name}` replaced by `params.name` (left as is when not given). */

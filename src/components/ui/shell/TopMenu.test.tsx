@@ -188,4 +188,30 @@ describe('TopMenu', () => {
       expect(screen.getByTestId('dirty-indicator')).toBeInTheDocument();
     });
   });
+
+  describe('language', () => {
+    it('shows the menus and their items in Japanese', () => {
+      renderMenu({ language: 'ja' });
+      expect(screen.getByText('無題')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'ファイル' }));
+
+      expect(screen.getByText('プロジェクトを開く...')).toBeInTheDocument();
+    });
+
+    it('hides the menus and items a Custom UI names in English, whatever the language shown', () => {
+      renderMenu({
+        language: 'ja',
+        isCustomUiMode: true,
+        customUiConfig: {
+          layout: { topMenu: { hiddenMenuLabels: ['Edit', 'Show Grid (Axes)'] } },
+        } as AppState['customUiConfig'],
+      });
+
+      expect(screen.queryByRole('button', { name: '編集' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '表示' }));
+      expect(screen.queryByText('グリッド（軸）を表示')).not.toBeInTheDocument();
+      expect(screen.getByText('パスを表示')).toBeInTheDocument();
+    });
+  });
 });

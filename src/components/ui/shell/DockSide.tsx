@@ -5,6 +5,7 @@ import { useDragResize } from '../../../hooks/useDragResize';
 import { useAppStore } from '../../../stores/appStore';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 import { DockRail } from './DockRail';
 
 interface DockPaneProps {
@@ -17,6 +18,7 @@ interface DockPaneProps {
 
 /** One column of a side panel. Its width changes only on the edge facing the canvas. */
 function DockPane({ side, title, width, onWidthChange, children }: DockPaneProps) {
+  const t = useT();
   // Widths are saved at 100%; the UI size widens the pane with its content so it does not get cramped.
   const uiScale = useAppStore((state) => state.uiScale);
   const resize = useDragResize({
@@ -29,7 +31,7 @@ function DockPane({ side, title, width, onWidthChange, children }: DockPaneProps
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={`Resize ${title}`}
+      aria-label={t('dock.resize', { panel: title })}
       className={cn(
         'w-1 shrink-0 cursor-col-resize z-10 transition-colors hover:bg-primary-base/50',
         resize.isDragging ? 'bg-primary-base' : 'active:bg-primary-base',
@@ -47,7 +49,7 @@ function DockPane({ side, title, width, onWidthChange, children }: DockPaneProps
         side === 'left' ? 'border-r' : 'border-l',
       )}
     >
-      <ErrorBoundary fallbackTitle={`${title}の表示中にエラーが発生しました`}>
+      <ErrorBoundary fallbackTitle={t('dock.error', { panel: title })}>
         <div className="flex-1 overflow-hidden flex flex-col">{children}</div>
       </ErrorBoundary>
     </div>

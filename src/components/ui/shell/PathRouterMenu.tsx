@@ -13,8 +13,10 @@ import { Route, RefreshCcw, ChevronDown } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { PATH_COLOR_PRESETS, DEFAULT_PATH_COLOR } from '../../../utils/colorPresets';
 import { getFootprintWidth } from '../../../utils/footprint';
+import { useT } from '../../../hooks/useT';
 
 export function PathRouterMenu() {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -75,12 +77,12 @@ export function PathRouterMenu() {
             : 'text-text-muted border-border-base hover:bg-surface-hover hover:text-text-base',
           isOpen && 'ring-1 ring-primary-base',
         )}
-        title="Path Routing Settings"
+        title={t('route.settings')}
       >
         <Route className={`size-icon-sm ${activePlugin ? 'text-accent-generator' : 'text-text-muted'}`} />
         {/* Icon only in a narrow title bar (the bar is the `@container`); the title still names the button. */}
         <span className="truncate max-w-[140px] @max-[52rem]:hidden">
-          {activePlugin ? activePlugin.manifest.name : 'Route: Straight'}
+          {activePlugin ? activePlugin.manifest.name : t('route.straightBadge')}
         </span>
         <ChevronDown className="size-icon-sm opacity-60" />
       </button>
@@ -90,24 +92,24 @@ export function PathRouterMenu() {
           <div className="flex items-center justify-between border-b border-border-base pb-2">
             <div className="flex items-center gap-2">
               <Route className="size-icon-md text-accent-generator" />
-              <h3 className="text-label font-bold text-text-base">Path Routing</h3>
+              <h3 className="text-label font-bold text-text-base">{t('route.title')}</h3>
             </div>
             {isCalculatingPath && (
               <span className="text-caption text-accent-generator font-mono flex items-center gap-1">
-                <RefreshCcw className="size-icon-sm animate-spin" /> Calculating
+                <RefreshCcw className="size-icon-sm animate-spin" /> {t('route.calculating')}
               </span>
             )}
           </div>
 
           {/* Plugin Selection */}
           <div className="space-y-1.5">
-            <Label className="text-caption font-semibold text-text-muted">Algorithm</Label>
+            <Label className="text-caption font-semibold text-text-muted">{t('route.algorithm')}</Label>
             <Select
               value={activePathCalculatorPluginId || ''}
               onChange={(e) => handlePluginSelect(e.target.value)}
               className="w-full text-label h-8"
             >
-              <option value="">Straight Line (Default)</option>
+              <option value="">{t('route.straight')}</option>
               {pathPlugins.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.manifest.name}
@@ -119,13 +121,15 @@ export function PathRouterMenu() {
           {/* Path Appearance (Common Settings) */}
           <div className="space-y-3 pt-2 border-t border-border-base">
             <div className="flex items-center justify-between">
-              <Label className="text-caption font-bold text-text-base uppercase tracking-wider">Path Appearance</Label>
+              <Label className="text-caption font-bold text-text-base uppercase tracking-wider">
+                {t('route.appearance')}
+              </Label>
             </div>
 
             {/* Color */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label className="text-caption text-text-muted">Color</Label>
+                <Label className="text-caption text-text-muted">{t('common.color')}</Label>
                 <div className="flex items-center gap-1">
                   {PATH_COLOR_PRESETS.map((c) => (
                     <button
@@ -163,7 +167,7 @@ export function PathRouterMenu() {
             {/* Opacity */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label className="text-caption text-text-muted">Opacity</Label>
+                <Label className="text-caption text-text-muted">{t('common.opacity')}</Label>
                 <span className="text-caption font-mono text-text-base">{Math.round((pathOpacity ?? 0.7) * 100)}%</span>
               </div>
               <Slider
@@ -182,7 +186,7 @@ export function PathRouterMenu() {
                   checked={syncPathWidthWithFootprint}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSyncPathWidthWithFootprint(e.target.checked)}
                 />
-                <span>Sync width with Footprint</span>
+                <span>{t('route.syncWidth')}</span>
               </Label>
             </div>
 
@@ -190,11 +194,11 @@ export function PathRouterMenu() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label className="text-caption text-text-muted">
-                  {syncPathWidthWithFootprint ? 'Footprint Width' : 'Path Width'}
+                  {t(syncPathWidthWithFootprint ? 'route.footprintWidth' : 'route.pathWidth')}
                 </Label>
                 {syncPathWidthWithFootprint && (
                   <span className="text-caption text-accent-generator font-mono">
-                    (Footprint: {currentFootprintWidth.toFixed(2)}m)
+                    {t('route.footprintValue', { width: currentFootprintWidth.toFixed(2) })}
                   </span>
                 )}
               </div>
@@ -208,7 +212,7 @@ export function PathRouterMenu() {
                   onChange={(val) => setPathWidth(val)}
                   className="w-full h-7 text-label font-mono"
                 />
-                <span className="text-label text-text-muted font-mono">m</span>
+                <span className="text-label text-text-muted font-mono">{'m'}</span>
               </div>
             </div>
           </div>
@@ -224,7 +228,9 @@ export function PathRouterMenu() {
 
               {activePlugin.manifest.properties && activePlugin.manifest.properties.length > 0 && (
                 <div className="space-y-2">
-                  <Label className="text-caption font-bold text-text-base uppercase tracking-wider">Parameters</Label>
+                  <Label className="text-caption font-bold text-text-base uppercase tracking-wider">
+                    {t('route.parameters')}
+                  </Label>
                   {activePlugin.manifest.properties.map((prop, idx) => {
                     const key = prop.name;
                     return (
@@ -246,7 +252,7 @@ export function PathRouterMenu() {
                     checked={autoRecalculatePath}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAutoRecalculatePath(e.target.checked)}
                   />
-                  <span>Auto-recalculate on change</span>
+                  <span>{t('route.autoRecalc')}</span>
                 </Label>
               </div>
 
@@ -258,7 +264,7 @@ export function PathRouterMenu() {
                 className="w-full h-8 text-label gap-1.5"
               >
                 <RefreshCcw className={`size-icon-sm ${isCalculatingPath ? 'animate-spin' : ''}`} />
-                {isCalculatingPath ? 'Calculating...' : 'Recalculate Path'}
+                {t(isCalculatingPath ? 'route.calculatingEllipsis' : 'route.recalc')}
               </Button>
             </div>
           )}

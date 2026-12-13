@@ -142,6 +142,8 @@ Custom UI機能を利用することで、Waypoint Toolのコア機能（マッ�
 
 `onEnter` / `onLeave` の `state` で設定できるのは、`showFootprints` のような表示設定だけです。Undo の対象のプロジェクトデータ（レイヤー、エクスポート領域など）は無視して警告を出すので、`actions` で変更してください。
 
+`layout.topMenu` でメニューを隠すときは、項目の ID（`hiddenItemIds`。例: `help_devtools`）を使うのが確実です。名前で隠す `hiddenMenuLabels` は、表示言語にかかわらず **英語の名前**（`"Edit"`、`"Show Grid (Axes)"` など）で書きます。
+
 ### 3.1 テーマ設定とプリセット (`theme`)
 
 UI全体の見た目（デザインスタイル、ライト / ダーク、アクセント色、個別の色）をカスタマイズできます。Custom UI モードで `theme` があるときは、ユーザーの Appearance 設定のうちアクセントとライト / ダークの代わりに `theme` が使われます。
