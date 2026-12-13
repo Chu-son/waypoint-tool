@@ -257,10 +257,10 @@
 - 名前を並べる書式は `common.quotedName`（「A」/ "A"）と `common.listSeparator`（、/ , ）を使う。言語を判定して分岐しない。
 - クラスコンポーネント（`ErrorBoundary`）ではフックが使えないので、文字を出す小さな関数コンポーネントを中に置く。
 - キャンバス（PixiJS）の文字も辞書から出す。ラベルを作る `useMemo` の依存に `useT()` の `t` を入れると、言語を変えたときだけ作り直される（[PERFORMANCE.md](./PERFORMANCE.md) §1.2）。
-- 辞書に移したファイルは `eslint.config.js` の `TRANSLATED_FILES` に足す。そこでは JSX に直接書いた文字と、`title` / `label` / `placeholder` / `fallbackTitle` などへの文字列リテラルが ESLint のエラーになる。
+- UI のコード（`App.tsx`・`components/`・`hooks/`）では、JSX に直接書いた文字と、`title` / `label` / `placeholder` / `fallbackTitle` などへの文字列リテラルが ESLint のエラーになる（`eslint.config.js` の `untranslatedTextRules`）。
   - 両方の言語で同じ記号や単位（`'X (m)'`、`'WP'`）は `label={'X (m)'}` のように波括弧で囲んで渡す。
   - PixiJS の要素（`pixiContainer` など）の `label` はデバッグ用の名前で画面に出ないため、対象外。
-- 訳さずに英語のまま出すもの: Rust（バックエンド）が返すエラー文、プラグインの manifest と結果の文字（[PLUGIN_GUIDE.md](./PLUGIN_GUIDE.md) §3）。
+- 訳さずにそのまま出すもの: Rust（バックエンド）が返すエラー文（英語）、プラグインの manifest と結果の文字（書かれたとおり。[PLUGIN_GUIDE.md](./PLUGIN_GUIDE.md) §3）。
 
 ### 8.2 用語集
 日本語画面では一般名詞はカタカナ、操作（ボタン・メニュー）は日本語の動詞にする。ファイル形式・言語名・キー名は英語のまま。

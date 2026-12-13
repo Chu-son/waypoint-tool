@@ -36,8 +36,8 @@ const designTokenRules = [
   },
 ];
 
-// Interface text comes from the dictionaries in utils/i18n (docs/RULES.md §3), so switching the language reaches it.
-// Enforced only where the text has been moved there; add each file or directory as it is migrated.
+// Interface text comes from the dictionaries in utils/i18n (docs/RULES.md §8), so switching the language reaches it.
+// Applied to all UI code (App, components, hooks) below.
 const TEXT_ATTRIBUTES =
   'title|subtitle|label|labelRight|description|placeholder|aria-label|alt|tooltip|heading|message|emptyText|fallbackTitle';
 const LETTER = String.raw`/[A-Za-z぀-ヿ一-鿿]/`;
@@ -51,42 +51,6 @@ const untranslatedTextRules = [
     selector: `JSXOpeningElement:not([name.name=/^pixi/]) > JSXAttribute[name.name=/^(${TEXT_ATTRIBUTES})$/] > Literal[value=${LETTER}]`,
     message: "Put interface text in utils/i18n/messages and pass t('area.key').",
   },
-];
-const TRANSLATED_FILES = [
-  'src/App.tsx',
-  'src/components/ui/shell/**/*.tsx',
-  'src/components/ui/common/**/*.tsx',
-  'src/components/ui/layers/**/*.tsx',
-  'src/components/ui/trees/**/*.tsx',
-  'src/components/ui/properties/**/*.tsx',
-  'src/components/ui/plugins/**/*.tsx',
-  'src/components/ui/pipeline/**/*.tsx',
-  'src/components/ui/overlays/**/*.tsx',
-  'src/components/ui/workflow/**/*.tsx',
-  'src/components/ui/modals/SettingsModal.tsx',
-  'src/components/ui/modals/Export*.tsx',
-  'src/components/ui/modals/import/**/*.tsx',
-  'src/components/ui/modals/WelcomeModal.tsx',
-  'src/components/ui/modals/KeyboardShortcutsModal.tsx',
-  'src/components/ui/modals/NewCustomLayerModal.tsx',
-  'src/components/ui/modals/PluginDataModal.tsx',
-  'src/components/ui/modals/GeneratorRegenerateConflictModal.tsx',
-  'src/components/ui/settings/GeneralTab.tsx',
-  'src/components/ui/settings/AppearanceTab.tsx',
-  'src/components/ui/settings/RobotFootprintTab.tsx',
-  'src/components/ui/settings/PluginsTab.tsx',
-  'src/components/ui/settings/PluginCard.tsx',
-  'src/components/ui/settings/VenvSetupModal.tsx',
-  'src/components/ui/settings/ExportTemplatesTab.tsx',
-  'src/components/ui/settings/TemplateSnapshotNotice.tsx',
-  'src/components/ui/settings/ConditionalStylesTab.tsx',
-  'src/components/ui/settings/ConditionEditor.tsx',
-  'src/components/ui/settings/StyleOverrideEditor.tsx',
-  'src/components/ui/settings/OptionSchemaTab.tsx',
-  'src/components/ui/settings/optionSchema/**/*.tsx',
-  'src/components/ui/settings/SettingsPage.tsx',
-  'src/components/canvas/**/*.tsx',
-  'src/components/common/**/*.tsx',
 ];
 
 export default tseslint.config(
@@ -184,10 +148,10 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/components/**/*.{ts,tsx}', 'src/hooks/**/*.{ts,tsx}'],
+    files: ['src/App.tsx', 'src/components/**/*.{ts,tsx}', 'src/hooks/**/*.{ts,tsx}'],
     ignores: ['src/**/*.test.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', noHistoryRecordingInUi, ...designTokenRules],
+      'no-restricted-syntax': ['error', noHistoryRecordingInUi, ...designTokenRules, ...untranslatedTextRules],
     },
   },
   {
@@ -200,19 +164,12 @@ export default tseslint.config(
         'error',
         noHistoryRecordingInUi,
         ...designTokenRules,
+        ...untranslatedTextRules,
         {
           selector: 'Literal[raw=/^0x[0-9a-fA-F]{6}$/]',
           message: 'Use a named color from canvas/canvasConstants.ts instead of a hex literal.',
         },
       ],
-    },
-  },
-  {
-    // Migrated to the dictionaries: no raw interface text. Repeats the UI rules (see the canvas block above).
-    files: TRANSLATED_FILES,
-    ignores: ['src/**/*.test.{ts,tsx}'],
-    rules: {
-      'no-restricted-syntax': ['error', noHistoryRecordingInUi, ...designTokenRules, ...untranslatedTextRules],
     },
   },
   {
