@@ -275,13 +275,13 @@ function App() {
         />
       )}
       <StatusBar />
-      <ErrorBoundary fallbackTitle="設定画面の表示中にエラーが発生しました">
+      <ErrorBoundary fallbackTitle={t('errorBoundary.settings')}>
         <SettingsModal isOpen={isSettingsModalOpen} onClose={() => setSettingsModalOpen(false)} />
       </ErrorBoundary>
-      <ErrorBoundary fallbackTitle="エクスポート画面の表示中にエラーが発生しました">
+      <ErrorBoundary fallbackTitle={t('errorBoundary.export')}>
         <ExportModal isOpen={isExportModalOpen} onClose={() => setExportModalOpen(false)} />
       </ErrorBoundary>
-      <ErrorBoundary fallbackTitle="インポート画面の表示中にエラーが発生しました">
+      <ErrorBoundary fallbackTitle={t('errorBoundary.import')}>
         <ImportHubModal isOpen={isImportModalOpen} onClose={() => setImportModalOpen(false)} />
       </ErrorBoundary>
       <ExportMapsModal />

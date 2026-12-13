@@ -7,6 +7,7 @@ import type { BlendPreviewResult } from '../../../api/types';
 import { createRasterCache, prepareLayersForExport, type RasterCache } from '../../../services/mapRasterize';
 import { createTrace, megabytes } from '../../../services/perfTrace';
 import { idsHiddenByGroups, layerOrderOf } from '../../../utils/layerTree';
+import { t } from '../../../utils/i18n/translate';
 
 const LOADING_TASK_ID = 'blended-preview';
 
@@ -103,7 +104,7 @@ export function useBlendedPreview() {
     let cancelled = false;
     startLoading({
       id: LOADING_TASK_ID,
-      message: isExportPreview ? 'エクスポートプレビューを生成中...' : '占有状態プレビューを生成中...',
+      message: t(isExportPreview ? 'canvas.preview.export' : 'canvas.preview.occupancy'),
       blocking: true,
     });
     setPreviewError(null);

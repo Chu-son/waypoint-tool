@@ -1,5 +1,23 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { useT } from '../../hooks/useT';
+import type { MessageKey } from '../../utils/i18n/translate';
+
+// The boundary is a class (hooks are not available there), so its text comes from these small components.
+function FallbackHeading({ title }: { title?: string }) {
+  const t = useT();
+  return (
+    <>
+      <h3 className="text-page font-semibold text-text-base mb-1">{title || t('errorBoundary.title')}</h3>
+      <p className="text-title text-text-muted mb-4">{t('errorBoundary.body')}</p>
+    </>
+  );
+}
+
+function FallbackText({ messageKey }: { messageKey: MessageKey }) {
+  const t = useT();
+  return <>{t(messageKey)}</>;
+}
 
 interface Props {
   children: ReactNode;
@@ -45,13 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <AlertTriangle className="size-6" />
             </div>
 
-            <h3 className="text-page font-semibold text-text-base mb-1">
-              {this.props.fallbackTitle || '画面の描画中にエラーが発生しました'}
-            </h3>
-
-            <p className="text-title text-text-muted mb-4">
-              予期せぬエラーが発生したため、コンポーネントの表示を保護しました。
-            </p>
+            <FallbackHeading title={this.props.fallbackTitle} />
 
             {this.state.error && (
               <div className="w-full bg-surface-group border border-border-group rounded-group p-3 text-left mb-5 overflow-auto max-h-36">
@@ -71,14 +83,14 @@ export class ErrorBoundary extends Component<Props, State> {
                 onClick={this.handleReset}
                 className="px-3 py-1.5 text-label font-medium rounded-group bg-surface-base hover:bg-surface-hover text-text-base border border-border-base transition-colors flex items-center gap-1.5"
               >
-                再試行
+                <FallbackText messageKey="errorBoundary.retry" />
               </button>
               <button
                 onClick={this.handleReload}
                 className="px-3 py-1.5 text-label font-medium rounded-group bg-primary-base hover:bg-primary-hover text-white transition-colors flex items-center gap-1.5"
               >
                 <RefreshCw className="size-icon-sm" />
-                再読み込み
+                <FallbackText messageKey="errorBoundary.reload" />
               </button>
             </div>
           </div>

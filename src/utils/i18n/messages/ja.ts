@@ -2002,6 +2002,29 @@ export const ja = {
   'exportSource.map': 'マップ: {name} ({format})',
   'exportSource.mapYaml': 'マップの YAML: {name}',
   'exportSource.mapList': 'マップの一覧',
+
+  // Canvas
+  'canvas.menu.waypoint': 'ウェイポイント',
+  'canvas.menu.annotation': 'アノテーション',
+  'canvas.menu.revealInTree': 'ツリーで位置を表示',
+  'canvas.menu.selectGroup': '所属グループ全体を選択',
+  'canvas.menu.selectGenerator': '所属ジェネレーター全体を選択',
+  'canvas.menu.noGroup': '(グループ未所属)',
+  'canvas.preview.export': 'エクスポートのプレビューを生成中...',
+  'canvas.preview.occupancy': '占有状態のプレビューを生成中...',
+  'canvas.preview.error': 'エラー: {error}',
+  'canvas.snapDistance': '距離: {value}',
+  'canvas.mapLayerFallback': 'マップレイヤー',
+  'optionValue.keyCount': '{count} 個のキー',
+
+  // Error boundary
+  'errorBoundary.title': '画面の描画中にエラーが発生しました',
+  'errorBoundary.body': '予期せぬエラーが発生したため、この部分の表示を止めて画面全体を保護しました。',
+  'errorBoundary.retry': '再試行',
+  'errorBoundary.reload': '再読み込み',
+  'errorBoundary.settings': '設定画面の表示中にエラーが発生しました',
+  'errorBoundary.export': 'エクスポート画面の表示中にエラーが発生しました',
+  'errorBoundary.import': 'インポート画面の表示中にエラーが発生しました',
 } as const;
 
 export type MessageKey = keyof typeof ja;

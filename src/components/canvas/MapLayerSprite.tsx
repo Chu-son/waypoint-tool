@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Graphics, Texture, TextStyle } from 'pixi.js';
 import { useAppStore } from '../../stores/appStore';
+import { useT } from '../../hooks/useT';
 import { ResolvedMapLayer, PluginCustomLayer } from '../../types/store';
 import { useCanvasTheme } from './hooks/useCanvasTheme';
 import { hexStringToVec3 } from '../../utils/colorUtils';
@@ -22,6 +23,7 @@ export const MapLayerSprite = memo(function MapLayerSprite({
   textStyle: TextStyle;
   overrideTexture?: Texture | null;
 }) {
+  const t = useT();
   const [texture, setTexture] = useState<Texture | null>(overrideTexture || null);
   const [imgSize, setImgSize] = useState({
     w: overrideTexture ? overrideTexture.width : 0,
@@ -184,7 +186,13 @@ export const MapLayerSprite = memo(function MapLayerSprite({
       </pixiContainer>
       {/* Top-Left Map Layer Name */}
       <pixiContainer x={topLeftX} y={topLeftY} scale={{ x: 1 / scale, y: -1 / scale }}>
-        <pixiText text={layer.name || 'Map Layer'} style={textStyle} anchor={{ x: 0, y: 1 }} x={4} y={-4} />
+        <pixiText
+          text={layer.name || t('canvas.mapLayerFallback')}
+          style={textStyle}
+          anchor={{ x: 0, y: 1 }}
+          x={4}
+          y={-4}
+        />
       </pixiContainer>
     </pixiContainer>
   );

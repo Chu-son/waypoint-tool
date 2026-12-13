@@ -369,7 +369,7 @@ export function summarizeValue(spec: TypeSpec, value: OptionValue | undefined): 
     case 'object':
       return '{...}';
     case 'map':
-      return isPlainObject(value) ? `{${Object.keys(value).length} keys}` : '{...}';
+      return isPlainObject(value) ? `{${t('optionValue.keyCount', { count: Object.keys(value).length })}}` : '{...}';
     case 'any':
       return typeof value === 'object' ? JSON.stringify(value) : String(value);
     default:

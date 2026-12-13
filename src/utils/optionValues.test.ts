@@ -306,6 +306,15 @@ describe('summarizeValue', () => {
     expect(summarizeValue({ type: 'map' }, { a: 1, b: 2 })).toBe('{2 keys}');
   });
 
+  it('counts the keys of a map in Japanese when the language is Japanese', () => {
+    setCurrentLanguage('ja');
+    try {
+      expect(summarizeValue({ type: 'map' }, { a: 1, b: 2 })).toBe('{2 個のキー}');
+    } finally {
+      setCurrentLanguage('en');
+    }
+  });
+
   it('stringifies scalars directly', () => {
     expect(summarizeValue({ type: 'float' }, 1.5)).toBe('1.5');
   });

@@ -3,6 +3,7 @@ import { useAppStore } from '../../stores/appStore';
 import { ListTree, Folder, Layers } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useClampedMenuPosition } from '../../hooks/useClampedMenuPosition';
+import { useT } from '../../hooks/useT';
 
 export interface CanvasContextMenuTarget {
   type: 'node' | 'annotation';
@@ -21,6 +22,7 @@ export interface CanvasContextMenuProps {
 }
 
 export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuProps) {
+  const t = useT();
   const menuRef = useRef<HTMLDivElement>(null);
   const revealInTree = useAppStore((state) => state.revealInTree);
   const selectNodes = useAppStore((state) => state.selectNodes);
@@ -75,7 +77,6 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
   };
 
   const isGenerator = target.parentContainerKind === 'generator';
-  const parentLabel = isGenerator ? 'ジェネレータ' : 'グループ';
   const hasParent = Boolean(target.parentContainerId);
 
   return (
@@ -87,9 +88,10 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
       {/* Header Info */}
       <div className="px-3 py-1 text-caption font-semibold text-text-muted border-b border-border-base flex items-center justify-between">
         <span className="truncate max-w-[170px]">
-          {target.name || (target.type === 'node' ? 'Waypoint' : 'Annotation')}
+          {target.name || t(target.type === 'node' ? 'canvas.menu.waypoint' : 'canvas.menu.annotation')}
         </span>
         <span className="text-caption uppercase tracking-wider px-1 py-0.2 bg-surface-hover rounded-control text-text-muted">
+          {/* Type badges: codes, the same in both languages. */}
           {target.type === 'node' ? 'WP' : 'ROI'}
         </span>
       </div>
@@ -101,7 +103,7 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
         className="flex items-center gap-2.5 px-3 py-1.5 rounded-group hover:bg-surface-hover text-left w-full transition-colors text-text-base font-medium"
       >
         <ListTree className="size-icon-sm text-primary-text" />
-        <span>一覧リストで位置を表示</span>
+        <span>{t('canvas.menu.revealInTree')}</span>
       </button>
 
       {/* 所属グループ / ジェネレータ全体を選択 */}
@@ -120,11 +122,11 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
           <Folder className={`size-icon-sm ${hasParent ? 'text-accent-anchor' : 'text-text-muted/40'}`} />
         )}
         <div className="flex flex-col min-w-0">
-          <span>所属{parentLabel}全体を選択</span>
+          <span>{t(isGenerator ? 'canvas.menu.selectGenerator' : 'canvas.menu.selectGroup')}</span>
           {hasParent && target.parentContainerName && (
             <span className="text-caption text-text-muted truncate max-w-[150px]">({target.parentContainerName})</span>
           )}
-          {!hasParent && <span className="text-caption text-text-muted/50">(グループ未所属)</span>}
+          {!hasParent && <span className="text-caption text-text-muted/50">{t('canvas.menu.noGroup')}</span>}
         </div>
       </button>
     </div>

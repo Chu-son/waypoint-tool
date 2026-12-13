@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { TextStyle, FederatedPointerEvent, Graphics } from 'pixi.js';
 import { computeLabelOffsets, LabelCandidate } from '../utils/labelLayout';
 import { getActiveWaypointIds, getNodesAfterInsertionTarget } from '../../../utils/treeUtils';
@@ -151,6 +152,8 @@ export const WaypointLayer = memo(function WaypointLayer({
   const conditionalStylesEnabled = useAppStore((state) => state.conditionalStylesEnabled);
   const highlightExcluded = useAppStore((state) => state.highlightExcludedWaypoints);
   const allowSelectingSuppressed = useAppStore((state) => state.allowSelectingSuppressed);
+  // In the deps of `items`: the labels are rebuilt (and redrawn) only when the language changes.
+  const t = useT();
 
   const afterNodeIds = useMemo(() => {
     return getNodesAfterInsertionTarget(rootNodeIds, nodes, insertionTarget);
@@ -241,11 +244,11 @@ export const WaypointLayer = memo(function WaypointLayer({
       const lines: string[] = [];
       if (showProperties && visibleAttributes.length > 0) {
         if (visibleAttributes.includes('index')) {
-          lines.push(`Index: [${globalIndex === null ? '—' : globalIndex + indexStartIndex}]`);
+          lines.push(`${t('inspector.index')}: [${globalIndex === null ? '—' : globalIndex + indexStartIndex}]`);
         }
         if (visibleAttributes.includes('transform')) {
           lines.push(
-            `Transform:\n  x: ${transform.x.toFixed(3)}, y: ${transform.y.toFixed(3)}, z: ${(transform.z ?? 0).toFixed(3)}\n  yaw: ${yaw.toFixed(3)}\n  qx: ${qx.toFixed(3)}, qy: ${qy.toFixed(3)}, qz: ${qz.toFixed(3)}, qw: ${qw.toFixed(3)}`,
+            `${t('inspector.tf.transform')}:\n  x: ${transform.x.toFixed(3)}, y: ${transform.y.toFixed(3)}, z: ${(transform.z ?? 0).toFixed(3)}\n  yaw: ${yaw.toFixed(3)}\n  qx: ${qx.toFixed(3)}, qy: ${qy.toFixed(3)}, qz: ${qz.toFixed(3)}, qw: ${qw.toFixed(3)}`,
           );
         }
         const optionKeys = visibleAttributes.filter((attr) => attr.startsWith('options.'));
@@ -288,6 +291,7 @@ export const WaypointLayer = memo(function WaypointLayer({
     indexStartIndex,
     optionsSchema,
     afterNodeIds,
+    t,
   ]);
 
   const labelLayoutMap = useMemo(() => {

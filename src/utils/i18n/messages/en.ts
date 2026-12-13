@@ -2009,4 +2009,27 @@ export const en = {
   'exportSource.map': 'Map: {name} ({format})',
   'exportSource.mapYaml': 'Map YAML: {name}',
   'exportSource.mapList': 'Map List',
+
+  // Canvas
+  'canvas.menu.waypoint': 'Waypoint',
+  'canvas.menu.annotation': 'Annotation',
+  'canvas.menu.revealInTree': 'Show in Tree',
+  'canvas.menu.selectGroup': 'Select Whole Group',
+  'canvas.menu.selectGenerator': 'Select Whole Generator',
+  'canvas.menu.noGroup': '(Not in a group)',
+  'canvas.preview.export': 'Generating export preview...',
+  'canvas.preview.occupancy': 'Generating occupancy preview...',
+  'canvas.preview.error': 'Error: {error}',
+  'canvas.snapDistance': 'Dist: {value}',
+  'canvas.mapLayerFallback': 'Map Layer',
+  'optionValue.keyCount': '{count} keys',
+
+  // Error boundary
+  'errorBoundary.title': 'An error occurred while drawing the screen',
+  'errorBoundary.body': 'An unexpected error occurred, so this part stopped showing to protect the rest of the screen.',
+  'errorBoundary.retry': 'Retry',
+  'errorBoundary.reload': 'Reload',
+  'errorBoundary.settings': 'An error occurred while showing Settings',
+  'errorBoundary.export': 'An error occurred while showing Export',
+  'errorBoundary.import': 'An error occurred while showing Import',
 } as const satisfies Record<MessageKey, string>;

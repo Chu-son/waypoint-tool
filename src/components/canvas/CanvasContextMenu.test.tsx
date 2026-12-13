@@ -13,6 +13,7 @@ describe('CanvasContextMenu', () => {
       selectedNodeIds: [],
       selectedAnnotationIds: [],
       treeRevealTarget: null,
+      language: 'system',
     });
   });
 
@@ -29,12 +30,12 @@ describe('CanvasContextMenu', () => {
     render(<CanvasContextMenu x={100} y={150} target={target} onClose={mockOnClose} />);
 
     expect(screen.getByText('WP-01')).toBeInTheDocument();
-    expect(screen.getByText('一覧リストで位置を表示')).toBeInTheDocument();
-    expect(screen.getByText('所属グループ全体を選択')).toBeInTheDocument();
+    expect(screen.getByText('Show in Tree')).toBeInTheDocument();
+    expect(screen.getByText('Select Whole Group')).toBeInTheDocument();
     expect(screen.getByText('(Group Alpha)')).toBeInTheDocument();
 
-    // Click "一覧リストで位置を表示"
-    fireEvent.click(screen.getByText('一覧リストで位置を表示'));
+    // Show it in the tree
+    fireEvent.click(screen.getByText('Show in Tree'));
     expect(useAppStore.getState().treeRevealTarget).toEqual(expect.objectContaining({ type: 'node', id: 'wp-1' }));
     expect(useAppStore.getState().isLeftPanelOpen).toBe(true);
     expect(getVisibleTabs()).toContain('waypoints');
@@ -55,7 +56,7 @@ describe('CanvasContextMenu', () => {
 
     render(<CanvasContextMenu x={100} y={150} target={target} onClose={mockOnClose} />);
 
-    fireEvent.click(screen.getByText('所属グループ全体を選択'));
+    fireEvent.click(screen.getByText('Select Whole Group'));
     expect(selectNodesSpy).toHaveBeenCalledWith(['grp-1']);
     expect(mockOnClose).toHaveBeenCalled();
   });
@@ -70,9 +71,11 @@ describe('CanvasContextMenu', () => {
 
     render(<CanvasContextMenu x={100} y={150} target={target} onClose={mockOnClose} />);
 
-    const selectBtn = screen.getByText('所属グループ全体を選択').closest('button');
+    const selectBtn = screen.getByText('Select Whole Group').closest('button');
     expect(selectBtn).toBeDisabled();
-    expect(screen.getByText('(グループ未所属)')).toBeInTheDocument();
+    expect(screen.getByText('(Not in a group)')).toBeInTheDocument();
+    // No name: the type stands in for it.
+    expect(screen.getByText('Waypoint')).toBeInTheDocument();
   });
 
   it('displays generator label when parent is generator', () => {
@@ -86,8 +89,24 @@ describe('CanvasContextMenu', () => {
 
     render(<CanvasContextMenu x={100} y={150} target={target} onClose={mockOnClose} />);
 
-    expect(screen.getByText('所属ジェネレータ全体を選択')).toBeInTheDocument();
+    expect(screen.getByText('Select Whole Generator')).toBeInTheDocument();
     expect(screen.getByText('(Circle Generator)')).toBeInTheDocument();
+  });
+
+  it('is shown in Japanese when the language is Japanese', () => {
+    useAppStore.setState({ language: 'ja' });
+    const target: CanvasContextMenuTarget = {
+      type: 'annotation',
+      id: 'annot-1',
+      parentContainerId: 'gen-1',
+      parentContainerKind: 'generator',
+    };
+
+    render(<CanvasContextMenu x={100} y={150} target={target} onClose={mockOnClose} />);
+
+    expect(screen.getByText('アノテーション')).toBeInTheDocument();
+    expect(screen.getByText('ツリーで位置を表示')).toBeInTheDocument();
+    expect(screen.getByText('所属ジェネレーター全体を選択')).toBeInTheDocument();
   });
 
   it('handles annotation target correctly', () => {
@@ -104,7 +123,7 @@ describe('CanvasContextMenu', () => {
 
     render(<CanvasContextMenu x={100} y={150} target={target} onClose={mockOnClose} />);
 
-    fireEvent.click(screen.getByText('所属グループ全体を選択'));
+    fireEvent.click(screen.getByText('Select Whole Group'));
     expect(selectAnnotationSpy).toHaveBeenCalledWith(['grp-roi']);
     expect(mockOnClose).toHaveBeenCalled();
   });

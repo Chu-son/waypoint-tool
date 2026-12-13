@@ -334,9 +334,6 @@
 - **`MapCanvas`** ([`src/components/canvas/MapCanvas.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/MapCanvas.tsx))
   - **概要**: PixiJS ビューポートの初期化、パン/ズームインタラクション、および描画サブレイヤーの統括を行うコアキャンバス。
   - **主要Props**: なし
-- **`MapCanvasPlaceholder`** ([`src/components/canvas/MapCanvasPlaceholder.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/MapCanvasPlaceholder.tsx))
-  - **概要**: マップ未読み込み時にキャンバス上に表示されるウェルカム・ドロップエリアガイド UI。
-  - **主要Props**: `onOpenMap`
 
 ### Canvas 描画スタック順序 (Render & Event Priority Hierarchy)
 `MapCanvas.tsx` における WebGL コンテナの重なり順（背面から前面）およびポインターイベント優先順位は以下の通り厳格に規定されています（0 と 10 は機能が有効なときだけ描画）：

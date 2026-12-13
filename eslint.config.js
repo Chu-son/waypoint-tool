@@ -39,7 +39,7 @@ const designTokenRules = [
 // Interface text comes from the dictionaries in utils/i18n (docs/RULES.md §3), so switching the language reaches it.
 // Enforced only where the text has been moved there; add each file or directory as it is migrated.
 const TEXT_ATTRIBUTES =
-  'title|subtitle|label|labelRight|description|placeholder|aria-label|alt|tooltip|heading|message|emptyText';
+  'title|subtitle|label|labelRight|description|placeholder|aria-label|alt|tooltip|heading|message|emptyText|fallbackTitle';
 const LETTER = String.raw`/[A-Za-z぀-ヿ一-鿿]/`;
 const untranslatedTextRules = [
   {
@@ -47,7 +47,8 @@ const untranslatedTextRules = [
     message: "Put interface text in utils/i18n/messages and show it with useT(): t('area.key').",
   },
   {
-    selector: `JSXAttribute[name.name=/^(${TEXT_ATTRIBUTES})$/] > Literal[value=${LETTER}]`,
+    // PixiJS elements' `label` is a name for debugging, not shown.
+    selector: `JSXOpeningElement:not([name.name=/^pixi/]) > JSXAttribute[name.name=/^(${TEXT_ATTRIBUTES})$/] > Literal[value=${LETTER}]`,
     message: "Put interface text in utils/i18n/messages and pass t('area.key').",
   },
 ];
@@ -84,6 +85,8 @@ const TRANSLATED_FILES = [
   'src/components/ui/settings/OptionSchemaTab.tsx',
   'src/components/ui/settings/optionSchema/**/*.tsx',
   'src/components/ui/settings/SettingsPage.tsx',
+  'src/components/canvas/**/*.tsx',
+  'src/components/common/**/*.tsx',
 ];
 
 export default tseslint.config(

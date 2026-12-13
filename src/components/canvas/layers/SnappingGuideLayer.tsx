@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { TextStyle } from 'pixi.js';
+import { useT } from '../../../hooks/useT';
 import { CANVAS_ACCENT_COLOR, CANVAS_ACCENT_COLOR_HEX } from '../canvasConstants';
 
 interface SnappingGuideLayerProps {
@@ -13,6 +14,7 @@ export const SnappingGuideLayer = memo(function SnappingGuideLayer({
   snapState,
   snapInput,
 }: SnappingGuideLayerProps) {
+  const t = useT();
   if (!snapState.origin || (!snapState.isSnapped && !snapState.forcedAxis)) {
     return null;
   }
@@ -73,7 +75,7 @@ export const SnappingGuideLayer = memo(function SnappingGuideLayer({
           y={ey}
           scale={{ x: 1 / Math.max(scale, 0.001), y: -1 / Math.max(scale, 0.001) }}
         >
-          <pixiText text={`Dist: ${snapInput}`} style={distanceLabelStyle()} />
+          <pixiText text={t('canvas.snapDistance', { value: snapInput })} style={distanceLabelStyle()} />
         </pixiContainer>
       )}
     </pixiContainer>

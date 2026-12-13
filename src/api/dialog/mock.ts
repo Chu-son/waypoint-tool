@@ -45,8 +45,9 @@ export class MockDialogAPI implements IDialogAPI {
     const yes = options?.labels?.yes ?? 'Yes';
     const no = options?.labels?.no ?? 'No';
     // window.confirm has two buttons: ask for Yes first, then for No (Cancel on the second means cancel).
-    if (window.confirm(`[Mock Choose]\n${message}\n\nOK: ${yes}\nCancel: ${no} / キャンセル`)) return 'yes';
-    return window.confirm(`[Mock Choose]\n「${no}」にしますか？\n\nOK: ${no}\nCancel: キャンセル`) ? 'no' : 'cancel';
+    // Browser development only (not shown in the app), so not translated.
+    if (window.confirm(`[Mock Choose]\n${message}\n\nOK: ${yes}\nCancel: ${no} / cancel`)) return 'yes';
+    return window.confirm(`[Mock Choose]\nChoose "${no}"?\n\nOK: ${no}\nCancel: cancel`) ? 'no' : 'cancel';
   }
 
   async message(message: string, options?: MessageDialogOptions): Promise<void> {
