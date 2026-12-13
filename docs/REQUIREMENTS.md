@@ -74,7 +74,7 @@
 4. `annotation_edit`: ベクターROI図形（Point, Line, Rect, Circle等）の描画・変形モード
 5. `custom_layer_edit`: ラスターマップのピクセル描画（直線、矩形、円、フリーハンドブラシ）モード
 6. `export_region_edit`: マップ切り出し領域の作成・バウンディングボックス変形モード
-7. `plugin_interaction`: プラグインからのキャンバス対話入力要求（Interactive Hints）処理モード
+7. `generator_input_edit`: 生成済みジェネレーターの座標の入力（POINT / POINTS / 矩形）をキャンバス上で動かす・置き直すモード（他のウェイポイント等には反応しない）
 8. `element_paste`: 特定属性（X, Y, Z, Yaw）の他ノードへの連続適用モード
 9. `measure`: 2点間・オブジェクト間の実寸距離計測モード
 10. `geo_map_align`: 背景地図（Geo Base Map）のドラッグによる位置合わせ（移動・回転）モード

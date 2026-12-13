@@ -166,8 +166,8 @@ export type AppModeState =
     }
   | { mode: 'export_region_edit' }
   | {
-      mode: 'plugin_interaction';
-      pluginId: string;
+      mode: 'generator_input_edit';
+      nodeId: string;
       inputKey: string;
     }
   | {
@@ -192,11 +192,20 @@ export type AppModeState =
 | **`annotation_edit`** | `subTool`: `point` \| `oriented_point` \| `line` \| `rect` \| `circle` \| `select`<br>`targetGroupId`: 所属グループID | アノテーションタブで編集開始 / サブツール選択 | ドラッグでベクターROI図形ラバーバンド描画、頂点ドラッグ変形 | アノテーション Inspector (`inspector` タブ強制) | 完了ボタン / 他ツール切替 / Esc (Tier 6) |
 | **`custom_layer_edit`**| `subTool`: `select` \| `rect` \| `circle` \| `freehand` \| `line` \| `polyline`<br>`targetLayerId`: 編集対象レイヤーID<br>`fillValue`: 占有値 (0〜255)<br>`brushSize`: ブラシ半径 | カスタムレイヤー編集開始 / サブツール選択 | 描画ツール：ドラッグで図形を描く（既存の図形の上でも描画になり、図形は選ばない。描き終えた図形も選ばない）。`select`：編集対象レイヤーの図形を選んで移動・変形し、空いた所のクリックで選択解除（ドラッグはパン）。どちらでも、編集対象以外の手描きレイヤーの図形には反応しない。`polyline`：クリックで頂点を足し、ダブルクリックか Enter で確定、Backspace で最後の頂点を取り消す（`useMapEditPolyline` がローカルに受け、グローバルの削除には届かない）。最初のクリックから確定までが 1 つのジェスチャー（Undo 1 回）で、確定前の下書きは Esc（Tier 3）・Undo・サブツールの切り替え・モードの終了で破棄する。下書きの間はポインタをキャプチャしない（キャプチャを失うとジェスチャーが中断されるため。中ボタンのパンも同様） | カスタムレイヤー Inspector (`inspector` タブ強制) | 完了ボタン / 他ツール切替 / Esc（図形を選んでいれば Tier 5 でその選択だけを外し、レイヤーは選んだまま。次の Esc で Tier 6） |
 | **`export_region_edit`**| なし | エクスポート矩形ツールクリック | ドラッグでエクスポート矩形領域の作成、バウンディングボックス変形 | エクスポート設定 Inspector | 完了 / 他ツール切替 / Esc (Tier 6) |
-| **`plugin_interaction`**| `pluginId`: 要求プラグインID<br>`inputKey`: 対話パラメータキー名 | 外部Pythonプラグインが `interaction_hint` を要求 | ヒントに応じたポインタ座標／方向／図形入力待ち | プラグイン対話入力パネル | 入力確定 / プラグイン中断 / Esc (Tier 6) |
+| **`generator_input_edit`**| `nodeId`: 入力を編集するジェネレーターのID<br>`inputKey`: 空いた所の押下で置き直す入力（`activeTool` は `generator_input`） | ジェネレーターの Inspector で、座標の入力（`point` / `points` / `point_list` / `rectangle`）の「キャンバスで編集」 | 対象ジェネレーターの座標の入力だけに反応する。入力を掴んでドラッグで移動（POINT は向きを保つ）、POINT の向きハンドルで向きを変更、矩形は角・回転ハンドル・内側のドラッグで変形・回転・平行移動、POINTS の点は右クリックで削除。空いた所の左押下で `inputKey` の入力を置き直す（POINT は押した位置に置きドラッグで向き、POINTS は点を追加、矩形はドラッグで描き直し）。パンは中ボタン。重なったウェイポイント・アノテーション・属性カードは選択も移動もしない（右クリックメニューも開かない）。入力の値はライブの `pluginInteractionData` だけを変え、保存値（`generator_params.interaction_data`）に入るのは Inspector の再生成のとき。ドラッグ中の Esc・ポインタの喪失はドラッグ開始前の値へ戻す。他のジェネレーターの入力・基準位置のマーカーは描かない | ジェネレーターの Inspector のまま（`nodes` 選択を保つ）。編集中の入力を枠で示し、保存値と違う入力に「未適用」を出す。基準位置の欄は出さない | 「完了」ボタン / `V` キー / 他ツール切替 / Esc（ドラッグ中は Tier 3 で開始前の値へ戻し、それ以外は Tier 5 を飛ばして Tier 6。ジェネレーターは選んだまま）/ 選択が対象ジェネレーター 1 つでなくなる・ジェネレーターが消える（ストアの購読で検知） |
 | **`element_paste`** | `field`: コピー対象 (`x`\|`y`\|`z`\|`yaw`)<br>`value`: コピー値<br>`coordSystem`: 座標系<br>`previewNodeId`: ホバー中ノードID | Inspector で要素コピーボタン押下 | ノードホバーで適用プレビュー表示、クリックで個別適用 | 貼り付け対象ノードの Inspector | 完了 / クリア操作 / Esc (Tier 6) |
 | **`measure`** | なし | `M` キー / TOOLS メジャーアイコンクリック | 2点クリックまたは2オブジェクトクリックで実寸距離[m]を計測、リアルタイム距離バッジ描画、アノテーション保存フラグ | 現在の選択に応じた表示 / 上部バナー | `V` キー / 完了 / Esc (Tier 6) |
 | **`geo_map_align`** | なし（`activeTool` は `geo_align`） | レイヤーパネルの Geo Base Map カードの「Align on canvas」 | 左ドラッグで背景地図を平行移動、Shift+左ドラッグで地図の原点まわりに回転（ドラッグ全体が Undo 1 回）。ウェイポイント等の選択・編集は受け付けない。地図の原点位置にマーカーを描画 | 現在の選択に応じた表示 | 「Done aligning」 / `V` キー / 他ツール切替 / Esc（ドラッグ中は Tier 3 で開始前の位置へ復元、その後 Tier 6） |
 | **`map_clip_edit`** | `layerId`: 使用領域を編集するマップレイヤーID（`activeTool` は `map_clip`） | レイヤーパネルのマップカード「Use Area」の「Draw on canvas」 | 空いた所を左ドラッグで使用領域を矩形で描画（既存の領域は置き換え）、Shift+左ドラッグで領域を追加、領域の 8 つのハンドルで大きさを変更（ドラッグ全体が Undo 1 回。クリックのみは何もしない）。対象マップは領域で切り抜かず全体を表示し、領域を半透明の枠で示す。ウェイポイント等の選択・編集は受け付けない | 現在の選択に応じた表示 | 「Done drawing」 / Use Area をオフ / `V` キー / 他ツール切替 / Esc（ドラッグ中は Tier 3 で開始前の領域へ復元、その後 Tier 6） |
+
+#### `generator_input_edit` のキー操作・Undo・再生成
+
+- **キー操作**: 対象ジェネレーターは編集の対象として選んだままにするので、選択に効くキー（`Delete` / `Backspace`、`Ctrl+X` / `Ctrl+V` / `Ctrl+D`）とメニューの「切り取り」「貼り付け」「複製」「選択項目の削除」はモード中は効かない。
+- **Undo / Redo**: 入力（`pluginInteractionData`）はプロジェクトの履歴に入らない。そのためモード中の `undo` / `redo`（ショートカット・メニューとも）は、入力編集だけの履歴（`pluginSlice.generatorInputUndo` / `generatorInputRedo`）を戻す・やり直す。キャンバスのドラッグ 1 回、または Inspector で 1 つの入力へ続けて打った値（間にドラッグを挟むまで）が 1 段。モードに入る・抜けるときに空にする（同じジェネレーターの別の入力へ切り替えるときは続ける）。プロジェクトの履歴を戻すと、まだ再生成していない入力が保存値で上書きされうるため、モード中は戻さない。
+- **完了とキャンセル**: キャンバス上部のバナー（`GeneratorInputEditOverlay`）と Inspector の「完了」、`Esc`（Tier 6）は入力を残して抜ける。バナーの「キャンセル」（`cancelGeneratorInputEdit`）は、モードに入ったときの入力（`generatorInputEditOrigin`。Undo と同じく別の入力への切り替えでは取り直さない）に戻してから抜ける。
+- **カーソルと他のオブジェクト**: カーソルはポインタの下の入力で決まる（点・矩形の中は `move`、向き・回転のハンドルは `grab`、矩形の角は画面上の対角線に沿ったリサイズ、何もない所は置き直しの `crosshair`）。React の再描画を避けるため、キャンバスの要素の `style.cursor` へ直接設定し、モードを抜けると外す。アノテーションのレイヤーはモード中 `interactiveChildren=false` にし、反応もポインタのカーソルも出さない。
+- **抜けたあとの入力**: `select` へ戻っても `pluginInteractionData` は消さない（Inspector の再生成で使う）。別のノードを選ぶと Inspector が保存値を読み直す。
+- **再生成**: 座標の入力が保存値と違う値で再生成したときは、ジェネレーターの `base_pose` を外し、基準位置を新しい出力の中心に戻す（一括移動で付いた基準位置は、置き直した出力にはもう合わないため）。同じ入力で再生成したときは保つ。
 
 ### 3.2 モード遷移の 4フェーズ同期ライフサイクルパイプライン
 
@@ -278,7 +287,7 @@ export type ActiveSelection =
 ```mermaid
 graph TD
     Start[Inspector 描画要求] --> CheckMode{プライマリモードが<br>特定Inspectorを要求するか?}
-    CheckMode -->|generator_add / plugin_interaction| PluginInspector[プラグイン・ジェネレータ設定パネル]
+    CheckMode -->|generator_add| PluginInspector[プラグイン・ジェネレータ設定パネル]
     CheckMode -->|custom_layer_edit| LayerEditInspector[カスタムレイヤー描画プロパティ]
     CheckMode -->|annotation_edit| AnnotEditInspector[アノテーション編集プロパティ]
     CheckMode -->|いいえ (select / waypoint_add)| CheckSelection{ActiveSelection.type}
@@ -291,7 +300,7 @@ graph TD
 
 この決定論的パイプラインにより、複数の要素が同時に Inspector の表示権を奪い合う競合（Race Condition）を完全に排除しています。
 
-**基準位置のマーカー**: Inspector がウェイポイントのグループ／ジェネレーター（`nodes` 選択の先頭がそれで、残りがすべてその子孫）か、アノテーションのグループ（`annotations` 選択が 1 つでグループ）を表示しているあいだだけ、キャンバスにその基準位置のマーカー（`BasePoseMarkerLayer`）を描きます。判定は `basePoseTarget`（`stores/groupMove.ts`）の 1 か所で、`generator_add` / `plugin_interaction` / `custom_layer_edit` / `annotation_edit` のように専用の Inspector を出すモードと、パイプラインの出力（`PipelineInspector`）では描きません。
+**基準位置のマーカー**: Inspector がウェイポイントのグループ／ジェネレーター（`nodes` 選択の先頭がそれで、残りがすべてその子孫）か、アノテーションのグループ（`annotations` 選択が 1 つでグループ）を表示しているあいだだけ、キャンバスにその基準位置のマーカー（`BasePoseMarkerLayer`）を描きます。判定は `basePoseTarget`（`stores/groupMove.ts`）の 1 か所で、`generator_add` / `custom_layer_edit` / `annotation_edit` のように専用の Inspector を出すモード、ジェネレーターの入力を編集する `generator_input_edit`（キャンバスで動かすのは入力で、基準位置ではない）、パイプラインの出力（`PipelineInspector`）では描きません。
 
 ---
 
@@ -353,6 +362,7 @@ flowchart TD
 5. **Tier 5: オブジェクト選択解除（Mutually Exclusive Selection Clear）**
    - 判定: `selection.type !== 'none'`。
    - 動作: `setSelection({ type: 'none' })` を呼び出し、ノードやアノテーションの選択を全解除します。
+   - 例外: 選択が編集の対象を兼ねるモードでは、選択を外さずに次の Tier へ進みます。`custom_layer_edit` は選んだ図形の選択だけを外し（レイヤーは選んだまま）、`generator_input_edit` は何も外しません（Tier 6 でモードを抜け、ジェネレーターは選んだまま）。
 6. **Tier 6: 特殊対話モードからの脱出（Mode Exit to Select）**
    - 判定: `appMode.mode !== 'select'`。
    - 動作: `transitionToMode({ mode: 'select' })` を呼び出し、安全にデフォルトの選択ツールモードへ復帰します。
@@ -405,9 +415,10 @@ stateDiagram-v2
         ・バウンディングボックスの四隅変形
     end note
 
-    note right of PluginInteractionMode
-        プラグインが要求する対話パラメータ配置
-        ・点列や特定矩形の指定
+    note right of GeneratorInputEditMode
+        生成済みジェネレーターの入力をキャンバスで編集
+        ・POINT / POINTS / 矩形の移動・向き・置き直し
+        ・他のウェイポイント等には反応しない
     end note
 
     note right of ElementPasteMode
@@ -429,8 +440,8 @@ stateDiagram-v2
     SelectMode --> ExportRegionEditMode : エクスポート領域ツール選択
     ExportRegionEditMode --> SelectMode : [V] キー / Esc (Tier 6)
 
-    GeneratorAddMode --> PluginInteractionMode : 対話ヒント要求
-    PluginInteractionMode --> SelectMode : 入力完了 / Esc (Tier 6)
+    SelectMode --> GeneratorInputEditMode : Inspector の「キャンバスで編集」
+    GeneratorInputEditMode --> SelectMode : 完了ボタン / [V] キー / Esc (Tier 6) / 選択の変更
 
     SelectMode --> ElementPasteMode : 右クリックメニュー「要素をコピー」
     ElementPasteMode --> SelectMode : 貼り付け完了 / Esc (Tier 6)
@@ -500,10 +511,12 @@ stateDiagram-v2
         ResizingRegion --> RegionIdle : Pointer Up (Commit) / Esc (Abort)
     }
 
-    state PluginInteractionMode {
-        [*] --> WaitingPluginInput
-        WaitingPluginInput --> InputtingGesture : Left Drag / Click
-        InputtingGesture --> WaitingPluginInput : Pointer Up (Submit Input) / Esc (Abort)
+    state GeneratorInputEditMode {
+        [*] --> InputIdle
+        InputIdle --> DraggingInput : Left Drag on an Input (move / turn / resize / rotate)
+        InputIdle --> PlacingInput : Left Press on Empty Space (place again / add / draw)
+        DraggingInput --> InputIdle : Pointer Up (Commit, one input-undo step) / Esc (Abort: value before the drag)
+        PlacingInput --> InputIdle : Pointer Up (Commit, one input-undo step) / Esc (Abort: value before the drag)
     }
 
     SelectMode --> WaypointAddMode : Press 'P' / Click Add Tool
@@ -516,8 +529,8 @@ stateDiagram-v2
     CustomLayerEditMode --> SelectMode : Switch Tool / Esc (Tier 6)
     SelectMode --> ExportRegionEditMode : Click Export Region Tool
     ExportRegionEditMode --> SelectMode : Switch Tool / Esc (Tier 6)
-    GeneratorAddMode --> PluginInteractionMode : Plugin Requests Interaction Hint
-    PluginInteractionMode --> SelectMode : Complete Input / Esc (Tier 6)
+    SelectMode --> GeneratorInputEditMode : Edit an Input on Canvas (Inspector)
+    GeneratorInputEditMode --> SelectMode : Done / Esc (Tier 6) / Selection Changed
     SelectMode --> ElementPasteMode : Copy Element (X/Y/Yaw)
     ElementPasteMode --> SelectMode : Esc (Tier 6) / Done
 ```
@@ -533,14 +546,14 @@ stateDiagram-v2
 | **`select`** | アノテーションツール選択 | **`annotation_edit`** | `subTool` 設定、アノテーション Inspector へ切替 |
 | **`select`** | カスタムレイヤー編集要求 | **`custom_layer_edit`**| レイヤーID設定、`isMapEditMode = true` |
 | **`select`** | エクスポート矩形ツール選択 | **`export_region_edit`**| `activeTool = 'add_export_region'` |
-| **`select`** / **`generator_add`** | プラグイン対話ヒント要求 | **`plugin_interaction`**| `pluginId` / `inputKey` 設定、対話パネル表示 |
+| **`select`** | ジェネレーターの Inspector で「キャンバスで編集」 | **`generator_input_edit`**| `nodeId` / `inputKey` 設定、ジェネレーターだけを選択、`activeTool = 'generator_input'`、入力編集の履歴を空に |
 | **`select`** | 要素コピー（X/Y/Yaw等） | **`element_paste`** | `elementCopyState` 格納、貼り付け待機 |
 | **`waypoint_add`** | `V` キー押下 / 配置完了 | **`select`** | `activeTool = 'select'`、スナップ入力破棄 |
 | **`generator_add`** | 配置完了 / `V` キー押下 | **`select`** | `activeTool = 'select'`、配置ノードを選択状態に設定 |
 | **`annotation_edit`** | 完了ボタン / ツール切替 (`V` 等) | **`select`** | `isAnnotationEditMode = false`、アノテーション選択維持 |
 | **`custom_layer_edit`**| 完了ボタン / ツール切替 (`V` 等) | **`select`** | `isMapEditMode = false`、ラスター画像確定 |
 | **`export_region_edit`**| 完了 / ツール切替 (`V` 等) | **`select`** | `activeTool = 'select'`、矩形領域確定 |
-| **`plugin_interaction`**| 入力確定 / プラグイン中断 | **`select`** | 対話データ送信、`activePluginId = null` |
+| **`generator_input_edit`**| 完了ボタン / `V` キー / 選択の変更 / ジェネレーターの削除 | **`select`** | 編集した入力（`pluginInteractionData`）を残す、入力編集の履歴を空に、ジェネレーターの選択を維持（選択の変更時はその選択） |
 | **`element_paste`** | 完了 / クリア操作 | **`select`** | `elementCopyState = null` |
 | 非 `select` モード | Escape (Tier 6 到達時) | **`select`** | モードを `select` に復帰、過渡状態破棄 |
 
@@ -725,6 +738,7 @@ graph TB
 | **`annotation_edit`** | `none` or `annotations` | ・描画カーソル (`crosshair`)<br>・ベクター図形の頂点ハンドル<br>・ドラッグで図形ラバーバンド描画 | ・Layers タブが自動選択<br>・アノテーションツリーがアクティブ | ・**`AnnotationInspector`**<br>（図形タイプ、線幅、塗り色、頂点リスト） | ・モード: `Annotation Edit`<br>・サブツール: `Rect / Line / Point` | ①描画ジェスチャー破棄<br>②図形の選択解除（レイヤーは選んだまま）<br>③`select`復帰 |
 | **`custom_layer_edit`**| `layers`（手描きレイヤー 1 つ） | ・ブラシカーソル（円/矩形）<br>・描画プレビューオーバーレイ | ・Layers タブが自動選択<br>・対象カスタムレイヤーが選択 | ・**`CustomLayerInspector`**<br>（FillValue: 0黒/255白、ブラシサイズ、消しゴム） | ・モード: `Custom Layer Edit`<br>・描画値: `Obstacle / Free` | ①描画ジェスチャー破棄<br>②選択解除<br>③`select`復帰 |
 | **`generator_add`** | `none` or `nodes` | ・プラグインプレビュー点列のオーバーレイ描画 | ・Objects タブ表示 | ・**`PluginParamsPanel`**<br>（プラグイン引数入力UI、実行ボタン） | ・モード: `Generator Add`<br>・プラグイン名表示 | `select` モードへ復帰<br>(Tier 6) |
+| **`generator_input_edit`** | `nodes`（対象ジェネレーター 1 つ） | ・対象ジェネレーターの座標の入力だけを描く（編集中の入力をはっきり、他の入力は薄く）<br>・POINT（と向きを持つ POINTS の点）に向きハンドル<br>・ウェイポイント・アノテーション・属性カードは押しても反応しない<br>・基準位置のマーカーは描かない | ・ジェネレーターの行を選択表示 | ・**`GeneratorNodePanel`**<br>（編集中の入力を枠で示し「完了」ボタン、保存値と違う入力に「未適用」、基準位置の欄は出さない） | ・モード: `ジェネレーターの入力を編集`<br>・ヒント: 入力のドラッグ／置き直し／右クリックで削除／中ボタンでパン | ①入力のドラッグ中ならドラッグ前の値へ戻す<br>②`select`復帰（ジェネレーターは選んだまま） |
 | **`export_region_edit`**| (領域選択中) | ・エクスポート矩形領域のバウンディングボックスと四隅ハンドル | ・Layers タブのエクスポート領域リストがハイライト | ・エクスポート領域のプロパティ（出力解像度、範囲サイズ） | ・モード: `Export Region Edit` | 矩形変形中止 → `select` 復帰 |
 
 ---

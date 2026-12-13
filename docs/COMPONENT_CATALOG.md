@@ -43,6 +43,9 @@
 - **`AnnotationEditOverlay`** ([`src/components/ui/overlays/AnnotationEditOverlay.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/AnnotationEditOverlay.tsx))
   - **概要**: アノテーションオブジェクト（Point, OrientedPoint, Line, Rect, Circle）の配置・編集モード時にキャンバス上部に表示されるフローティングアクションバナー（サブツール・カラー選択・削除・完了）。
   - **主要Props**: なし
+- **`GeneratorInputEditOverlay`** ([`src/components/ui/overlays/GeneratorInputEditOverlay.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/GeneratorInputEditOverlay.tsx))
+  - **概要**: ジェネレーターの入力をキャンバスで編集するモード（`generator_input_edit`）のあいだ、キャンバス上部に出すフローティングアクションバナー（`FloatingActionBanner`）。置き直す入力の名前、未適用（再生成待ち）の表示、「キャンセル」（編集を始める前の入力に戻して終了）と「完了」（入力を残して終了）。
+  - **主要Props**: なし
 - **`MapEditOverlay`** ([`src/components/ui/overlays/MapEditOverlay.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/overlays/MapEditOverlay.tsx))
   - **概要**: マップ編集モード時にキャンバス上部に表示されるフローティングアクションバナー（選択・直線・矩形・円形・ブラシのサブツール切り替え、塗りつぶし値設定、ブラシサイズ、削除、完了）。
   - **主要Props**: なし
@@ -244,7 +247,7 @@
   - **主要Props**: `pluginId`
 - **`PluginInputEditor`** ([`src/components/ui/plugins/PluginInputEditor.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/plugins/PluginInputEditor.tsx))
   - **概要**: プラグインが必要とする入力（座標 `point`、点群 `points`、領域 `rectangle`、参照 `waypoint`、アノテーション `annotation`、カスタムレイヤー `custom_layer`）の定義・編集エディタ。
-  - **主要Props**: `inputDef`, `value`, `onChange`
+  - **主要Props**: `inputDef`, `value`, `onChange`, `canvasEdit?`（`{ active, onToggle }`。渡すと「キャンバスで編集」／「完了」ボタンを出す。生成済みジェネレーターの座標の入力で使う）, `unapplied?`（保存済みの入力と違うときに「未適用（再生成で反映）」を出す）
 - **`ExportModal`** / **`ExportMapsModal`** ([`src/components/ui/modals/ExportModal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/modals/ExportModal.tsx))
   - **概要**: Handlebars/Jinja テンプレートによる Waypoint エクスポート画面、および切り出しマップ画像の単体エクスポートモーダル。`ExportModal` の編集はドラフトとして保持され、「保存のみ」「保存してエクスポート」でのみプロジェクトへ反映（キャンセル/Esc で破棄）。マップ出力の項目にはレイヤー表示セット、ウェイポイント出力の項目には抑制セットの選択欄（どちらも共通の `ExportSetField`）があり、未選択なら現在の表示状態・抑制状態で出力する。抑制セットはツリーを変えずに仮のノードへ当てて出力し、番号はそのセットのルートで詰める。セットごとの一覧はバックエンドへ `waypoint_variants` として 1 回だけ渡し、項目は `waypoint_variant` の添字で選ぶ。パスパターンでは `{{set}}`（項目のセット名。未選択は `current`）が使える。参照先のセットが削除されている項目や、同じパスに書き込むウェイポイント項目があるときはエクスポートしない。マップ出力の項目には、マップ一覧ファイル（map_list.txt）の出力と既存ファイルの扱い（重複を除いて追記／競合設定に従う）を選ぶ欄（`ExportMapListField`）もあり、同じフォルダに出る項目をまたいで 1 つの一覧にまとめる。ファイル名・バックアップ名の日時は画面を開いた時刻（出力ツリープレビュー右上の「基準時刻」と更新ボタンで取り直せる）。
   - **構成**: 左の出力ツリーと追加ボタンは `ExportTreePane`、右の項目設定は `ExportItemInspector`（その中の出力パス入力と変数チップは `ExportPathFields`）。どちらも `memo` で、`useExportPlan` は渡すハンドラーを `useStableCallback` で固定している。ツリーのファイル行は値だけを props に取る `memo` の行で、key は項目 ID と出力の種類（マップ一覧はパス）なので、パスの入力中も行が作り直されない。
@@ -348,7 +351,7 @@
 4. **`FootprintLayer`**: ロボット形状フットプリント表示
 5. **`AnnotationLayer`**: アノテーション図形（Point, Line, Rect, Circle等）
 6. **`WaypointLayer`**: 属性カードの引き出し線、ウェイポイント矢印マーカーと回転ハンドル、番号の札、属性カード（この順に背面から。選択中とホバー中の引き出し線は最前面）
-7. **`PluginLayer`**: プラグイン自動生成プレビューおよび Interaction Hints 視覚補助
+7. **`PluginLayer`**: プラグイン自動生成プレビューおよび Interaction Hints 視覚補助。`generator_input_edit` 中は対象のジェネレーターの入力だけを描き（編集中の入力は不透明、他は半透明）、向きを持つ点に向きのハンドルを付ける
 8. **`ExportRegionLayer`**: マップ切り出しエクスポート枠
 9. **`SnappingGuideLayer`**: 直交スナップガイド線および数値入力 HUD（最前面）
 10. **`GeoAlignMarkerLayer`**: 背景地図の位置合わせ中だけ、地図の原点位置と東方向のマーカーを描画
@@ -357,8 +360,8 @@
 
 ### Canvas 補助モジュール (`src/components/canvas/`)
 - **`MapLayerSprite`** (`MapLayerSprite.tsx`): 占有格子画像 1 枚を ROS 原点に合わせて描画し、占有ハイライトフィルタを適用。マップインスタンスに使用領域（`clip`）があるときは、ワールド座標の矩形和集合を Pixi マスク（`utils/clipMask.ts`）として適用する。
-- **Hooks** (`canvas/hooks/`): `useTileTextures`（背景地図タイルの取得要求とテクスチャ共有キャッシュ）, `useGeoMapAlign`（背景地図のドラッグ位置合わせ）, `useMapClipEdit`（マップの使用領域のドラッグ描画・ハンドルでのリサイズ）, `useAttributeCardDrag`（属性カードのドラッグ）, `useProgressiveCards`（属性カードを 1 フレームに数十枚ずつ描く。1 歩ぶんの計算は `utils/progressiveCards.ts`）, `useWindowSize`, `useCanvasTheme`（背景色・テーマ解決）, `useBlendedPreview`（エクスポート／占有プレビューのブレンド画像取得。バックエンドが返す RGBA のバイト列から直接テクスチャを作る。要求に増える番号を付けて古い計算を打ち切らせ、設定 `enableBlendCache` に応じて手描きレイヤーの `RasterCache` とバックエンドの `DecodeCache` を持つ・手放す）, `useSnapping`, `useAnnotationEdit`, `useMapEdit*`（ツール別編集）, `useMapEditDrawGesture`（図形の描画 4 種に共通の開始・確定。小さすぎる図形は取り消し、自動作成したレイヤーも消す）, `useHistoryGesture`（ジェスチャーを履歴トランザクションで包む。`begin({ onAbort })` / `end` / `cancel`。中断とアンマウントでは開始前の状態に戻す）
-- **純粋関数** (`canvas/utils/`): `viewport`（screen⇔world 変換・フィット・ズーム）, `hitTest`（矩形入力ハンドル判定・計測スナップ）, `canvasTheme`（フォールバックグリッド配色）, `attributeCardLayout`（属性カードを重ならないように配置）, `attributeCardContent`（属性カードの中身: 見出しと、入れ子を展開した行の一覧。上限の適用）, `attributeCardArrange`（カード内のテキスト・札・縦線の位置。文字の幅は引数で受け取る）, `waypointSpacing`（ウェイポイントの最近傍距離の中央値。カードの詳しさ `auto` の判定に使う）, `tileCache`（タイルの同時取得数制限・LRU・失敗時の再試行間隔）
+- **Hooks** (`canvas/hooks/`): `useTileTextures`（背景地図タイルの取得要求とテクスチャ共有キャッシュ）, `useGeoMapAlign`（背景地図のドラッグ位置合わせ）, `useMapClipEdit`（マップの使用領域のドラッグ描画・ハンドルでのリサイズ）, `useAttributeCardDrag`（属性カードのドラッグ）, `useProgressiveCards`（属性カードを 1 フレームに数十枚ずつ描く。1 歩ぶんの計算は `utils/progressiveCards.ts`）, `useWindowSize`, `useCanvasTheme`（背景色・テーマ解決）, `useBlendedPreview`（エクスポート／占有プレビューのブレンド画像取得。バックエンドが返す RGBA のバイト列から直接テクスチャを作る。要求に増える番号を付けて古い計算を打ち切らせ、設定 `enableBlendCache` に応じて手描きレイヤーの `RasterCache` とバックエンドの `DecodeCache` を持つ・手放す）, `useSnapping`, `useAnnotationEdit`, `useMapEdit*`（ツール別編集）, `useMapEditDrawGesture`（図形の描画 4 種に共通の開始・確定。小さすぎる図形は取り消し、自動作成したレイヤーも消す）, `useHistoryGesture`（ジェスチャーを履歴トランザクションで包む。`begin({ onAbort })` / `end` / `cancel`。中断とアンマウントでは開始前の状態に戻す）, `usePluginInputEdit`（プラグインの座標の入力のドラッグ: 点の移動・向き、点のリストへの追加・移動・削除、矩形の描画・移動・リサイズ・回転。`grab` / `place` / `update` / `end` / `abort`。`generator_input_edit` 中の確定は入力編集専用の Undo に記録する）
+- **純粋関数** (`canvas/utils/`): `viewport`（screen⇔world 変換・フィット・ズーム）, `hitTest`（矩形入力ハンドル判定・プラグインの座標の入力の判定 `hitTestPluginInputs` とその上のカーソル `pluginInputCursor`・計測スナップ）, `pluginInputGeometry`（点・矩形の入力の型判定と、移動・向き・リサイズ・回転の計算、矩形の角のリサイズカーソル `rectCornerCursor`）, `canvasTheme`（フォールバックグリッド配色）, `attributeCardLayout`（属性カードを重ならないように配置）, `attributeCardContent`（属性カードの中身: 見出しと、入れ子を展開した行の一覧。上限の適用）, `attributeCardArrange`（カード内のテキスト・札・縦線の位置。文字の幅は引数で受け取る）, `waypointSpacing`（ウェイポイントの最近傍距離の中央値。カードの詳しさ `auto` の判定に使う）, `tileCache`（タイルの同時取得数制限・LRU・失敗時の再試行間隔）
 
 ### Canvas レイヤー & フィルター群 (`src/components/canvas/`)
 - **`OccupancyHighlightFilter`** ([`src/components/canvas/filters/OccupancyHighlightFilter.ts`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/filters/OccupancyHighlightFilter.ts))
@@ -388,7 +391,7 @@
 - **`GridLayer`** ([`src/components/canvas/layers/GridLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/GridLayer.tsx))
   - **概要**: 1m メッシュなどのワールドグリッド線の描画。
 - **`PluginLayer`** ([`src/components/canvas/layers/PluginLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/PluginLayer.tsx))
-  - **概要**: プラグインの自動生成プレビュー結果および Interaction Hints 補助視覚要素の描画。
+  - **概要**: プラグインの自動生成プレビュー結果および Interaction Hints 補助視覚要素の描画。ジェネレーターの入力の編集中（`generator_input_edit`）は、そのジェネレーターの入力だけを描き、向きを持つ点には向きのハンドル（`headingHandlePosition`）を描く。
 - **`SnappingGuideLayer`** ([`src/components/canvas/layers/SnappingGuideLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/SnappingGuideLayer.tsx))
   - **概要**: Waypoint 追加・移動時の直交スナップガイド線および数値スナップインジケーター描画。
 - **`ExportRegionLayer`** ([`src/components/canvas/layers/ExportRegionLayer.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/canvas/layers/ExportRegionLayer.tsx))
@@ -421,6 +424,9 @@
 - **`groupMove`** ([`src/stores/groupMove.ts`](file:///home/chuson/develop/waypoint-tool/src/stores/groupMove.ts))
   - **概要**: ウェイポイントのグループ／ジェネレーター、アノテーションのグループの一括移動。同じプラグイン実行の出力（ジェネレーター・アノテーショングループ・プラグインレイヤー）も一緒に動かすため、スライスをまたぐ処理としてスライスの外に置く。スライスの `transformNodeGroup` / `transformAnnotationGroup` / `clearNodeBasePose` / `clearAnnotationBasePose` はここへ委ねる。
   - **主要関数**: `planGroupMove`（移動後の状態を返す純関数）, `commitGroupMove` / `commitClearBasePose`（履歴 1 回で反映）, `groupMoveScope`（一緒に動く範囲）, `effectiveBasePose`, `basePoseTarget`（Inspector とマーカーが対象にするグループ）
+- **`generatorInputEdit`** ([`src/stores/generatorInputEdit.ts`](file:///home/chuson/develop/waypoint-tool/src/stores/generatorInputEdit.ts))
+  - **概要**: ジェネレーターの入力をキャンバスで編集するモード（`generator_input_edit`）の対象の判定。
+  - **主要関数**: `editableGeneratorInputs`（キャンバスで編集できる座標の入力。パイプラインの出力でなく、プラグインが読み込まれているジェネレーターだけ）, `generatorInputEditTarget`（モード中で、そのジェネレーターだけが選ばれ、入力が編集できるときの対象。それ以外は `null` で、`appStore` の購読がモードを終える）
 - **`conditionalStyles`** ([`src/utils/conditionalStyles.ts`](file:///home/chuson/develop/waypoint-tool/src/utils/conditionalStyles.ts))
   - **概要**: マップ要素（Waypoint, Path, Footprint, Annotation）の属性・オプション値を評価し、オーバーレイスタイルをカスケーディング合成・描画する純粋関数群。プロパティパスは `options.navigation.is_through_point` のように `object` フィールドまで辿れる。条件ツリーは rule / group に加え、list の要素・map の値へサブ条件を適用する `collection`（`any` / `all` / `none`、サブ条件は要素からの相対パス）を評価する。
   - **主要関数**: `resolveWaypointConditionalStyle`, `resolvePathConditionalStyle`, `resolveFootprintConditionalStyle`, `resolveAnnotationConditionalStyle`, `evaluateConditionGroup`, `drawDashedLine`, `parseColorSafe`
