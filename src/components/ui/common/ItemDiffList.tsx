@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/messages/ja';
 import type { DiffLine } from '../../../utils/diff/lineDiff';
 import type { ItemDiffStatus } from '../../../utils/diff/itemDiff';
 import { Button } from './Button';
@@ -30,11 +32,11 @@ interface ItemDiffListProps {
   className?: string;
 }
 
-const DEFAULT_STATUS_LABELS: Record<ItemDiffStatus, string> = {
-  added: 'New',
-  changed: 'Changed',
-  removed: 'Only here',
-  unchanged: 'Same',
+const DEFAULT_STATUS_LABELS: Record<ItemDiffStatus, MessageKey> = {
+  added: 'itemDiff.status.added',
+  changed: 'itemDiff.status.changed',
+  removed: 'itemDiff.status.removed',
+  unchanged: 'itemDiff.status.unchanged',
 };
 
 const STATUS_STYLES: Record<ItemDiffStatus, string> = {
@@ -51,7 +53,8 @@ const STATUS_STYLES: Record<ItemDiffStatus, string> = {
 export function ItemDiffList({ rows, accepted, onChange, statusLabels, className }: ItemDiffListProps) {
   const [showUnchanged, setShowUnchanged] = useState(false);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const labels = { ...DEFAULT_STATUS_LABELS, ...statusLabels };
+  const t = useT();
+  const labelOf = (status: ItemDiffStatus) => statusLabels?.[status] ?? t(DEFAULT_STATUS_LABELS[status]);
 
   const selectable = rows.filter((r) => r.status !== 'unchanged');
   const unchangedCount = rows.length - selectable.length;
@@ -70,13 +73,16 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
     setExpanded(next);
   };
 
-  if (rows.length === 0) return <EmptyState message="There is nothing to compare." />;
+  if (rows.length === 0) return <EmptyState message={t('itemDiff.nothingToCompare')} />;
 
   return (
     <div className={cn('space-y-2', className)}>
       <div className="flex items-center justify-between gap-2 text-caption text-text-muted">
         <span>
-          {selectable.filter((r) => accepted.has(r.id)).length} of {selectable.length} selected
+          {t('itemDiff.selectedCount', {
+            selected: selectable.filter((r) => accepted.has(r.id)).length,
+            total: selectable.length,
+          })}
         </span>
         <div className="flex items-center gap-1">
           <Button
@@ -85,21 +91,21 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
             onClick={() => onChange(new Set(selectable.map((r) => r.id)))}
             disabled={selectable.length === 0}
           >
-            Select all
+            {t('common.selectAll')}
           </Button>
           <Button variant="ghost" size="xs" onClick={() => onChange(new Set())} disabled={accepted.size === 0}>
-            Clear
+            {t('common.clear')}
           </Button>
           {unchangedCount > 0 && (
             <Button variant="ghost" size="xs" onClick={() => setShowUnchanged(!showUnchanged)}>
-              {showUnchanged ? 'Hide' : 'Show'} {unchangedCount} unchanged
+              {t(showUnchanged ? 'itemDiff.hideUnchanged' : 'itemDiff.showUnchanged', { count: unchangedCount })}
             </Button>
           )}
         </div>
       </div>
 
       {visible.length === 0 ? (
-        <EmptyState message="No differences. Everything is already the same here." />
+        <EmptyState message={t('itemDiff.noDifferences')} />
       ) : (
         <ul className="space-y-1.5">
           {visible.map((row) => {
@@ -112,7 +118,7 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
                     checked={accepted.has(row.id)}
                     disabled={row.status === 'unchanged'}
                     onChange={(e) => toggle(row.id, e.target.checked)}
-                    aria-label={row.actionLabel ?? `Import ${row.label}`}
+                    aria-label={row.actionLabel ?? t('itemDiff.import', { label: row.label })}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-semibold text-text-base">{row.label}</p>
@@ -124,7 +130,7 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
                       STATUS_STYLES[row.status],
                     )}
                   >
-                    {labels[row.status]}
+                    {labelOf(row.status)}
                   </span>
                   {canExpand && (
                     <Button
@@ -132,8 +138,10 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
                       size="icon-xs"
                       onClick={() => toggleExpanded(row.id)}
                       aria-expanded={isOpen}
-                      aria-label={`${isOpen ? 'Hide' : 'Show'} changes of ${row.label}`}
-                      title={isOpen ? 'Hide changes' : 'Show changes'}
+                      aria-label={t(isOpen ? 'itemDiff.hideChangesOf' : 'itemDiff.showChangesOf', {
+                        label: row.label,
+                      })}
+                      title={t(isOpen ? 'itemDiff.hideChanges' : 'itemDiff.showChanges')}
                     >
                       {isOpen ? <ChevronDown className="size-icon-sm" /> : <ChevronRight className="size-icon-sm" />}
                     </Button>
@@ -141,7 +149,7 @@ export function ItemDiffList({ rows, accepted, onChange, statusLabels, className
                 </div>
                 {isOpen && canExpand && (
                   <div className="border-t border-border-base p-2">
-                    <TextDiffView lines={row.lines!} aria-label={`Changes of ${row.label}`} />
+                    <TextDiffView lines={row.lines!} aria-label={t('itemDiff.changesOf', { label: row.label })} />
                   </div>
                 )}
               </li>

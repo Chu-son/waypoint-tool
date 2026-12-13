@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from './Button';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 export interface FloatingBannerAction {
   label: string;
@@ -23,6 +24,7 @@ export interface FloatingActionBannerProps {
 
 export const FloatingActionBanner = React.forwardRef<HTMLDivElement, FloatingActionBannerProps>(
   ({ icon, title, subtitle, valueDisplay, statusText, actions, className = '' }, ref) => {
+    const t = useT();
     return (
       <div
         ref={ref}
@@ -45,7 +47,9 @@ export const FloatingActionBanner = React.forwardRef<HTMLDivElement, FloatingAct
             )}
             {valueDisplay !== undefined && (
               <div className="font-mono text-text-base font-bold truncate">
-                値: {typeof valueDisplay === 'number' ? valueDisplay.toFixed(4) : valueDisplay}
+                {t('common.value', {
+                  value: typeof valueDisplay === 'number' ? valueDisplay.toFixed(4) : valueDisplay,
+                })}
               </div>
             )}
           </div>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useAppStore } from '../../../stores/appStore';
 import { Loader2 } from 'lucide-react';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 interface LoadingOverlayProps {
   className?: string;
@@ -12,6 +13,7 @@ interface LoadingOverlayProps {
 const ELAPSED_VISIBLE_AFTER_SECONDS = 3;
 
 const ElapsedTime: React.FC<{ since: number }> = ({ since }) => {
+  const t = useT();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -21,7 +23,7 @@ const ElapsedTime: React.FC<{ since: number }> = ({ since }) => {
 
   const seconds = Math.floor((now - since) / 1000);
   if (seconds < ELAPSED_VISIBLE_AFTER_SECONDS) return null;
-  return <div className="text-caption text-text-muted tabular-nums">{seconds} 秒経過</div>;
+  return <div className="text-caption text-text-muted tabular-nums">{t('loading.elapsed', { seconds })}</div>;
 };
 
 /**

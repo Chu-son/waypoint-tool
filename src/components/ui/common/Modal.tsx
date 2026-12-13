@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { Panel } from './Panel';
 import { modalStack } from './modalStack';
 
@@ -86,6 +87,7 @@ export interface ModalHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function ModalHeader({ className, onClose, icon, title, children, ...props }: ModalHeaderProps) {
+  const t = useT();
   return (
     <div
       className={cn(
@@ -102,7 +104,7 @@ export function ModalHeader({ className, onClose, icon, title, children, ...prop
         <button
           onClick={onClose}
           className="text-text-muted hover:text-text-base hover:bg-surface-hover p-1.5 rounded-button transition-all shrink-0 ml-2"
-          aria-label="Close"
+          aria-label={t('common.close')}
         >
           <X className="size-icon-lg" />
         </button>

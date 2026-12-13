@@ -1,6 +1,7 @@
 import { Input } from './Input';
 import { Button } from './Button';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 interface BrowseInputProps {
   value: string;
@@ -33,6 +34,7 @@ export function BrowseInput({
   inputClassName,
   buttonClassName,
 }: BrowseInputProps) {
+  const t = useT();
   const handleBrowse = async () => {
     if (onBrowseClick) {
       onBrowseClick();
@@ -75,7 +77,7 @@ export function BrowseInput({
         onClick={handleBrowse}
         className={cn(isSm ? 'h-control-sm px-2.5 text-label' : 'h-control px-4 shrink-0 text-body', buttonClassName)}
       >
-        Browse
+        {t('common.browse')}
       </Button>
     </div>
   );

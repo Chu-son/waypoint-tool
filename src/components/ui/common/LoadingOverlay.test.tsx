@@ -7,7 +7,7 @@ import { useAppStore } from '../../../stores/appStore';
 
 describe('LoadingOverlay & BackgroundLoadingBadge', () => {
   beforeEach(() => {
-    useAppStore.setState({ activeLoadingTasks: {} });
+    useAppStore.setState({ activeLoadingTasks: {}, language: 'system' });
   });
 
   it('LoadingOverlay renders nothing when activeLoadingTasks is empty', () => {
@@ -69,7 +69,24 @@ describe('LoadingOverlay & BackgroundLoadingBadge', () => {
       });
       render(<LoadingOverlay />);
 
-      expect(screen.queryByText(/秒経過/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/elapsed/)).not.toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(screen.getByText('5s elapsed')).toBeInTheDocument();
+    });
+
+    it('is shown in Japanese when the interface language is Japanese', () => {
+      vi.useFakeTimers();
+      useAppStore.setState({
+        language: 'ja',
+        activeLoadingTasks: {
+          'task-1': { id: 'task-1', message: 'エクスポートを実行中...', blocking: true, createdAt: Date.now() },
+        },
+      });
+      render(<LoadingOverlay />);
 
       act(() => {
         vi.advanceTimersByTime(5000);

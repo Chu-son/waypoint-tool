@@ -27,7 +27,7 @@ describe('FloatingActionBanner', () => {
 
     expect(screen.getByText('TEST MODE')).toBeInTheDocument();
     expect(screen.getByText('(World)')).toBeInTheDocument();
-    expect(screen.getByText('値: 12.3456')).toBeInTheDocument();
+    expect(screen.getByText('Value: 12.3456')).toBeInTheDocument();
     expect(screen.getByText('Target Active')).toBeInTheDocument();
 
     const applyBtn = screen.getByRole('button', { name: /Apply/ });

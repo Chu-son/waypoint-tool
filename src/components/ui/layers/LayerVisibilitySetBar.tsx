@@ -1,13 +1,8 @@
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { differsFromSet, undecidedLayerIds } from '../../../utils/layerVisibilitySets';
 import { NamedSetBar } from '../common/NamedSetBar';
-
-const TEXTS = {
-  selectLabel: 'Layer visibility set',
-  stateNoun: 'display',
-  confirmDelete: (name: string) => `表示セット「${name}」を削除しますか？`,
-};
 
 /**
  * Chooses among saved layer visibility sets: named on/off snapshots of the layer stack. Picking a
@@ -15,6 +10,7 @@ const TEXTS = {
  * set in use has been changed by hand ("modified").
  */
 export function LayerVisibilitySetBar() {
+  const t = useT();
   const { sets, activeId, mapLayers, customLayers, rootLayerIds, layerGroups } = useAppStore(
     useShallow((state) => ({
       sets: state.layerVisibilitySets,
@@ -37,10 +33,14 @@ export function LayerVisibilitySetBar() {
     <NamedSetBar
       sets={sets}
       activeId={activeId}
-      texts={TEXTS}
+      texts={{
+        selectLabel: t('layerSet.select'),
+        stateNoun: t('layerSet.noun'),
+        confirmDelete: (name) => t('layerSet.confirmDelete', { name }),
+      }}
       labelOf={(set) => {
-        if (undecidedLayerIds(set, stack).length > 0) return `${set.name} (needs update)`;
-        if (set.id === activeId && differsFromSet(set, stack)) return `${set.name} (modified)`;
+        if (undecidedLayerIds(set, stack).length > 0) return t('namedSet.needsUpdate', { name: set.name });
+        if (set.id === activeId && differsFromSet(set, stack)) return t('namedSet.modified', { name: set.name });
         return set.name;
       }}
       onApply={(id) => store().applyLayerVisibilitySet(id)}
@@ -51,8 +51,8 @@ export function LayerVisibilitySetBar() {
       undecidedWarning={
         activeUndecided.length > 0
           ? {
-              title: `${activeUndecided.length} layer(s) not in this set`,
-              body: 'Layers added after the set was saved keep their current visibility when it is applied. Update the set to include them.',
+              title: t('layerSet.undecidedTitle', { count: activeUndecided.length }),
+              body: t('layerSet.undecidedBody'),
             }
           : null
       }

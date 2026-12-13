@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { ChevronRight, ChevronDown, Copy, Check, Search, Code2 } from 'lucide-react';
 import { Button } from './Button';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 interface PluginDataViewerProps {
   data: any;
@@ -100,12 +101,8 @@ function JsonNode({
   );
 }
 
-export function PluginDataViewer({
-  data,
-  title = 'Plugin Internal Data (plugin_data)',
-  className,
-  defaultExpanded = true,
-}: PluginDataViewerProps) {
+export function PluginDataViewer({ data, title, className, defaultExpanded = true }: PluginDataViewerProps) {
+  const t = useT();
   const [searchTerm, setSearchTerm] = useState('');
   const [copied, setCopied] = useState(false);
   const [isSectionOpen, setIsSectionOpen] = useState(defaultExpanded);
@@ -118,7 +115,7 @@ export function PluginDataViewer({
           className,
         )}
       >
-        プラグイン内部データ (plugin_data) はありません。
+        {t('pluginData.empty')}
       </div>
     );
   }
@@ -138,7 +135,7 @@ export function PluginDataViewer({
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <Code2 className="size-icon-sm text-primary-text shrink-0" />
-          <span className="text-label font-bold text-text-base truncate">{title}</span>
+          <span className="text-label font-bold text-text-base truncate">{title ?? t('pluginData.title')}</span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -147,14 +144,16 @@ export function PluginDataViewer({
             size="sm"
             onClick={handleCopy}
             className="h-6 px-1.5 text-caption gap-1 text-text-muted hover:text-text-base"
-            title="JSONをクリップボードにコピー"
+            title={t('pluginData.copy')}
           >
             {copied ? <Check className="size-icon-sm text-status-success" /> : <Copy className="size-icon-sm" />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
+            <span>{t(copied ? 'common.copied' : 'common.copy')}</span>
           </Button>
 
           <button
             onClick={() => setIsSectionOpen(!isSectionOpen)}
+            aria-label={t('pluginData.toggle')}
+            aria-expanded={isSectionOpen}
             className="p-1 hover:bg-surface-hover rounded-row text-text-muted"
           >
             {isSectionOpen ? <ChevronDown className="size-icon-sm" /> : <ChevronRight className="size-icon-sm" />}
@@ -170,7 +169,7 @@ export function PluginDataViewer({
             <Search className="size-icon-sm absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted/60" />
             <input
               type="text"
-              placeholder="Filter keys or values..."
+              placeholder={t('pluginData.filter')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-surface-base border border-border-base rounded-group pl-7 pr-2 py-1 text-label text-text-base placeholder:text-text-muted/40 focus:outline-none focus:border-primary-base/70"

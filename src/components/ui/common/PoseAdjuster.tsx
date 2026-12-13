@@ -3,6 +3,8 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move, RotateCcw, RotateCw } from 'lucide-react';
 import { Button } from './Button';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/messages/ja';
 import { useEditSession, type EditBoundary } from './useEditSession';
 
 /** A relative pose change in world axes: +X right, +Y up, +yaw counter-clockwise. */
@@ -22,10 +24,10 @@ interface PoseAdjusterProps extends EditBoundary {
 }
 
 const STEP_PRESETS = [
-  { id: 'coarse', label: 'Coarse', move: 1, rotate: 15 },
-  { id: 'normal', label: 'Normal', move: 0.1, rotate: 1 },
-  { id: 'fine', label: 'Fine', move: 0.01, rotate: 0.1 },
-] as const;
+  { id: 'coarse', label: 'pose.step.coarse', move: 1, rotate: 15 },
+  { id: 'normal', label: 'pose.step.normal', move: 0.1, rotate: 1 },
+  { id: 'fine', label: 'pose.step.fine', move: 0.01, rotate: 0.1 },
+] as const satisfies readonly { id: string; label: MessageKey; move: number; rotate: number }[];
 
 const HOLD_DELAY_MS = 400;
 const REPEAT_INTERVAL_MS = 60;
@@ -52,6 +54,7 @@ function tidy(value: number): number {
  * Shift multiplies the step by 10 and Alt divides it by 10.
  */
 export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: PoseAdjusterProps) {
+  const t = useT();
   const [presetId, setPresetId] = useState<(typeof STEP_PRESETS)[number]['id']>('normal');
   const preset = STEP_PRESETS.find((p) => p.id === presetId) ?? STEP_PRESETS[1];
 
@@ -173,7 +176,7 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
   return (
     <div
       role="group"
-      aria-label="Pose adjuster"
+      aria-label={t('pose.adjuster')}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
@@ -183,7 +186,7 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
         className,
       )}
     >
-      <div role="group" aria-label="Step size" className="grid grid-cols-3 gap-1">
+      <div role="group" aria-label={t('pose.stepSize')} className="grid grid-cols-3 gap-1">
         {STEP_PRESETS.map((p) => (
           <Button
             key={p.id}
@@ -192,34 +195,30 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
             variant={p.id === presetId ? 'primary' : 'secondary'}
             className="h-auto flex-col gap-0 px-1 py-0.5 text-caption leading-tight"
             aria-pressed={p.id === presetId}
-            title={`${p.label}: ${p.move} m / ${p.rotate}°`}
+            title={`${t(p.label)}: ${p.move} m / ${p.rotate}°`}
             onClick={() => setPresetId(p.id)}
           >
-            <span>{p.label}</span>
-            <span className="text-caption font-normal opacity-70">
-              {p.move} m · {p.rotate}°
-            </span>
+            <span>{t(p.label)}</span>
+            <span className="text-caption font-normal opacity-70">{`${p.move} m · ${p.rotate}°`}</span>
           </Button>
         ))}
       </div>
 
       <div className="mx-auto grid max-w-44 grid-cols-3 gap-1">
-        {padButton('ccw', 'Rotate counter-clockwise (Q)', <RotateCcw className="size-icon-sm" />)}
-        {padButton('up', 'Move up (↑)', <ArrowUp className="size-icon-sm" />)}
-        {padButton('cw', 'Rotate clockwise (E)', <RotateCw className="size-icon-sm" />)}
-        {padButton('left', 'Move left (←)', <ArrowLeft className="size-icon-sm" />)}
+        {padButton('ccw', t('pose.rotateCcw'), <RotateCcw className="size-icon-sm" />)}
+        {padButton('up', t('pose.moveUp'), <ArrowUp className="size-icon-sm" />)}
+        {padButton('cw', t('pose.rotateCw'), <RotateCw className="size-icon-sm" />)}
+        {padButton('left', t('pose.moveLeft'), <ArrowLeft className="size-icon-sm" />)}
         <div className="flex items-center justify-center text-text-muted" aria-hidden="true">
           <Move className="size-icon-sm" />
         </div>
-        {padButton('right', 'Move right (→)', <ArrowRight className="size-icon-sm" />)}
+        {padButton('right', t('pose.moveRight'), <ArrowRight className="size-icon-sm" />)}
         <div />
-        {padButton('down', 'Move down (↓)', <ArrowDown className="size-icon-sm" />)}
+        {padButton('down', t('pose.moveDown'), <ArrowDown className="size-icon-sm" />)}
         <div />
       </div>
 
-      <p className="text-center text-caption text-text-muted">
-        Focus here: arrows move, Q / E rotate, Shift ×10, Alt ÷10
-      </p>
+      <p className="text-center text-caption text-text-muted">{t('pose.keyHint')}</p>
     </div>
   );
 }

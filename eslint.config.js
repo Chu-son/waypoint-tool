@@ -54,6 +54,9 @@ const untranslatedTextRules = [
 const TRANSLATED_FILES = [
   'src/App.tsx',
   'src/components/ui/shell/**/*.tsx',
+  'src/components/ui/common/**/*.tsx',
+  'src/components/ui/layers/LayerVisibilitySetBar.tsx',
+  'src/components/ui/trees/WaypointSuppressionSetBar.tsx',
   'src/components/ui/modals/SettingsModal.tsx',
   'src/components/ui/settings/GeneralTab.tsx',
   'src/components/ui/settings/SettingsPage.tsx',
