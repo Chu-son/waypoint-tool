@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { PluginInstance } from '../../../types/store';
 import { extractPipelineParameters } from '../../../utils/pipelineParameterExtractor';
 import { PluginInputEditor } from '../plugins/PluginInputEditor';
@@ -23,6 +24,7 @@ interface PipelineSetupViewProps {
 }
 
 export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) => {
+  const t = useT();
   const plugins = useAppStore((state) => state.plugins);
   const activePipelineInputRef = useAppStore((state) => state.activePipelineInputRef);
   const pluginInteractionData = useAppStore((state) => state.pluginInteractionData);
@@ -208,7 +210,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
     try {
       await runWithLoading(
         {
-          message: 'パイプラインを実行中...',
+          message: t('pipeline.setup.running'),
           detail: plugin.manifest.name || plugin.id,
           blocking: true,
         },
@@ -271,7 +273,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
             </div>
             <div>
               <h2 className="text-title font-bold text-text-base leading-none">{plugin.manifest.name}</h2>
-              <span className="text-caption text-primary-text font-medium">Pipeline Workflow</span>
+              <span className="text-caption text-primary-text font-medium">{t('pipeline.setup.subtitle')}</span>
             </div>
           </div>
           {plugin.manifest.description && (
@@ -283,7 +285,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
           size="icon"
           onClick={handleClose}
           className="h-7 w-7 text-text-muted hover:text-text-base"
-          title="Close Pipeline Setup"
+          title={t('pipeline.setup.close')}
         >
           <X className="size-icon-sm" />
         </Button>
@@ -292,7 +294,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
       {/* Errors & Alerts */}
       <div className="space-y-3 mb-4 shrink-0">
         {setup.errors.length > 0 && (
-          <AlertBox variant="danger" title="Pipeline Configuration Error">
+          <AlertBox variant="danger" title={t('pipeline.setup.configError')}>
             <ul className="list-disc list-inside space-y-0.5">
               {setup.errors.map((err, i) => (
                 <li key={i}>{err}</li>
@@ -302,7 +304,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
         )}
 
         {errorMessage && (
-          <AlertBox variant="danger" title="Execution Failed">
+          <AlertBox variant="danger" title={t('pipeline.setup.failed')}>
             {errorMessage}
           </AlertBox>
         )}
@@ -310,7 +312,9 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
         {missingRequiredInputs.length > 0 && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-group bg-status-warning/10 border border-status-warning/20 text-status-warning text-label">
             <AlertCircle className="size-icon-sm shrink-0" />
-            <span>Required inputs need setup: {missingRequiredInputs.map((i) => i.label).join(', ')}</span>
+            <span>
+              {t('pipeline.setup.missingInputs', { inputs: missingRequiredInputs.map((i) => i.label).join(', ') })}
+            </span>
           </div>
         )}
       </div>
@@ -378,7 +382,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                   {boundInputEntries.length > 0 && (
                     <div className="space-y-1.5">
                       <span className="text-caption font-semibold text-text-muted uppercase tracking-wider">
-                        Auto-wired Inputs
+                        {t('pipeline.setup.autoWired')}
                       </span>
                       <div className="space-y-1">
                         {boundInputEntries.map(([k, expr]) => (
@@ -388,7 +392,9 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                           >
                             <ArrowRightLeft className="size-icon-sm text-primary-text shrink-0" />
                             <span className="font-mono text-text-base">{k.replace('inputs.', '')}</span>
-                            <span className="italic text-text-muted/80">(Auto-wired from {expr})</span>
+                            <span className="italic text-text-muted/80">
+                              {t('pipeline.setup.autoWiredFrom', { expr })}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -399,7 +405,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                   {stepManualInputs.length > 0 && (
                     <div className="space-y-2">
                       <span className="text-caption font-semibold text-text-muted uppercase tracking-wider">
-                        Step Inputs
+                        {t('pipeline.setup.stepInputs')}
                       </span>
                       <div className="space-y-2">
                         {stepManualInputs.map((item, idx) => {
@@ -437,7 +443,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                   {stepManualProperties.length > 0 && (
                     <div className="space-y-2 pt-1">
                       <span className="text-caption font-semibold text-text-muted uppercase tracking-wider">
-                        Step Properties
+                        {t('pipeline.setup.stepProperties')}
                       </span>
                       <div className="space-y-2 bg-surface-group p-2.5 rounded-group border border-border-group">
                         {stepManualProperties.map((item) => (
@@ -455,7 +461,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                   {/* Overridden / Fixed Properties */}
                   {(boundPropEntries.length > 0 || propOverrides.length > 0) && (
                     <div className="text-caption text-text-muted space-y-1">
-                      <span className="font-semibold uppercase tracking-wider">Preset Overrides</span>
+                      <span className="font-semibold uppercase tracking-wider">{t('pipeline.setup.overrides')}</span>
                       <div className="flex flex-wrap gap-1">
                         {propOverrides.map(([k, v]) => (
                           <span
@@ -478,9 +484,7 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
                   )}
 
                   {!hasItems && (
-                    <div className="text-caption text-text-muted/60 italic py-1">
-                      No parameters required for this step.
-                    </div>
+                    <div className="text-caption text-text-muted/60 italic py-1">{t('pipeline.setup.noParams')}</div>
                   )}
                 </div>
               )}
@@ -501,12 +505,12 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
           {isExecuting ? (
             <>
               <Loader2 className="size-icon-md animate-spin" />
-              <span>Running Pipeline...</span>
+              <span>{t('pipeline.setup.running')}</span>
             </>
           ) : (
             <>
               <Play className="size-icon-md" />
-              <span>Run Pipeline</span>
+              <span>{t('pipeline.setup.run')}</span>
             </>
           )}
         </Button>

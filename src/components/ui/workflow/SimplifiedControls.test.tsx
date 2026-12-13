@@ -7,6 +7,7 @@ import * as workflowActions from '../../../services/workflowActions';
 describe('SimplifiedControls', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useAppStore.setState({ language: 'system' });
   });
 
   it('renders single actionButton for backward compatibility', () => {
@@ -79,6 +80,25 @@ describe('SimplifiedControls', () => {
     render(<SimplifiedControls pluginTarget="drivable_area_layer_generator" showPluginInputs={true} />);
 
     expect(screen.getByText(/Cleaning Area \(Rectangle\)/i)).toBeInTheDocument();
+  });
+
+  it('shows the section headings in Japanese when the language is Japanese', () => {
+    const mockPlugin: any = {
+      id: 'gen',
+      manifest: { name: 'Gen', inputs: [{ id: 'a', label: 'Area', type: 'rectangle' }] },
+    };
+    useAppStore.setState({ plugins: { gen: mockPlugin }, activePluginId: 'gen', language: 'ja' });
+
+    render(
+      <SimplifiedControls
+        pluginTarget="gen"
+        showPluginInputs={true}
+        simplifiedParams={[{ label: 'P', paramKey: 'p', type: 'slider' } as any]}
+      />,
+    );
+
+    expect(screen.getByText('Gen の領域・入力指定')).toBeInTheDocument();
+    expect(screen.getByText('パラメーターの設定 (gen)')).toBeInTheDocument();
   });
 
   it('selects plugin input slot on click and activates add_generator tool', () => {

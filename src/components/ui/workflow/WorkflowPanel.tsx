@@ -1,4 +1,5 @@
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { useWorkflowStepLifecycle } from '../../../hooks/useWorkflowStepLifecycle';
 import { SimplifiedControls } from './SimplifiedControls';
 import { Button } from '../common/Button';
@@ -7,6 +8,7 @@ import { ChevronLeft, ChevronRight, CheckCircle2, Circle, ListOrdered } from 'lu
 import { cn } from '../../../utils/cn';
 
 export function WorkflowPanel() {
+  const t = useT();
   const customUiConfig = useAppStore((state) => state.customUiConfig);
   const isCustomUiMode = useAppStore((state) => state.isCustomUiMode);
   const currentStepIndex = useAppStore((state) => state.currentStepIndex);
@@ -25,7 +27,7 @@ export function WorkflowPanel() {
   if (!workflow || steps.length === 0) {
     return (
       <div className="p-4 h-full flex flex-col justify-center">
-        <EmptyState message="ワークフローが設定されていません。" />
+        <EmptyState message={t('workflow.empty')} />
       </div>
     );
   }
@@ -39,7 +41,7 @@ export function WorkflowPanel() {
           <h2 className="text-title font-bold text-text-base truncate">{workflow.title}</h2>
         </div>
         <div className="text-caption text-text-muted mt-0.5">
-          ステップ {currentStepIndex + 1} / {steps.length}
+          {t('workflow.stepOf', { current: currentStepIndex + 1, total: steps.length })}
         </div>
       </div>
 
@@ -105,11 +107,11 @@ export function WorkflowPanel() {
         {/* Navigation Footer */}
         <div className="flex items-center justify-between pt-4 border-t border-border-base mt-auto">
           <Button variant="secondary" size="sm" onClick={prevStep} disabled={currentStepIndex === 0} className="gap-1">
-            <ChevronLeft className="size-icon-sm" /> 前へ
+            <ChevronLeft className="size-icon-sm" /> {t('workflow.prev')}
           </Button>
 
           <span className="text-caption font-mono text-text-muted">
-            {currentStepIndex + 1} of {steps.length}
+            {t('workflow.position', { current: currentStepIndex + 1, total: steps.length })}
           </span>
 
           <Button
@@ -119,7 +121,7 @@ export function WorkflowPanel() {
             disabled={currentStepIndex === steps.length - 1}
             className="gap-1"
           >
-            次へ <ChevronRight className="size-icon-sm" />
+            {t('workflow.next')} <ChevronRight className="size-icon-sm" />
           </Button>
         </div>
       </div>

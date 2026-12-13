@@ -1,4 +1,5 @@
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 import { Button } from '../common/Button';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { quaternionToYaw } from '../../../utils/transformUtils';
@@ -24,6 +25,7 @@ export function PointsListForm({
   minPoints = 1,
   inputSize = 'sm',
 }: PointsListFormProps) {
+  const t = useT();
   const points = Array.isArray(data) ? data : [];
   const inputClassName = inputSize === 'md' ? 'h-7 text-label' : 'h-6 text-caption';
 
@@ -63,8 +65,8 @@ export function PointsListForm({
         <span className="text-text-muted font-medium flex items-center gap-1.5">
           <Crosshair className="w-3.5 h-3.5 text-primary-text" />
           <span>
-            {points.length} {points.length === 1 ? 'point' : 'points'}
-            {maxPoints && <span className="opacity-60"> / {maxPoints} max</span>}
+            {points.length === 1 ? t('plugin.points.countOne') : t('plugin.points.count', { count: points.length })}
+            {maxPoints && <span className="opacity-60">{t('plugin.points.max', { max: maxPoints })}</span>}
           </span>
         </span>
         <div className="flex items-center gap-1">
@@ -74,9 +76,9 @@ export function PointsListForm({
               size="sm"
               onClick={handleClearAll}
               className="h-6 px-1.5 text-caption text-danger-base hover:bg-danger-base/10"
-              title="Clear all points"
+              title={t('plugin.points.clearAllTitle')}
             >
-              Clear All
+              {t('plugin.points.clearAll')}
             </Button>
           )}
           {points.length < maxPoints && (
@@ -85,10 +87,10 @@ export function PointsListForm({
               size="sm"
               onClick={handleAddManualPoint}
               className="h-6 px-2 text-caption flex items-center gap-1"
-              title="Add point manually"
+              title={t('plugin.points.addTitle')}
             >
               <Plus className="w-3 h-3" />
-              <span>Add</span>
+              <span>{t('plugin.points.add')}</span>
             </Button>
           )}
         </div>
@@ -96,14 +98,14 @@ export function PointsListForm({
 
       {minPoints > 0 && points.length < minPoints && (
         <p className="text-caption text-status-warning/90 font-medium">
-          At least {minPoints} {minPoints === 1 ? 'point is' : 'points are'} required.
+          {minPoints === 1 ? t('plugin.points.minRequiredOne') : t('plugin.points.minRequired', { min: minPoints })}
         </p>
       )}
 
       {/* Points List */}
       {points.length === 0 ? (
         <div className="py-2.5 text-center text-text-muted/60 italic text-caption border border-dashed border-border-base rounded-control">
-          Click on map to add points
+          {t('plugin.points.empty')}
         </div>
       ) : (
         <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -122,14 +124,14 @@ export function PointsListForm({
 
                 <div className={cn('grid gap-1 flex-1', allowYaw ? 'grid-cols-3' : 'grid-cols-2')}>
                   <LabeledNumericInput
-                    label="X"
+                    label={'X'}
                     value={pt.x ?? 0}
                     precision={precision}
                     onChange={(val) => handleUpdatePoint(idx, { x: val })}
                     inputClassName={inputClassName}
                   />
                   <LabeledNumericInput
-                    label="Y"
+                    label={'Y'}
                     value={pt.y ?? 0}
                     precision={precision}
                     onChange={(val) => handleUpdatePoint(idx, { y: val })}
@@ -137,7 +139,7 @@ export function PointsListForm({
                   />
                   {allowYaw && (
                     <LabeledNumericInput
-                      label="Yaw"
+                      label={'Yaw'}
                       value={yaw}
                       precision={precision}
                       step="0.01"
@@ -156,7 +158,7 @@ export function PointsListForm({
                   size="sm"
                   onClick={() => handleRemovePoint(idx)}
                   className="h-6 w-6 p-0 text-text-muted hover:text-danger-base hover:bg-danger-base/10 shrink-0"
-                  title="Remove this point"
+                  title={t('plugin.points.remove')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>

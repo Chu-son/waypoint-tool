@@ -24,14 +24,14 @@ export function PointForm({
   return (
     <div className={gridClass}>
       <LabeledNumericInput
-        label="X (m)"
+        label={'X (m)'}
         value={data.x ?? 0}
         precision={precision}
         onChange={(val) => onChange({ ...data, x: val })}
         inputClassName={inputClassName}
       />
       <LabeledNumericInput
-        label="Y (m)"
+        label={'Y (m)'}
         value={data.y ?? 0}
         precision={precision}
         onChange={(val) => onChange({ ...data, y: val })}
@@ -39,7 +39,7 @@ export function PointForm({
       />
       {includeYaw && (
         <LabeledNumericInput
-          label="Yaw (rad)"
+          label={'Yaw (rad)'}
           value={quaternionToYaw(data)}
           precision={precision}
           step="0.01"

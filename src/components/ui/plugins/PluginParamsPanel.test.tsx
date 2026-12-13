@@ -95,4 +95,9 @@ describe('PluginParamsPanel', () => {
     expect(screen.getByText('Pipeline Workflow')).toBeInTheDocument();
     expect(screen.getByText('Inner Generator')).toBeInTheDocument();
   });
+
+  it('shows the fallback description in Japanese when the language is Japanese', () => {
+    renderPanel(makePlugin('test-plugin', { ...generator.manifest, description: undefined }), { language: 'ja' });
+    expect(screen.getByText('説明はありません')).toBeInTheDocument();
+  });
 });

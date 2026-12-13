@@ -8,6 +8,7 @@ import { Slider } from '../common/Slider';
 import { NumericInput } from '../common/NumericInput';
 import { cn } from '../../../utils/cn';
 import { useMapEditTarget } from './useMapEditTarget';
+import { useT } from '../../../hooks/useT';
 import { MAX_MAP_EDIT_LINE_WIDTH } from '../../../utils/mapEditTools';
 
 interface MapEditValueControlsProps {
@@ -23,21 +24,30 @@ interface MapEditValueControlsProps {
  * (see `useMapEditTarget`), and say which.
  */
 export function MapEditValueControls({ variant, compact = false }: MapEditValueControlsProps) {
+  const t = useT();
   const target = useMapEditTarget();
   const { fillValue, setFillValue } = target;
   const isBanner = variant === 'banner';
-  const targetLabel = target.kind === 'object' ? '選択中の図形' : 'ブラシ';
+  const isObject = target.kind === 'object';
 
   const presets = [
-    { value: 0, label: isBanner ? '黒' : 'Obstacle (0)', title: '障害物 (黒: 0)' },
-    { value: 255, label: isBanner ? '白' : 'Free (255)', title: '自由領域 (白: 255)' },
+    {
+      value: 0,
+      label: t(isBanner ? 'mapEdit.value.black' : 'mapEdit.value.obstacle'),
+      title: t('mapEdit.value.obstacleTitle'),
+    },
+    {
+      value: 255,
+      label: t(isBanner ? 'mapEdit.value.white' : 'mapEdit.value.free'),
+      title: t('mapEdit.value.freeTitle'),
+    },
   ];
 
   return (
     <div
       className={cn('flex items-center gap-1 sm:gap-1.5 flex-shrink-0', !isBanner && 'flex-wrap gap-2')}
       role="group"
-      aria-label={`塗りの値（${targetLabel}）`}
+      aria-label={t(isObject ? 'mapEdit.value.groupObject' : 'mapEdit.value.groupBrush')}
     >
       {!(isBanner && compact) && (
         <span
@@ -46,7 +56,9 @@ export function MapEditValueControls({ variant, compact = false }: MapEditValueC
             target.kind === 'object' ? 'text-primary-text' : 'text-text-muted',
           )}
         >
-          {isBanner ? `${targetLabel}:` : `Fill — ${targetLabel}`}
+          {isBanner
+            ? t(isObject ? 'mapEdit.value.selectedShape' : 'mapEdit.brush')
+            : t(isObject ? 'mapEdit.value.groupObject' : 'mapEdit.value.groupBrush')}
         </span>
       )}
       <div className="flex items-center gap-0.5">
@@ -76,13 +88,13 @@ export function MapEditValueControls({ variant, compact = false }: MapEditValueC
           max="255"
           step="1"
           value={fillValue}
-          aria-label="塗りの値スライダー"
+          aria-label={t('mapEdit.value.slider')}
           {...historyEditHandlers}
           onChange={(e) => setFillValue(parseInt(e.target.value, 10))}
         />
       </div>
       <NumericInput
-        aria-label="塗りの値 (0〜255)"
+        aria-label={t('mapEdit.value.field')}
         value={fillValue}
         min={0}
         max={255}
@@ -103,6 +115,7 @@ const SLOTS = [0, 1] as const;
  * value. Right-click a slot to store the current value over it or to empty it.
  */
 function MapEditPaletteSlots({ fillValue, onPick }: { fillValue: number; onPick: (value: number) => void }) {
+  const t = useT();
   const palette = useAppStore((state) => state.mapEditPalette);
   const setSlot = useAppStore((state) => state.setMapEditPaletteSlot);
   const [menu, setMenu] = useState<{ index: 0 | 1; x: number; y: number } | null>(null);
@@ -117,12 +130,14 @@ function MapEditPaletteSlots({ fillValue, onPick }: { fillValue: number; onPick:
             key={index}
             type="button"
             aria-label={
-              isEmpty ? `パレット ${index + 1}（空き）に現在の値を登録` : `パレット ${index + 1} の値 ${value} を使う`
+              isEmpty
+                ? t('mapEdit.palette.registerAria', { slot: index + 1 })
+                : t('mapEdit.palette.useAria', { slot: index + 1, value })
             }
             title={
               isEmpty
-                ? `空き。クリックで現在の値 (${fillValue}) を登録`
-                : `${value}（クリックで使う、右クリックで登録・クリア）`
+                ? t('mapEdit.palette.emptyTitle', { value: fillValue })
+                : t('mapEdit.palette.slotTitle', { value })
             }
             onClick={() => (isEmpty ? setSlot(index, fillValue) : onPick(value))}
             onContextMenu={(e) => {
@@ -146,7 +161,7 @@ function MapEditPaletteSlots({ fillValue, onPick }: { fillValue: number; onPick:
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)}>
           <ContextMenuItem icon={<Pipette className="size-icon-sm" />} onSelect={() => setSlot(menu.index, fillValue)}>
-            現在の値 ({fillValue}) を登録
+            {t('mapEdit.palette.register', { value: fillValue })}
           </ContextMenuItem>
           {palette[menu.index] !== null && (
             <ContextMenuItem
@@ -154,7 +169,7 @@ function MapEditPaletteSlots({ fillValue, onPick }: { fillValue: number; onPick:
               tone="danger"
               onSelect={() => setSlot(menu.index, null)}
             >
-              クリア
+              {t('common.clear')}
             </ContextMenuItem>
           )}
         </ContextMenu>
@@ -168,20 +183,20 @@ function MapEditPaletteSlots({ fillValue, onPick }: { fillValue: number; onPick:
  * drawn with a line tool. Renders nothing when neither applies.
  */
 export function MapEditLineWidthControl({ variant, compact = false }: MapEditValueControlsProps) {
+  const t = useT();
   const { kind, lineWidth, setLineWidth } = useMapEditTarget();
   if (lineWidth === null) return null;
   const isBanner = variant === 'banner';
-  const targetLabel = kind === 'object' ? '選択中の線' : '次に描く線';
 
   return (
     <div
       className={cn('flex items-center gap-1 flex-shrink-0', !isBanner && 'gap-2')}
       role="group"
-      aria-label={`線の幅（${targetLabel}）`}
+      aria-label={t(kind === 'object' ? 'mapEdit.width.groupSelected' : 'mapEdit.width.groupNext')}
     >
       {!(isBanner && compact) && (
         <span className="text-caption font-semibold text-text-muted whitespace-nowrap">
-          {isBanner ? '幅:' : 'Line Width (m)'}
+          {isBanner ? t('mapEdit.width.short') : t('mapEdit.width.field')}
         </span>
       )}
       <div className={isBanner ? 'w-14 sm:w-16' : 'flex-1 min-w-[6rem]'}>
@@ -190,13 +205,13 @@ export function MapEditLineWidthControl({ variant, compact = false }: MapEditVal
           max="1"
           step="0.01"
           value={Math.min(1, lineWidth)}
-          aria-label="線の幅スライダー"
+          aria-label={t('mapEdit.width.slider')}
           {...historyEditHandlers}
           onChange={(e) => setLineWidth(parseFloat(e.target.value))}
         />
       </div>
       <NumericInput
-        aria-label="線の幅 (m)"
+        aria-label={t('mapEdit.width.field')}
         value={lineWidth}
         min={0}
         max={MAX_MAP_EDIT_LINE_WIDTH}
@@ -206,7 +221,7 @@ export function MapEditLineWidthControl({ variant, compact = false }: MapEditVal
         onChange={setLineWidth}
         className="h-6 w-14 text-caption font-mono px-1 text-right"
       />
-      {isBanner && !compact && <span className="text-caption text-text-muted">m</span>}
+      {isBanner && !compact && <span className="text-caption text-text-muted">{'m'}</span>}
     </div>
   );
 }

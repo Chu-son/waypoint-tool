@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { Play, Settings2, X, RefreshCcw } from 'lucide-react';
 import { PluginPropertyEditor } from './PluginPropertyEditor';
 import { PluginInputEditor } from './PluginInputEditor';
@@ -11,6 +12,7 @@ import { PipelineSetupView } from '../pipeline/PipelineSetupView';
 import { notify } from '../../../services/notify';
 
 export function PluginParamsPanel() {
+  const t = useT();
   const activeTool = useAppStore((state) => state.activeTool);
   const activePluginId = useAppStore((state) => state.activePluginId);
   const plugins = useAppStore((state) => state.plugins);
@@ -99,7 +101,7 @@ export function PluginParamsPanel() {
 
   const handleExecute = async () => {
     if (needsSelection && selectedNodeIds.length === 0) {
-      setErrorInfo('This plugin requires selecting waypoint(s) on the canvas first.');
+      setErrorInfo(t('plugin.params.needsSelectionError'));
       return;
     }
 
@@ -108,7 +110,7 @@ export function PluginParamsPanel() {
     try {
       await runWithLoading(
         {
-          message: 'プラグインを実行中...',
+          message: t('plugin.params.running'),
           detail: plugin.manifest.name || plugin.id,
           blocking: true,
         },
@@ -187,20 +189,20 @@ export function PluginParamsPanel() {
             <h2 className="text-title font-bold text-text-base leading-none">{plugin.manifest.name}</h2>
           </div>
           <p className="text-caption text-text-muted mt-1 leading-tight">
-            {plugin.manifest.description || 'No description provided'}
+            {plugin.manifest.description || t('plugin.params.noDescription')}
           </p>
         </div>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
-            title="Reload Plugin"
+            title={t('plugin.params.reload')}
             onClick={async () => {
               try {
                 const reloadPlugins = useAppStore.getState().reloadPlugins;
                 await reloadPlugins();
               } catch (err) {
-                void notify(`プラグインのリロードに失敗しました: ${String(err)}`);
+                void notify(t('plugin.params.reloadFailed', { error: String(err) }));
               }
             }}
             className="h-7 w-7 text-text-muted hover:text-primary-text"
@@ -217,6 +219,7 @@ export function PluginParamsPanel() {
               store.clearPluginInteractionData();
             }}
             className="h-7 w-7"
+            title={t('common.close')}
           >
             <X className="size-icon-sm" />
           </Button>
@@ -228,7 +231,9 @@ export function PluginParamsPanel() {
         {inputs.length > 1 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-caption font-semibold text-text-muted uppercase tracking-wider">Input Steps</Label>
+              <Label className="text-caption font-semibold text-text-muted uppercase tracking-wider">
+                {t('plugin.params.inputSteps')}
+              </Label>
               <span className="text-caption text-text-muted">
                 {activeInputIndex + 1} / {inputs.length}
               </span>
@@ -325,13 +330,13 @@ export function PluginParamsPanel() {
           })}
 
         {needsSelection && (
-          <AlertBox title="Requires Waypoint Selection" className="mt-4">
-            You currently have <strong className="text-primary-text">{selectedNodeIds.length}</strong> points selected.
+          <AlertBox title={t('plugin.params.needsSelection')} className="mt-4">
+            {t('plugin.params.selectedCount', { count: selectedNodeIds.length })}
           </AlertBox>
         )}
 
         {errorInfo && (
-          <AlertBox title="Execution Error" variant="danger" className="mt-4">
+          <AlertBox title={t('plugin.params.executionError')} variant="danger" className="mt-4">
             <div className="font-mono whitespace-pre-wrap break-all overflow-auto max-h-32">{errorInfo}</div>
           </AlertBox>
         )}
@@ -355,7 +360,7 @@ export function PluginParamsPanel() {
               )}
             />
           )}
-          {isExecuting ? 'Executing...' : 'Generate Path'}
+          {isExecuting ? t('plugin.params.executing') : t('plugin.params.generate')}
         </Button>
       </div>
     </div>

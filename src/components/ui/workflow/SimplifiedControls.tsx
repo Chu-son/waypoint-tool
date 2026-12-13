@@ -7,6 +7,7 @@ import {
   WorkflowPluginInputConfig,
 } from '../../../types/customUi';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { executeWorkflowAction } from '../../../services/workflowActions';
 import { Button } from '../common/Button';
 import { FormField } from '../common/FormField';
@@ -45,6 +46,7 @@ export function SimplifiedControls({
   pluginInputsConfig,
   allowedAnnotationTools,
 }: SimplifiedControlsProps) {
+  const t = useT();
   const [controlValues, setControlValues] = useState<Record<string, any>>(() => {
     const init: Record<string, any> = {};
     controls?.forEach((c) => {
@@ -232,7 +234,9 @@ export function SimplifiedControls({
       {/* Plugin Inputs (e.g. sweep_rect, seed_points, annotation selection) */}
       {showPluginInputs && targetPlugin?.manifest?.inputs && targetPlugin.manifest.inputs.length > 0 && (
         <div className="space-y-3 bg-surface-group p-3 rounded-group border border-border-group">
-          <FieldLabel>{targetPlugin.manifest.name || targetPluginId} の領域・入力指定</FieldLabel>
+          <FieldLabel>
+            {t('workflow.pluginInputs', { name: targetPlugin.manifest.name || targetPluginId || '' })}
+          </FieldLabel>
           <div className="space-y-2.5">
             {targetPlugin.manifest.inputs
               .filter((inp) => !pluginInputsFilter || pluginInputsFilter.includes(inp.id || inp.name || ''))
@@ -272,7 +276,9 @@ export function SimplifiedControls({
       {/* Simplified Plugin Parameters */}
       {simplifiedParams && simplifiedParams.length > 0 && (
         <div className="space-y-3 bg-surface-group p-3 rounded-group border border-border-group">
-          <FieldLabel>{pluginTarget ? `パラメータ設定 (${pluginTarget})` : 'パラメータ設定'}</FieldLabel>
+          <FieldLabel>
+            {pluginTarget ? t('workflow.paramsFor', { plugin: pluginTarget }) : t('workflow.params')}
+          </FieldLabel>
           {simplifiedParams.map((p, idx) => {
             const currentVal = pluginProperties[p.paramKey] ?? p.default ?? p.options?.[0]?.value;
 
@@ -346,7 +352,7 @@ export function SimplifiedControls({
                   {isExecuting ? (
                     <>
                       <Loader2 className="size-icon-sm animate-spin" />
-                      <span>実行中...</span>
+                      <span>{t('workflow.running')}</span>
                     </>
                   ) : (
                     <>

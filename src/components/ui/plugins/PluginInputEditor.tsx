@@ -1,4 +1,5 @@
 import React from 'react';
+import { useT } from '../../../hooks/useT';
 import { Label } from '../common/Label';
 import { cn } from '../../../utils/cn';
 import { useAppStore } from '../../../stores/appStore';
@@ -48,6 +49,7 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
   decimalPrecision = 2,
   onSelect,
 }) => {
+  const t = useT();
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
   const nodes = useAppStore((state) => state.nodes);
   const indexStartIndex = useAppStore((state) => state.indexStartIndex);
@@ -89,15 +91,15 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
         {isActive && !hasData && (
           <p className="text-caption text-primary-text font-medium opacity-80">
             {input.type === 'rectangle'
-              ? '▶ Click and drag on map to draw'
+              ? t('plugin.input.hint.rectangle')
               : isPointsType
-                ? '▶ Click on map to add points'
+                ? t('plugin.input.hint.points')
                 : input.type === 'point'
-                  ? '▶ Click on map to place'
+                  ? t('plugin.input.hint.point')
                   : input.type === 'waypoint'
-                    ? '▶ Select a waypoint from list or map'
+                    ? t('plugin.input.hint.waypoint')
                     : input.type === 'annotation'
-                      ? '▶ Select annotation object(s)'
+                      ? t('plugin.input.hint.annotation')
                       : ''}
           </p>
         )}
@@ -109,7 +111,9 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
             {interactionData ? (
               <PointForm data={interactionData} onChange={onUpdate} precision={decimalPrecision} />
             ) : (
-              <div className="py-1 text-center text-text-muted/50 italic text-caption">Click on map to define</div>
+              <div className="py-1 text-center text-text-muted/50 italic text-caption">
+                {t('plugin.input.clickToDefine')}
+              </div>
             )}
           </div>
         )}
@@ -133,7 +137,7 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
               <RectangleForm data={interactionData} onChange={onUpdate} precision={decimalPrecision} showFooterHint />
             ) : (
               <div className="py-1 text-center text-text-muted/50 italic text-caption">
-                Click and drag on map to draw
+                {t('plugin.input.dragToDraw')}
               </div>
             )}
           </div>
@@ -174,17 +178,19 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
         <span>{label}</span>
         <span className="text-caption text-text-muted font-normal opacity-70 normal-case">
           (
-          {input.type === 'point'
-            ? 'Point'
-            : isPointsType
-              ? 'Points List'
-              : input.type === 'waypoint'
-                ? 'Waypoint Reference'
-                : input.type === 'annotation'
-                  ? 'Annotation Reference'
-                  : input.type === 'custom_layer'
-                    ? 'Custom Layer Reference'
-                    : 'Rectangle Area'}
+          {t(
+            input.type === 'point'
+              ? 'plugin.input.type.point'
+              : isPointsType
+                ? 'plugin.input.type.points'
+                : input.type === 'waypoint'
+                  ? 'plugin.input.type.waypoint'
+                  : input.type === 'annotation'
+                    ? 'plugin.input.type.annotation'
+                    : input.type === 'custom_layer'
+                      ? 'plugin.input.type.customLayer'
+                      : 'plugin.input.type.rectangle',
+          )}
           )
         </span>
       </Label>

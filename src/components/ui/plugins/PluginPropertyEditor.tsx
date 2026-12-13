@@ -1,4 +1,5 @@
 import React from 'react';
+import { useT } from '../../../hooks/useT';
 import { Label } from '../common/Label';
 import { Checkbox } from '../common/Checkbox';
 import { Input } from '../common/Input';
@@ -32,6 +33,7 @@ export const PluginPropertyEditor: React.FC<PluginPropertyEditorProps> = ({
   onChange,
   className = '',
 }) => {
+  const t = useT();
   const key = property.name;
   const label = property.label || key;
   const selectOptions = property.options || property.enum_values;
@@ -43,7 +45,7 @@ export const PluginPropertyEditor: React.FC<PluginPropertyEditorProps> = ({
       {property.type === 'boolean' ? (
         <Label className="flex items-center gap-3 mt-1 bg-surface-group p-2 rounded-control border border-border-group cursor-pointer hover:bg-surface-hover transition-colors">
           <Checkbox checked={!!value} onChange={(e) => onChange(e.target.checked)} />
-          <span className="text-label text-text-muted font-medium">Enabled</span>
+          <span className="text-label text-text-muted font-medium">{t('plugin.property.enabled')}</span>
         </Label>
       ) : property.type === 'color' ? (
         <div className="flex items-center gap-2">
@@ -58,7 +60,7 @@ export const PluginPropertyEditor: React.FC<PluginPropertyEditorProps> = ({
             value={value || property.default || '#22c55e'}
             onChange={(e) => onChange(e.target.value)}
             className="h-8 text-label font-mono flex-1 uppercase"
-            placeholder="#22c55e"
+            placeholder={'#22c55e'}
           />
         </div>
       ) : property.type === 'integer' || property.type === 'float' ? (

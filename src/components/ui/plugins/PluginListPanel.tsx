@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import {
   Settings,
   Puzzle,
@@ -21,8 +22,9 @@ import { resolvePluginDependencies } from '../../../utils/dependencyResolver';
 type FilterCategory = 'all' | 'waypoints' | 'custom_layer' | 'annotations' | 'path_calculator' | 'pipelines';
 
 function PluginIcon({ iconStr, className }: { iconStr: string; className?: string }) {
+  const t = useT();
   if (iconStr.startsWith('data:image/')) {
-    return <img src={iconStr} alt="plugin-icon" className={cn('object-contain', className)} />;
+    return <img src={iconStr} alt={t('plugin.list.iconAlt')} className={cn('object-contain', className)} />;
   }
 
   switch (iconStr) {
@@ -62,6 +64,7 @@ function PluginCard({
   onSelect: () => void;
   onOpenDetails: () => void;
 }) {
+  const t = useT();
   const isPipeline = plugin.manifest.type === 'pipeline';
   const primaryOutput = isPipeline
     ? 'pipeline'
@@ -110,7 +113,7 @@ function PluginCard({
                 title={depReport?.issues.map((i) => i.message).join('\n')}
               >
                 <AlertTriangle className="size-icon-sm" />
-                <span>Issue</span>
+                <span>{t('plugin.list.issue')}</span>
               </span>
             )}
             <span
@@ -129,7 +132,7 @@ function PluginCard({
                 onOpenDetails();
               }}
               className="opacity-0 group-hover:opacity-100 text-text-muted hover:text-text-base transition-all p-0.5"
-              title="Plugin Details"
+              title={t('plugin.list.details')}
             >
               <ExternalLink className="size-icon-sm" />
             </button>
@@ -144,6 +147,7 @@ function PluginCard({
 }
 
 export function PluginListPanel() {
+  const t = useT();
   const plugins = useAppStore((state) => state.plugins) || {};
   const rawPluginSettings = useAppStore((state) => state.pluginSettings);
   const pluginSettings = Array.isArray(rawPluginSettings) ? rawPluginSettings : [];
@@ -211,11 +215,11 @@ export function PluginListPanel() {
   return (
     <div className="flex-1 overflow-y-auto w-full flex flex-col">
       <div className="p-3 shrink-0 border-b border-border-base flex justify-between items-center bg-surface-group-head">
-        <span className="text-label font-semibold text-text-muted">Available Plugins</span>
+        <span className="text-label font-semibold text-text-muted">{t('plugin.list.available')}</span>
         <button
           onClick={() => setSettingsModalOpen(true, 'plugins')}
           className="text-text-muted hover:text-text-base transition-colors"
-          title="Open Settings"
+          title={t('plugin.list.openSettings')}
         >
           <Settings className="size-icon-sm" />
         </button>
@@ -225,12 +229,12 @@ export function PluginListPanel() {
       <div className="p-2 border-b border-border-base flex items-center gap-1 overflow-x-auto">
         {(
           [
-            { id: 'all', label: 'All' },
-            { id: 'waypoints', label: 'Waypoints' },
-            { id: 'custom_layer', label: 'Layers' },
-            { id: 'annotations', label: 'Annotations' },
-            { id: 'path_calculator', label: 'Path' },
-            { id: 'pipelines', label: 'Pipelines', icon: Workflow },
+            { id: 'all', label: t('plugin.list.tab.all') },
+            { id: 'waypoints', label: t('plugin.list.tab.waypoints') },
+            { id: 'custom_layer', label: t('plugin.list.tab.layers') },
+            { id: 'annotations', label: t('plugin.list.tab.annotations') },
+            { id: 'path_calculator', label: t('plugin.list.tab.path') },
+            { id: 'pipelines', label: t('plugin.list.tab.pipelines'), icon: Workflow },
           ] as const
         ).map((tab) => {
           const Icon = 'icon' in tab ? tab.icon : undefined;
@@ -254,7 +258,7 @@ export function PluginListPanel() {
 
       <div className="flex-1 p-2 space-y-1">
         {filteredPlugins.length === 0 ? (
-          <EmptyState message="該当するプラグインがありません。" />
+          <EmptyState message={t('plugin.list.empty')} />
         ) : (
           filteredPlugins.map((plugin) => {
             const isActive = activePluginId === plugin.id && activeTool === 'add_generator';

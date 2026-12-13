@@ -1,3 +1,4 @@
+import { useT } from '../../../hooks/useT';
 import { Select } from '../common/Select';
 import { Input } from '../common/Input';
 
@@ -18,6 +19,7 @@ export function WaypointSelectForm({
   indexStartIndex,
   showDirectInput = false,
 }: WaypointSelectFormProps) {
+  const t = useT();
   return (
     <>
       <Select
@@ -28,13 +30,13 @@ export function WaypointSelectForm({
         }}
         className="h-8 text-caption mb-2"
       >
-        <option value="">-- Select Waypoint --</option>
+        <option value="">{t('plugin.waypoint.select')}</option>
         {rootNodeIds.map((id, idx) => {
           const n = nodes[id];
           if (n && n.type === 'manual') {
             return (
               <option key={id} value={idx}>
-                Waypoint {idx + indexStartIndex}
+                {t('plugin.waypoint.option', { index: idx + indexStartIndex })}
               </option>
             );
           }
@@ -43,7 +45,7 @@ export function WaypointSelectForm({
       </Select>
       {showDirectInput && (
         <div className="flex items-center gap-2">
-          <label className="text-caption text-text-muted shrink-0">Index:</label>
+          <label className="text-caption text-text-muted shrink-0">{t('plugin.waypoint.index')}</label>
           <Input
             type="number"
             min={indexStartIndex}
@@ -61,7 +63,7 @@ export function WaypointSelectForm({
               }
             }}
             className="h-7 text-caption"
-            placeholder="Direct Input"
+            placeholder={t('plugin.waypoint.direct')}
           />
         </div>
       )}

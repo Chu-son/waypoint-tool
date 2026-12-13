@@ -1,5 +1,6 @@
 import { useAppStore } from '../../../stores/appStore';
 import { DEFAULT_ANNOTATION_COLOR } from '../../../utils/colorPresets';
+import { useT } from '../../../hooks/useT';
 import { Select } from '../common/Select';
 import type { PluginInput } from './PluginInputEditor';
 
@@ -10,6 +11,7 @@ interface AnnotationSelectFormProps {
 }
 
 export function AnnotationSelectForm({ input, value, onChange }: AnnotationSelectFormProps) {
+  const t = useT();
   const annotationObjects = useAppStore((state) => state.annotationObjects) || {};
   const annotationOrder = useAppStore((state) => state.annotationOrder) || [];
 
@@ -23,7 +25,7 @@ export function AnnotationSelectForm({ input, value, onChange }: AnnotationSelec
   if (filteredAnnotations.length === 0) {
     return (
       <div className="text-label text-text-muted/60 italic py-1 text-center">
-        利用可能なアノテーション ({filterType || 'any'}) がありません
+        {t('plugin.noAnnotations', { type: filterType || t('plugin.anyType') })}
       </div>
     );
   }
@@ -76,7 +78,7 @@ export function AnnotationSelectForm({ input, value, onChange }: AnnotationSelec
       }}
       className="h-8 text-label w-full"
     >
-      <option value="">-- アノテーションを選択 --</option>
+      <option value="">{t('plugin.selectAnnotation')}</option>
       {filteredAnnotations.map((obj) => (
         <option key={obj.id} value={obj.id}>
           {obj.name} ({obj.type})

@@ -1,3 +1,4 @@
+import { useT } from '../../../hooks/useT';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 
 interface RectangleFormProps {
@@ -15,34 +16,35 @@ export function RectangleForm({
   showFooterHint = false,
   inputSize = 'sm',
 }: RectangleFormProps) {
+  const t = useT();
   const inputClassName = inputSize === 'md' ? 'h-8 text-label' : 'h-7 text-caption';
 
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <LabeledNumericInput
-          label="Width (m)"
+          label={t('plugin.rect.width')}
           value={data.width ?? 0}
           precision={precision}
           onChange={(val) => onChange({ ...data, width: Math.max(0, val) })}
           inputClassName={inputClassName}
         />
         <LabeledNumericInput
-          label="Height (m)"
+          label={t('plugin.rect.height')}
           value={data.height ?? 0}
           precision={precision}
           onChange={(val) => onChange({ ...data, height: Math.max(0, val) })}
           inputClassName={inputClassName}
         />
         <LabeledNumericInput
-          label="Center X"
+          label={t('plugin.rect.centerX')}
           value={data.center?.x ?? 0}
           precision={precision}
           onChange={(val) => onChange({ ...data, center: { ...data.center, x: val } })}
           inputClassName={inputClassName}
         />
         <LabeledNumericInput
-          label="Center Y"
+          label={t('plugin.rect.centerY')}
           value={data.center?.y ?? 0}
           precision={precision}
           onChange={(val) => onChange({ ...data, center: { ...data.center, y: val } })}
@@ -50,7 +52,7 @@ export function RectangleForm({
         />
         <div className="col-span-2">
           <LabeledNumericInput
-            label="Yaw (degrees)"
+            label={t('plugin.rect.yaw')}
             value={((data.yaw ?? 0) * 180) / Math.PI}
             precision={1}
             onChange={(val) => onChange({ ...data, yaw: (val * Math.PI) / 180 })}
@@ -60,7 +62,7 @@ export function RectangleForm({
       </div>
       {showFooterHint && (
         <div className="text-center text-text-muted text-caption mt-1 font-sans border-t border-border-base pt-1">
-          Drag ◻ corners · Drag ↻ handle to rotate
+          {t('plugin.rect.footerHint')}
         </div>
       )}
     </div>

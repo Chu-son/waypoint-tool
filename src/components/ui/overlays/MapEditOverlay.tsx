@@ -7,8 +7,22 @@ import type { MapEditSubTool } from '../../../types/layer';
 import { useResponsiveContainer } from '../../../hooks/useResponsiveContainer';
 import { MapEditLineWidthControl, MapEditValueControls } from './MapEditValueControls';
 import { useMapEditTarget } from './useMapEditTarget';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/messages/ja';
+
+const SUBTOOLS: { type: MapEditSubTool; labelKey: MessageKey; icon: React.ReactNode }[] = [
+  { type: 'select', labelKey: 'mapEdit.tool.select', icon: <MousePointer2 className="size-icon-sm" /> },
+  { type: 'line', labelKey: 'mapEdit.tool.line', icon: <Slash className="size-icon-sm" /> },
+  { type: 'polyline', labelKey: 'mapEdit.tool.polyline', icon: <Spline className="size-icon-sm" /> },
+  { type: 'rect', labelKey: 'mapEdit.tool.rect', icon: <Square className="size-icon-sm" /> },
+  { type: 'circle', labelKey: 'mapEdit.tool.circle', icon: <Circle className="size-icon-sm" /> },
+  { type: 'freehand', labelKey: 'mapEdit.tool.freehand', icon: <Pencil className="size-icon-sm" /> },
+];
+
+const TOOL_LABEL_KEYS: Record<string, MessageKey> = Object.fromEntries(SUBTOOLS.map((st) => [st.type, st.labelKey]));
 
 export function MapEditOverlay() {
+  const t = useT();
   const isMapEditMode = useAppStore((state) => state.isMapEditMode);
   const setMapEditMode = useAppStore((state) => state.setMapEditMode);
   const activeCustomLayerId = useAppStore((state) => state.activeCustomLayerId);
@@ -42,26 +56,30 @@ export function MapEditOverlay() {
     }
   };
 
-  const subtools: { type: MapEditSubTool; label: string; icon: React.ReactNode }[] = [
-    { type: 'select', label: '選択', icon: <MousePointer2 className="size-icon-sm" /> },
-    { type: 'line', label: '直線', icon: <Slash className="size-icon-sm" /> },
-    { type: 'polyline', label: '折れ線', icon: <Spline className="size-icon-sm" /> },
-    { type: 'rect', label: '矩形', icon: <Square className="size-icon-sm" /> },
-    { type: 'circle', label: '円形', icon: <Circle className="size-icon-sm" /> },
-    { type: 'freehand', label: 'フリー', icon: <Pencil className="size-icon-sm" /> },
-  ];
-
   return (
     <FloatingActionBanner
       ref={containerRef}
       icon={<Pencil className="size-icon-md animate-pulse" />}
-      title={isCompact ? activeLayer?.name || 'Layer' : `編集中: ${activeLayer?.name || 'Edit Layer'}`}
-      subtitle={selectedObject ? `選択中: ${selectedObject.type}` : isCompact ? undefined : 'マップ編集モード'}
+      title={
+        isCompact
+          ? activeLayer?.name || t('mapEdit.layerFallback')
+          : t('mapEdit.title', { name: activeLayer?.name || t('mapEdit.layerFallback') })
+      }
+      subtitle={
+        selectedObject
+          ? t('mapEdit.selected', {
+              type:
+                selectedObject.type in TOOL_LABEL_KEYS ? t(TOOL_LABEL_KEYS[selectedObject.type]) : selectedObject.type,
+            })
+          : isCompact
+            ? undefined
+            : t('mapEdit.mode')
+      }
       statusText={
         <div className="flex items-center gap-1.5 sm:gap-3 px-1 flex-nowrap shrink-0">
           {/* Subtool Selector */}
           <div className="flex items-center gap-0.5 bg-surface-group p-0.5 rounded-group border border-border-group flex-shrink-0">
-            {subtools.map((st) => (
+            {SUBTOOLS.map((st) => (
               <Button
                 key={st.type}
                 variant={mapEditSubTool === st.type ? 'primary' : 'ghost'}
@@ -70,14 +88,14 @@ export function MapEditOverlay() {
                 className={`h-7 text-label ${isCompact ? 'w-7 p-0 justify-center' : 'px-2 gap-1'}`}
                 title={
                   st.type === 'select'
-                    ? '図形を選んで移動・変形する'
+                    ? t('mapEdit.hint.select')
                     : st.type === 'polyline'
-                      ? '折れ線ツール：クリックで点を追加、ダブルクリックか Enter で確定、Backspace で 1 点戻す、Esc で破棄'
-                      : `${st.label}ツールで描く（図形の上でも描画になる）`
+                      ? t('mapEdit.hint.polyline')
+                      : t('mapEdit.hint.draw', { tool: t(st.labelKey) })
                 }
               >
                 {st.icon}
-                {!isCompact && <span>{st.label}</span>}
+                {!isCompact && <span>{t(st.labelKey)}</span>}
               </Button>
             ))}
           </div>
@@ -97,7 +115,7 @@ export function MapEditOverlay() {
           {/* Brush Size (Freehand mode only) */}
           {mapEditSubTool === 'freehand' && (
             <div className="flex items-center gap-1 border-l border-border-base pl-1.5 flex-shrink-0">
-              {!isCompact && <span className="text-caption font-semibold text-text-muted">ブラシ:</span>}
+              {!isCompact && <span className="text-caption font-semibold text-text-muted">{t('mapEdit.brush')}</span>}
               <div className="w-14 sm:w-18">
                 <Slider
                   min="1"
@@ -116,20 +134,20 @@ export function MapEditOverlay() {
         ...(selectedObject
           ? [
               {
-                label: '削除',
+                label: t('common.delete'),
                 icon: <Trash2 className="size-icon-sm" />,
                 variant: 'danger' as const,
                 onClick: handleDeleteSelectedObject,
-                title: '選択中のオブジェクトを削除 (Delete / Backspace)',
+                title: t('mapEdit.deleteTitle'),
               },
             ]
           : []),
         {
-          label: '完了',
+          label: t('common.done'),
           icon: <Check className="size-icon-sm" />,
           variant: 'primary',
           onClick: () => setMapEditMode(false),
-          title: '編集モードを終了',
+          title: t('mapEdit.exit'),
         },
       ]}
     />
