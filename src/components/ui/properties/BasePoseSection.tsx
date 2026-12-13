@@ -4,6 +4,7 @@ import { useAppStore } from '../../../stores/appStore';
 import { historyEditHandlers } from '../../../stores/history/historyEditHandlers';
 import { effectiveBasePose, groupMoveScope, type GroupDomain } from '../../../stores/groupMove';
 import { useBasePose } from '../../../hooks/useBasePose';
+import { useT } from '../../../hooks/useT';
 import { followingOf } from '../../../utils/pluginInputTransform';
 import { transformBetweenPoses, type RigidTransform } from '../../../utils/rigidTransform';
 import type { Pose2D } from '../../../types/geometry';
@@ -46,14 +47,15 @@ function useNotes(domain: GroupDomain, id: string) {
  * the reference pose. A held nudge or a number being typed is one undo step.
  */
 export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: string }) {
+  const t = useT();
   const { pose, isStored } = useBasePose(domain, id);
   const notes = useNotes(domain, id);
 
   if (!pose) return null;
   if (notes.pluginMissing) {
     return (
-      <AlertBox variant="warning" title="位置を調整できません">
-        プラグインが読み込まれていないため、入力をどう動かすか分かりません。
+      <AlertBox variant="warning" title={t('inspector.basePose.cannotAdjust')}>
+        {t('inspector.basePose.cannotAdjustBody')}
       </AlertBox>
     );
   }
@@ -62,9 +64,9 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
     const state = useAppStore.getState();
     const current = effectiveBasePose(state, domain, id);
     if (!current) return;
-    const t = build(current);
-    if (domain === 'node') state.transformNodeGroup(id, t);
-    else state.transformAnnotationGroup(id, t);
+    const rigid = build(current);
+    if (domain === 'node') state.transformNodeGroup(id, rigid);
+    else state.transformAnnotationGroup(id, rigid);
   };
 
   const turn = (dyawDeg: number) => move((current) => ({ dx: 0, dy: 0, dyaw: toRadians(dyawDeg), pivot: current }));
@@ -85,13 +87,13 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
       title={
         <>
           <Move className="size-icon-sm shrink-0" />
-          <span title="中身と一緒に動く基準点。書き換えると、中身ごとその位置・向きへ動きます。">基準位置</span>
+          <span title={t('inspector.basePose.titleHint')}>{t('inspector.basePose.title')}</span>
         </>
       }
     >
       <div className="grid grid-cols-3 gap-1.5">
         <LabeledNumericInput
-          label="基準 X (m)"
+          label={t('inspector.basePose.x')}
           value={pose.x}
           step={0.05}
           precision={3}
@@ -99,7 +101,7 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
           onChange={(x) => setPose({ x })}
         />
         <LabeledNumericInput
-          label="基準 Y (m)"
+          label={t('inspector.basePose.y')}
           value={pose.y}
           step={0.05}
           precision={3}
@@ -107,7 +109,7 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
           onChange={(y) => setPose({ y })}
         />
         <LabeledNumericInput
-          label="基準 Yaw (°)"
+          label={t('inspector.basePose.yaw')}
           value={(pose.yaw * 180) / Math.PI}
           step={1}
           precision={1}
@@ -123,7 +125,7 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
           size="sm"
           className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => turn(-90)}
-          title="基準位置を中心に、中身ごと反時計回りに 90° 回す"
+          title={t('inspector.basePose.turnLeft')}
         >
           <RotateCcw className="size-icon-sm" />
           <span>-90°</span>
@@ -134,14 +136,14 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
           size="sm"
           className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => turn(90)}
-          title="基準位置を中心に、中身ごと時計回りに 90° 回す"
+          title={t('inspector.basePose.turnRight')}
         >
           <RotateCw className="size-icon-sm" />
           <span>+90°</span>
         </Button>
       </div>
 
-      <div title="移動はワールドの X / Y 軸に沿い、回転は基準位置を中心にします">
+      <div title={t('inspector.basePose.nudgeHint')}>
         <PoseAdjuster onNudge={nudge} {...historyEditHandlers} />
       </div>
 
@@ -152,32 +154,30 @@ export function BasePoseSection({ domain, id }: { domain: GroupDomain; id: strin
         className="h-6 w-full text-caption text-text-muted hover:text-text-base gap-1"
         disabled={!isStored}
         onClick={recenter}
-        title="中身は動かさず、基準位置を中身の中心（向き 0°）に戻す"
+        title={t('inspector.basePose.recenterHint')}
       >
         <Crosshair className="size-icon-sm" />
-        <span>基準位置を中身の中心に置き直す</span>
+        <span>{t('inspector.basePose.recenter')}</span>
       </Button>
 
       {notes.movesOthers && (
-        <AlertBox variant="info" title="同じ実行の出力も一緒に動きます">
-          このプラグイン実行で作られたアノテーション・ウェイポイント・レイヤーも同じだけ動きます。
+        <AlertBox variant="info" title={t('inspector.basePose.movesOthers')}>
+          {t('inspector.basePose.movesOthersBody')}
         </AlertBox>
       )}
       {notes.following === 'partial' && (
-        <AlertBox variant="info" title="再実行の結果が変わることがあります">
-          入力は一緒に動きますが、参照しているオブジェクトや地図は動かないため、再実行すると形が変わることがあります。
+        <AlertBox variant="info" title={t('inspector.basePose.partial')}>
+          {t('inspector.basePose.partialBody')}
         </AlertBox>
       )}
       {notes.following === 'none' && (
-        <AlertBox variant="warning" title="再実行すると元の位置に生成されます">
-          {domain === 'node'
-            ? 'このプラグインは動かせる入力を持たないため、移動は手動編集として扱われます。再生成時に当て直せます。'
-            : 'このプラグインは動かせる入力を持たないため、再生成すると移動前の位置に作り直されます。'}
+        <AlertBox variant="warning" title={t('inspector.basePose.none')}>
+          {domain === 'node' ? t('inspector.basePose.noneBodyNode') : t('inspector.basePose.noneBodyGroup')}
         </AlertBox>
       )}
       {notes.insidePipeline && (
-        <AlertBox variant="warning" title="パイプラインの出力を含みます">
-          パイプラインを再実行すると、その出力は移動前の位置に作り直されます。
+        <AlertBox variant="warning" title={t('inspector.basePose.pipeline')}>
+          {t('inspector.basePose.pipelineBody')}
         </AlertBox>
       )}
     </InspectorGroup>

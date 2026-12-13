@@ -57,6 +57,7 @@ const TRANSLATED_FILES = [
   'src/components/ui/common/**/*.tsx',
   'src/components/ui/layers/**/*.tsx',
   'src/components/ui/trees/**/*.tsx',
+  'src/components/ui/properties/**/*.tsx',
   'src/components/ui/modals/SettingsModal.tsx',
   'src/components/ui/modals/Export*.tsx',
   'src/components/ui/modals/import/**/*.tsx',

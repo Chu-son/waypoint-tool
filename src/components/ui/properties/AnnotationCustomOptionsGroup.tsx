@@ -5,8 +5,10 @@ import { InspectorGroup } from './InspectorGroup';
 import { Label } from '../common/Label';
 import { OptionValueEditor, ValueEditTransactionContext } from './OptionValueEditor';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
+import { useT } from '../../../hooks/useT';
 
 export function AnnotationCustomOptionsGroup({ obj }: { obj: AnnotationObject }) {
+  const t = useT();
   const rawOptionsSchema = useAppStore((state) => state.optionsSchema);
   const optionsSchema = resolveOptionsSchema(rawOptionsSchema);
   const updateAnnotationObject = useAppStore((state) => state.updateAnnotationObject);
@@ -16,7 +18,7 @@ export function AnnotationCustomOptionsGroup({ obj }: { obj: AnnotationObject })
   }
 
   return (
-    <InspectorGroup id="annotation.options" title="カスタムオプション (Custom Options)">
+    <InspectorGroup id="annotation.options" title={t('inspector.customOptions')}>
       <ValueEditTransactionContext.Provider value={historyEditTransactions}>
         <div className="space-y-2">
           {optionsSchema.options.map((opt: OptionDef) => (
@@ -25,7 +27,7 @@ export function AnnotationCustomOptionsGroup({ obj }: { obj: AnnotationObject })
                 <span>
                   {opt.label || opt.name}
                   {opt.required && (
-                    <span className="text-danger-base ml-0.5" title="必須項目">
+                    <span className="text-danger-base ml-0.5" title={t('inspector.required')}>
                       *
                     </span>
                   )}

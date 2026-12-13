@@ -6,6 +6,7 @@ import { FieldLabel } from '../common/FieldLabel';
 import { cn } from '../../../utils/cn';
 import { useClampedMenuPosition } from '../../../hooks/useClampedMenuPosition';
 import { Anchor } from 'lucide-react';
+import { useT } from '../../../hooks/useT';
 
 interface ElementCopyContextMenuProps {
   field: ElementCopyField;
@@ -57,6 +58,7 @@ export function ElementCopyContextMenu({
   position,
   onClose,
 }: ElementCopyContextMenuProps) {
+  const t = useT();
   const setElementCopyState = useAppStore((state) => state.setElementCopyState);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -92,10 +94,10 @@ export function ElementCopyContextMenu({
       className="fixed z-[9999] bg-surface-panel border border-border-base rounded-group shadow-xl py-1 min-w-[220px] text-label text-text-base select-none"
     >
       <div className="px-3 py-1.5 border-b border-border-base mb-1">
-        <FieldLabel>{fieldUpper} の要素コピー</FieldLabel>
+        <FieldLabel>{t('inspector.copy.title', { field: fieldUpper })}</FieldLabel>
       </div>
       <CopyMenuItem
-        label="World 座標値でコピー"
+        label={t('inspector.copy.world')}
         value={worldValue}
         onClick={() => {
           setElementCopyState({
@@ -110,7 +112,7 @@ export function ElementCopyContextMenu({
       {anchorAvailable && anchorRelValue !== undefined && (
         <CopyMenuItem
           icon={<Anchor className="size-icon-sm shrink-0" />}
-          label="アンカー相対値でコピー"
+          label={t('inspector.copy.anchor')}
           value={anchorRelValue}
           isAnchor
           onClick={() => {

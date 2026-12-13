@@ -6,6 +6,7 @@ import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { PoseAdjuster } from '../common/PoseAdjuster';
 import type { ResolvedMapLayer } from '../../../types/store';
 import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 type Pose = [number, number, number];
 
@@ -24,6 +25,7 @@ interface MapPoseSectionProps {
 
 /** The map's pose relative to the origin in its YAML file: quick rotations, numbers and nudges. */
 export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinked }: MapPoseSectionProps) {
+  const t = useT();
   const poseUnlinked = layer.origin_override !== null;
   const origin = poseOf(layer.info?.origin, [0, 0, 0]);
   const initialOrigin = poseOf(layer.info?.initial_origin, origin);
@@ -51,7 +53,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
       title={
         <>
           <Move className="size-icon-sm shrink-0 text-accent-generator" />
-          Relative Pose (from YAML)
+          {t('inspector.mapPose.title')}
         </>
       }
       actions={
@@ -60,28 +62,23 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
           size="sm"
           className="h-6 px-1.5 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => onSetOrigin([...initialOrigin])}
-          title="Reset pose to YAML origin"
+          title={t('inspector.mapPose.resetHint')}
         >
           <RotateCcw className="size-icon-sm" />
-          <span>Reset</span>
+          <span>{t('common.reset')}</span>
         </Button>
       }
     >
       {(sharedCount > 1 || poseUnlinked) && (
         <div className="flex items-center justify-between gap-2">
-          <span
-            className="text-caption text-text-muted font-medium"
-            title="On: moving this layer moves the other linked layers of this map. Off: this layer moves alone."
-          >
-            Link pose with other layers
+          <span className="text-caption text-text-muted font-medium" title={t('inspector.mapPose.linkHint')}>
+            {t('inspector.mapPose.link')}
           </span>
           <ToggleSwitch
             checked={!poseUnlinked}
             onChange={onSetPoseLinked}
-            title={
-              poseUnlinked ? 'Link pose again (returns to the shared pose)' : 'Unlink pose (move this layer alone)'
-            }
-            aria-label="Link pose"
+            title={poseUnlinked ? t('inspector.mapPose.relink') : t('inspector.mapPose.unlink')}
+            aria-label={t('inspector.mapPose.linkAria')}
           />
         </div>
       )}
@@ -93,7 +90,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
           size="sm"
           className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => rotateBy(-90)}
-          title="Rotate -90° (Counter-clockwise)"
+          title={t('inspector.mapPose.rotateLeft')}
         >
           <RotateCcw className="size-icon-sm" />
           <span>-90°</span>
@@ -104,7 +101,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
           size="sm"
           className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => rotateBy(180)}
-          title="Rotate 180°"
+          title={t('inspector.mapPose.rotate180')}
         >
           <FlipHorizontal2 className="size-icon-sm" />
           <span>180°</span>
@@ -115,7 +112,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
           size="sm"
           className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => rotateBy(90)}
-          title="Rotate +90° (Clockwise)"
+          title={t('inspector.mapPose.rotateRight')}
         >
           <RotateCw className="size-icon-sm" />
           <span>+90°</span>
@@ -125,7 +122,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
       <div className="grid grid-cols-3 gap-1.5">
         <LabeledNumericInput
           {...historyEditHandlers}
-          label="ΔX (m)"
+          label={'ΔX (m)'}
           value={deltaX}
           step={0.05}
           precision={3}
@@ -133,7 +130,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
         />
         <LabeledNumericInput
           {...historyEditHandlers}
-          label="ΔY (m)"
+          label={'ΔY (m)'}
           value={deltaY}
           step={0.05}
           precision={3}
@@ -141,7 +138,7 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
         />
         <LabeledNumericInput
           {...historyEditHandlers}
-          label="ΔYaw (°)"
+          label={'ΔYaw (°)'}
           value={deltaYawDeg}
           step={1}
           precision={1}
@@ -158,10 +155,13 @@ export function MapPoseSection({ layer, sharedCount, onSetOrigin, onSetPoseLinke
 
       <div
         className="text-caption text-text-muted truncate font-mono px-0.5"
-        title={`YAML Origin: [${initialOrigin[0]}, ${initialOrigin[1]}, ${initialOrigin[2]}]`}
+        title={t('inspector.mapPose.origin', { x: initialOrigin[0], y: initialOrigin[1], yaw: initialOrigin[2] })}
       >
-        YAML Origin: [{initialOrigin[0].toFixed(2)}, {initialOrigin[1].toFixed(2)},{' '}
-        {(initialOrigin[2] * (180 / Math.PI)).toFixed(1)}°]
+        {t('inspector.mapPose.origin', {
+          x: initialOrigin[0].toFixed(2),
+          y: initialOrigin[1].toFixed(2),
+          yaw: `${(initialOrigin[2] * (180 / Math.PI)).toFixed(1)}°`,
+        })}
       </div>
     </InspectorGroup>
   );

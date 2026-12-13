@@ -39,19 +39,19 @@ describe('BasePoseSection on a waypoint group', () => {
   it('shows the centre of the waypoints as the reference pose until the group is moved', () => {
     renderWithStore(<GroupNodePanel node={group} />, groupState());
 
-    expect(screen.getByLabelText('基準 X (m)')).toHaveValue('1');
-    expect(screen.getByLabelText('基準 Y (m)')).toHaveValue('0');
-    expect(screen.getByRole('button', { name: /中身の中心に置き直す/ })).toBeDisabled();
+    expect(screen.getByLabelText('Base X (m)')).toHaveValue('1');
+    expect(screen.getByLabelText('Base Y (m)')).toHaveValue('0');
+    expect(screen.getByRole('button', { name: /Re-center the Base Pose/ })).toBeDisabled();
   });
 
   it('moves the waypoints so that the reference pose lands on the typed value', async () => {
     renderWithStore(<GroupNodePanel node={group} />, groupState());
 
-    typeIntoField('基準 X (m)', '4');
+    typeIntoField('Base X (m)', '4');
 
     await waitFor(() => expect(xyOf('a')).toEqual({ x: 3, y: 0 }));
     expect(xyOf('b')).toEqual({ x: 5, y: 0 });
-    expect(screen.getByLabelText('基準 X (m)')).toHaveValue('4');
+    expect(screen.getByLabelText('Base X (m)')).toHaveValue('4');
   });
 
   it('turns the waypoints around the reference pose', async () => {
@@ -59,7 +59,7 @@ describe('BasePoseSection on a waypoint group', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '+90°' }));
 
-    await waitFor(() => expect(screen.getByLabelText('基準 Yaw (°)')).toHaveValue('90'));
+    await waitFor(() => expect(screen.getByLabelText('Base Yaw (°)')).toHaveValue('90'));
     expect(xyOf('a').x).toBeCloseTo(1);
     expect(xyOf('a').y).toBeCloseTo(-1);
   });
@@ -73,18 +73,18 @@ describe('BasePoseSection on a waypoint group', () => {
     act(() => getAppState().undo());
 
     expect(xyOf('a')).toEqual({ x: 0, y: 0 });
-    expect(screen.getByLabelText('基準 X (m)')).toHaveValue('1');
+    expect(screen.getByLabelText('Base X (m)')).toHaveValue('1');
   });
 
   it('puts the reference pose back on the centre without moving the waypoints', async () => {
     renderWithStore(<GroupNodePanel node={group} />, groupState());
     fireEvent.click(screen.getByRole('button', { name: '+90°' }));
-    await waitFor(() => expect(screen.getByLabelText('基準 Yaw (°)')).toHaveValue('90'));
+    await waitFor(() => expect(screen.getByLabelText('Base Yaw (°)')).toHaveValue('90'));
     const moved = xyOf('a');
 
-    fireEvent.click(screen.getByRole('button', { name: /中身の中心に置き直す/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Re-center the Base Pose/ }));
 
-    expect(screen.getByLabelText('基準 Yaw (°)')).toHaveValue('0');
+    expect(screen.getByLabelText('Base Yaw (°)')).toHaveValue('0');
     expect(xyOf('a')).toEqual(moved);
   });
 
@@ -92,7 +92,7 @@ describe('BasePoseSection on a waypoint group', () => {
     const empty = makeGroup('empty', []);
     renderWithStore(<GroupNodePanel node={empty} />, waypointTree([empty]));
 
-    expect(screen.queryByText('基準位置')).not.toBeInTheDocument();
+    expect(screen.queryByText('Base Pose')).not.toBeInTheDocument();
   });
 });
 
@@ -108,7 +108,7 @@ describe('BasePoseSection on a generator', () => {
     const gen = makeGenerator('gen', [p]);
     renderWithStore(<GeneratorNodePanel node={gen} />, generatorState());
 
-    expect(screen.getByText('再実行すると元の位置に生成されます')).toBeInTheDocument();
+    expect(screen.getByText('A Rerun Generates at the Original Position')).toBeInTheDocument();
   });
 
   it('says nothing about reruns when the inputs move with it', () => {
@@ -118,8 +118,8 @@ describe('BasePoseSection on a generator', () => {
       generatorState(makePlugin('gen', { inputs: [{ id: 'goal', name: 'goal', label: 'Goal', type: 'point' }] })),
     );
 
-    expect(screen.queryByText('再実行すると元の位置に生成されます')).not.toBeInTheDocument();
-    expect(screen.queryByText('再実行の結果が変わることがあります')).not.toBeInTheDocument();
+    expect(screen.queryByText('A Rerun Generates at the Original Position')).not.toBeInTheDocument();
+    expect(screen.queryByText('A Rerun May Give a Different Result')).not.toBeInTheDocument();
   });
 
   it('tells that other outputs of the same run move along', () => {
@@ -131,7 +131,15 @@ describe('BasePoseSection on a generator', () => {
       }),
     );
 
-    expect(screen.getByText('同じ実行の出力も一緒に動きます')).toBeInTheDocument();
+    expect(screen.getByText('Output of the Same Run Moves Too')).toBeInTheDocument();
+  });
+
+  it('shows the notes in Japanese when the language is Japanese', () => {
+    const gen = makeGenerator('gen', [p]);
+    renderWithStore(<GeneratorNodePanel node={gen} />, { ...generatorState(), language: 'ja' });
+
+    expect(screen.getByText('再実行すると元の位置に生成されます')).toBeInTheDocument();
+    expect(screen.getByLabelText('基準 X (m)')).toBeInTheDocument();
   });
 });
 
@@ -163,7 +171,7 @@ describe('BasePoseSection on an annotation group', () => {
     renderWithStore(<LiveAnnotationGroupPanel id="g" />, state());
     expect(getAppState().pluginInteractionData.goal).toMatchObject({ x: 0, y: 0 });
 
-    typeIntoField('基準 Y (m)', '3');
+    typeIntoField('Base Y (m)', '3');
 
     await waitFor(() => expect(getAppState().annotationObjects.dot).toMatchObject({ x: 0, y: 3 }));
     expect(getAppState().pluginInteractionData.goal).toMatchObject({ x: 0, y: 3 });
@@ -176,7 +184,7 @@ describe('BasePoseSection on an annotation group', () => {
     renderWithStore(<LiveAnnotationGroupPanel id="g" />, state());
     fireEvent.change(screen.getByDisplayValue('2'), { target: { value: '5' } });
 
-    typeIntoField('基準 Y (m)', '3');
+    typeIntoField('Base Y (m)', '3');
 
     await waitFor(() => expect(getAppState().annotationObjects.dot).toMatchObject({ y: 3 }));
     expect(screen.getByDisplayValue('5')).toBeInTheDocument();

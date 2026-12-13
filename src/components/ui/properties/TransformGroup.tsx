@@ -8,6 +8,7 @@ import { Button } from '../common/Button';
 import { TransformField } from './TransformField';
 import { CanvasVisibilityToggle } from './PropertySectionHeader';
 import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 interface TransformGroupProps {
   isMultiSelection: boolean;
@@ -24,6 +25,7 @@ export function TransformGroup({
   onContextMenuLabel,
   isCopyingField,
 }: TransformGroupProps) {
+  const t = useT();
   const visibleAttributes = useAppStore((state) => state.visibleAttributes);
   const toggleAttributeVisibility = useAppStore((state) => state.toggleAttributeVisibility);
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
@@ -110,12 +112,12 @@ export function TransformGroup({
   return (
     <InspectorGroup
       id="waypoint.transform"
-      title="Transform (World)"
+      title={t('inspector.tf.world')}
       actions={
         <CanvasVisibilityToggle
           isVisible={visibleAttributes.includes('transform')}
           onToggle={() => toggleAttributeVisibility('transform')}
-          title="Toggle Transform on Canvas"
+          title={t('inspector.toggleOnCanvas', { name: t('inspector.tf.transform') })}
         />
       }
     >
@@ -126,8 +128,8 @@ export function TransformGroup({
           size="sm"
           className="w-full flex items-center justify-center h-8 text-text-muted hover:text-text-base"
           onClick={() => handleRotateRelative(90)}
-          title="Rotate 90° Left (+90°)"
-          aria-label="Rotate 90° Left"
+          title={t('inspector.tf.rotateLeft')}
+          aria-label={t('inspector.tf.rotateLeftAria')}
         >
           <RotateCcw className="size-icon-md" />
         </Button>
@@ -137,8 +139,8 @@ export function TransformGroup({
           size="sm"
           className="w-full flex items-center justify-center h-8 text-text-muted hover:text-text-base"
           onClick={() => handleRotateRelative(180)}
-          title="Rotate 180° (Mirror Reverse)"
-          aria-label="Rotate 180°"
+          title={t('inspector.tf.rotate180')}
+          aria-label={t('inspector.tf.rotate180Aria')}
         >
           <FlipHorizontal2 className="size-icon-md" />
         </Button>
@@ -148,8 +150,8 @@ export function TransformGroup({
           size="sm"
           className="w-full flex items-center justify-center h-8 text-text-muted hover:text-text-base"
           onClick={() => handleRotateRelative(-90)}
-          title="Rotate 90° Right (-90°)"
-          aria-label="Rotate 90° Right"
+          title={t('inspector.tf.rotateRight')}
+          aria-label={t('inspector.tf.rotateRightAria')}
         >
           <RotateCw className="size-icon-md" />
         </Button>
@@ -157,33 +159,33 @@ export function TransformGroup({
 
       <div className="grid grid-cols-3 gap-2">
         <TransformField
-          label="X (m)"
+          label={'X (m)'}
           fieldId="x"
           value={isMultiSelection ? 0 : (node?.transform?.x ?? 0)}
           precision={decimalPrecision}
-          placeholder={isMultiSelection ? 'Mixed' : ''}
+          placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('x')}
           onContextMenu={(e) => onContextMenuLabel?.('x', e)}
           {...historyEditHandlers}
           onChange={(val) => handleFieldChange('x', val)}
         />
         <TransformField
-          label="Y (m)"
+          label={'Y (m)'}
           fieldId="y"
           value={isMultiSelection ? 0 : (node?.transform?.y ?? 0)}
           precision={decimalPrecision}
-          placeholder={isMultiSelection ? 'Mixed' : ''}
+          placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('y')}
           onContextMenu={(e) => onContextMenuLabel?.('y', e)}
           {...historyEditHandlers}
           onChange={(val) => handleFieldChange('y', val)}
         />
         <TransformField
-          label="Z (m)"
+          label={'Z (m)'}
           fieldId="z"
           value={isMultiSelection ? 0 : (node?.transform?.z ?? 0)}
           precision={decimalPrecision}
-          placeholder={isMultiSelection ? 'Mixed' : ''}
+          placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('z')}
           onContextMenu={(e) => onContextMenuLabel?.('z', e)}
           {...historyEditHandlers}
@@ -191,11 +193,11 @@ export function TransformGroup({
         />
         <div className="col-span-3 grid grid-cols-2 gap-2">
           <TransformField
-            label="Yaw (rad)"
+            label={'Yaw (rad)'}
             fieldId="yaw"
             value={isMultiSelection ? 0 : currentYaw}
             precision={decimalPrecision}
-            placeholder={isMultiSelection ? 'Mixed' : ''}
+            placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
             step="0.01"
             isCopying={isCopyingField?.('yaw')}
             onContextMenu={(e) => onContextMenuLabel?.('yaw', e)}
@@ -203,11 +205,11 @@ export function TransformGroup({
             onChange={(val) => handleYawChange(val, false)}
           />
           <TransformField
-            label="Yaw (deg)"
+            label={'Yaw (deg)'}
             fieldId="yaw"
             value={isMultiSelection ? 0 : currentYaw * (180.0 / Math.PI)}
             precision={decimalPrecision}
-            placeholder={isMultiSelection ? 'Mixed' : ''}
+            placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
             step="1"
             isCopying={isCopyingField?.('yaw')}
             onContextMenu={(e) => onContextMenuLabel?.('yaw', e)}

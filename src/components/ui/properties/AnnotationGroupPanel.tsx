@@ -11,8 +11,10 @@ import { InternalPropertiesSection } from './InternalPropertiesSection';
 import { InspectorGroup } from './InspectorGroup';
 import { BasePoseSection } from './BasePoseSection';
 import { useSyncPluginInputs } from '../../../hooks/useSyncPluginInputs';
+import { useT } from '../../../hooks/useT';
 
 export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
+  const t = useT();
   const plugins = useAppStore((state) => state.plugins);
   const explodeAnnotationGroup = useAppStore((state) => state.explodeAnnotationGroup);
   const removeAnnotationObjects = useAppStore((state) => state.removeAnnotationObjects);
@@ -45,7 +47,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
     try {
       await runWithLoading(
         {
-          message: 'アノテーションを再生成中...',
+          message: t('inspector.annGroup.regenerating'),
           detail: plugin.manifest.name || plugin.id,
           blocking: true,
         },
@@ -85,7 +87,9 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
           <div>
             <h3 className="font-bold text-title text-text-base leading-tight">{group.name}</h3>
             <span className="text-caption text-text-muted font-mono">
-              {isGenerator ? 'Generator Group' : 'Manual Group'} ({group.children_ids?.length || 0} items)
+              {t(isGenerator ? 'inspector.annGroup.generator' : 'inspector.annGroup.manual', {
+                count: group.children_ids?.length || 0,
+              })}
             </span>
           </div>
         </div>
@@ -95,7 +99,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
             size="sm"
             onClick={() => removeAnnotationObjects([group.id])}
             className="w-7 h-7 p-0"
-            title="グループ削除"
+            title={t('inspector.deleteGroup')}
           >
             <Trash2 className="size-icon-sm" />
           </Button>
@@ -104,7 +108,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
 
       {/* Name Edit */}
       <div className="space-y-2">
-        <Label>グループ名</Label>
+        <Label>{t('inspector.groupName')}</Label>
         <Input
           type="text"
           value={group.name}
@@ -122,7 +126,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
           title={
             <>
               <Wand2 className="size-icon-sm shrink-0 text-primary-text" />
-              プラグイン: {plugin.manifest.name}
+              {t('inspector.pluginTitle', { name: plugin.manifest.name })}
             </>
           }
         >
@@ -163,7 +167,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
             className="w-full gap-2 shadow-xs text-label font-bold"
           >
             <RefreshCcw className={`size-icon-sm ${isExecuting ? 'animate-spin' : ''}`} />
-            <span>{isExecuting ? '再生成中...' : 'アノテーションを再生成'}</span>
+            <span>{isExecuting ? t('inspector.regenerating') : t('inspector.annGroup.regenerate')}</span>
           </Button>
         </InspectorGroup>
       )}
@@ -171,9 +175,9 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
       {/* Internal Properties (Read-only Metadata) */}
       <InternalPropertiesSection
         data={group.plugin_data}
-        viewerTitle="Annotation Group Plugin Data"
-        modalTitle={`アノテーショングループ: ${group.name}`}
-        modalSubtitle={`プラグイン: ${group.plugin_id || 'Manual'} • 内部メタデータ (Read-only)`}
+        viewerTitle={t('inspector.internal.annotationGroup')}
+        modalTitle={t('tree.internal.annotationGroup', { name: group.name })}
+        modalSubtitle={t('tree.internal.byPlugin', { plugin: group.plugin_id || t('tree.internal.manual') })}
       />
 
       {/* Group Operations */}
@@ -184,7 +188,7 @@ export function AnnotationGroupPanel({ group }: { group: AnnotationGroup }) {
           className="w-full gap-2 text-label"
         >
           <Unlink className="size-icon-sm text-accent-anchor" />
-          <span>グループ解除 (Explode)</span>
+          <span>{t('tree.menu.ungroup')}</span>
         </Button>
       </div>
     </div>

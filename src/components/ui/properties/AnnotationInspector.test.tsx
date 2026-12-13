@@ -21,7 +21,7 @@ describe('AnnotationInspector', () => {
 
   it('renders empty state when no annotation is selected', () => {
     render(<AnnotationInspector />);
-    expect(screen.getByText(/アノテーション未選択/)).toBeInTheDocument();
+    expect(screen.getByText(/No annotation selected/)).toBeInTheDocument();
   });
 
   it('renders inspector for selected point and allows editing', () => {
@@ -45,7 +45,7 @@ describe('AnnotationInspector', () => {
     expect(screen.getByDisplayValue('Ref Point')).toBeInTheDocument();
     expect(screen.getByText('point')).toBeInTheDocument();
 
-    const deleteBtn = screen.getByTitle('アノテーションを削除');
+    const deleteBtn = screen.getByTitle('Delete Annotation');
     fireEvent.click(deleteBtn);
     expect(mockRemoveAnnotationObjects).toHaveBeenCalledWith(['pt-1']);
   });
@@ -102,7 +102,7 @@ describe('AnnotationInspector', () => {
     });
 
     render(<AnnotationInspector />);
-    expect(screen.getByText(/カスタムオプション/)).toBeInTheDocument();
+    expect(screen.getByText(/Custom Options/)).toBeInTheDocument();
     const typeInput = screen.getByDisplayValue('charge');
     expect(typeInput).toBeInTheDocument();
 

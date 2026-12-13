@@ -16,9 +16,11 @@ import { LayerInspectorHeader } from './LayerInspectorHeader';
 import { MapPoseSection } from './MapPoseSection';
 import { MapThresholdSection } from './MapThresholdSection';
 import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 /** Inspector of one map instance: pose, display, use area and the occupancy thresholds of its map. */
 export function MapLayerInspector({ id }: { id: string }) {
+  const t = useT();
   const mapSources = useAppStore((state) => state.mapSources);
   const mapLayers = useAppStore((state) => state.mapLayers);
   const rootLayerIds = useAppStore((state) => state.rootLayerIds);
@@ -46,7 +48,7 @@ export function MapLayerInspector({ id }: { id: string }) {
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
       <LayerInspectorHeader
         icon={<MapIcon className="size-icon-md text-accent-generator" />}
-        kind={sharedCount > 1 ? `Map Layer (shared ×${sharedCount})` : 'Map Layer'}
+        kind={sharedCount > 1 ? t('inspector.map.kindShared', { count: sharedCount }) : t('inspector.map.kind')}
         name={layer.name}
         onRename={(name) => updateMapLayer(id, { name })}
         visible={layer.visible}
@@ -69,10 +71,10 @@ export function MapLayerInspector({ id }: { id: string }) {
         onSetPoseLinked={(linked) => setMapLayerPoseLinked(id, linked)}
       />
 
-      <InspectorGroup id="map.display" title="Display">
+      <InspectorGroup id="map.display" title={t('inspector.map.display')}>
         <Slider
           {...historyEditHandlers}
-          label="Layer Opacity"
+          label={t('inspector.map.opacity')}
           valueDisplay={`${Math.round(layer.opacity * 100)}%`}
           min="0"
           max="1"
@@ -81,16 +83,16 @@ export function MapLayerInspector({ id }: { id: string }) {
           onChange={(e) => updateMapLayer(id, { opacity: parseFloat(e.target.value) })}
         />
         <div className="flex flex-col gap-1 mt-1">
-          <FieldLabel>Blend Mode</FieldLabel>
+          <FieldLabel>{t('inspector.blendMode')}</FieldLabel>
           <Select
-            aria-label="Blend Mode"
+            aria-label={t('inspector.blendMode')}
             value={layer.blend_mode || 'overwrite'}
             onChange={(e) => updateMapLayer(id, { blend_mode: e.target.value as MapBlendMode })}
             className="text-label border-border-base h-7"
           >
             {BLEND_MODE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t(o.labelKey)}
               </option>
             ))}
           </Select>

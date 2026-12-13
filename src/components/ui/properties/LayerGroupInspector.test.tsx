@@ -184,6 +184,6 @@ describe('LayerGroupInspector: moving the group', () => {
   it('offers no adjustment for a group that holds nothing to move', () => {
     renderWithStore(<LayerGroupInspector id="site" />, layerStackState(makeLayerGroup('site', [])));
 
-    expect(screen.queryByText('グループの位置調整')).not.toBeInTheDocument();
+    expect(screen.queryByText('Group Position')).not.toBeInTheDocument();
   });
 });

@@ -14,18 +14,27 @@ describe('GroupNodePanel', () => {
     renderPanel();
     expect(screen.getByText('Test Group')).toBeInTheDocument();
     expect(screen.getByText('grp-1')).toBeInTheDocument();
+    expect(screen.getByText('Total')).toBeInTheDocument();
+  });
+
+  it('shows Japanese text when the language is Japanese', () => {
+    renderWithStore(<GroupNodePanel node={group} />, {
+      ...waypointTree([group, makeWaypoint('c1'), makeWaypoint('c2')]),
+      language: 'ja',
+    });
     expect(screen.getByText('合計')).toBeInTheDocument();
+    expect(screen.getByText('子要素をすべて選択')).toBeInTheDocument();
   });
 
   it('selects all children of the group', () => {
     renderPanel();
-    fireEvent.click(screen.getByText('子要素をすべて選択'));
+    fireEvent.click(screen.getByText('Select All Children'));
     expect(getAppState().selectedNodeIds).toEqual(['c1', 'c2']);
   });
 
   it('ungroups, moving the children up to the parent level', () => {
     renderPanel();
-    fireEvent.click(screen.getByText('グループ解除 (Ungroup)'));
+    fireEvent.click(screen.getByText('Ungroup'));
     expect(getAppState().nodes['grp-1']).toBeUndefined();
     expect(getAppState().rootNodeIds).toEqual(['c1', 'c2']);
   });

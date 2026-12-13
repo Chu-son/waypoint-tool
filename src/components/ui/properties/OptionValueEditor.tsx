@@ -16,6 +16,8 @@ import {
   findMatchingPreset,
 } from '../../../utils/optionValues';
 import type { FieldDef, OptionValue, ScalarType, TypeSpec, VariantDef } from '../../../types/options';
+import { useT } from '../../../hooks/useT';
+import type { Translate } from '../../../utils/i18n/translate';
 
 // ============================================================================
 // 履歴トランザクションの注入
@@ -57,27 +59,30 @@ function formatScalar(v: OptionValue): string {
 }
 
 /** 「既定: 値」の表示文言。グローバル変数に連動している場合は、その名前も添えて出所を示す。 */
-function defaultLabel(defaultValue: OptionValue, defaultGlobal?: string): string {
-  const base = `既定: ${formatScalar(defaultValue)}`;
-  return defaultGlobal ? `${base}（グローバル ${defaultGlobal}）` : base;
+function defaultLabel(t: Translate, defaultValue: OptionValue, defaultGlobal?: string): string {
+  const value = formatScalar(defaultValue);
+  return defaultGlobal
+    ? t('optionValue.defaultGlobal', { value, global: defaultGlobal })
+    : t('optionValue.default', { value });
 }
 
 /** 型に応じた、未入力時のプレースホルダ文言。既定値があればそれを優先して示す。 */
 function scalarPlaceholder(
+  t: Translate,
   type: ScalarType,
   defaultValue: OptionValue | undefined,
   mixed?: boolean,
   defaultGlobal?: string,
 ): string | undefined {
-  if (mixed) return 'Mixed';
-  if (defaultValue !== undefined) return defaultLabel(defaultValue, defaultGlobal);
+  if (mixed) return t('inspector.mixedShort');
+  if (defaultValue !== undefined) return defaultLabel(t, defaultValue, defaultGlobal);
   switch (type) {
     case 'float':
-      return '例: 1.5';
+      return t('optionValue.example', { value: '1.5' });
     case 'integer':
-      return '例: 3';
+      return t('optionValue.example', { value: '3' });
     case 'string':
-      return '例: map';
+      return t('optionValue.example', { value: 'map' });
     default:
       return undefined;
   }
@@ -109,6 +114,7 @@ function ValueWithResetControl({
   enabled?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const transactions = useContext(ValueEditTransactionContext);
   if (!enabled) return <>{children}</>;
 
@@ -120,8 +126,8 @@ function ValueWithResetControl({
           variant="ghost"
           size="icon-xs"
           type="button"
-          title="既定値に戻す"
-          aria-label="Reset to default"
+          title={t('optionValue.reset')}
+          aria-label={t('optionValue.reset')}
           disabled={disabled}
           onClick={() => transactions.run(() => onChange(undefined))}
           className="mt-1 text-text-muted hover:text-text-base shrink-0"
@@ -131,9 +137,13 @@ function ValueWithResetControl({
       ) : defaultValue !== undefined ? (
         <span
           className="mt-1.5 text-caption px-1 py-0.5 rounded-control bg-surface-hover text-text-muted shrink-0 leading-none"
-          title={defaultGlobal ? `既定値を使用中（グローバル ${defaultGlobal} に連動）` : '既定値を使用中'}
+          title={
+            defaultGlobal
+              ? t('optionValue.usingDefaultGlobal', { global: defaultGlobal })
+              : t('optionValue.usingDefault')
+          }
         >
-          既定
+          {t('optionValue.defaultBadge')}
         </span>
       ) : null}
     </div>
@@ -162,6 +172,7 @@ function PresetSelector({
   name: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const transactions = useContext(ValueEditTransactionContext);
   const presets = spec.presets ?? [];
   const currentRefName = isActivePresetRef(spec, value) ? value.$preset : undefined;
@@ -170,7 +181,7 @@ function PresetSelector({
   return (
     <div className="space-y-0.5">
       <Select
-        aria-label={`${name} preset`}
+        aria-label={t('optionValue.presetAria', { name })}
         value={currentRefName ?? ''}
         disabled={disabled}
         onChange={(e) => {
@@ -185,14 +196,16 @@ function PresetSelector({
         }}
         className="h-7 text-label"
       >
-        {!spec.preset_only && <option value="">カスタム値</option>}
+        {!spec.preset_only && <option value="">{t('optionValue.custom')}</option>}
         {presets.map((p) => (
           <option key={p.name} value={p.name}>
             {p.label || p.name}
           </option>
         ))}
       </Select>
-      {isUnresolvedRef && <p className="text-caption text-danger-base">未定義のプリセットです: {currentRefName}</p>}
+      {isUnresolvedRef && (
+        <p className="text-caption text-danger-base">{t('optionValue.unresolvedPreset', { name: currentRefName })}</p>
+      )}
     </div>
   );
 }
@@ -236,6 +249,7 @@ export function OptionValueEditor({
   mixed,
   showResetControl = true,
 }: OptionValueEditorProps) {
+  const t = useT();
   const transactions = useContext(ValueEditTransactionContext);
   // すべての onChange 呼び出しを履歴トランザクションで包む。多重に入れ子になっても
   // historyTransactionDepth の再入可能な設計により、実際のスナップショットは一度しか取られない。
@@ -251,7 +265,7 @@ export function OptionValueEditor({
       <div className="space-y-1">
         {presetSelector}
         <p className="text-label text-text-muted italic p-2 bg-surface-group rounded-control border border-border-group">
-          Mixed — select a single waypoint to edit.
+          {t('optionValue.mixedComplex')}
         </p>
       </div>
     );
@@ -285,10 +299,10 @@ export function OptionValueEditor({
                 >
                   <option value="">
                     {mixed
-                      ? 'Mixed'
+                      ? t('inspector.mixedShort')
                       : defaultValue !== undefined
-                        ? defaultLabel(defaultValue, defaultGlobal)
-                        : '(未設定)'}
+                        ? defaultLabel(t, defaultValue, defaultGlobal)
+                        : t('optionValue.unset')}
                   </option>
                   {spec.enum_values.map((v) => (
                     <option key={v} value={v}>
@@ -303,7 +317,7 @@ export function OptionValueEditor({
                 type="text"
                 aria-label={name}
                 value={displayValue !== undefined ? String(displayValue) : ''}
-                placeholder={scalarPlaceholder('string', defaultValue, mixed, defaultGlobal)}
+                placeholder={scalarPlaceholder(t, 'string', defaultValue, mixed, defaultGlobal)}
                 disabled={disabled}
                 onFocus={transactions.begin}
                 onBlur={transactions.end}
@@ -319,7 +333,7 @@ export function OptionValueEditor({
                 step={spec.type === 'float' ? '0.1' : '1'}
                 aria-label={name}
                 value={displayValue !== undefined ? String(displayValue) : ''}
-                placeholder={scalarPlaceholder(spec.type, defaultValue, mixed, defaultGlobal)}
+                placeholder={scalarPlaceholder(t, spec.type, defaultValue, mixed, defaultGlobal)}
                 disabled={disabled}
                 onFocus={transactions.begin}
                 onBlur={transactions.end}
@@ -344,7 +358,7 @@ export function OptionValueEditor({
                   onChange={(e) => emit(e.target.checked)}
                 />
                 {!mixed && displayValue === undefined && defaultValue !== undefined && (
-                  <span className="text-caption text-text-muted">{defaultLabel(defaultValue, defaultGlobal)}</span>
+                  <span className="text-caption text-text-muted">{defaultLabel(t, defaultValue, defaultGlobal)}</span>
                 )}
               </span>
             );
@@ -408,13 +422,13 @@ export function OptionValueEditor({
         {control}
         {matchingPreset && (
           <p className="text-caption text-text-muted">
-            プリセット「{matchingPreset.label ?? matchingPreset.name}」と同じ値です。{' '}
+            {t('optionValue.sameAsPreset', { name: matchingPreset.label ?? matchingPreset.name })}{' '}
             <button
               type="button"
               className="underline text-primary-text hover:text-primary-hover"
               onClick={() => emit({ $preset: matchingPreset.name })}
             >
-              参照にする
+              {t('optionValue.useAsRef')}
             </button>
           </p>
         )}
@@ -441,6 +455,7 @@ function ListValueEditor({
   name: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const itemSpec: TypeSpec = spec.item ?? { type: 'string' };
   // アイテムの並べ替え・追加・削除をしても、各アイテムの内部状態（ネストした map/any エディタの
   // 編集中テキスト等）が取り違えられないよう、値とは別に安定した行 ID を保持する。
@@ -500,7 +515,7 @@ function ListValueEditor({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={`Move ${name} item ${i} up`}
+              aria-label={t('optionValue.moveUp', { name, index: i })}
               disabled={disabled || i === 0}
               onClick={() => handleMove(i, -1)}
               className="text-text-muted hover:text-text-base"
@@ -510,7 +525,7 @@ function ListValueEditor({
             <Button
               variant="ghost"
               size="icon-xs"
-              aria-label={`Move ${name} item ${i} down`}
+              aria-label={t('optionValue.moveDown', { name, index: i })}
               disabled={disabled || i === value.length - 1}
               onClick={() => handleMove(i, 1)}
               className="text-text-muted hover:text-text-base"
@@ -521,7 +536,7 @@ function ListValueEditor({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Remove ${name} item ${i}`}
+            aria-label={t('optionValue.removeItem', { name, index: i })}
             disabled={disabled}
             onClick={() => handleRemove(i)}
             className="text-text-muted hover:text-danger-base hover:bg-danger-base/10"
@@ -537,7 +552,7 @@ function ListValueEditor({
         onClick={handleAdd}
         className="text-primary-text hover:bg-primary-base/10"
       >
-        <Plus className="size-icon-sm mr-1" /> Add Item
+        <Plus className="size-icon-sm mr-1" /> {t('optionValue.addItem')}
       </Button>
     </div>
   );
@@ -557,6 +572,7 @@ function ScalarListEditor({
   name: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const transactions = useContext(ValueEditTransactionContext);
   const [isPasting, setIsPasting] = useState(false);
   const [pasteText, setPasteText] = useState('');
@@ -605,7 +621,7 @@ function ScalarListEditor({
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={`Remove ${name} item ${i}`}
+            aria-label={t('optionValue.removeItem', { name, index: i })}
             disabled={disabled}
             onClick={() => handleRemove(i)}
             className="text-text-muted hover:text-danger-base hover:bg-danger-base/10 shrink-0"
@@ -618,7 +634,7 @@ function ScalarListEditor({
         <div className="flex gap-1.5">
           <Input
             type="text"
-            aria-label={`${name} paste csv`}
+            aria-label={t('optionValue.pasteAria', { name })}
             value={pasteText}
             disabled={disabled}
             autoFocus
@@ -630,7 +646,7 @@ function ScalarListEditor({
               }
             }}
             onBlur={() => transactions.run(commitPaste)}
-            placeholder="1, 2, 3"
+            placeholder={'1, 2, 3'}
             className="h-7 text-label font-mono flex-1"
           />
         </div>
@@ -643,7 +659,7 @@ function ScalarListEditor({
             onClick={() => transactions.run(handleAdd)}
             className="text-primary-text hover:bg-primary-base/10"
           >
-            <Plus className="size-icon-sm mr-1" /> Add Item
+            <Plus className="size-icon-sm mr-1" /> {t('optionValue.addItem')}
           </Button>
           <Button
             variant="ghost"
@@ -651,9 +667,9 @@ function ScalarListEditor({
             disabled={disabled}
             onClick={() => setIsPasting(true)}
             className="text-text-muted hover:bg-surface-hover"
-            title="カンマ区切りのテキストから複数件まとめて追加する"
+            title={t('optionValue.pasteHint')}
           >
-            <ClipboardPaste className="size-icon-sm mr-1" /> カンマ区切りで貼り付け
+            <ClipboardPaste className="size-icon-sm mr-1" /> {t('optionValue.paste')}
           </Button>
         </div>
       )}
@@ -715,6 +731,7 @@ function UnionValueEditor({
   name: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const transactions = useContext(ValueEditTransactionContext);
   const discriminator = spec.discriminator || 'type';
   const variants: VariantDef[] = spec.variants ?? [];
@@ -725,7 +742,7 @@ function UnionValueEditor({
   return (
     <div className="space-y-2 pl-2 border-l-2 border-accent-automation/30">
       <Select
-        aria-label={`${name} variant`}
+        aria-label={t('optionValue.variantAria', { name })}
         value={typeof currentVariantValue === 'string' ? currentVariantValue : ''}
         disabled={disabled}
         onChange={(e) =>
@@ -734,7 +751,7 @@ function UnionValueEditor({
         className="h-8 text-label"
       >
         <option value="" disabled hidden>
-          (select)
+          {t('optionValue.selectVariant')}
         </option>
         {variants.map((v) => (
           <option key={v.value} value={v.value}>
@@ -780,6 +797,7 @@ function MapValueEditor({
   name: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const transactions = useContext(ValueEditTransactionContext);
   const valueSpec: TypeSpec = spec.value_type ?? { type: 'any' };
   const entries = Object.entries(value);
@@ -826,11 +844,11 @@ function MapValueEditor({
       <div className="flex gap-1.5">
         <Input
           type="text"
-          aria-label={`${name} new key`}
+          aria-label={t('optionValue.newKeyAria', { name })}
           value={newKey}
           disabled={disabled}
           onChange={(e) => setNewKey(e.target.value)}
-          placeholder="key"
+          placeholder={t('optionValue.keyPlaceholder')}
           className="h-7 text-label font-mono w-32"
         />
         <Button
@@ -840,7 +858,7 @@ function MapValueEditor({
           onClick={() => transactions.run(handleAddKey)}
           className="text-primary-text hover:bg-primary-base/10"
         >
-          <Plus className="size-icon-sm mr-1" /> Add Key
+          <Plus className="size-icon-sm mr-1" /> {t('optionValue.addKey')}
         </Button>
       </div>
     </div>
@@ -872,6 +890,7 @@ function MapEntryRow({
   onValueChange: (value: OptionValue | undefined) => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const transactions = useContext(ValueEditTransactionContext);
   const [draft, setDraft] = useState(mapKey);
   const isFocusedRef = useRef(false);
@@ -893,7 +912,7 @@ function MapEntryRow({
     <div className="flex gap-1.5 items-start bg-surface-group p-2 rounded-group border border-border-group">
       <Input
         type="text"
-        aria-label={`${name} key`}
+        aria-label={t('optionValue.keyAria', { name })}
         value={draft}
         disabled={disabled}
         onFocus={() => {
@@ -921,7 +940,7 @@ function MapEntryRow({
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label={`Remove ${name} key ${mapKey}`}
+        aria-label={t('optionValue.removeKey', { name, key: mapKey })}
         disabled={disabled}
         onClick={() => transactions.run(onRemove)}
         className="text-text-muted hover:text-danger-base hover:bg-danger-base/10"
@@ -972,14 +991,14 @@ function AnyValueEditor({
         transactions.begin();
       }}
       onChange={(e) => {
-        const t = e.target.value;
-        setText(t);
-        if (t.trim() === '') {
+        const next = e.target.value;
+        setText(next);
+        if (next.trim() === '') {
           setIsValid(true);
           return;
         }
         try {
-          JSON.parse(t);
+          JSON.parse(next);
           setIsValid(true);
         } catch {
           setIsValid(false);
@@ -1002,7 +1021,7 @@ function AnyValueEditor({
         'w-full h-16 bg-surface-group border border-border-group rounded-group p-2 text-caption font-mono resize-none',
         isValid ? 'border-border-base' : 'border-danger-base ring-1 ring-danger-base/30',
       )}
-      placeholder="JSON"
+      placeholder={'JSON'}
     />
   );
 }
@@ -1025,13 +1044,14 @@ function FieldValueRow({
   namePrefix: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const isMissingRequired = field.required && value === undefined && field.default === undefined;
   return (
     <div className="space-y-1">
       <FieldLabel className="text-caption flex items-center gap-1">
         <span>{field.label || field.name}</span>
         {field.required && (
-          <span className="text-danger-base" title="必須項目">
+          <span className="text-danger-base" title={t('optionValue.required')}>
             *
           </span>
         )}

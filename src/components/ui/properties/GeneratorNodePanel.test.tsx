@@ -39,7 +39,7 @@ describe('GeneratorNodePanel', () => {
   it('warns when the generator plugin is not loaded', () => {
     const orphan = makeWaypoint('gen-1', { type: 'generator', plugin_id: 'missing-plugin' });
     renderWithStore(<GeneratorNodePanel node={orphan} />, waypointTree([orphan]));
-    expect(screen.getByText('プラグイン未ロード')).toBeInTheDocument();
+    expect(screen.getByText('Plugin Not Loaded')).toBeInTheDocument();
   });
 
   it('regenerates immediately when the generated waypoints were not edited', async () => {
@@ -94,7 +94,7 @@ describe('GeneratorNodePanel', () => {
   });
 
   describe('Restore Original', () => {
-    const RESTORE = '元に戻す (Restore Original)';
+    const RESTORE = 'Restore Original';
 
     /** A generator that replaced one group holding one waypoint; its generated waypoint now sits at `current`. */
     function renderRestorable(current = makeTransform(1, 2, 0), withSnapshot = true) {

@@ -15,6 +15,7 @@ import { InternalPropertiesSection } from './InternalPropertiesSection';
 import { BasePoseSection } from './BasePoseSection';
 import { InspectorGroup } from './InspectorGroup';
 import { useSyncPluginInputs } from '../../../hooks/useSyncPluginInputs';
+import { useT } from '../../../hooks/useT';
 
 interface GeneratorNodePanelProps {
   node: WaypointNode;
@@ -22,6 +23,7 @@ interface GeneratorNodePanelProps {
 }
 
 export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
+  const t = useT();
   const plugins = useAppStore((state) => state.plugins);
   const explodeGenerator = useAppStore((state) => state.explodeGenerator);
   const restoreGeneratorSource = useAppStore((state) => state.restoreGeneratorSource);
@@ -45,8 +47,8 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
 
   const handleRestoreSource = async () => {
     if (detectGeneratorModifications(node, nodes).hasModifications) {
-      const confirmed = await confirmAction('ジェネレーター内の手動編集は破棄されます。元の状態に戻しますか？', {
-        title: 'Restore Original',
+      const confirmed = await confirmAction(t('inspector.gen.restoreConfirm'), {
+        title: t('inspector.gen.restoreTitle'),
       });
       if (!confirmed) return;
     }
@@ -58,10 +60,31 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
       variant="secondary"
       onClick={handleRestoreSource}
       className="w-full gap-2"
-      title="Replace this generator with the original waypoints (groups included)"
+      title={t('inspector.gen.restoreHint')}
     >
       <Undo2 className="size-icon-sm" />
-      元に戻す (Restore Original)
+      {t('inspector.gen.restore')}
+    </Button>
+  );
+
+  const explodeButton = (
+    <Button
+      variant="danger"
+      onClick={async () => {
+        const { DialogAPI } = await import('../../../api');
+        const confirmed = await DialogAPI.ask(t('inspector.gen.explodeConfirm'), {
+          title: t('inspector.gen.explodeTitle'),
+          kind: 'warning',
+        });
+        if (confirmed) {
+          explodeGenerator(node.id);
+        }
+      }}
+      className="w-full gap-2"
+      title={t('inspector.gen.explodeHint')}
+    >
+      <BoxSelect className="size-icon-sm" />
+      {t('inspector.gen.explode')}
     </Button>
   );
 
@@ -80,7 +103,7 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
     try {
       await runWithLoading(
         {
-          message: 'ウェイポイントを再生成中...',
+          message: t('inspector.gen.regenerating'),
           detail: plugin.manifest.name || plugin.id,
           blocking: true,
         },
@@ -125,7 +148,7 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
     <div className="flex-1 overflow-y-auto w-full p-4 flex flex-col h-full">
       <div className="mb-4 pb-3 border-b border-border-base">
         <h2 className="text-title font-bold text-accent-generator mb-1 flex items-center gap-2">
-          <Settings2 className="size-icon-md" /> Generator Node
+          <Settings2 className="size-icon-md" /> {t('inspector.gen.title')}
         </h2>
         <p className="text-caption text-text-muted font-mono break-all">{node.id}</p>
       </div>
@@ -148,7 +171,7 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
 
             {rangeFrozen && (
               <p className="text-caption text-text-muted">
-                元の点: {sourcePointCount} 点（固定。「元に戻す」でグループごと元の状態に戻せます）
+                {t('inspector.gen.frozenRange', { count: sourcePointCount })}
               </p>
             )}
 
@@ -178,9 +201,9 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
           {/* Internal Properties (Read-only Metadata) */}
           <InternalPropertiesSection
             data={node.plugin_data}
-            viewerTitle="Waypoint Plugin Data"
-            modalTitle={`ジェネレーター: ${plugin?.manifest.name || 'Waypoint Generator'}`}
-            modalSubtitle={`ノードID: ${node.id} • 内部メタデータ (Read-only)`}
+            viewerTitle={t('inspector.internal.generator')}
+            modalTitle={t('tree.internal.generator', { name: plugin.manifest.name || t('tree.defaultGenerator') })}
+            modalSubtitle={t('tree.internal.byNode', { id: node.id })}
           />
 
           <div className="pt-4 mt-6 border-t border-border-base space-y-2">
@@ -190,60 +213,29 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
               ) : (
                 <Play className="size-icon-sm fill-current" />
               )}
-              {isExecuting ? 'Re-Generating...' : 'Re-Generate Path'}
+              {isExecuting ? t('inspector.gen.regenerateRunning') : t('inspector.gen.regenerate')}
             </Button>
             {restoreButton}
-            <Button
-              variant="danger"
-              onClick={async () => {
-                const { DialogAPI } = await import('../../../api');
-                const confirmed = await DialogAPI.ask(
-                  'Are you sure you want to explode this generator? This will convert it into independent manual waypoints and cannot be undone.',
-                  { title: 'Explode Generator', kind: 'warning' },
-                );
-                if (confirmed) {
-                  explodeGenerator(node.id);
-                }
-              }}
-              className="w-full gap-2"
-              title="Explode into individual manual waypoints"
-            >
-              <BoxSelect className="size-icon-sm" />
-              Explode to Waypoints
-            </Button>
+            {explodeButton}
           </div>
         </div>
       ) : (
         <div className="space-y-4 flex-1">
-          <AlertBox variant="warning" title="プラグイン未ロード">
-            プラグイン "{pluginId || '(未指定)'}" が見つからないか、読み込まれていません。
-            パラメータの再編集・再生成・基準位置の調整はできませんが、独立したWaypointへの展開 (Explode) は可能です。
+          <AlertBox variant="warning" title={t('inspector.gen.notLoaded')}>
+            {t('inspector.gen.notLoadedBody', { id: pluginId || t('inspector.gen.unspecified') })}
           </AlertBox>
 
           {node.plugin_data && Object.keys(node.plugin_data).length > 0 && (
-            <PluginDataViewer data={node.plugin_data} title="保存された内部データ" defaultExpanded={true} />
+            <PluginDataViewer
+              data={node.plugin_data}
+              title={t('inspector.internal.generator')}
+              defaultExpanded={true}
+            />
           )}
 
           <div className="pt-4 border-t border-border-base space-y-2">
             {restoreButton}
-            <Button
-              variant="danger"
-              onClick={async () => {
-                const { DialogAPI } = await import('../../../api');
-                const confirmed = await DialogAPI.ask(
-                  'このジェネレーターを個別ウェイポイントに展開しますか？元に戻すことはできません。',
-                  { title: 'Explode Generator', kind: 'warning' },
-                );
-                if (confirmed) {
-                  explodeGenerator(node.id);
-                }
-              }}
-              className="w-full gap-2"
-              title="個別ウェイポイントに展開"
-            >
-              <BoxSelect className="size-icon-sm" />
-              個別ウェイポイントに展開 (Explode to Waypoints)
-            </Button>
+            {explodeButton}
           </div>
         </div>
       )}

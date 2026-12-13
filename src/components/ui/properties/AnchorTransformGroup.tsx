@@ -6,6 +6,7 @@ import type { ElementCopyField } from '../../../types/ui';
 import { TransformField } from './TransformField';
 import { InspectorGroup } from './InspectorGroup';
 import { Anchor } from 'lucide-react';
+import { useT } from '../../../hooks/useT';
 
 interface AnchorTransformGroupProps {
   node: WaypointNode;
@@ -22,6 +23,7 @@ export function AnchorTransformGroup({
   onContextMenuLabel,
   isCopyingField,
 }: AnchorTransformGroupProps) {
+  const t = useT();
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
 
   if (!anchorNode.transform || !node.transform) return null;
@@ -69,13 +71,13 @@ export function AnchorTransformGroup({
       title={
         <>
           <Anchor className="size-icon-sm shrink-0" />
-          Transform (From Anchor)
+          {t('inspector.tf.anchor')}
         </>
       }
     >
       <div className="grid grid-cols-3 gap-2">
         <TransformField
-          label="Local X (m)"
+          label={t('inspector.field.localX')}
           fieldId="x"
           value={relX}
           precision={decimalPrecision}
@@ -86,7 +88,7 @@ export function AnchorTransformGroup({
           onChange={(val) => handleFieldChange('x', val)}
         />
         <TransformField
-          label="Local Y (m)"
+          label={t('inspector.field.localY')}
           fieldId="y"
           value={relY}
           precision={decimalPrecision}
@@ -97,7 +99,7 @@ export function AnchorTransformGroup({
           onChange={(val) => handleFieldChange('y', val)}
         />
         <TransformField
-          label="Delta Z (m)"
+          label={t('inspector.field.deltaZ')}
           fieldId="z"
           value={dz}
           precision={decimalPrecision}
@@ -109,7 +111,7 @@ export function AnchorTransformGroup({
         />
         <div className="col-span-3 grid grid-cols-2 gap-2">
           <TransformField
-            label="Delta Yaw (rad)"
+            label={t('inspector.field.deltaYawRad')}
             fieldId="yaw"
             value={relYaw}
             precision={decimalPrecision}
@@ -121,7 +123,7 @@ export function AnchorTransformGroup({
             onChange={(val) => handleYawChange(val, false)}
           />
           <TransformField
-            label="Delta Yaw (deg)"
+            label={t('inspector.field.deltaYawDeg')}
             fieldId="yaw"
             value={relYaw * (180.0 / Math.PI)}
             precision={decimalPrecision}

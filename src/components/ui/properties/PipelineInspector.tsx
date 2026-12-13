@@ -30,6 +30,7 @@ import { cn } from '../../../utils/cn';
 import { BLEND_MODE_OPTIONS } from '../../../utils/blendModes';
 import type { MapBlendMode } from '../../../types/store';
 import { confirmAction } from '../../../services/notify';
+import { useT } from '../../../hooks/useT';
 
 export interface PipelineInspectorProps {
   pipelineMetadata: PipelineMetadata;
@@ -44,6 +45,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
   targetCustomLayerId,
   targetAnnotationGroupId,
 }) => {
+  const t = useT();
   const plugins = useAppStore((state) => state.plugins);
   const activePipelineInputRef = useAppStore((state) => state.activePipelineInputRef);
   const pluginInteractionData = useAppStore((state) => state.pluginInteractionData);
@@ -173,10 +175,10 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
       <div className="flex-1 overflow-y-auto w-full p-4 space-y-4 bg-surface-base text-text-base">
         <div className="flex items-center gap-2 text-status-danger font-semibold">
           <AlertCircle className="size-icon-lg" />
-          <span>Pipeline Plugin Not Found</span>
+          <span>{t('inspector.pipeline.notFound')}</span>
         </div>
         <p className="text-label text-text-muted">
-          The pipeline plugin "{pipelineMetadata.pipeline_id}" is not installed or loaded.
+          {t('inspector.pipeline.notFoundBody', { id: pipelineMetadata.pipeline_id })}
         </p>
         <Button
           variant="secondary"
@@ -191,7 +193,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
           }}
         >
           <Unlink className="size-icon-sm" />
-          Detach from Pipeline
+          {t('inspector.pipeline.detachFull')}
         </Button>
       </div>
     );
@@ -246,7 +248,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
     try {
       await runWithLoading(
         {
-          message: 'パイプラインを再計算中...',
+          message: t('inspector.pipeline.recalculating'),
           detail: pipelinePlugin.manifest.name || pipelinePlugin.id,
           blocking: true,
         },
@@ -259,7 +261,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
           });
 
           if (!result.success) {
-            throw new Error(result.error || 'Pipeline execution failed');
+            throw new Error(result.error || t('inspector.pipeline.failed'));
           }
         },
       );
@@ -272,11 +274,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
   };
 
   const handleDetach = async () => {
-    if (
-      await confirmAction(
-        'この成果物をパイプラインの連動管理から切り離しますか？\n切り離すと、単独のノードやレイヤーとして独立して編集できるようになります。',
-      )
-    ) {
+    if (await confirmAction(t('inspector.pipeline.detachConfirm'))) {
       detachFromPipeline({
         nodeId: targetNodeId,
         customLayerId: targetCustomLayerId,
@@ -313,9 +311,9 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
               </h2>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="text-caption font-mono bg-accent-primary/10 text-accent-primary px-1.5 py-0.2 rounded-control font-medium border border-accent-primary/20">
-                  Pipeline Instance
+                  {t('inspector.pipeline.instance')}
                 </span>
-                <span className="text-caption text-text-muted truncate">v{pipelinePlugin.manifest.version}</span>
+                <span className="text-caption text-text-muted truncate">{`v${pipelinePlugin.manifest.version}`}</span>
               </div>
             </div>
           </div>
@@ -324,10 +322,10 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
             size="sm"
             className="text-text-muted hover:text-status-danger px-2 h-7 flex items-center gap-1 text-label shrink-0"
             onClick={handleDetach}
-            title="パイプラインから切り離す (Detach)"
+            title={t('inspector.pipeline.detachFull')}
           >
             <Unlink className="size-icon-sm" />
-            <span>Detach</span>
+            <span>{t('inspector.pipeline.detach')}</span>
           </Button>
         </div>
 
@@ -337,20 +335,23 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
 
         {/* Linked artifacts summary */}
         <div className="mt-3 flex items-center gap-2 text-caption text-text-muted bg-surface-raised px-2 py-1.5 rounded-control border border-border-base">
-          <span className="font-semibold text-text-base">Outputs:</span>
+          <span className="font-semibold text-text-base">{t('inspector.pipeline.outputs')}</span>
           {linkedLayers.length > 0 && (
             <span className="flex items-center gap-1">
-              <Layers className="size-icon-sm text-accent-primary" /> {linkedLayers.length} layer(s)
+              <Layers className="size-icon-sm text-accent-primary" />{' '}
+              {t('inspector.pipeline.layers', { count: linkedLayers.length })}
             </span>
           )}
           {linkedNodes.length > 0 && (
             <span className="flex items-center gap-1">
-              <MapPin className="size-icon-sm text-accent-primary" /> {linkedNodes.length} waypoint group(s)
+              <MapPin className="size-icon-sm text-accent-primary" />{' '}
+              {t('inspector.pipeline.waypointGroups', { count: linkedNodes.length })}
             </span>
           )}
           {linkedGroups.length > 0 && (
             <span className="flex items-center gap-1">
-              <Tag className="size-icon-sm text-accent-primary" /> {linkedGroups.length} annotation(s)
+              <Tag className="size-icon-sm text-accent-primary" />{' '}
+              {t('inspector.pipeline.annotations', { count: linkedGroups.length })}
             </span>
           )}
         </div>
@@ -367,22 +368,24 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Layers className="size-icon-sm text-accent-primary shrink-0" />
-                  <span className="text-label font-bold text-text-base truncate">Layer: {targetLayer.name}</span>
+                  <span className="text-label font-bold text-text-base truncate">
+                    {t('inspector.pipeline.layer', { name: targetLayer.name })}
+                  </span>
                 </div>
                 <span className="text-caption px-1.5 py-0.2 rounded-control bg-accent-primary/10 text-accent-primary border border-accent-primary/20 font-medium">
-                  Active Layer
+                  {t('inspector.pipeline.activeLayer')}
                 </span>
               </div>
 
               {/* Layer Name */}
               <div className="space-y-1">
-                <Label className="text-caption font-semibold text-text-muted">Layer Name</Label>
+                <Label className="text-caption font-semibold text-text-muted">{t('inspector.customLayer.name')}</Label>
                 <Input
                   value={targetLayer.name}
                   {...historyEditHandlers}
                   onChange={(e) => updateCustomLayer(targetLayer.id, { name: e.target.value })}
                   className="h-7 text-label bg-surface-base"
-                  placeholder="Layer Name"
+                  placeholder={t('inspector.customLayer.name')}
                 />
               </div>
 
@@ -392,7 +395,9 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
                   <Bookmark
                     className={`size-icon-sm ${targetLayer.is_reference ? 'text-accent-reference fill-accent-reference' : 'text-text-muted'}`}
                   />
-                  <span className="text-caption font-medium text-text-base">Reference Layer</span>
+                  <span className="text-caption font-medium text-text-base">
+                    {t('inspector.customLayer.reference')}
+                  </span>
                 </div>
                 <Checkbox
                   checked={!!targetLayer.is_reference}
@@ -403,7 +408,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
               {/* Opacity Slider */}
               <div className="space-y-1 pt-1">
                 <div className="flex justify-between items-center text-caption text-text-muted font-medium">
-                  <span>Opacity</span>
+                  <span>{t('common.opacity')}</span>
                   <span>{Math.round((targetLayer.opacity ?? 1.0) * 100)}%</span>
                 </div>
                 <Slider
@@ -418,7 +423,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
 
               {/* Blend Mode */}
               <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-caption text-text-muted font-medium">Blend Mode</span>
+                <span className="text-caption text-text-muted font-medium">{t('inspector.blendMode')}</span>
                 <Select
                   value={targetLayer.blend_mode || 'overwrite'}
                   disabled={!!targetLayer.is_reference}
@@ -430,7 +435,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
                 >
                   {BLEND_MODE_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
-                      {o.label}
+                      {t(o.labelKey)}
                     </option>
                   ))}
                 </Select>
@@ -443,7 +448,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
       {/* Error display */}
       {errorMessage && (
         <div className="p-3 border-b border-border-base shrink-0">
-          <AlertBox variant="danger" title="再計算エラー">
+          <AlertBox variant="danger" title={t('inspector.pipeline.error')}>
             {errorMessage}
           </AlertBox>
         </div>
@@ -493,7 +498,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
                       <span className="text-label font-semibold text-text-base truncate">{step.name || stepId}</span>
                       {isCurrentTarget && (
                         <span className="text-caption bg-accent-primary/20 text-accent-primary px-1 rounded-control">
-                          Selected
+                          {t('inspector.pipeline.selected')}
                         </span>
                       )}
                     </div>
@@ -532,7 +537,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
                   {stepManualInputs.length > 0 && (
                     <div className="space-y-3">
                       <div className="text-caption font-semibold text-text-muted uppercase tracking-wider">
-                        Canvas Inputs
+                        {t('inspector.pipeline.canvasInputs')}
                       </div>
                       {stepManualInputs.map((item, inputIdx) => {
                         const isCanvasActive =
@@ -578,7 +583,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
                   {stepManualProps.length > 0 && (
                     <div className="space-y-2">
                       <div className="text-caption font-semibold text-text-muted uppercase tracking-wider">
-                        Properties
+                        {t('inspector.pipeline.properties')}
                       </div>
                       <div className="bg-surface-base p-2.5 rounded-control border border-border-base space-y-2.5">
                         {stepManualProps.map((item) => (
@@ -594,9 +599,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
                   )}
 
                   {stepManualInputs.length === 0 && stepManualProps.length === 0 && (
-                    <div className="text-label text-text-muted italic py-1">
-                      No configurable manual parameters for this step.
-                    </div>
+                    <div className="text-label text-text-muted italic py-1">{t('inspector.pipeline.noParams')}</div>
                   )}
                 </div>
               )}
@@ -617,16 +620,16 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
           {isExecuting ? (
             <>
               <Loader2 className="size-icon-md animate-spin" />
-              <span>Re-calculating...</span>
+              <span>{t('inspector.pipeline.running')}</span>
             </>
           ) : (
             <>
               <Play className="size-icon-md" fill="currentColor" />
-              <span>Re-generate Pipeline</span>
+              <span>{t('inspector.pipeline.regenerate')}</span>
             </>
           )}
         </Button>
-        <p className="text-caption text-center text-text-muted">変更のないステップの計算は自動的にスキップされます</p>
+        <p className="text-caption text-center text-text-muted">{t('inspector.pipeline.skipNote')}</p>
       </div>
     </div>
   );

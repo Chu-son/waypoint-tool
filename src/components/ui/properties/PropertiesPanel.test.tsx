@@ -82,7 +82,7 @@ describe('PropertiesPanel', () => {
     // プレースホルダとして既定値を示す（実際の値として "0.5" が入っているわけではない）。
     const field = screen.getByLabelText('speed');
     expect(field).toHaveValue(null);
-    expect(field).toHaveAttribute('placeholder', '既定: 0.5');
+    expect(field).toHaveAttribute('placeholder', 'Default: 0.5');
 
     fireEvent.change(field, { target: { value: '1.2' } });
 

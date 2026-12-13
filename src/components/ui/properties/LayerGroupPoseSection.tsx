@@ -22,6 +22,7 @@ import { Button } from '../common/Button';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { PoseAdjuster, type PoseNudge } from '../common/PoseAdjuster';
 import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 type PivotMode = 'center' | 'origin';
 
@@ -32,6 +33,7 @@ const toRadians = (deg: number) => (deg * Math.PI) / 180;
  * nudge is one undo step. Plugin layers move with the group, so running the plugin again puts them back.
  */
 export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
+  const t = useT();
   const rootLayerIds = useAppStore((state) => state.rootLayerIds);
   const layerGroups = useAppStore((state) => state.layerGroups);
   const mapLayers = useAppStore((state) => state.mapLayers);
@@ -134,16 +136,16 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
       title={
         <>
           <Move className="size-icon-sm shrink-0 text-accent-generator" />
-          グループの位置調整
+          {t('inspector.groupPose.title')}
         </>
       }
     >
       <div className="flex items-center gap-1.5 text-caption text-text-muted">
-        <span>回転の中心</span>
+        <span>{t('inspector.groupPose.pivot')}</span>
         {(
           [
-            ['center', 'グループの中心'],
-            ['origin', '原点 (0, 0)'],
+            ['center', t('inspector.groupPose.pivotCenter')],
+            ['origin', t('inspector.groupPose.pivotOrigin')],
           ] as const
         ).map(([mode, label]) => (
           <Button
@@ -166,7 +168,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
           size="sm"
           className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => void turnAroundPivot(-90)}
-          title="グループを反時計回りに 90° 回す"
+          title={t('inspector.groupPose.turnLeft')}
         >
           <RotateCcw className="size-icon-sm" />
           <span>-90°</span>
@@ -177,7 +179,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
           size="sm"
           className="h-7 text-caption text-text-muted hover:text-text-base gap-1"
           onClick={() => void turnAroundPivot(90)}
-          title="グループを時計回りに 90° 回す"
+          title={t('inspector.groupPose.turnRight')}
         >
           <RotateCw className="size-icon-sm" />
           <span>+90°</span>
@@ -185,11 +187,8 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <span
-          className="text-caption text-text-muted"
-          title="このグループの位置調整で動かした合計。原点まわりに回し、そのあと平行移動した量です。数値を書き換えると、差の分だけ動きます。"
-        >
-          これまでの移動量
+        <span className="text-caption text-text-muted" title={t('inspector.groupPose.totalHint')}>
+          {t('inspector.groupPose.total')}
         </span>
         <Button
           variant="ghost"
@@ -200,16 +199,16 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
             declined.current = false;
             setTotal({ x: 0, y: 0, yawDeg: 0 });
           }}
-          title="動かした分をすべて元に戻す"
+          title={t('inspector.groupPose.resetHint')}
         >
           <RotateCcw className="size-icon-sm" />
-          <span>Reset</span>
+          <span>{t('common.reset')}</span>
         </Button>
       </div>
 
       <div className="grid grid-cols-3 gap-1.5">
         <LabeledNumericInput
-          label="ΔX (m)"
+          label={'ΔX (m)'}
           value={shown.x}
           step={0.05}
           precision={3}
@@ -218,7 +217,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
           onChange={(x) => setTotal({ x })}
         />
         <LabeledNumericInput
-          label="ΔY (m)"
+          label={'ΔY (m)'}
           value={shown.y}
           step={0.05}
           precision={3}
@@ -227,7 +226,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
           onChange={(y) => setTotal({ y })}
         />
         <LabeledNumericInput
-          label="ΔYaw (°)"
+          label={'ΔYaw (°)'}
           value={shown.yawDeg}
           step={1}
           precision={1}
@@ -239,11 +238,7 @@ export function LayerGroupPoseSection({ groupId }: { groupId: string }) {
 
       <PoseAdjuster onNudge={nudge} {...historyEditHandlers} />
 
-      {hasPlugin && (
-        <p className="text-caption text-text-muted/80">
-          プラグインのレイヤーも一緒に動きます。プラグインを再実行すると、元の位置に生成されます。
-        </p>
-      )}
+      {hasPlugin && <p className="text-caption text-text-muted/80">{t('inspector.groupPose.pluginNote')}</p>}
     </InspectorGroup>
   );
 }

@@ -141,7 +141,7 @@ describe('LayerPanel', () => {
       fireEvent.click(within(row('Map A')).getByText('Map A'));
       fireEvent.click(within(row('Map C')).getByText('Map C'), { ctrlKey: true });
       expect(getAppState().selection).toEqual({ type: 'layers', ids: ['a', 'c'], selectedObjectId: null });
-      expect(inspector().getByText('2 項目を選択中')).toBeInTheDocument();
+      expect(inspector().getByText('2 items selected')).toBeInTheDocument();
 
       // The range runs from the item clicked last (Map C).
       fireEvent.click(within(row('Floor')).getByText('Floor'), { shiftKey: true });

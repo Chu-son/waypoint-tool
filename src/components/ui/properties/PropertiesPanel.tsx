@@ -16,8 +16,10 @@ import { Anchor } from 'lucide-react';
 import { quaternionToYaw, yawToQuaternion, calculateAnchorRelativeTransform } from '../../../utils/transformUtils';
 import { collectDescendantIds, getActiveWaypointIds, getPreviousRouteWaypointId } from '../../../utils/treeUtils';
 import { WaypointNode } from '../../../types/store';
+import { useT } from '../../../hooks/useT';
 
 export function PropertiesPanel() {
+  const t = useT();
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
   const nodes = useAppStore((state) => state.nodes);
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
@@ -156,7 +158,7 @@ export function PropertiesPanel() {
   if (selectedNodeIds.length === 0 || (!isMultiSelection && !node)) {
     return (
       <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
-        <EmptyState message="No item selected." />
+        <EmptyState message={t('inspector.none')} />
         <InspectorFocusToggle />
       </div>
     );
@@ -222,8 +224,8 @@ export function PropertiesPanel() {
       <div className="mb-4">
         <h2 className="text-title font-bold text-text-base mb-1">
           {isMultiSelection
-            ? `Multiple Selected (${selectedNodeIds.length})`
-            : `Waypoint [${nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—'}]`}
+            ? t('inspector.wp.multi', { count: selectedNodeIds.length })
+            : t('inspector.wp.title', { index: nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—' })}
         </h2>
         {!isMultiSelection && (
           <p className="text-label text-text-muted font-mono break-all flex items-center gap-1">
@@ -231,7 +233,7 @@ export function PropertiesPanel() {
             {anchorNodeId === node?.id && (
               <span className="text-accent-anchor font-sans text-label bg-accent-anchor/20 border border-accent-anchor/40 px-1.5 py-0.5 rounded-control flex items-center gap-1">
                 <Anchor className="size-icon-sm shrink-0" />
-                Anchor
+                {t('inspector.wp.anchor')}
               </span>
             )}
           </p>

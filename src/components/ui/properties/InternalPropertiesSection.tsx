@@ -3,6 +3,7 @@ import { useAppStore } from '../../../stores/appStore';
 import { Button } from '../common/Button';
 import { PluginDataViewer } from '../common/PluginDataViewer';
 import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 interface InternalPropertiesSectionProps {
   /** The element's read-only `plugin_data`. */
@@ -24,6 +25,7 @@ export function InternalPropertiesSection({
   modalSubtitle,
   hideWhenEmpty = false,
 }: InternalPropertiesSectionProps) {
+  const t = useT();
   const openPluginDataModal = useAppStore((state) => state.openPluginDataModal);
   const hasData = !!data && Object.keys(data).length > 0;
   if (!hasData && hideWhenEmpty) return null;
@@ -34,12 +36,12 @@ export function InternalPropertiesSection({
       title={
         <>
           <Code2 className="size-icon-sm shrink-0 text-accent-automation" />
-          内部プロパティ (Internal Properties)
+          {t('inspector.internal.title')}
         </>
       }
       actions={
         <span className="shrink-0 text-caption px-1.5 py-0.2 rounded-control bg-surface-hover text-text-muted border border-border-base font-mono">
-          Read-only
+          {t('pluginData.readOnly')}
         </span>
       }
     >
@@ -53,12 +55,12 @@ export function InternalPropertiesSection({
             className="w-full text-caption text-accent-automation hover:bg-accent-automation/10 gap-1 h-6"
           >
             <Maximize2 className="size-icon-sm" />
-            <span>全画面ダイアログで開く</span>
+            <span>{t('inspector.internal.openFull')}</span>
           </Button>
         </div>
       ) : (
         <p className="text-caption text-text-muted/60 bg-surface-group p-2 rounded-group border border-border-group italic">
-          内部プロパティ（plugin_data）はありません。
+          {t('inspector.internal.empty')}
         </p>
       )}
     </InspectorGroup>

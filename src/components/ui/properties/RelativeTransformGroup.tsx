@@ -4,6 +4,7 @@ import { WaypointNode } from '../../../types/store';
 import { quaternionToYaw } from '../../../utils/transformUtils';
 import { TransformField } from './TransformField';
 import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 interface RelativeTransformGroupProps {
   node: WaypointNode;
@@ -13,6 +14,7 @@ interface RelativeTransformGroupProps {
 }
 
 export function RelativeTransformGroup({ node, handleUpdate, prevNode }: RelativeTransformGroupProps) {
+  const t = useT();
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
 
   if (!prevNode || !prevNode.transform || !node.transform) return null;
@@ -67,10 +69,10 @@ export function RelativeTransformGroup({ node, handleUpdate, prevNode }: Relativ
   };
 
   return (
-    <InspectorGroup id="waypoint.relative" title="Transform (Relative to Prev)">
+    <InspectorGroup id="waypoint.relative" title={t('inspector.tf.relative')}>
       <div className="grid grid-cols-3 gap-2">
         <TransformField
-          label="Local X (m)"
+          label={t('inspector.field.localX')}
           fieldId="x"
           value={relX}
           precision={decimalPrecision}
@@ -78,7 +80,7 @@ export function RelativeTransformGroup({ node, handleUpdate, prevNode }: Relativ
           onChange={(val) => handleFieldChange('x', val)}
         />
         <TransformField
-          label="Local Y (m)"
+          label={t('inspector.field.localY')}
           fieldId="y"
           value={relY}
           precision={decimalPrecision}
@@ -86,7 +88,7 @@ export function RelativeTransformGroup({ node, handleUpdate, prevNode }: Relativ
           onChange={(val) => handleFieldChange('y', val)}
         />
         <TransformField
-          label="Delta Z (m)"
+          label={t('inspector.field.deltaZ')}
           fieldId="z"
           value={dz}
           precision={decimalPrecision}
@@ -95,7 +97,7 @@ export function RelativeTransformGroup({ node, handleUpdate, prevNode }: Relativ
         />
         <div className="col-span-3 grid grid-cols-2 gap-2">
           <TransformField
-            label="Delta Yaw (rad)"
+            label={t('inspector.field.deltaYawRad')}
             fieldId="yaw"
             value={relYaw}
             precision={decimalPrecision}
@@ -104,7 +106,7 @@ export function RelativeTransformGroup({ node, handleUpdate, prevNode }: Relativ
             onChange={(val) => handleYawChange(val, false)}
           />
           <TransformField
-            label="Delta Yaw (deg)"
+            label={t('inspector.field.deltaYawDeg')}
             fieldId="yaw"
             value={relYaw * (180.0 / Math.PI)}
             precision={decimalPrecision}

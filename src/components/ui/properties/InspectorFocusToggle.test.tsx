@@ -30,7 +30,7 @@ describe('switching to the Inspector on selection', () => {
   it('leaves the panel where it is once the toggle in the empty Inspector is turned off', () => {
     renderWithStore(<PropertiesPanel />, { ...waypointTree([makeWaypoint('a')]), ...panel });
 
-    fireEvent.click(screen.getByRole('switch', { name: '選択時に Inspector へ切り替える' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Switch to the Inspector on selection' }));
     act(() => getAppState().selectNodes(['a']));
 
     expect(getAppState().autoFocusInspector).toBe(false);
@@ -49,11 +49,11 @@ describe('switching to the Inspector on selection', () => {
   it('shows the toggle only while nothing is selected', () => {
     renderWithStore(<PropertiesPanel />, waypointTool());
 
-    expect(screen.getByRole('switch', { name: '選択時に Inspector へ切り替える' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Switch to the Inspector on selection' })).toBeChecked();
 
     act(() => getAppState().selectNodes(['a']));
 
-    expect(screen.queryByRole('switch', { name: '選択時に Inspector へ切り替える' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Switch to the Inspector on selection' })).not.toBeInTheDocument();
   });
 });
 

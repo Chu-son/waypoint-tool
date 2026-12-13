@@ -20,8 +20,10 @@ import { BLEND_MODE_OPTIONS } from '../../../utils/blendModes';
 import type { MapBlendMode } from '../../../types/store';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
 import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 export function CustomLayerInspector() {
+  const t = useT();
   const customLayers = useAppStore((state) => state.customLayers) || [];
   const activeCustomLayerId = useAppStore((state) => state.activeCustomLayerId);
   const setActiveCustomLayerId = useAppStore((state) => state.setActiveCustomLayerId);
@@ -177,7 +179,7 @@ export function CustomLayerInspector() {
     try {
       await runWithLoading(
         {
-          message: 'カスタムレイヤーを生成中...',
+          message: t('inspector.customLayer.generating'),
           detail: activePlugin.manifest.name || activePlugin.id,
           blocking: true,
         },
@@ -241,8 +243,8 @@ export function CustomLayerInspector() {
 
   const handleDelete = async () => {
     if (!existingLayer) return;
-    const confirmed = await DialogAPI.ask(`カスタムレイヤー「${existingLayer.name}」を削除してもよろしいですか？`, {
-      title: 'レイヤーの削除',
+    const confirmed = await DialogAPI.ask(t('inspector.customLayer.deleteConfirm', { name: existingLayer.name }), {
+      title: t('inspector.customLayer.deleteTitle'),
       kind: 'warning',
     });
     if (confirmed) {
@@ -280,16 +282,16 @@ export function CustomLayerInspector() {
             <div>
               <span className="text-label font-bold text-text-base">
                 {isNewPluginLayer
-                  ? 'Generate Plugin Layer'
+                  ? t('inspector.customLayer.newTitle')
                   : existingLayer?.type === 'manual'
-                    ? 'Manual Custom Layer'
-                    : 'Plugin Custom Layer'}
+                    ? t('inspector.customLayer.manualTitle')
+                    : t('inspector.customLayer.pluginTitle')}
               </span>
               <p className="text-caption text-text-muted">
                 {isNewPluginLayer
-                  ? 'Configure and generate an overlay layer'
+                  ? t('inspector.customLayer.newHint')
                   : existingLayer?.type === 'manual'
-                    ? 'Vector draw tools and layer settings'
+                    ? t('inspector.customLayer.manualHint')
                     : activePlugin?.manifest.name}
               </p>
             </div>
@@ -300,7 +302,7 @@ export function CustomLayerInspector() {
           size="icon"
           onClick={handleClose}
           className="h-7 w-7 text-text-muted hover:text-text-base"
-          title="Close Inspector"
+          title={t('inspector.customLayer.close')}
         >
           <X className="size-icon-sm" />
         </Button>
@@ -311,13 +313,13 @@ export function CustomLayerInspector() {
         {/* Layer Name */}
         {!isNewPluginLayer && existingLayer && (
           <div className="space-y-1.5">
-            <Label className="text-caption font-semibold text-text-muted">Layer Name</Label>
+            <Label className="text-caption font-semibold text-text-muted">{t('inspector.customLayer.name')}</Label>
             <Input
               value={layerName}
               {...historyEditHandlers}
               onChange={(e) => updateCustomLayer(existingLayer.id, { name: e.target.value })}
               className="h-8 text-label bg-surface-base"
-              placeholder="Layer Name"
+              placeholder={t('inspector.customLayer.name')}
             />
           </div>
         )}
@@ -330,7 +332,9 @@ export function CustomLayerInspector() {
           <div className="space-y-4">
             {isNewPluginLayer && (
               <div className="space-y-1.5">
-                <Label className="text-caption font-semibold text-text-muted">Layer Plugin</Label>
+                <Label className="text-caption font-semibold text-text-muted">
+                  {t('inspector.customLayer.plugin')}
+                </Label>
                 {layerPlugins.length > 0 ? (
                   <Select
                     value={selectedPluginId}
@@ -344,8 +348,8 @@ export function CustomLayerInspector() {
                     ))}
                   </Select>
                 ) : (
-                  <AlertBox variant="danger" title="No Plugins">
-                    No <code>map_layer_generator</code> plugins available.
+                  <AlertBox variant="danger" title={t('inspector.customLayer.noPlugins')}>
+                    {t('inspector.customLayer.noPluginsBody', { category: 'map_layer_generator' })}
                   </AlertBox>
                 )}
               </div>
@@ -359,7 +363,11 @@ export function CustomLayerInspector() {
 
             {/* Interactive Inputs */}
             {activePlugin?.manifest.inputs && activePlugin.manifest.inputs.length > 0 && (
-              <InspectorGroup id="customLayer.inputs" title="Interactive Inputs" bodyClassName="space-y-2.5">
+              <InspectorGroup
+                id="customLayer.inputs"
+                title={t('inspector.customLayer.inputs')}
+                bodyClassName="space-y-2.5"
+              >
                 {activePlugin.manifest.inputs.map((inp, idx) => {
                   const key = inp.name || inp.id;
                   return (
@@ -378,7 +386,11 @@ export function CustomLayerInspector() {
 
             {/* Parameters */}
             {activePlugin?.manifest.properties && activePlugin.manifest.properties.length > 0 && (
-              <InspectorGroup id="customLayer.parameters" title="Parameters" bodyClassName="space-y-2.5">
+              <InspectorGroup
+                id="customLayer.parameters"
+                title={t('inspector.customLayer.parameters')}
+                bodyClassName="space-y-2.5"
+              >
                 {activePlugin.manifest.properties.map((prop, idx) => {
                   const key = prop.name;
                   return (
@@ -397,16 +409,20 @@ export function CustomLayerInspector() {
             {!isNewPluginLayer && existingLayer?.type === 'plugin' && (
               <InternalPropertiesSection
                 data={existingLayer.plugin_data}
-                viewerTitle="Layer Plugin Data"
-                modalTitle={`カスタムレイヤー: ${existingLayer.name}`}
-                modalSubtitle={`プラグイン: ${existingLayer.plugin_id} • 内部メタデータ (Read-only)`}
+                viewerTitle={t('inspector.internal.customLayer')}
+                modalTitle={t('tree.internal.customLayer', { name: existingLayer.name })}
+                modalSubtitle={t('tree.internal.byPlugin', { plugin: existingLayer.plugin_id })}
               />
             )}
           </div>
         )}
 
         {/* --- SECTION C: Common Settings (Reference Layer, Opacity & Blend Mode) --- */}
-        <InspectorGroup id="customLayer.properties" title="Layer Properties" bodyClassName="space-y-3">
+        <InspectorGroup
+          id="customLayer.properties"
+          title={t('inspector.customLayer.properties')}
+          bodyClassName="space-y-3"
+        >
           {/* Reference Layer Setting */}
           <div className="p-3 rounded-group bg-surface-panel border border-border-base space-y-1.5">
             <div className="flex items-center justify-between">
@@ -414,7 +430,7 @@ export function CustomLayerInspector() {
                 <Bookmark
                   className={`size-icon-md ${isReference ? 'text-accent-reference fill-accent-reference' : 'text-text-muted'}`}
                 />
-                <span className="text-label font-bold text-text-base">Reference Layer</span>
+                <span className="text-label font-bold text-text-base">{t('inspector.customLayer.reference')}</span>
               </div>
               <Checkbox
                 checked={isReference}
@@ -425,14 +441,12 @@ export function CustomLayerInspector() {
                 }}
               />
             </div>
-            <p className="text-caption text-text-muted">
-              マップ合成（Merge）やエクスポートから除外され、下絵・参考情報としてオーバーレイ表示されます。
-            </p>
+            <p className="text-caption text-text-muted">{t('inspector.customLayer.referenceHint')}</p>
           </div>
 
           <div className="space-y-1">
             <div className="flex justify-between items-center text-caption text-text-muted font-medium">
-              <span>Opacity</span>
+              <span>{t('common.opacity')}</span>
               <span>{Math.round(layerOpacity * 100)}%</span>
             </div>
             <Slider
@@ -451,7 +465,7 @@ export function CustomLayerInspector() {
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-caption text-text-muted font-medium">Blend Mode</span>
+              <span className="text-caption text-text-muted font-medium">{t('inspector.blendMode')}</span>
               <Select
                 value={blendMode}
                 disabled={isReference}
@@ -467,19 +481,21 @@ export function CustomLayerInspector() {
               >
                 {BLEND_MODE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {t(o.labelKey)}
                   </option>
                 ))}
               </Select>
             </div>
             {isReference && (
-              <p className="text-caption text-accent-reference/80 text-right">※ 参照レイヤーのため合成されません</p>
+              <p className="text-caption text-accent-reference/80 text-right">
+                {t('inspector.customLayer.referenceNotBlended')}
+              </p>
             )}
           </div>
         </InspectorGroup>
 
         {errorInfo && (
-          <AlertBox variant="danger" title="Generation Error">
+          <AlertBox variant="danger" title={t('inspector.customLayer.error')}>
             <div className="font-mono text-caption whitespace-pre-wrap break-all max-h-28 overflow-auto">
               {errorInfo}
             </div>
@@ -498,12 +514,14 @@ export function CustomLayerInspector() {
               {isExecuting ? (
                 <>
                   <RefreshCcw className="size-icon-sm animate-spin" />
-                  <span>Generating Layer...</span>
+                  <span>{t('inspector.customLayer.running')}</span>
                 </>
               ) : (
                 <>
                   <Play className="size-icon-sm fill-current" />
-                  <span>{isNewPluginLayer ? 'Generate Layer' : 'Re-generate Layer'}</span>
+                  <span>
+                    {isNewPluginLayer ? t('inspector.customLayer.generate') : t('inspector.customLayer.regenerate')}
+                  </span>
                 </>
               )}
             </Button>
@@ -516,7 +534,7 @@ export function CustomLayerInspector() {
               className="w-full h-8 text-label text-danger-base hover:bg-danger-base/10 border-danger-base/30 gap-1.5"
             >
               <Trash2 className="size-icon-sm" />
-              <span>Delete Layer</span>
+              <span>{t('inspector.customLayer.delete')}</span>
             </Button>
           )}
         </div>

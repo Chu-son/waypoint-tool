@@ -5,6 +5,7 @@ import { PropertySectionHeader } from './PropertySectionHeader';
 import { InspectorGroup } from './InspectorGroup';
 import { OptionValueEditor, ValueEditTransactionContext } from './OptionValueEditor';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
+import { useT } from '../../../hooks/useT';
 
 interface CustomOptionsGroupProps {
   isMultiSelection: boolean;
@@ -13,6 +14,7 @@ interface CustomOptionsGroupProps {
 }
 
 export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: CustomOptionsGroupProps) {
+  const t = useT();
   const rawOptionsSchema = useAppStore((state) => state.optionsSchema);
   // 値の表示・編集は ref を解決した実効スキーマで行う。定義そのものの編集は設定画面の役目。
   const optionsSchema = resolveOptionsSchema(rawOptionsSchema);
@@ -21,10 +23,10 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
 
   return (
-    <InspectorGroup id="waypoint.options" title="Custom Options">
+    <InspectorGroup id="waypoint.options" title={t('inspector.customOptions')}>
       {!optionsSchema ? (
         <div className="text-label text-text-muted italic p-2 bg-surface-panel rounded-control border border-border-base">
-          No schema loaded. Load a schema (YAML) from the Toolbar.
+          {t('inspector.noSchema')}
         </div>
       ) : (
         <ValueEditTransactionContext.Provider value={historyEditTransactions}>
@@ -57,7 +59,7 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
                       <>
                         {opt.label || opt.name}
                         {opt.required && (
-                          <span className="text-danger-base ml-0.5" title="必須項目">
+                          <span className="text-danger-base ml-0.5" title={t('inspector.required')}>
                             *
                           </span>
                         )}
@@ -66,7 +68,7 @@ export function CustomOptionsGroup({ isMultiSelection, node, handleUpdate }: Cus
                     }
                     isVisible={visibleAttributes.includes(`options.${opt.name}`)}
                     onToggleVisible={() => toggleAttributeVisibility(`options.${opt.name}`)}
-                    toggleTitle={`Toggle ${opt.name} on Canvas`}
+                    toggleTitle={t('inspector.toggleOnCanvas', { name: opt.name })}
                     className="mb-1"
                   />
                   <OptionValueEditor

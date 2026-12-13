@@ -4,12 +4,14 @@ import { Button } from '../common/Button';
 import { Folder, Unlink, Edit2, BoxSelect, Target, Layers } from 'lucide-react';
 import { WaypointNode } from '../../../types/store';
 import { BasePoseSection } from './BasePoseSection';
+import { useT } from '../../../hooks/useT';
 
 interface GroupNodePanelProps {
   node: WaypointNode;
 }
 
 export function GroupNodePanel({ node }: GroupNodePanelProps) {
+  const t = useT();
   const renameNode = useAppStore((state) => state.renameNode);
   const ungroupNode = useAppStore((state) => state.ungroupNode);
   const selectNodes = useAppStore((state) => state.selectNodes);
@@ -59,7 +61,7 @@ export function GroupNodePanel({ node }: GroupNodePanelProps) {
       <div className="mb-4 pb-3 border-b border-border-base">
         <h2 className="text-title font-bold text-accent-anchor mb-1 flex items-center gap-2">
           <Folder className="size-icon-md" />
-          Group
+          {t('inspector.group.title')}
         </h2>
         <p className="text-caption text-text-muted font-mono break-all">{node.id}</p>
       </div>
@@ -67,7 +69,9 @@ export function GroupNodePanel({ node }: GroupNodePanelProps) {
       <div className="space-y-4 flex-1">
         {/* グループ名編集 */}
         <div className="space-y-1.5">
-          <label className="text-caption font-semibold text-text-muted uppercase tracking-wider">グループ名</label>
+          <label className="text-caption font-semibold text-text-muted uppercase tracking-wider">
+            {t('inspector.groupName')}
+          </label>
           {isEditingName ? (
             <input
               type="text"
@@ -89,7 +93,7 @@ export function GroupNodePanel({ node }: GroupNodePanelProps) {
               className="flex items-center justify-between px-2 py-1 bg-surface-field rounded-control border border-border-base cursor-pointer hover:border-primary-base/50 transition-colors"
               onClick={() => setIsEditingName(true)}
             >
-              <span className="text-label text-text-base font-medium">{node.name || 'Group'}</span>
+              <span className="text-label text-text-base font-medium">{node.name || t('tree.defaultGroup')}</span>
               <Edit2 className="size-icon-sm text-text-muted" />
             </div>
           )}
@@ -97,17 +101,19 @@ export function GroupNodePanel({ node }: GroupNodePanelProps) {
 
         {/* 子ノード情報 */}
         <div className="space-y-1.5">
-          <label className="text-caption font-semibold text-text-muted uppercase tracking-wider">子要素</label>
+          <label className="text-caption font-semibold text-text-muted uppercase tracking-wider">
+            {t('inspector.group.children')}
+          </label>
           <div className="bg-surface-field rounded-control border border-border-base p-2 space-y-1 text-label">
             <div className="flex justify-between">
-              <span className="text-text-muted">合計</span>
+              <span className="text-text-muted">{t('inspector.group.total')}</span>
               <span className="font-bold text-text-base">{childCount}</span>
             </div>
             {childBreakdown.waypoints > 0 && (
               <div className="flex justify-between items-center">
                 <span className="text-text-muted flex items-center gap-1">
                   <Target className="size-icon-sm shrink-0" />
-                  Waypoints
+                  {t('inspector.group.waypoints')}
                 </span>
                 <span className="text-text-base">{childBreakdown.waypoints}</span>
               </div>
@@ -116,7 +122,7 @@ export function GroupNodePanel({ node }: GroupNodePanelProps) {
               <div className="flex justify-between items-center">
                 <span className="text-text-muted flex items-center gap-1">
                   <Folder className="size-icon-sm shrink-0" />
-                  Sub-Groups
+                  {t('inspector.group.subgroups')}
                 </span>
                 <span className="text-text-base">{childBreakdown.groups}</span>
               </div>
@@ -125,7 +131,7 @@ export function GroupNodePanel({ node }: GroupNodePanelProps) {
               <div className="flex justify-between items-center">
                 <span className="text-text-muted flex items-center gap-1">
                   <Layers className="size-icon-sm shrink-0" />
-                  Generators
+                  {t('inspector.group.generators')}
                 </span>
                 <span className="text-text-base">{childBreakdown.generators}</span>
               </div>
@@ -140,12 +146,12 @@ export function GroupNodePanel({ node }: GroupNodePanelProps) {
           {childCount > 0 && (
             <Button variant="secondary" onClick={handleSelectChildren} className="w-full gap-2">
               <BoxSelect className="size-icon-sm" />
-              子要素をすべて選択
+              {t('inspector.group.selectChildren')}
             </Button>
           )}
           <Button variant="danger" onClick={() => ungroupNode(node.id)} className="w-full gap-2">
             <Unlink className="size-icon-sm" />
-            グループ解除 (Ungroup)
+            {t('tree.menu.ungroup')}
           </Button>
         </div>
       </div>

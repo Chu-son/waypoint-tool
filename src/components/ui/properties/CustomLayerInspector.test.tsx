@@ -88,7 +88,7 @@ describe('CustomLayerInspector', () => {
     expect(screen.getByText('Brush')).toBeInTheDocument();
     expect(screen.getByText('Obstacle (0)')).toBeInTheDocument();
     expect(screen.getByText('Free (255)')).toBeInTheDocument();
-    expect(screen.getByText(/rect #1/i)).toBeInTheDocument();
+    expect(screen.getByText('Rectangle #1')).toBeInTheDocument();
   });
 
   it('does not exit map edit mode when mounted right after entering edit mode for a manual layer', () => {
