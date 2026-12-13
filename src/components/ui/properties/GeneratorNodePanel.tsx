@@ -16,6 +16,11 @@ import { BasePoseSection } from './BasePoseSection';
 import { InspectorGroup } from './InspectorGroup';
 import { useSyncPluginInputs } from '../../../hooks/useSyncPluginInputs';
 import { useT } from '../../../hooks/useT';
+import { editableGeneratorInputs } from '../../../stores/generatorInputEdit';
+import { isCoordinateInput } from '../../../utils/pluginInputTransform';
+
+/** Whether two input values are the same, as they would be stored. */
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 interface GeneratorNodePanelProps {
   node: WaypointNode;
@@ -32,6 +37,19 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
   const nodes = useAppStore((state) => state.nodes);
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
   const runWithLoading = useAppStore((state) => state.runWithLoading);
+  const recordGeneratorInputEdit = useAppStore((state) => state.recordGeneratorInputEdit);
+  /** The input of this generator being edited on the canvas, if any. */
+  const editedKey = useAppStore((state) =>
+    state.appMode.mode === 'generator_input_edit' && state.appMode.nodeId === node.id ? state.appMode.inputKey : null,
+  );
+  const canvasEditable = useAppStore((state) => editableGeneratorInputs(state, node.id).length > 0);
+  const savedInputs = node.generator_params?.interaction_data;
+
+  const toggleCanvasEdit = (inputKey: string) => {
+    const { transitionToMode } = useAppStore.getState();
+    if (editedKey === inputKey) transitionToMode({ mode: 'select' });
+    else transitionToMode({ mode: 'generator_input_edit', nodeId: node.id, inputKey });
+  };
 
   const [genParams, setGenParams] = useState<Record<string, any>>({});
   const [isExecuting, setIsExecuting] = useState(false);
@@ -180,6 +198,7 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
               if (!key) return null;
               // 元の点は初回実行時に固定済み。再生成では選択し直せないので入力を出さない。
               if (rangeFrozen && inp.type === 'waypoint') return null;
+              const onCanvas = canvasEditable && isCoordinateInput(inp);
 
               return (
                 <PluginInputEditor
@@ -187,16 +206,26 @@ export function GeneratorNodePanel({ node }: GeneratorNodePanelProps) {
                   input={inp}
                   interactionData={pluginInteractionData[key]}
                   onUpdate={(data) => {
+                    // While the input editor is open, values typed in a row into one input are one undo step
+                    // of it (a drag on the canvas in between starts the next).
+                    if (editedKey !== null) {
+                      recordGeneratorInputEdit({ [key]: pluginInteractionData[key] }, `inspector:${key}`);
+                    }
                     updatePluginInteractionData(key, data);
                   }}
                   mode="edit"
                   decimalPrecision={decimalPrecision}
+                  canvasEdit={
+                    onCanvas ? { active: editedKey === key, onToggle: () => toggleCanvasEdit(key) } : undefined
+                  }
+                  unapplied={onCanvas && !sameValue(pluginInteractionData[key], savedInputs?.[key])}
                 />
               );
             })}
           </InspectorGroup>
 
-          <BasePoseSection domain="node" id={node.id} />
+          {/* The pose is not moved while the inputs are edited: the canvas edits the inputs, not the pose. */}
+          {editedKey === null && <BasePoseSection domain="node" id={node.id} />}
 
           {/* Internal Properties (Read-only Metadata) */}
           <InternalPropertiesSection

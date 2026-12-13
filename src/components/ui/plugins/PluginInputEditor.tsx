@@ -2,6 +2,8 @@ import React from 'react';
 import { useT } from '../../../hooks/useT';
 import { Label } from '../common/Label';
 import { cn } from '../../../utils/cn';
+import { Check, MousePointer2 } from 'lucide-react';
+import { Button } from '../common/Button';
 import { useAppStore } from '../../../stores/appStore';
 import { PointForm } from './PointInputForm';
 import { RectangleForm } from './RectangleInputForm';
@@ -35,6 +37,10 @@ interface PluginInputEditorProps {
   hasData?: boolean;
   decimalPrecision?: number;
   onSelect?: () => void;
+  /** Edit mode: a button that starts (or, while `active`, ends) editing this input on the canvas. */
+  canvasEdit?: { active: boolean; onToggle: () => void };
+  /** Edit mode: the value differs from the one the output was made with, until it is regenerated. */
+  unapplied?: boolean;
 }
 
 export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
@@ -48,6 +54,8 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
   hasData = false,
   decimalPrecision = 2,
   onSelect,
+  canvasEdit,
+  unapplied = false,
 }) => {
   const t = useT();
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
@@ -173,7 +181,29 @@ export const PluginInputEditor: React.FC<PluginInputEditorProps> = ({
 
   // Edit Mode (PropertiesPanel)
   return (
-    <div className="space-y-2 pt-3 border-t border-border-base">
+    <div
+      className={cn(
+        'space-y-2 pt-3 border-t border-border-base',
+        canvasEdit?.active && 'rounded-group ring-2 ring-primary-base/40 bg-primary-base/5 px-2 pb-2',
+      )}
+    >
+      {canvasEdit && (
+        <div className="flex items-center justify-end gap-2">
+          {unapplied && <span className="mr-auto text-caption text-status-warning">{t('plugin.input.unapplied')}</span>}
+          <Button
+            type="button"
+            size="xs"
+            variant={canvasEdit.active ? 'primary' : 'secondary'}
+            className="gap-1"
+            onClick={canvasEdit.onToggle}
+            title={canvasEdit.active ? undefined : t('plugin.input.editOnCanvasHint')}
+            aria-pressed={canvasEdit.active}
+          >
+            {canvasEdit.active ? <Check className="size-icon-sm" /> : <MousePointer2 className="size-icon-sm" />}
+            {canvasEdit.active ? t('plugin.input.finishEditing') : t('plugin.input.editOnCanvas')}
+          </Button>
+        </div>
+      )}
       <Label className="text-body font-bold text-primary-text flex items-center justify-between uppercase tracking-tight">
         <span>{label}</span>
         <span className="text-caption text-text-muted font-normal opacity-70 normal-case">

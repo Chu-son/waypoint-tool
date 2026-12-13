@@ -138,6 +138,18 @@ export function computeStatusInteraction(
     };
   }
 
+  // The input editor keeps its generator selected, so it is told apart before the selection (Tier 5).
+  if (modeState?.mode === 'generator_input_edit') {
+    return {
+      modeBadgeText: t('mode.generatorInputEdit'),
+      modeIcon: 'generator',
+      modeVariant: 'generator',
+      escActionLabel: t('mode.esc.finishEditing'),
+      escTier: 6,
+      hintText: t('mode.hint.generatorInputEdit'),
+    };
+  }
+
   // Tier 5: Mutually Exclusive Selection
   const currentSelection = state.selection;
   if (currentSelection?.type === 'nodes' && currentSelection.ids.length > 0) {
@@ -234,17 +246,6 @@ export function computeStatusInteraction(
       escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
       hintText: t('mode.hint.exportRegion'),
-    };
-  }
-
-  if (modeState?.mode === 'plugin_interaction') {
-    return {
-      modeBadgeText: t('mode.pluginInteraction'),
-      modeIcon: 'plugin',
-      modeVariant: 'generator',
-      escActionLabel: t('mode.esc.abortToSelect'),
-      escTier: 6,
-      hintText: t('mode.hint.plugin'),
     };
   }
 

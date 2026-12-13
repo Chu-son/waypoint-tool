@@ -16,6 +16,7 @@ import { StatusBar } from './components/ui/shell/StatusBar';
 import { ElementCopyOverlay } from './components/ui/overlays/ElementCopyOverlay';
 import { MapEditOverlay } from './components/ui/overlays/MapEditOverlay';
 import { AnnotationEditOverlay } from './components/ui/overlays/AnnotationEditOverlay';
+import { GeneratorInputEditOverlay } from './components/ui/overlays/GeneratorInputEditOverlay';
 import { MeasureOverlay } from './components/ui/overlays/MeasureOverlay';
 import { LoadingOverlay } from './components/ui/common/LoadingOverlay';
 import { BackgroundLoadingBadge } from './components/ui/common/BackgroundLoadingBadge';
@@ -249,6 +250,7 @@ function App() {
           <ElementCopyOverlay />
           <MapEditOverlay />
           <AnnotationEditOverlay />
+          <GeneratorInputEditOverlay />
           <MeasureOverlay />
           <BackgroundLoadingBadge />
           <div className="flex-1 relative w-full h-full flex items-center justify-center">

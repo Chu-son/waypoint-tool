@@ -24,6 +24,7 @@ import { setCurrentLanguage } from '../utils/i18n/translate';
 import { settingsStorage, skipUnchangedSettings } from './persistence/settingsStorage';
 import { historyGuard } from './history/historyGuard';
 import { isGlobalTemplate } from '../utils/exportTemplateScope';
+import { generatorInputEditTarget } from './generatorInputEdit';
 
 export type AppState = NodeSlice &
   UISlice &
@@ -126,6 +127,14 @@ const syncLanguage = (setting: LanguageSetting) => setCurrentLanguage(resolveLan
 syncLanguage(useAppStore.getState().language);
 useAppStore.subscribe((state, prev) => {
   if (state.language !== prev.language) syncLanguage(state.language);
+});
+
+// The generator input editor ends once it has lost its target, whatever took it away: another selection (the
+// tree, the canvas, a deletion) or the generator gone (STATE_MACHINE §3.1).
+useAppStore.subscribe((state) => {
+  if (state.appMode.mode === 'generator_input_edit' && !generatorInputEditTarget(state)) {
+    state.transitionToMode({ mode: 'select' });
+  }
 });
 
 // Backward-compatible facet selectors

@@ -1,6 +1,7 @@
 import { useRef, useState, useMemo } from 'react';
 import { useClickOutside } from '../../../hooks/useClickOutside';
 import { useAppStore } from '../../../stores/appStore';
+import { selectCanRedo, selectCanUndo } from '../../../stores/slices/historySlice';
 import { AppAPI, DialogAPI, BackendAPI } from '../../../api';
 import { notify, notifyError } from '../../../services/notify';
 import { MousePointer2, Minus, Square, X, Check, FolderOpen } from 'lucide-react';
@@ -279,8 +280,8 @@ export function TopMenu() {
   const saveProjectAs = useAppStore((state) => state.saveProjectAs);
   const undo = useAppStore((state) => state.undo);
   const redo = useAppStore((state) => state.redo);
-  const canUndo = useAppStore((state) => state.historyPast.length > 0);
-  const canRedo = useAppStore((state) => state.historyFuture.length > 0);
+  const canUndo = useAppStore(selectCanUndo);
+  const canRedo = useAppStore(selectCanRedo);
   const selectedAnnotationIds = useAppStore((state) => state.selectedAnnotationIds);
   const copySelectedMapElements = useAppStore((state) => state.copySelectedMapElements);
   const cutSelectedMapElements = useAppStore((state) => state.cutSelectedMapElements);
@@ -288,6 +289,10 @@ export function TopMenu() {
   const duplicateSelectedMapElements = useAppStore((state) => state.duplicateSelectedMapElements);
   const hasSelection =
     (selectedNodeIds && selectedNodeIds.length > 0) || (selectedAnnotationIds && selectedAnnotationIds.length > 0);
+  // The generator whose inputs are edited stays selected as what is edited: it is not cut, duplicated, deleted
+  // or pasted over meanwhile (as with the keyboard shortcuts).
+  const editsGeneratorInputs = useAppStore((state) => state.appMode.mode === 'generator_input_edit');
+  const canChangeSelection = hasSelection && !editsGeneratorInputs;
 
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
 
@@ -406,7 +411,7 @@ export function TopMenu() {
           id: 'edit_cut',
           action: () => void cutSelectedMapElements(),
           shortcut: 'Ctrl+X',
-          disabled: !hasSelection,
+          disabled: !canChangeSelection,
         }),
         item('menu.edit.copy', {
           id: 'edit_copy',
@@ -418,17 +423,19 @@ export function TopMenu() {
           id: 'edit_paste',
           action: () => void pasteMapElements({ asGroup: false }),
           shortcut: 'Ctrl+V',
+          disabled: editsGeneratorInputs,
         }),
         item('menu.edit.pasteAsGroup', {
           id: 'edit_paste_as_group',
           action: () => void pasteMapElements({ asGroup: true }),
           shortcut: 'Ctrl+Shift+V',
+          disabled: editsGeneratorInputs,
         }),
         item('menu.edit.duplicate', {
           id: 'edit_duplicate',
           action: () => duplicateSelectedMapElements(),
           shortcut: 'Ctrl+D',
-          disabled: !hasSelection,
+          disabled: !canChangeSelection,
         }),
         DIVIDER,
         item('menu.edit.selectAll', { id: 'edit_select_all', action: selectAllNodes, shortcut: 'Ctrl+A' }),
@@ -447,7 +454,7 @@ export function TopMenu() {
             }
           },
           shortcut: 'Del / Backspace',
-          disabled: !hasSelection,
+          disabled: !canChangeSelection,
         }),
       ]),
       section('View', 'menu.view', [
@@ -643,6 +650,7 @@ export function TopMenu() {
     t,
     canUndo,
     canRedo,
+    editsGeneratorInputs,
     selectedNodeIds,
     showProperties,
     attributeCardTarget,

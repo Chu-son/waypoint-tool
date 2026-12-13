@@ -135,10 +135,13 @@ export function planGroupMove(
 const withChanges = <T>(items: Record<string, T>, changes: Record<string, T>): Record<string, T> =>
   Object.keys(changes).length > 0 ? { ...items, ...changes } : items;
 
-/** Modes whose inspector is not the selection's, so no group pose is being adjusted. */
+/**
+ * Modes in which no group pose is being adjusted: those whose inspector is not the selection's, and the
+ * generator input editor (the canvas edits the inputs, not the pose).
+ */
 const MODES_WITH_OWN_INSPECTOR = new Set([
   'generator_add',
-  'plugin_interaction',
+  'generator_input_edit',
   'custom_layer_edit',
   'annotation_edit',
 ]);

@@ -36,6 +36,7 @@ import { useHistoryGesture } from './hooks/useHistoryGesture';
 import { useGeoMapAlign } from './hooks/useGeoMapAlign';
 import { useMapClipEdit } from './hooks/useMapClipEdit';
 import { useAttributeCardDrag } from './hooks/useAttributeCardDrag';
+import { usePluginInputEdit } from './hooks/usePluginInputEdit';
 import { MapClipEditLayer } from './layers/MapClipEditLayer';
 import { GeoAttribution } from '../ui/overlays/GeoAttribution';
 import { getAnnotationCenter } from '../../stores/slices/measureSlice';
@@ -65,7 +66,9 @@ import { useStableCallback } from '../../hooks/useStableCallback';
 import { quaternionToYaw } from '../../utils/transformUtils';
 import { CanvasContextMenu, CanvasContextMenuTarget } from './CanvasContextMenu';
 import { getFallbackGridColors } from './utils/canvasTheme';
-import { findNearestObjectCenter, hitTestRectHandles } from './utils/hitTest';
+import { findNearestObjectCenter, hitTestPluginInputs, hitTestRectHandles, pluginInputCursor } from './utils/hitTest';
+import { generatorInputEditTarget } from '../../stores/generatorInputEdit';
+import { interactionKeyOf } from '../../utils/pluginInputTransform';
 import { waypointCanvasSelectableTest, waypointDrawnTest } from '../../utils/waypointFlags';
 import { CANVAS_ACCENT_COLOR } from './canvasConstants';
 
@@ -232,15 +235,10 @@ function MapCanvasView() {
     | 'pan_map'
     | 'drag_node'
     | 'set_yaw'
-    | 'set_yaw_plugin'
-    | 'draw_rect'
-    | 'drag_rect_corner'
-    | 'set_rect_rotation'
+    | 'plugin_input'
     | 'draw_export_region'
     | 'move_export_region'
     | 'resize_export_region'
-    | 'drag_points_item'
-    | 'set_yaw_points_item'
     | 'marquee_select'
     | 'geo_align_drag'
     | 'map_clip_drag'
@@ -264,12 +262,7 @@ function MapCanvasView() {
   const lastMousePos = useRef({ x: 0, y: 0 });
   const latestMousePos = useRef({ x: 0, y: 0 }); // Track screen mouse pos constantly
   const containerRef = useRef<HTMLDivElement>(null);
-  const rectInputKey = useRef<string>(''); // The input ID being drawn (e.g. 'sweep_rect')
-  const rectDragCorner = useRef<
-    'min' | 'max' | 'topRight' | 'bottomLeft' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w'
-  >('max');
-  const pointsInputKey = useRef<string>('');
-  const pointsItemIndex = useRef<number>(-1);
+  const rectDragCorner = useRef<'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w'>('se');
   const regionDragOffset = useRef({ x: 0, y: 0 });
   const justAbortedRef = useRef<boolean>(false);
 
@@ -305,6 +298,7 @@ function MapCanvasView() {
   const geoAlign = useGeoMapAlign();
   const mapClipEdit = useMapClipEdit();
   const cardDrag = useAttributeCardDrag();
+  const inputEdit = usePluginInputEdit();
   const { isAltPressed, snappedMeasureTarget, setSnappedMeasureTarget } = useMeasureAltSnap({
     lastWorldPosRef,
     scaleRef,
@@ -346,25 +340,16 @@ function MapCanvasView() {
     }
     if (interactionMode.current === 'move_export_region' || interactionMode.current === 'resize_export_region') {
       regionDragOffset.current = { x: 0, y: 0 };
-      rectDragCorner.current = 'max';
+      rectDragCorner.current = 'se';
       activeNodeId.current = null;
       interactionMode.current = 'none';
       justAbortedRef.current = true;
       return true;
     }
-    // 5. Plugin parameter gestures
-    if (
-      interactionMode.current === 'draw_rect' ||
-      interactionMode.current === 'drag_rect_corner' ||
-      interactionMode.current === 'set_rect_rotation' ||
-      interactionMode.current === 'drag_points_item' ||
-      interactionMode.current === 'set_yaw_points_item' ||
-      interactionMode.current === 'set_yaw_plugin'
-    ) {
+    // 5. Plugin input gestures: the input goes back to how it was
+    if (interactionMode.current === 'plugin_input') {
+      inputEdit.abort();
       interactionMode.current = 'none';
-      activeNodeId.current = null;
-      pointsInputKey.current = '';
-      pointsItemIndex.current = -1;
       justAbortedRef.current = true;
       return true;
     }
@@ -436,7 +421,7 @@ function MapCanvasView() {
       }
     }
     return false;
-  }, [activeTool, resetMeasure, geoAlign, mapClipEdit, cardDrag]);
+  }, [activeTool, resetMeasure, geoAlign, mapClipEdit, cardDrag, inputEdit]);
 
   abortRef.current = abort;
 
@@ -510,8 +495,37 @@ function MapCanvasView() {
     handleTransformAnnotationEnd,
   } = useAnnotationEdit();
 
+  /**
+   * While the inputs of a generator are edited, waypoints, annotations and their cards do not react: a press on
+   * them reaches the canvas, where it grabs or places an input.
+   */
+  const objectsIgnored = () => useAppStore.getState().appMode.mode === 'generator_input_edit';
+
+  /**
+   * Sets the cursor of the canvas (null: back to the one of the tool). Set on the element, not through state:
+   * following the pointer must not re-render the canvas.
+   */
+  const setCanvasCursor = (cursor: string | null) => {
+    const el = containerRef.current;
+    if (el && el.style.cursor !== (cursor ?? '')) el.style.cursor = cursor ?? '';
+  };
+
+  /** While generator inputs are edited, the cursor tells what a press at `world` grabs, or that it places anew. */
+  const showInputCursorAt = (world: { x: number; y: number }) => {
+    const state = useAppStore.getState();
+    const target = generatorInputEditTarget(state);
+    if (!target) return setCanvasCursor(null);
+    const hit = hitTestPluginInputs(target.inputs, state.pluginInteractionData, world, scale);
+    setCanvasCursor(pluginInputCursor(hit, state.pluginInteractionData));
+  };
+
+  const inputEditOpen = appMode?.mode === 'generator_input_edit';
+  useEffect(() => {
+    if (!inputEditOpen) setCanvasCursor(null);
+  }, [inputEditOpen]);
+
   const handleAnnotationPointerDown = useStableCallback((e: import('pixi.js').FederatedPointerEvent, id: string) => {
-    if (useAppStore.getState().isMapEditMode) return;
+    if (useAppStore.getState().isMapEditMode || objectsIgnored()) return;
     if (e.button === 2) return;
     if (activeTool === 'measure') {
       const isAlt = (e.nativeEvent as any)?.altKey;
@@ -551,7 +565,7 @@ function MapCanvasView() {
   });
 
   const handleAnnotationContextMenu = useStableCallback((e: import('pixi.js').FederatedPointerEvent, id: string) => {
-    if (useAppStore.getState().isMapEditMode) return;
+    if (useAppStore.getState().isMapEditMode || objectsIgnored()) return;
     e.stopPropagation();
     (e.nativeEvent as Event)?.stopPropagation?.();
 
@@ -593,7 +607,7 @@ function MapCanvasView() {
   });
 
   const handleNodeContextMenu = useStableCallback((e: import('pixi.js').FederatedPointerEvent, nodeId: string) => {
-    if (isMapEditMode) return;
+    if (isMapEditMode || objectsIgnored()) return;
     e.stopPropagation();
     (e.nativeEvent as Event)?.stopPropagation?.();
 
@@ -641,7 +655,7 @@ function MapCanvasView() {
 
   const handleAnnotationHandlePointerDown = useStableCallback(
     (e: import('pixi.js').FederatedPointerEvent, id: string, handleType: string) => {
-      if (useAppStore.getState().isMapEditMode) return;
+      if (useAppStore.getState().isMapEditMode || objectsIgnored()) return;
       e.stopPropagation();
       const rect = containerRef.current?.getBoundingClientRect();
       if (rect && e.nativeEvent instanceof PointerEvent) {
@@ -862,6 +876,37 @@ function MapCanvasView() {
       return;
     }
 
+    // Generator inputs: only the inputs of the generator react. Grabbing one moves or turns it, a press on
+    // empty space places the input being edited again, a right-click removes a point of a list.
+    if (appMode?.mode === 'generator_input_edit') {
+      if (e.button === 1) {
+        interactionMode.current = 'pan_map';
+        lastMousePos.current = { x: e.clientX, y: e.clientY };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+      const state = useAppStore.getState();
+      const target = generatorInputEditTarget(state);
+      if (!target || interactionMode.current !== 'none') return;
+      const world = eventToWorld(e);
+      const hit = hitTestPluginInputs(target.inputs, state.pluginInteractionData, world, scale);
+      if (e.button === 2) {
+        if (hit?.kind === 'point' && hit.index !== undefined) inputEdit.removeListItem(hit.key, hit.index);
+        return;
+      }
+      if (e.button !== 0) return;
+      if (hit) {
+        inputEdit.grab(hit, world);
+        setCanvasCursor(pluginInputCursor(hit, state.pluginInteractionData, true));
+      } else {
+        const input = target.inputs.find((i) => interactionKeyOf(i) === target.inputKey);
+        if (!input || !inputEdit.place(input, world)) return;
+      }
+      interactionMode.current = 'plugin_input';
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
+
     if (isMapEditMode) {
       if (e.button === 1) {
         // Middle click = Pan map
@@ -938,13 +983,13 @@ function MapCanvasView() {
     if (e.button === 0 && (activeTool === 'select' || activeTool === 'add_generator')) {
       const hit = hitTestRectHandles(useAppStore.getState().pluginInteractionData, eventToWorld(e), scale);
       if (hit) {
-        rectInputKey.current = hit.key;
-        if (hit.handle === 'corner') {
-          rectDragCorner.current = hit.corner;
-          interactionMode.current = 'drag_rect_corner';
-        } else {
-          interactionMode.current = 'set_rect_rotation';
-        }
+        inputEdit.grab(
+          hit.handle === 'corner'
+            ? { key: hit.key, kind: 'rect_corner', corner: hit.corner }
+            : { key: hit.key, kind: 'rect_rotation' },
+          eventToWorld(e),
+        );
+        interactionMode.current = 'plugin_input';
         e.currentTarget.setPointerCapture(e.pointerId);
         return;
       }
@@ -1104,14 +1149,12 @@ function MapCanvasView() {
             if (e.button === 2) {
               // Right click -> Remove this point
               e.preventDefault();
-              const next = rawList.filter((_, idx) => idx !== i);
-              useAppStore.getState().updatePluginInteractionData(pKey, next);
+              inputEdit.removeListItem(pKey, i);
               return;
             } else if (e.button === 0) {
               // Left click -> Drag this point
-              pointsInputKey.current = pKey;
-              pointsItemIndex.current = i;
-              interactionMode.current = 'drag_points_item';
+              inputEdit.grab({ key: pKey, kind: 'point', index: i }, { x: worldX, y: worldY });
+              interactionMode.current = 'plugin_input';
               e.currentTarget.setPointerCapture(e.pointerId);
               return;
             }
@@ -1161,53 +1204,8 @@ function MapCanvasView() {
       const inputKey = currentInput?.name || currentInput?.id || 'start_point';
       const inputType = currentInput?.type || 'point';
 
-      if (inputType === 'rectangle') {
-        // Draw a new rectangle (store the initial click as 'origin' temporarily)
-        rectInputKey.current = inputKey;
-        useAppStore.getState().updatePluginInteractionData(inputKey, {
-          origin: { x: worldX, y: worldY },
-          center: { x: worldX, y: worldY },
-          width: 0,
-          height: 0,
-          yaw: 0,
-        });
-        interactionMode.current = 'draw_rect';
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } else if (inputType === 'points' || inputType === 'point_list') {
-        // Add a new point to the points list
-        const rawList = useAppStore.getState().pluginInteractionData[inputKey];
-        const currentList = Array.isArray(rawList) ? [...rawList] : [];
-        const maxPoints = currentInput.max_points ?? 50;
-
-        if (currentList.length < maxPoints) {
-          const newPoint = {
-            id: uuidv4(),
-            x: worldX,
-            y: worldY,
-            qx: 0,
-            qy: 0,
-            qz: 0,
-            qw: 1,
-          };
-          currentList.push(newPoint);
-          useAppStore.getState().updatePluginInteractionData(inputKey, currentList);
-
-          pointsInputKey.current = inputKey;
-          pointsItemIndex.current = currentList.length - 1;
-          interactionMode.current = currentInput.allow_yaw ? 'set_yaw_points_item' : 'drag_points_item';
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }
-      } else {
-        // Single Point input (existing behavior)
-        useAppStore.getState().updatePluginInteractionData(inputKey, {
-          x: worldX,
-          y: worldY,
-          qx: 0,
-          qy: 0,
-          qz: 0,
-          qw: 1,
-        });
-        interactionMode.current = 'set_yaw_plugin';
+      if (inputEdit.place({ ...currentInput, name: inputKey, type: inputType }, { x: worldX, y: worldY })) {
+        interactionMode.current = 'plugin_input';
         e.currentTarget.setPointerCapture(e.pointerId);
       }
     }
@@ -1222,6 +1220,10 @@ function MapCanvasView() {
     const mouseY = e.clientY - rect.top;
     latestMousePos.current = { x: mouseX, y: mouseY };
     let { x: worldX, y: worldY } = screenToWorld(mouseX, mouseY);
+
+    if (appMode?.mode === 'generator_input_edit' && interactionMode.current === 'none') {
+      showInputCursorAt({ x: worldX, y: worldY });
+    }
 
     // Snapping logic
     const list = getRenderableNodesList();
@@ -1536,101 +1538,8 @@ function MapCanvasView() {
           );
         }
       }
-    } else if (interactionMode.current === 'drag_points_item') {
-      const { x: worldX, y: worldY } = eventToWorld(e);
-
-      const key = pointsInputKey.current;
-      const idx = pointsItemIndex.current;
-      const rawList = useAppStore.getState().pluginInteractionData[key];
-      if (Array.isArray(rawList) && idx >= 0 && idx < rawList.length) {
-        const next = [...rawList];
-        next[idx] = { ...next[idx], x: worldX, y: worldY };
-        useAppStore.getState().updatePluginInteractionData(key, next);
-      }
-    } else if (interactionMode.current === 'set_yaw_points_item') {
-      const { x: worldX, y: worldY } = eventToWorld(e);
-
-      const key = pointsInputKey.current;
-      const idx = pointsItemIndex.current;
-      const rawList = useAppStore.getState().pluginInteractionData[key];
-      if (Array.isArray(rawList) && idx >= 0 && idx < rawList.length) {
-        const pt = rawList[idx];
-        const dx = worldX - pt.x;
-        const dy = worldY - pt.y;
-        if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
-          const yaw = Math.atan2(dy, dx);
-          const halfYaw = yaw / 2.0;
-          const next = [...rawList];
-          next[idx] = {
-            ...pt,
-            qx: 0,
-            qy: 0,
-            qz: Math.sin(halfYaw),
-            qw: Math.cos(halfYaw),
-          };
-          useAppStore.getState().updatePluginInteractionData(key, next);
-        }
-      }
-    } else if (interactionMode.current === 'set_yaw_plugin') {
-      const { x: worldX, y: worldY } = eventToWorld(e);
-
-      // Find the active point input key
-      const activePlugin = activePluginId ? plugins[activePluginId] : null;
-      let firstInput = activePlugin?.manifest?.inputs?.[activeInputIndex];
-      if (activePlugin?.manifest?.type === 'pipeline') {
-        const recipeSteps = activePlugin.manifest?.pipeline?.steps || [];
-        if (activePipelineInputRef) {
-          const step = recipeSteps.find((s) => s.step_id === activePipelineInputRef.stepId);
-          const stepPlugin = step ? plugins[step.plugin_id] : null;
-          firstInput = stepPlugin?.manifest?.inputs?.find((i) => (i.name || i.id) === activePipelineInputRef.inputId);
-        } else {
-          for (const step of recipeSteps) {
-            const stepPlugin = plugins[step.plugin_id];
-            for (const inp of stepPlugin?.manifest?.inputs || []) {
-              const k = inp.name || inp.id;
-              if (!step.bindings || !Object.keys(step.bindings).some((b) => b === k || b === `inputs.${k}`)) {
-                firstInput = inp;
-                break;
-              }
-            }
-            if (firstInput) break;
-          }
-        }
-      }
-      const inputKey = firstInput?.name || firstInput?.id || 'start_point';
-
-      const pData = useAppStore.getState().pluginInteractionData[inputKey];
-      if (pData) {
-        const dx = worldX - pData.x;
-        const dy = worldY - pData.y;
-        if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
-          const yaw = Math.atan2(dy, dx);
-          const halfYaw = yaw / 2.0;
-          useAppStore.getState().updatePluginInteractionData(inputKey, {
-            ...pData,
-            qx: 0,
-            qy: 0,
-            qz: Math.sin(halfYaw),
-            qw: Math.cos(halfYaw),
-          });
-        }
-      }
-    } else if (interactionMode.current === 'draw_rect') {
-      const { x: worldX, y: worldY } = eventToWorld(e);
-
-      const key = rectInputKey.current;
-      const current = useAppStore.getState().pluginInteractionData[key];
-      if (current && current.origin) {
-        const ox = current.origin.x;
-        const oy = current.origin.y;
-        useAppStore.getState().updatePluginInteractionData(key, {
-          ...current,
-          center: { x: (ox + worldX) / 2, y: (oy + worldY) / 2 },
-          width: Math.abs(worldX - ox),
-          height: Math.abs(worldY - oy),
-          // Yaw stays 0 during initial draw
-        });
-      }
+    } else if (interactionMode.current === 'plugin_input') {
+      inputEdit.update(eventToWorld(e));
     } else if (interactionMode.current === 'draw_export_region' && activeNodeId.current) {
       const { x: worldX, y: worldY } = eventToWorld(e);
 
@@ -1699,90 +1608,6 @@ function MapCanvasView() {
           rect: { x: newX, y: newY, width: newWidth, height: newHeight },
         });
       }
-    } else if (interactionMode.current === 'drag_rect_corner') {
-      const { x: worldX, y: worldY } = eventToWorld(e);
-
-      const key = rectInputKey.current;
-      const current = useAppStore.getState().pluginInteractionData[key];
-      if (current && current.center) {
-        const corner = rectDragCorner.current;
-        const { center, width, height, yaw = 0 } = current;
-        const halfW = width / 2;
-        const halfH = height / 2;
-
-        // Current corner coordinates in local space BEFORE drag
-        let origLocalCx = 0,
-          origLocalCy = 0;
-        if (corner === 'min') {
-          origLocalCx = -halfW;
-          origLocalCy = halfH;
-        } else if (corner === 'max') {
-          origLocalCx = halfW;
-          origLocalCy = -halfH;
-        } else if (corner === 'topRight') {
-          origLocalCx = halfW;
-          origLocalCy = halfH;
-        } else if (corner === 'bottomLeft') {
-          origLocalCx = -halfW;
-          origLocalCy = -halfH;
-        }
-
-        // The *opposite* corner remains perfectly fixed during this drag.
-        const oppLocalX = -origLocalCx;
-        const oppLocalY = -origLocalCy;
-        const oppWorldX = center.x + (oppLocalX * Math.cos(yaw) - oppLocalY * Math.sin(yaw));
-        const oppWorldY = center.y + (oppLocalX * Math.sin(yaw) + oppLocalY * Math.cos(yaw));
-
-        // Let's project the NEW mouse position into a local space defined relative to the OPPOSITE corner
-        const dx = worldX - oppWorldX;
-        const dy = worldY - oppWorldY;
-        const mouseLocalFromOppX = dx * Math.cos(-yaw) - dy * Math.sin(-yaw);
-        const mouseLocalFromOppY = dx * Math.sin(-yaw) + dy * Math.cos(-yaw);
-
-        // The new width and height are just the absolute distance from the opposite corner
-        const newWidth = Math.abs(mouseLocalFromOppX);
-        const newHeight = Math.abs(mouseLocalFromOppY);
-
-        // The new local center is halfway between the opposite corner and the new mouse position
-        const newCenterLocalFromOppX = mouseLocalFromOppX / 2;
-        const newCenterLocalFromOppY = mouseLocalFromOppY / 2;
-
-        // Convert the new center back to world coordinates
-        const newWorldCx =
-          oppWorldX + (newCenterLocalFromOppX * Math.cos(yaw) - newCenterLocalFromOppY * Math.sin(yaw));
-        const newWorldCy =
-          oppWorldY + (newCenterLocalFromOppX * Math.sin(yaw) + newCenterLocalFromOppY * Math.cos(yaw));
-
-        useAppStore.getState().updatePluginInteractionData(key, {
-          ...current,
-          center: { x: newWorldCx, y: newWorldCy },
-          width: newWidth,
-          height: newHeight,
-        });
-      }
-    } else if (interactionMode.current === 'set_rect_rotation') {
-      const { x: worldX, y: worldY } = eventToWorld(e);
-
-      const key = rectInputKey.current;
-      const current = useAppStore.getState().pluginInteractionData[key];
-      if (current && current.center) {
-        const cx = current.center.x;
-        const cy = current.center.y;
-        const dx = worldX - cx;
-        const dy = worldY - cy;
-        // Require a tiny bit of drag radius to avoid snapping to 0/0 error
-        if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
-          // Handle points UP on screen = +Y in world.
-          // Dragging straight up: dy>0, dx=0 → atan2 = PI/2.
-          // We want yaw=0 when handle points up, so offset by -PI/2.
-          let yaw = Math.atan2(dy, dx) - Math.PI / 2;
-
-          useAppStore.getState().updatePluginInteractionData(key, {
-            ...current,
-            yaw,
-          });
-        }
-      }
     }
   };
 
@@ -1807,6 +1632,16 @@ function MapCanvasView() {
     if (interactionMode.current === 'map_clip_drag') {
       mapClipEdit.end();
       interactionMode.current = 'none';
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      return;
+    }
+
+    if (interactionMode.current === 'plugin_input') {
+      inputEdit.end();
+      interactionMode.current = 'none';
+      if (useAppStore.getState().appMode.mode === 'generator_input_edit') showInputCursorAt(eventToWorld(e));
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
       } catch (_) {}
@@ -1937,8 +1772,6 @@ function MapCanvasView() {
       interactionMode.current = 'none';
       activeNodeId.current = null;
       movingNodesState.current = null;
-      pointsInputKey.current = '';
-      pointsItemIndex.current = -1;
     } else {
       // If we weren't doing anything else, clicking empty space clears selection
       if (activeTool === 'select') {
@@ -2022,7 +1855,7 @@ function MapCanvasView() {
 
   // Handlers for the canvas layers. Stable, so the memoized layers do not re-render for them.
   const handleNodePointerDown = useStableCallback((e: FederatedPointerEvent, nodeId: string) => {
-    if (isMapEditMode) return;
+    if (isMapEditMode || objectsIgnored()) return;
     if (e.button === 2) return;
     if (activeTool === 'measure') {
       const isAlt = (e.nativeEvent as any)?.altKey;
@@ -2186,7 +2019,7 @@ function MapCanvasView() {
   );
 
   const handleNodeHandlePointerDown = useStableCallback((e: FederatedPointerEvent, nodeId: string) => {
-    if (isMapEditMode) return;
+    if (isMapEditMode || objectsIgnored()) return;
     e.stopPropagation();
     gesture.begin();
     interactionMode.current = 'set_yaw';
@@ -2199,9 +2032,8 @@ function MapCanvasView() {
   const handleRectDragCornerDown = useStableCallback(
     (e: FederatedPointerEvent, key: string, corner: 'min' | 'max' | 'topRight' | 'bottomLeft') => {
       e.stopPropagation();
-      rectInputKey.current = key;
-      rectDragCorner.current = corner;
-      interactionMode.current = 'drag_rect_corner';
+      inputEdit.grab({ key, kind: 'rect_corner', corner }, { x: 0, y: 0 });
+      interactionMode.current = 'plugin_input';
       if (containerRef.current && e.nativeEvent instanceof PointerEvent) {
         containerRef.current.setPointerCapture(e.nativeEvent.pointerId);
       }
@@ -2210,8 +2042,8 @@ function MapCanvasView() {
 
   const handleRectRotationDown = useStableCallback((e: FederatedPointerEvent, key: string) => {
     e.stopPropagation();
-    rectInputKey.current = key;
-    interactionMode.current = 'set_rect_rotation';
+    inputEdit.grab({ key, kind: 'rect_rotation' }, { x: 0, y: 0 });
+    interactionMode.current = 'plugin_input';
     if (containerRef.current && e.nativeEvent instanceof PointerEvent) {
       containerRef.current.setPointerCapture(e.nativeEvent.pointerId);
     }

@@ -28,8 +28,9 @@ export type AppModeState =
     }
   | { mode: 'export_region_edit' }
   | {
-      mode: 'plugin_interaction';
-      pluginId: string;
+      /** Editing the coordinate inputs of a generator on the canvas; `inputKey` is the one a press on empty space places. */
+      mode: 'generator_input_edit';
+      nodeId: string;
       inputKey: string;
     }
   | {
@@ -70,8 +71,9 @@ export type AppModeTransition =
     }
   | { mode: 'export_region_edit' }
   | {
-      mode: 'plugin_interaction';
-      pluginId: string;
+      /** Editing the coordinate inputs of a generator on the canvas; `inputKey` is the one a press on empty space places. */
+      mode: 'generator_input_edit';
+      nodeId: string;
       inputKey: string;
     }
   | {
