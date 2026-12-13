@@ -1209,8 +1209,6 @@ export const ja = {
   'tree.hiddenByAncestor': '上のグループが非表示のため表示されていません',
   'tree.defaultGroup': 'グループ',
   'tree.defaultGenerator': 'ジェネレーター',
-  'tree.defaultWaypoint': 'ウェイポイント',
-  'tree.defaultWaypointNamed': 'ウェイポイント ({name})',
   'tree.defaultAnnotation': 'アノテーション',
   'tree.menu.paste': '貼り付け',
   'tree.menu.pasteAsGroup': 'グループで貼り付け',
@@ -1477,7 +1475,6 @@ export const ja = {
 
   // インスペクター › ウェイポイント
   'inspector.wp.multi': '複数選択 ({count})',
-  'inspector.wp.title': 'ウェイポイント [{index}]',
   'inspector.wp.anchor': 'アンカー',
 
   // インスペクター › 要素のコピー
@@ -2004,7 +2001,6 @@ export const ja = {
   'exportSource.mapList': 'マップの一覧',
 
   // Canvas
-  'canvas.menu.waypoint': 'ウェイポイント',
   'canvas.menu.annotation': 'アノテーション',
   'canvas.menu.revealInTree': 'ツリーで位置を表示',
   'canvas.menu.selectGroup': '所属グループ全体を選択',

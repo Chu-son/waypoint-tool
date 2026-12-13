@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { useT } from '../../../hooks/useT';
+import { waypointDisplayName } from '../../../utils/waypointName';
 import { TextStyle, FederatedPointerEvent, Graphics } from 'pixi.js';
 import { computeLabelOffsets, LabelCandidate } from '../utils/labelLayout';
 import { getActiveWaypointIds, getNodesAfterInsertionTarget } from '../../../utils/treeUtils';
@@ -243,6 +244,9 @@ export const WaypointLayer = memo(function WaypointLayer({
 
       const lines: string[] = [];
       if (showProperties && visibleAttributes.length > 0) {
+        if (visibleAttributes.includes('name')) {
+          lines.push(waypointDisplayName(node));
+        }
         if (visibleAttributes.includes('index')) {
           lines.push(`${t('inspector.index')}: [${globalIndex === null ? '—' : globalIndex + indexStartIndex}]`);
         }

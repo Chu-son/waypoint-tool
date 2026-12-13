@@ -123,6 +123,10 @@
 
 ## 2. プロパティ・属性インスペクターコンポーネント (`src/components/ui/properties/`)
 
+- **`WaypointNameGroup`** ([`src/components/ui/properties/WaypointNameGroup.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/WaypointNameGroup.tsx))
+  - **概要**: 選択中のウェイポイントの名前の欄。Enter かフォーカスが外れたときに `renameNode`（Undo 1 回）、Escape で入力を戻す。空にすると名前を消す。見出し帯の目のボタンでキャンバスのラベルに名前（属性 `'name'`）を出す。表示名は `utils/waypointName.ts` の `waypointDisplayName`（名前、無ければ訳さない `'Waypoint'`）で、ツリー・インスペクターの見出し・キャンバスのラベルと右クリックメニューが共通に使う。
+  - **主要Props**: `node`
+
 - **`TransformGroup`** ([`src/components/ui/properties/TransformGroup.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/TransformGroup.tsx))
   - **概要**: Waypoint ノードの位置 (X, Y, Z) および姿勢 (Yaw 角・クォータニオン) を編集するフォーム。
   - **主要Props**: `transform`, `onChange`

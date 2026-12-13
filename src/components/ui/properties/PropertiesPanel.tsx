@@ -17,6 +17,8 @@ import { quaternionToYaw, yawToQuaternion, calculateAnchorRelativeTransform } fr
 import { collectDescendantIds, getActiveWaypointIds, getPreviousRouteWaypointId } from '../../../utils/treeUtils';
 import { WaypointNode } from '../../../types/store';
 import { useT } from '../../../hooks/useT';
+import { waypointDisplayName } from '../../../utils/waypointName';
+import { WaypointNameGroup } from './WaypointNameGroup';
 
 export function PropertiesPanel() {
   const t = useT();
@@ -222,10 +224,17 @@ export function PropertiesPanel() {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4">
       <div className="mb-4">
-        <h2 className="text-title font-bold text-text-base mb-1">
-          {isMultiSelection
-            ? t('inspector.wp.multi', { count: selectedNodeIds.length })
-            : t('inspector.wp.title', { index: nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—' })}
+        <h2 className="text-title font-bold text-text-base mb-1 flex items-baseline gap-1.5 min-w-0">
+          {isMultiSelection ? (
+            t('inspector.wp.multi', { count: selectedNodeIds.length })
+          ) : (
+            <>
+              <span className="truncate">{waypointDisplayName(node)}</span>
+              <span className="shrink-0 font-mono font-normal text-label text-text-muted">
+                [{nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—'}]
+              </span>
+            </>
+          )}
         </h2>
         {!isMultiSelection && (
           <p className="text-label text-text-muted font-mono break-all flex items-center gap-1">
@@ -241,6 +250,8 @@ export function PropertiesPanel() {
       </div>
 
       <div className="space-y-4">
+        {!isMultiSelection && node && <WaypointNameGroup node={node} />}
+
         <IndexGroup isMultiSelection={isMultiSelection} nodeIndex={nodeIndex} />
 
         <TransformGroup

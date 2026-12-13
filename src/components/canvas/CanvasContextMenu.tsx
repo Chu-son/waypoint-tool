@@ -4,6 +4,7 @@ import { ListTree, Folder, Layers } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useClampedMenuPosition } from '../../hooks/useClampedMenuPosition';
 import { useT } from '../../hooks/useT';
+import { waypointDisplayName } from '../../utils/waypointName';
 
 export interface CanvasContextMenuTarget {
   type: 'node' | 'annotation';
@@ -88,7 +89,7 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
       {/* Header Info */}
       <div className="px-3 py-1 text-caption font-semibold text-text-muted border-b border-border-base flex items-center justify-between">
         <span className="truncate max-w-[170px]">
-          {target.name || t(target.type === 'node' ? 'canvas.menu.waypoint' : 'canvas.menu.annotation')}
+          {target.type === 'node' ? waypointDisplayName(target) : target.name || t('canvas.menu.annotation')}
         </span>
         <span className="text-caption uppercase tracking-wider px-1 py-0.2 bg-surface-hover rounded-control text-text-muted">
           {/* Type badges: codes, the same in both languages. */}

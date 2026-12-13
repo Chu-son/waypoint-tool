@@ -43,6 +43,7 @@ import { SortableTreeNodeItem } from './WaypointTreeRow';
 import { useStableCallback } from '../../../hooks/useStableCallback';
 import { effectiveWaypointFlags, flagsOf } from '../../../utils/waypointFlags';
 import { useT } from '../../../hooks/useT';
+import { waypointDisplayName } from '../../../utils/waypointName';
 import { TREE_MENU_SHORTCUT } from './core/treeMenuShortcuts';
 import { PasteMenuItems } from './core/PasteMenuItems';
 
@@ -490,7 +491,7 @@ export function WaypointTree() {
           ) : activeDragNode ? (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-row bg-surface-raised border border-primary-base shadow-modal text-label text-text-base">
               <GripVertical className="size-icon-sm text-primary-text" />
-              <span className="font-semibold">{activeDragNode.name || t('tree.defaultWaypoint')}</span>
+              <span className="font-semibold">{waypointDisplayName(activeDragNode)}</span>
               {selectedNodeIds.length > 1 && (
                 <span className="px-1.5 py-0.2 rounded-full bg-primary-base text-text-inverse font-bold text-caption">
                   +{selectedNodeIds.length}
@@ -629,8 +630,9 @@ export function WaypointTree() {
                     icon={<Code2 className="size-icon-sm text-accent-automation" />}
                     onSelect={() => {
                       const titleName =
-                        targetNode?.name ||
-                        t(targetNode?.type === 'generator' ? 'tree.defaultGenerator' : 'tree.defaultWaypoint');
+                        targetNode?.type === 'generator'
+                          ? targetNode.name || t('tree.defaultGenerator')
+                          : waypointDisplayName(targetNode);
                       openPluginDataModal(
                         t('tree.internal.node', { name: titleName }),
                         targetNode?.plugin_data,

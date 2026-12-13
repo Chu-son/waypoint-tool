@@ -1216,8 +1216,6 @@ export const en = {
   'tree.hiddenByAncestor': 'Not shown because a group above is hidden',
   'tree.defaultGroup': 'Group',
   'tree.defaultGenerator': 'Generator',
-  'tree.defaultWaypoint': 'Waypoint',
-  'tree.defaultWaypointNamed': 'Waypoint ({name})',
   'tree.defaultAnnotation': 'Annotation',
   'tree.menu.paste': 'Paste',
   'tree.menu.pasteAsGroup': 'Paste as Group',
@@ -1482,7 +1480,6 @@ export const en = {
 
   // Inspector › waypoint
   'inspector.wp.multi': 'Multiple Selected ({count})',
-  'inspector.wp.title': 'Waypoint [{index}]',
   'inspector.wp.anchor': 'Anchor',
 
   // Inspector › element copy
@@ -2011,7 +2008,6 @@ export const en = {
   'exportSource.mapList': 'Map List',
 
   // Canvas
-  'canvas.menu.waypoint': 'Waypoint',
   'canvas.menu.annotation': 'Annotation',
   'canvas.menu.revealInTree': 'Show in Tree',
   'canvas.menu.selectGroup': 'Select Whole Group',

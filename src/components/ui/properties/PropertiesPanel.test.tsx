@@ -19,7 +19,7 @@ describe('PropertiesPanel', () => {
       visibleAttributes: ['index', 'transform'],
     });
 
-    expect(screen.getByText(/Waypoint \[0\]/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('node-1[0]');
 
     const xInput = screen.getByDisplayValue('1');
     await user.clear(xInput);
@@ -97,6 +97,46 @@ describe('PropertiesPanel', () => {
     expect(screen.getByText(/multiple selected \(2\)/i)).toBeInTheDocument();
   });
 
+  describe('name', () => {
+    it('renames the waypoint from the Name field in one undo step, and puts the draft back on Escape', async () => {
+      const { user } = renderWithStore(<PropertiesPanel />, {
+        ...waypointTree([makeWaypoint('wp-1')]),
+        selectedNodeIds: ['wp-1'],
+      });
+
+      const field = screen.getByRole('textbox', { name: 'Name' });
+      await user.clear(field);
+      await user.type(field, 'Dock{Enter}');
+
+      expect(getAppState().nodes['wp-1'].name).toBe('Dock');
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dock[0]');
+
+      await user.type(field, ' 2');
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(field).toHaveValue('Dock');
+      expect(getAppState().nodes['wp-1'].name).toBe('Dock');
+
+      getAppState().undo();
+      expect(getAppState().nodes['wp-1'].name).toBe('wp-1');
+    });
+
+    it('shows an unnamed waypoint as "Waypoint", also in Japanese, after its name is cleared', async () => {
+      const { user } = renderWithStore(<PropertiesPanel />, {
+        ...waypointTree([makeWaypoint('wp-1')]),
+        selectedNodeIds: ['wp-1'],
+        language: 'ja',
+      });
+
+      const field = screen.getByRole('textbox', { name: '名前' });
+      await user.clear(field);
+      await user.tab();
+
+      expect(getAppState().nodes['wp-1'].name).toBeUndefined();
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Waypoint[0]');
+      expect(field).toHaveAttribute('placeholder', 'Waypoint');
+    });
+  });
+
   it('shows the transform relative to the previous waypoint in traversal order, across groups', () => {
     renderWithStore(<PropertiesPanel />, {
       ...waypointTree([
@@ -108,7 +148,7 @@ describe('PropertiesPanel', () => {
       visibleAttributes: ['transform'],
     });
 
-    expect(screen.getByText('Waypoint [1]')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('wp-2[1]');
     expect(screen.getByText('Transform (Relative to Prev)')).toBeInTheDocument();
   });
 

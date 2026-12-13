@@ -9,6 +9,7 @@ import { InlineNameInput } from '../common/InlineNameInput';
 import { TREE_TOGGLE_MUTED, TreeToggleButton } from './core/TreeToggleButton';
 import type { EffectiveWaypointFlags } from '../../../utils/waypointFlags';
 import { useT } from '../../../hooks/useT';
+import { waypointDisplayName } from '../../../utils/waypointName';
 
 interface TreeItemRowProps {
   id: string;
@@ -98,9 +99,7 @@ export const SortableTreeNodeItem = memo(function SortableTreeNodeItem({
     ? pluginName
     : isGroup
       ? node.name || t('tree.defaultGroup')
-      : node.name
-        ? t('tree.defaultWaypointNamed', { name: node.name })
-        : t('tree.defaultWaypoint');
+      : waypointDisplayName(node);
 
   const childCount = node.children_ids?.length || 0;
   const rowName = isContainer ? node.name || defaultDisplayName : defaultDisplayName;
