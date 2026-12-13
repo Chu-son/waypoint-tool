@@ -20,6 +20,7 @@ beforeEach(() => {
 describe('SettingsModal UI', () => {
   beforeEach(() => {
     useAppStore.setState({
+      language: 'system',
       optionsSchema: null,
       exportTemplates: [],
       plugins: {},
@@ -236,6 +237,21 @@ describe('SettingsModal UI', () => {
     expect(document.documentElement.dataset.designStyle).toBe('material');
     // Material 3 controls are 40px tall
     expect(document.documentElement.style.getPropertyValue('--spacing-control')).toBe('2.5rem');
+  });
+
+  it('shows the Appearance tab in Japanese and picks the color scheme there', () => {
+    useAppStore.setState({ language: 'ja', themeMode: 'dark', isCustomUiMode: false, customUiConfig: null });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: '設定の項目' })).getByRole('button', { name: '外観' }),
+    );
+
+    expect(screen.getByText('外観と表示')).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('group', { name: '配色' })).getByRole('button', { name: 'ライト' }));
+    expect(useAppStore.getState().themeMode).toBe('light');
+    expect(
+      within(screen.getByRole('group', { name: 'アクセントカラー' })).getByRole('button', { name: /スタイルの既定/ }),
+    ).toBeInTheDocument();
   });
 
   it('scales the whole interface from the UI Size choice on the Appearance tab', () => {
