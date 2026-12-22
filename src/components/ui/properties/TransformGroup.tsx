@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { RotateCcw, FlipHorizontal2, RotateCw } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
 import { historyEditHandlers } from '../../../stores/history/historyEditHandlers';
@@ -32,7 +33,21 @@ export function TransformGroup({
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
   const nodes = useAppStore((state) => state.nodes);
 
-  const currentYaw = node?.transform ? quaternionToYaw(node.transform) : 0;
+  // Several selected: a field shows the value they share, or stays empty ("Mixed") when they differ.
+  const shared = useMemo(() => {
+    if (!isMultiSelection) return null;
+    const transforms = selectedNodeIds.flatMap((id) => (nodes[id]?.transform ? [nodes[id].transform!] : []));
+    return {
+      x: sharedNumber(transforms.map((tf) => tf.x ?? 0)),
+      y: sharedNumber(transforms.map((tf) => tf.y ?? 0)),
+      z: sharedNumber(transforms.map((tf) => tf.z ?? 0)),
+      yaw: sharedAngle(transforms.map((tf) => quaternionToYaw(tf))),
+    };
+  }, [isMultiSelection, selectedNodeIds, nodes]);
+
+  const currentYaw = shared ? shared.yaw : node?.transform ? quaternionToYaw(node.transform) : 0;
+  const fieldValue = (field: 'x' | 'y' | 'z'): number | null =>
+    shared ? shared[field] : (node?.transform?.[field] ?? 0);
 
   const handleFieldChange = (field: 'x' | 'y' | 'z', val: number) => {
     useAppStore.getState().runInHistoryTransaction(() => {
@@ -161,7 +176,7 @@ export function TransformGroup({
         <TransformField
           label={'X (m)'}
           fieldId="x"
-          value={isMultiSelection ? 0 : (node?.transform?.x ?? 0)}
+          value={fieldValue('x')}
           precision={decimalPrecision}
           placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('x')}
@@ -172,7 +187,7 @@ export function TransformGroup({
         <TransformField
           label={'Y (m)'}
           fieldId="y"
-          value={isMultiSelection ? 0 : (node?.transform?.y ?? 0)}
+          value={fieldValue('y')}
           precision={decimalPrecision}
           placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('y')}
@@ -183,7 +198,7 @@ export function TransformGroup({
         <TransformField
           label={'Z (m)'}
           fieldId="z"
-          value={isMultiSelection ? 0 : (node?.transform?.z ?? 0)}
+          value={fieldValue('z')}
           precision={decimalPrecision}
           placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('z')}
@@ -195,7 +210,7 @@ export function TransformGroup({
           <TransformField
             label={'Yaw (rad)'}
             fieldId="yaw"
-            value={isMultiSelection ? 0 : currentYaw}
+            value={currentYaw}
             precision={decimalPrecision}
             placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
             step="0.01"
@@ -207,7 +222,7 @@ export function TransformGroup({
           <TransformField
             label={'Yaw (deg)'}
             fieldId="yaw"
-            value={isMultiSelection ? 0 : currentYaw * (180.0 / Math.PI)}
+            value={currentYaw === null ? null : currentYaw * (180.0 / Math.PI)}
             precision={decimalPrecision}
             placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
             step="1"
@@ -220,4 +235,19 @@ export function TransformGroup({
       </div>
     </InspectorGroup>
   );
+}
+
+/** Values closer than this count as the same: they come from float arithmetic (rotations, moves). */
+const SAME_VALUE_EPSILON = 1e-9;
+
+function sharedNumber(values: number[]): number | null {
+  if (values.length === 0) return 0;
+  return values.every((v) => Math.abs(v - values[0]) < SAME_VALUE_EPSILON) ? values[0] : null;
+}
+
+/** The shared angle in radians, where -π and π are the same heading. */
+function sharedAngle(values: number[]): number | null {
+  if (values.length === 0) return 0;
+  const same = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < SAME_VALUE_EPSILON;
+  return values.every((v) => same(v, values[0])) ? values[0] : null;
 }

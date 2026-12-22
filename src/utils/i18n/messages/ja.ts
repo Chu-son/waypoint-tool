@@ -1490,6 +1490,11 @@ export const ja = {
 
   // インスペクター › ウェイポイント
   'inspector.wp.multi': '複数選択 ({count})',
+
+  // インスペクター › 一括編集
+  'inspector.bulk.waypointTargets': 'ウェイポイント {count} 件に設定します（グループ・ジェネレーターの中を含む）',
+  'inspector.bulk.annotationTargets': 'アノテーション {count} 件に設定します（グループの中を含む）',
+  'inspector.bulk.skipped': 'パイプラインが作った {count} 件は対象外です（再実行で上書きされるため）',
   'inspector.wp.anchor': 'アンカー',
 
   // インスペクター › 要素のコピー
@@ -1705,7 +1710,10 @@ export const ja = {
   'optionValue.presetAria': '{name} のプリセット',
   'optionValue.custom': 'カスタム値',
   'optionValue.unresolvedPreset': '未定義のプリセットです: {name}',
-  'optionValue.mixedComplex': '複数の値 — 編集するにはウェイポイントを 1 つだけ選択してください。',
+  'optionValue.mixedComplex': '選択中の値がそろっていません',
+  'optionValue.overwrite': '値を入れて上書き',
+  'optionValue.overwriteAria': '{name} を入力して選択中のすべてに設定',
+  'optionValue.resetAll': 'すべて既定値に戻す（未設定にする）',
   'optionValue.unset': '(未設定)',
   'optionValue.sameAsPreset': 'プリセット「{name}」と同じ値です。',
   'optionValue.useAsRef': '参照にする',

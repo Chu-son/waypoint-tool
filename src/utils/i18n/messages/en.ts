@@ -1495,6 +1495,11 @@ export const en = {
 
   // Inspector › waypoint
   'inspector.wp.multi': 'Multiple Selected ({count})',
+
+  // Inspector › bulk edit
+  'inspector.bulk.waypointTargets': 'Sets {count} waypoints (including those in groups and generators)',
+  'inspector.bulk.annotationTargets': 'Sets {count} annotations (including those in groups)',
+  'inspector.bulk.skipped': '{count} made by a pipeline are left out (running it again would overwrite them)',
   'inspector.wp.anchor': 'Anchor',
 
   // Inspector › element copy
@@ -1712,7 +1717,10 @@ export const en = {
   'optionValue.presetAria': '{name} preset',
   'optionValue.custom': 'Custom value',
   'optionValue.unresolvedPreset': 'Undefined preset: {name}',
-  'optionValue.mixedComplex': 'Mixed — select a single waypoint to edit.',
+  'optionValue.mixedComplex': 'The selected values differ',
+  'optionValue.overwrite': 'Overwrite All',
+  'optionValue.overwriteAria': 'Enter {name} for all selected',
+  'optionValue.resetAll': 'Reset all to default (unset)',
   'optionValue.unset': '(not set)',
   'optionValue.sameAsPreset': 'Same value as the preset "{name}".',
   'optionValue.useAsRef': 'Use as reference',
