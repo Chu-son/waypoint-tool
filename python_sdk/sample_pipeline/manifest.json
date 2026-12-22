@@ -1,5 +1,6 @@
 {
   "name": "Noise Filtered Sweep Pipeline",
+  "default_enabled": false,
   "version": "1.0.0",
   "type": "pipeline",
   "description": "走査矩形領域に対してモルフォロジーノイズ除去（Opening/Closing）を実行した後に、ジグザグ走査カバレッジ経路を生成する公式サンプルパイプラインです。",

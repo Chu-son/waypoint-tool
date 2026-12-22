@@ -193,6 +193,10 @@ pub struct PluginManifest {
     pub python_dependencies: Vec<PythonDependencyDef>,
     #[serde(default)]
     pub pipeline: Option<PipelineRecipeDef>,
+    /// Whether a preinstalled plugin starts enabled when first found (unset: disabled).
+    /// The app ignores it for plugins the user adds; those always start enabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_enabled: Option<bool>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -231,6 +235,21 @@ mod tests {
         assert_eq!(manifest.inputs.len(), 1);
         assert_eq!(manifest.properties.len(), 1);
         assert_eq!(manifest.needs.len(), 1);
+    }
+
+    #[test]
+    fn test_manifest_default_enabled_is_optional() {
+        let unset: PluginManifest =
+            serde_json::from_str(r#"{"name": "A", "type": "python", "executable": "main.py"}"#).unwrap();
+        assert_eq!(unset.default_enabled, None);
+        assert!(serde_json::to_value(&unset).unwrap().get("default_enabled").is_none());
+
+        let on: PluginManifest = serde_json::from_str(
+            r#"{"name": "B", "type": "python", "executable": "main.py", "default_enabled": true}"#,
+        )
+        .unwrap();
+        assert_eq!(on.default_enabled, Some(true));
+        assert_eq!(serde_json::to_value(&on).unwrap()["default_enabled"], true);
     }
 
     #[test]

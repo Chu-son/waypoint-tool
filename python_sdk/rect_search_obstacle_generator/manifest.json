@@ -1,5 +1,6 @@
 {
     "name": "Rect Search (Obstacle Aware)",
+    "default_enabled": false,
     "version": "1.0.0",
     "description": "矩形領域内でジグザグ走査パスを生成し、走査ライン上に障害物がある場合はその直前まで移動します。",
     "type": "python",

@@ -27,6 +27,7 @@ import { ToggleSwitch } from '../common/ToggleSwitch';
 import { FieldLabel } from '../common/FieldLabel';
 import { AlertBox } from '../common/AlertBox';
 import { resolvePluginDependencies } from '../../../utils/dependencyResolver';
+import { movePluginSetting } from '../../../utils/pluginRegistry';
 import { PluginInstance } from '../../../types/store';
 import { notify } from '../../../services/notify';
 import { useT } from '../../../hooks/useT';
@@ -36,7 +37,9 @@ import type { PluginSetting } from '../../../types/store';
 interface PluginCardProps {
   setting: PluginSetting;
   plugin: PluginInstance | undefined;
-  index: number;
+  /** Whether there is a plugin of the same kind (preinstalled / added) above / below this one. */
+  canMoveUp: boolean;
+  canMoveDown: boolean;
   pluginSettings: PluginSetting[];
   plugins: Record<string, PluginInstance>;
   globalPythonPath: string;
@@ -50,7 +53,8 @@ interface PluginCardProps {
 export function PluginCard({
   setting,
   plugin,
-  index,
+  canMoveUp,
+  canMoveDown,
   pluginSettings,
   plugins,
   globalPythonPath,
@@ -65,6 +69,10 @@ export function PluginCard({
   const [expandedDepIssues, setExpandedDepIssues] = useState<Record<string, boolean>>({});
   const isEnabled = setting.enabled;
   const t = useT();
+  const move = (direction: -1 | 1) => {
+    const next = movePluginSetting(pluginSettings, setting.id, direction);
+    if (next !== pluginSettings) setPluginSettings(next);
+  };
 
   return (
     <div
@@ -77,6 +85,9 @@ export function PluginCard({
         <div className="flex justify-between items-start">
           <div className="flex items-center gap-4">
             <ToggleSwitch
+              aria-label={t('settings.plugins.enableToggle', {
+                name: plugin ? plugin.manifest.name : t('settings.plugins.unknown'),
+              })}
               checked={isEnabled}
               onChange={(checked) => {
                 const newSettings = pluginSettings.map((s) => (s.id === setting.id ? { ...s, enabled: checked } : s));
@@ -124,19 +135,8 @@ export function PluginCard({
             <Button
               variant="ghost"
               size="icon"
-              disabled={index === 0}
-              onClick={() => {
-                let updated = [...pluginSettings];
-                const idx = updated.findIndex((u) => u.id === setting.id);
-                if (idx > 0) {
-                  const swapIdx = idx - 1;
-                  const temp = updated[idx].order;
-                  updated[idx].order = updated[swapIdx].order;
-                  updated[swapIdx].order = temp;
-                  updated.sort((a, b) => a.order - b.order);
-                  setPluginSettings(updated);
-                }
-              }}
+              disabled={!canMoveUp}
+              onClick={() => move(-1)}
               className="h-7 w-7 text-text-muted disabled:opacity-30"
               aria-label={t('common.moveUp')}
               title={t('common.moveUp')}
@@ -146,19 +146,8 @@ export function PluginCard({
             <Button
               variant="ghost"
               size="icon"
-              disabled={index === pluginSettings.length - 1}
-              onClick={() => {
-                let updated = [...pluginSettings];
-                const idx = updated.findIndex((u) => u.id === setting.id);
-                if (idx < updated.length - 1) {
-                  const swapIdx = idx + 1;
-                  const temp = updated[idx].order;
-                  updated[idx].order = updated[swapIdx].order;
-                  updated[swapIdx].order = temp;
-                  updated.sort((a, b) => a.order - b.order);
-                  setPluginSettings(updated);
-                }
-              }}
+              disabled={!canMoveDown}
+              onClick={() => move(1)}
               className="h-7 w-7 text-text-muted disabled:opacity-30"
               aria-label={t('common.moveDown')}
               title={t('common.moveDown')}

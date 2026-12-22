@@ -1,5 +1,6 @@
 {
   "name": "Morphological Noise Filter",
+  "default_enabled": false,
   "category": "map_layer_generator",
   "version": "1.0.0",
   "description": "Performs morphological operations (Opening / Closing) to remove isolated obstacle noise and fill small holes on the map, outputting a sparse overlay mask.",

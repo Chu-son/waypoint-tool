@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
-import { Plus, RefreshCw, Puzzle } from 'lucide-react';
+import { Plus, RefreshCw, Puzzle, FolderOpen, PackageCheck, RotateCcw } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
 import { useT } from '../../../hooks/useT';
 import { Button } from '../common/Button';
 import { TabSectionHeader } from './TabSectionHeader';
 import { SettingsPage } from './SettingsPage';
-import { EmptyState } from '../common/EmptyState';
 import { AlertBox } from '../common/AlertBox';
-import { PluginCard } from './PluginCard';
+import { PluginSettingsSection } from './PluginSettingsSection';
 import { VenvSetupModal } from './VenvSetupModal';
-import { BackendAPI } from '../../../api';
+import { BackendAPI, DialogAPI } from '../../../api';
+import { resetPreinstalledEnabled } from '../../../utils/pluginRegistry';
 import { PluginInstance } from '../../../types/store';
 import { notify } from '../../../services/notify';
 import { resolvePythonPath } from '../../../utils/pythonPath';
@@ -54,6 +54,17 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
       }
     });
   }, [plugins, pluginSettings, globalPythonPath]);
+
+  const sortedSettings = [...pluginSettings].sort((a, b) => a.order - b.order);
+  const sectionProps = {
+    pluginSettings,
+    plugins,
+    globalPythonPath,
+    bundledSdkVersion,
+    packageCheckResults,
+    isCheckingPackages,
+    onOpenVenvSetup: setVenvModalPlugin,
+  };
 
   return (
     <SettingsPage
@@ -103,7 +114,6 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
                   variant="secondary"
                   size="sm"
                   onClick={async () => {
-                    const { DialogAPI } = await import('../../../api');
                     const confirmed = await DialogAPI.ask(
                       t('settings.plugins.missingConfirm', { count: missingCount }),
                       { title: t('settings.plugins.missingConfirmTitle'), kind: 'warning' },
@@ -128,32 +138,42 @@ export function PluginsTab({ bundledSdkVersion, globalPythonPath }: PluginsTabPr
         return null;
       })()}
 
-      <div className="space-y-4">
-        {pluginSettings.length === 0 ? (
-          <EmptyState message={t('settings.plugins.empty')} />
-        ) : (
-          [...pluginSettings]
-            .sort((a, b) => a.order - b.order)
-            .map((setting, index) => {
-              const plugin = plugins[setting.id];
-
-              return (
-                <PluginCard
-                  key={setting.id}
-                  setting={setting}
-                  plugin={plugin}
-                  index={index}
-                  pluginSettings={pluginSettings}
-                  plugins={plugins}
-                  globalPythonPath={globalPythonPath}
-                  bundledSdkVersion={bundledSdkVersion}
-                  packageCheck={packageCheckResults[setting.id] || {}}
-                  isCheckingPackages={!!isCheckingPackages[setting.id]}
-                  onOpenVenvSetup={setVenvModalPlugin}
-                />
-              );
-            })
-        )}
+      <div className="space-y-6">
+        <PluginSettingsSection
+          {...sectionProps}
+          title={t('settings.plugins.sectionUser')}
+          icon={FolderOpen}
+          emptyMessage={t('settings.plugins.emptyUser')}
+          settings={sortedSettings.filter((s) => !s.isBuiltin)}
+        />
+        <PluginSettingsSection
+          {...sectionProps}
+          title={t('settings.plugins.sectionPreinstalled')}
+          icon={PackageCheck}
+          emptyMessage={t('settings.plugins.emptyPreinstalled')}
+          settings={sortedSettings.filter((s) => s.isBuiltin)}
+          extraActions={
+            <Button
+              variant="ghost"
+              size="sm"
+              title={t('settings.plugins.resetDefaultsHint')}
+              disabled={resetPreinstalledEnabled(pluginSettings, plugins) === pluginSettings}
+              onClick={async () => {
+                const confirmed = await DialogAPI.ask(t('settings.plugins.resetDefaultsConfirm'), {
+                  title: t('settings.plugins.resetDefaults'),
+                  kind: 'warning',
+                });
+                if (!confirmed) return;
+                // Read again: the settings may have changed while the dialog was open.
+                const { pluginSettings: current, plugins: currentPlugins } = useAppStore.getState();
+                const next = resetPreinstalledEnabled(current, currentPlugins);
+                if (next !== current) setPluginSettings(next);
+              }}
+            >
+              <RotateCcw className="size-icon-sm mr-1" /> {t('settings.plugins.resetDefaults')}
+            </Button>
+          }
+        />
       </div>
 
       {venvModalPlugin && (
