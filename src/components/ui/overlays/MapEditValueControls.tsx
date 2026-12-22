@@ -62,24 +62,34 @@ export function MapEditValueControls({ variant, compact = false }: MapEditValueC
         </span>
       )}
       <div className="flex items-center gap-0.5">
-        {presets.map((p) => (
-          <Button
-            key={p.value}
-            variant={fillValue === p.value ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => setFillValue(p.value)}
-            className={cn(
-              'h-6 text-caption px-1 font-bold',
-              fillValue === p.value &&
-                (p.value === 0
-                  ? 'bg-surface-base text-text-inverse border border-border-base'
-                  : 'bg-text-inverse text-surface-base border border-border-base'),
-            )}
-            title={p.title}
-          >
-            {p.label}
-          </Button>
-        ))}
+        {presets.map((p) => {
+          const isActive = fillValue === p.value;
+          return (
+            <Button
+              key={p.value}
+              variant={isActive ? 'secondary' : 'ghost'}
+              size="sm"
+              aria-pressed={isActive}
+              onClick={() => setFillValue(p.value)}
+              // The label keeps the theme's text colour so it stays readable in every style; the swatch shows the
+              // grey, and the selection is marked with the accent ring like the palette slots.
+              className={cn(
+                'h-6 text-caption px-1 gap-1 font-bold',
+                isActive && 'bg-surface-selected text-text-base ring-2 ring-primary-base',
+              )}
+              title={p.title}
+            >
+              <span
+                aria-hidden="true"
+                className="size-3 shrink-0 rounded-chip border border-border-strong"
+                // The swatch is the map value itself (black or white), so it is drawn from the value rather than a
+                // theme colour.
+                style={{ backgroundColor: `rgb(${p.value}, ${p.value}, ${p.value})` }}
+              />
+              {p.label}
+            </Button>
+          );
+        })}
       </div>
       <MapEditPaletteSlots fillValue={fillValue} onPick={setFillValue} />
       <div className={isBanner ? 'w-14 sm:w-20 ml-0.5' : 'flex-1 min-w-[6rem]'}>
