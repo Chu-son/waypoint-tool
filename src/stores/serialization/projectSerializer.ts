@@ -56,6 +56,7 @@ export function buildProjectData(state: AppState): StrictProjectData {
     default_map_opacity: state.defaultMapOpacity,
     active_path_calculator_plugin_id: state.activePathCalculatorPluginId,
     path_calculator_params: state.pathCalculatorParams,
+    plugin_param_presets: state.pluginParamPresets,
     auto_recalculate_path: state.autoRecalculatePath,
     path_color: state.pathColor,
     path_width: state.pathWidth,

@@ -176,6 +176,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       },
       active_path_calculator_plugin_id: 'dijkstra-plugin',
       path_calculator_params: { tolerance: 0.05 },
+      plugin_param_presets: { 'grid-gen': { properties: { spacing: 1.5, pattern: 'spiral' } } },
       auto_recalculate_path: false,
       path_color: '#3b82f6',
       path_width: 0.25,
@@ -272,6 +273,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       'default_map_opacity',
       'active_path_calculator_plugin_id',
       'path_calculator_params',
+      'plugin_param_presets',
       'auto_recalculate_path',
       'path_color',
       'path_width',
@@ -322,6 +324,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
     expect(saved).not.toHaveProperty('right_panel_view_mode');
     expect(saved.active_path_calculator_plugin_id).toBe('dijkstra-plugin');
     expect(saved.path_calculator_params).toEqual({ tolerance: 0.05 });
+    expect(saved.plugin_param_presets).toEqual(fullProjectData.plugin_param_presets);
     expect(saved.auto_recalculate_path).toBe(false);
     expect(saved.path_color).toBe('#3b82f6');
     expect(saved.path_width).toBe(0.25);
@@ -509,6 +512,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
       geo_map: DEFAULT_GEO_MAP,
       active_path_calculator_plugin_id: null,
       path_calculator_params: {},
+      plugin_param_presets: {},
       auto_recalculate_path: true,
       path_color: '#3b82f6',
       path_width: 0.1,
