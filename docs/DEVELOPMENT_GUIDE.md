@@ -59,7 +59,7 @@ npm run lint           # ESLint（層ルール・循環参照・Hooks 規約）
 npm run format         # Prettier で整形
 npm run check          # typecheck + lint + format:check + test:coverage（CI と同じ内容）
 ```
-- CI（`.github/workflows/ci.yml`）で PR ごとに上記と Rust の `cargo fmt --check` / `cargo clippy -D warnings` / `cargo test` を実行します。リリースビルドは `.github/workflows/release.yml`（タグ push）が担当します（[バージョン管理とリリース](#バージョン管理とリリース) 参照）。
+- CI（`.github/workflows/ci.yml`）で PR ごとに上記と Rust の `cargo fmt --check` / `cargo clippy -D warnings` / `cargo test`（Ubuntu と Windows の両方）、Python SDK の `unittest`（NumPy / SciPy 入り）を実行します。Node のバージョンは `.nvmrc` で管理します。リリースビルドは `.github/workflows/release.yml`（タグ push）が担当します（[バージョン管理とリリース](#バージョン管理とリリース) 参照）。
 - 一括整形コミットは `.git-blame-ignore-revs` に登録済みです（`git config blame.ignoreRevsFile .git-blame-ignore-revs`）。
 
 ### バックエンド (Rust)
@@ -117,10 +117,22 @@ npm run version:check v0.1.0    # タグ名との一致も検証
 
 1. `develop` で `npm run version:bump -- X.Y.Z` を実行し、PR で `main` へマージ。
 2. `main` で `git tag vX.Y.Z && git push origin vX.Y.Z`。
-3. `.github/workflows/release.yml` が起動し、タグと各ファイルのバージョン一致を検証したうえで Windows（`.msi` / NSIS `.exe`）と Ubuntu（`.deb` / `.AppImage` / `.rpm`）をビルドし、**ドラフト** Release に添付する。
+3. `.github/workflows/release.yml` が起動し、タグと各ファイルのバージョン一致の検証と CI（`ci.yml` と同じ内容）を通したうえで、下表のインストーラをビルドし、**ドラフト** Release に添付する。
 4. GitHub の Releases でドラフトの内容を確認して Publish する。ハイフン付きタグは prerelease として作成される。
 
-Actions タブから `workflow_dispatch` で手動実行することもできる（ファイル間の一致のみ検証し、ドラフト Release `vX.Y.Z` を作成）。コード署名は行っていないため、Windows では SmartScreen の警告が表示される。
+| 対象 | ビルド環境 | 成果物 |
+|---|---|---|
+| Linux x86_64 | `ubuntu-22.04` | `.deb` / `.AppImage` / `.rpm`（`amd64` / `x86_64`） |
+| Linux ARM64 | `ubuntu-22.04-arm` | `.deb` / `.AppImage` / `.rpm`（`arm64` / `aarch64`） |
+| Windows x64 | `windows-2022` | `.msi` / NSIS `.exe`（`x64`） |
+| Windows ARM64 | `windows-2022` からクロスビルド | NSIS `.exe`（`arm64`） |
+
+- Intel と AMD はどちらも x86_64 なので、同じインストーラで動く。
+- Windows ARM64 は WiX が対応していないため MSI を作らない。また MSI はバージョンに英字のプレリリース（`0.2.0-rc.1` 等）を受け付けないため、プレリリースでは Windows x64 も NSIS のみになる。
+- Linux は古い glibc でビルドして新しいディストリビューションでも動くよう、`ubuntu-22.04` に固定している。
+- Release はビルド前に 1 つだけ作り、各ビルドにその ID を渡す（並列ビルドでドラフトが重複しないように）。同じタグのドラフトがあれば再利用し、公開済みならエラーにする。
+
+Actions タブから `workflow_dispatch` で手動実行することもできる（ファイル間の一致のみ検証）。入力 `release` を有効にするとドラフト Release `vX.Y.Z` に添付し、無効にすると Release を作らずに Actions の成果物（Artifacts）として保存するだけになる（ビルドの確認用）。コード署名は行っていないため、Windows では SmartScreen の警告が表示される。
 
 ## 6. キャンバスイベントの取り扱い (PixiJS & React)
 
