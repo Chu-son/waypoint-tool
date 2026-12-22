@@ -6,7 +6,8 @@ import { cn } from '../../../utils/cn';
 interface TransformFieldProps {
   label: string;
   fieldId: string;
-  value: number;
+  /** `null` when the selected waypoints differ. */
+  value: number | null;
   precision: number;
   placeholder?: string;
   step?: string;
@@ -57,6 +58,7 @@ export function TransformField({
         {label}
       </Label>
       <NumericInput
+        aria-label={label}
         value={value}
         precision={precision}
         placeholder={placeholder}

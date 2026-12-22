@@ -5,6 +5,9 @@ import { cn } from '../../utils/cn';
 import { useClampedMenuPosition } from '../../hooks/useClampedMenuPosition';
 import { useT } from '../../hooks/useT';
 import { waypointDisplayName } from '../../utils/waypointName';
+import { useShallow } from 'zustand/react/shallow';
+import { ContextMenuCloseProvider, ContextMenuSeparator } from '../ui/common/ContextMenu';
+import { AttributeMenuItems } from '../ui/trees/core/AttributeMenuItems';
 
 export interface CanvasContextMenuTarget {
   type: 'node' | 'annotation';
@@ -35,6 +38,13 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
     const { selectedNodeIds } = state;
     return selectedNodeIds.length > 1 && selectedNodeIds.includes(target.id) ? selectedNodeIds : null;
   });
+  // The elements "copy / paste attributes" act on: the selection when the menu was opened on part of it.
+  const attributeIds = useAppStore(
+    useShallow((state) => {
+      const selected = target.type === 'node' ? state.selectedNodeIds : state.selectedAnnotationIds;
+      return selected.length > 1 && selected.includes(target.id) ? selected : [target.id];
+    }),
+  );
   const movedCardCount = useAppStore((state) =>
     target.type === 'node' ? (cardIds ?? [target.id]).filter((id) => id in state.attributeCardOffsets).length : 0,
   );
@@ -158,6 +168,11 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
           {!hasParent && <span className="text-caption text-text-muted/50">{t('canvas.menu.noGroup')}</span>}
         </div>
       </button>
+
+      <ContextMenuSeparator />
+      <ContextMenuCloseProvider value={onClose}>
+        <AttributeMenuItems elements={{ kind: target.type === 'node' ? 'nodes' : 'annotations', ids: attributeIds }} />
+      </ContextMenuCloseProvider>
     </div>
   );
 }

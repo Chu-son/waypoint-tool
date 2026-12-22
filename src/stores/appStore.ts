@@ -18,6 +18,7 @@ import { LayerVisibilitySlice, createLayerVisibilitySlice } from './slices/layer
 import { WaypointSuppressionSlice, createWaypointSuppressionSlice } from './slices/waypointSuppressionSlice';
 import { AttributeCardSlice, createAttributeCardSlice } from './slices/attributeCardSlice';
 import { ImportSlice, createImportSlice } from './slices/importSlice';
+import { BulkAttributeSlice, createBulkAttributeSlice } from './slices/bulkAttributeSlice';
 import { STORAGE_VERSION, migrateStorage, type PersistedStorageState } from './migrations/storageMigration';
 import { resolveLanguage, systemLocale, type LanguageSetting } from '../utils/i18n/language';
 import { setCurrentLanguage } from '../utils/i18n/translate';
@@ -42,7 +43,8 @@ export type AppState = NodeSlice &
   LayerVisibilitySlice &
   WaypointSuppressionSlice &
   AttributeCardSlice &
-  ImportSlice;
+  ImportSlice &
+  BulkAttributeSlice;
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -64,6 +66,7 @@ export const useAppStore = create<AppState>()(
       ...createWaypointSuppressionSlice(set, get, api),
       ...createAttributeCardSlice(set, get, api),
       ...createImportSlice(set, get, api),
+      ...createBulkAttributeSlice(set, get, api),
     })),
     {
       name: 'waypoint-tool-storage',

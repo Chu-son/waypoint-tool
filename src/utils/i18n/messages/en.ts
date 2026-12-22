@@ -1145,6 +1145,8 @@ export const en = {
   'shortcuts.action.copy': 'Copy Map Element',
   'shortcuts.action.paste': 'Paste Map Element',
   'shortcuts.action.pasteAsGroup': 'Paste as Group',
+  'shortcuts.action.copyAttributes': 'Copy Attributes (of one waypoint or annotation)',
+  'shortcuts.action.pasteAttributes': 'Paste Attributes onto the Selection',
   'shortcuts.action.duplicate': 'Duplicate Map Element / Layer',
   'shortcuts.action.delete': 'Delete Selected',
   'shortcuts.action.group': 'Group Selected Layers / Annotations',
@@ -1486,6 +1488,7 @@ export const en = {
   'inspector.ann.showLabel': 'Show Label (Name)',
   'inspector.ann.length': 'Length',
   'inspector.ann.showLength': 'Show Length Label',
+  'inspector.ann.showLengthOfLines': 'Show length labels ({count} lines)',
   'inspector.ann.showLengthTitle': 'Show the length on the canvas',
   'inspector.ann.diameter': 'Diameter',
   'inspector.annGroup.generator': 'Generator Group ({count} items)',
@@ -1495,6 +1498,38 @@ export const en = {
 
   // Inspector › waypoint
   'inspector.wp.multi': 'Multiple Selected ({count})',
+
+  // Copy / paste attributes
+  'attributes.copy': 'Copy Attributes',
+  'attributes.paste': 'Paste Attributes',
+  'attributes.pasteN': 'Paste Attributes ({count})',
+  'attributes.pasteSelected': 'Paste Selected Attributes…',
+  'attributes.clipboard': 'Copied attributes: {name}',
+  'attributes.clipboardUnnamed': 'Copied attributes: unnamed element',
+  'attributes.dialog.title': 'Choose Attributes to Paste',
+  'attributes.dialog.source': 'Copied from: {name}',
+  'attributes.dialog.targetsNodes':
+    'Pastes onto {count} waypoints (only the attributes set on the copy are overwritten)',
+  'attributes.dialog.targetsAnnotations':
+    'Pastes onto {count} annotations (only the attributes set on the copy are overwritten)',
+  'attributes.dialog.optionsOnly': 'Waypoints take the custom options only',
+  'attributes.dialog.options': 'Custom Options',
+  'attributes.dialog.appearance': 'Appearance',
+  'attributes.dialog.notInSchema': 'Not in the option schema, so not pasted',
+  'attributes.dialog.empty': 'The copy has no attributes to paste',
+  'attributes.dialog.selectAll': 'Select All',
+  'attributes.dialog.selectNone': 'Clear All',
+  'attributes.dialog.apply': 'Paste',
+  'attributes.report.title': 'Paste Attributes',
+  'attributes.report.noTargets': 'There is nothing to paste onto.',
+  'attributes.report.changed': 'Pasted onto {count} items.',
+  'attributes.report.skipped': '{count} made by a pipeline were left out, since running it again would overwrite them.',
+  'attributes.report.unknown': 'Not in the option schema, so not pasted: {names}',
+
+  // Inspector › bulk edit
+  'inspector.bulk.waypointTargets': 'Sets {count} waypoints (including those in groups and generators)',
+  'inspector.bulk.annotationTargets': 'Sets {count} annotations (including those in groups)',
+  'inspector.bulk.skipped': '{count} made by a pipeline are left out (running it again would overwrite them)',
   'inspector.wp.anchor': 'Anchor',
 
   // Inspector › element copy
@@ -1712,7 +1747,10 @@ export const en = {
   'optionValue.presetAria': '{name} preset',
   'optionValue.custom': 'Custom value',
   'optionValue.unresolvedPreset': 'Undefined preset: {name}',
-  'optionValue.mixedComplex': 'Mixed — select a single waypoint to edit.',
+  'optionValue.mixedComplex': 'The selected values differ',
+  'optionValue.overwrite': 'Overwrite All',
+  'optionValue.overwriteAria': 'Enter {name} for all selected',
+  'optionValue.resetAll': 'Reset all to default (unset)',
   'optionValue.unset': '(not set)',
   'optionValue.sameAsPreset': 'Same value as the preset "{name}".',
   'optionValue.useAsRef': 'Use as reference',

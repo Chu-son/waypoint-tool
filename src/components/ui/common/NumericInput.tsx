@@ -6,7 +6,8 @@ export interface NumericInputProps extends EditBoundary {
   id?: string;
   /** The accessible name, for an input without a visible `<label>`. */
   'aria-label'?: string;
-  value: number;
+  /** `null` shows the field empty (with the placeholder), as for values that differ between selected items. */
+  value: number | null;
   onChange: (value: number) => void;
   step?: number | string;
   min?: number;
@@ -107,7 +108,8 @@ export function NumericInput({
           e.preventDefault();
           const multiplier = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
           const base = parseFloat(text);
-          let next = (isNaN(base) ? value : base) + (e.key === 'ArrowUp' ? 1 : -1) * stepSize * multiplier;
+          if (isNaN(base) && value === null) return;
+          let next = (isNaN(base) ? value! : base) + (e.key === 'ArrowUp' ? 1 : -1) * stepSize * multiplier;
           if (min !== undefined) next = Math.max(min, next);
           if (max !== undefined) next = Math.min(max, next);
           next = parseFloat(next.toFixed(precision));
@@ -119,7 +121,8 @@ export function NumericInput({
   );
 }
 
-function formatNum(v: number, precision: number): string {
+function formatNum(v: number | null, precision: number): string {
+  if (v === null) return '';
   if (v === 0) return '0';
   // Remove trailing zeros after formatting
   return parseFloat(v.toFixed(precision)).toString();

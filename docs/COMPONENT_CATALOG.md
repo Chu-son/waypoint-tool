@@ -96,11 +96,11 @@
   - **概要**: ラベルと数値入力 (NumericInput) を組み合わせた統一入力部品。
   - **主要Props**: `label`, `value`, `onChange`, `precision`, `step`
 - **`ToggleSwitch`** ([`src/components/ui/common/ToggleSwitch.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/ToggleSwitch.tsx))
-  - **概要**: ON/OFF 状態を保持するアクセシブルなカスタムトグルスイッチ部品。
-  - **主要Props**: `checked`, `onChange`, `disabled`, `title`
+  - **概要**: ON/OFF 状態を保持するアクセシブルなカスタムトグルスイッチ部品。`mixed` のときは複数選択で値がそろっていない状態（`aria-checked="mixed"`。つまみは中央）で、押すと ON にする。
+  - **主要Props**: `checked`, `mixed`, `onChange`, `disabled`, `title`, `aria-label`
 - **`ContextMenu`** / **`ContextMenuItem`** / **`ContextMenuSeparator`** ([`src/components/ui/common/ContextMenu.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/ContextMenu.tsx))
   - **概要**: 右クリックメニュー。指定座標に固定表示し、外側クリックと Esc で閉じる。表示後に実寸を測り、ウィンドウからはみ出すときはポインタの反対側（左・上）に開く（画面より高ければ内部スクロール。`useClampedMenuPosition` / `utils/menuPosition.ts`）。項目は選択後に自動でメニューを閉じる（`role="menu"` / `menuitem`）。ツリー・レイヤーパネル・パネルのタブ（`DockTabMenu`）のメニューはすべてこれを使うこと。独自のメニューを `fixed` で置くときも `useClampedMenuPosition` で位置を補正すること。
-  - **主要Props**: `ContextMenu`: `x`, `y`, `onClose` / `ContextMenuItem`: `icon`, `onSelect`, `tone` (`default` | `danger`), `emphasis` (`normal` | `strong`), `shortcut`（同じ操作のショートカットのキー名。右端に出す。文言にキー名を混ぜないこと。ツリーのメニューは `trees/core/treeMenuShortcuts.ts` の `TREE_MENU_SHORTCUT` を使い、貼り付けの 2 項目は `PasteMenuItems` を使う）
+  - **主要Props**: `ContextMenu`: `x`, `y`, `onClose` / `ContextMenuItem`: `icon`, `onSelect`, `tone` (`default` | `danger`), `emphasis` (`normal` | `strong`), `shortcut`（同じ操作のショートカットのキー名。右端に出す。文言にキー名を混ぜないこと。ツリーのメニューは `trees/core/treeMenuShortcuts.ts` の `TREE_MENU_SHORTCUT` を使い、貼り付けの 2 項目は `PasteMenuItems`、属性のコピー／貼り付けの 3 項目は `AttributeMenuItems`（`elements` に対象の種類と ID）を使う。`disabled` の項目は薄く表示する）。`ContextMenu` を使わずに組んだメニュー（キャンバスの右クリックメニュー）に `ContextMenuItem` を置くときは、`ContextMenuCloseProvider` で閉じる処理を渡す
 - **`TextDiffView`** ([`src/components/ui/common/TextDiffView.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/common/TextDiffView.tsx))
   - **概要**: 行単位の差分（`utils/diff/lineDiff.ts` の `DiffLine[]`）を、追加（緑）・削除（赤）で色分けして表示する。変更行の前後だけを残し、それ以外の変更なし行は「N lines unchanged」に畳む。`role="group"` で `aria-label` を持つ。
   - **主要Props**: `lines`, `contextLines`, `aria-label`
@@ -163,8 +163,20 @@
   - `LayerMultiInspector`（複数選択：件数・種別の内訳・まとめて表示/非表示・グループ化・削除）
   - 共通のヘッダー `LayerInspectorHeader`（種類のアイコン・名前・表示・複製・削除）
 - **`AnnotationInspector`** ([`src/components/ui/properties/AnnotationInspector.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/AnnotationInspector.tsx))
-  - **概要**: 選択中のアノテーションオブジェクト（Point, OrientedPoint, Line, Rect, Circle）の名前・カラー・表示トグル・各幾何座標（位置、サイズ、角度、半径等）を編集するインスペクターUI。
+  - **概要**: 選択中のアノテーションオブジェクト（Point, OrientedPoint, Line, Rect, Circle）の名前・カラー・表示トグル・各幾何座標（位置、サイズ、角度、半径等）を編集するインスペクターUI。複数選択では `AnnotationMultiInspector` を出す。色の選択欄は `AnnotationColorPicker`（`value` が `null` のときは値がそろっていない表示）で、単体と複数で共有する。
   - **主要Props**: なし（`appStore` の `selectedAnnotationIds` と連動）
+- **`AnnotationMultiInspector`** ([`src/components/ui/properties/AnnotationMultiInspector.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/AnnotationMultiInspector.tsx))
+  - **概要**: 複数のアノテーションの一括編集。対象は選択中のオブジェクトとグループの中のオブジェクト（`annotationAttributeTargets`）で、パイプラインの生成物は除いて件数を示す（`BulkTargetsNote`）。表示・ラベル表示・線分の長さ（線があるときだけ）・色・カスタムオプションを、そろっていれば値を、違えば混在として表示し、変更は `setAnnotationsAttributes` で全部に Undo 1 回で反映する。一括削除のボタンも持つ。
+  - **主要Props**: なし
+- **`BulkOptionFields`** ([`src/components/ui/properties/BulkOptionFields.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/BulkOptionFields.tsx))
+  - **概要**: 1 つまたは複数の要素のカスタムオプションの欄。要素ごとの値（`values`）から項目ごとに共通値（`commonValue`）を求め、そろっていない項目は `OptionValueEditor` の `mixed` で表示する。ウェイポイント（`CustomOptionsGroup`）と `AnnotationMultiInspector` で共用。
+  - **主要Props**: `schema`（ref を解決した実効スキーマ）, `values`, `onChange(name, value)`, `renderTitle(opt)`, `editKey`
+- **`AttributeClipboardBar`** ([`src/components/ui/properties/AttributeClipboardBar.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/AttributeClipboardBar.tsx))
+  - **概要**: Inspector の「属性をコピー」「属性を貼り付け」「項目を選んで属性を貼り付け…」のボタン列と、コピー中の属性の出所の名前。ウェイポイント（単体・複数）とアノテーション（単体・複数）の Inspector に置く。処理は `services/attributeCommands.ts`。
+  - **主要Props**: なし
+- **`PasteAttributesModal`** ([`src/components/ui/modals/PasteAttributesModal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/modals/PasteAttributesModal.tsx))
+  - **概要**: 「項目を選んで属性を貼り付け…」のダイアログ（`ModalType` の `paste_attributes`。`openAttributePasteDialog` で開き、対象は `attributePasteDialog`）。コピーした属性を項目ごとのチェックボックス（最初はすべてオン）で並べ、オンの項目だけを貼り付ける。スキーマにないオプションと、ウェイポイントへ貼るときの見た目の属性は選べない。
+  - **主要Props**: なし（`App.tsx` に常に置く）
 - **`NewCustomLayerModal`** ([`src/components/ui/modals/NewCustomLayerModal.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/modals/NewCustomLayerModal.tsx))
   - **概要**: 新規カスタムレイヤー作成モーダル。手動ベクターレイヤーの追加、または `map_layer_generator` プラグインの一覧から選択してレイヤーを作成する。
   - **主要Props**: `isOpen`, `onClose`
@@ -237,7 +249,7 @@
   - **概要**: アノテーションオブジェクトの一覧表示、ドラッグ＆ドロップ並び替え、可視性/ラベル表示トグル、削除、名前編集、複製、配置モード開始トリガーを提供するコンポーネント。
   - **主要Props**: なし
 - **`PropertiesPanel`** ([`src/components/ui/properties/PropertiesPanel.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/properties/PropertiesPanel.tsx))
-  - **概要**: 現在選択されている Waypoint またはジェネレーターの属性を編集するインスペクター右ペイン。何も選ばれていないときは、`InspectorFocusToggle`（選択したら Inspector に切り替えるか、のスイッチ。`autoFocusInspector`）を表示する。
+  - **概要**: 現在選択されている Waypoint またはジェネレーターの属性を編集するインスペクター右ペイン。何も選ばれていないときは、`InspectorFocusToggle`（選択したら Inspector に切り替えるか、のスイッチ。`autoFocusInspector`）を表示する。複数選択では、Transform（X/Y/Z/Yaw）とカスタムオプションの欄に共通の値を表示し、違う項目は空欄（Mixed）にする。カスタムオプションは選択中のウェイポイントとグループ・ジェネレーターの中のウェイポイント（`waypointAttributeTargets`）に `setNodesOptions` で設定する。
   - **主要Props**: なし
 - **`PluginListPanel`** ([`src/components/ui/plugins/PluginListPanel.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/plugins/PluginListPanel.tsx))
   - **概要**: 利用可能なプラグイン（経路自動生成アルゴリズム）を一覧表示し、クリックで起動するサイドパネル。

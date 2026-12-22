@@ -12,6 +12,7 @@ import { KeyboardShortcutsModal } from './components/ui/modals/KeyboardShortcuts
 import { ExportMapsModal } from './components/ui/modals/ExportMapsModal';
 import { WelcomeModal } from './components/ui/modals/WelcomeModal';
 import { PluginDataModal } from './components/ui/modals/PluginDataModal';
+import { PasteAttributesModal } from './components/ui/modals/PasteAttributesModal';
 import { StatusBar } from './components/ui/shell/StatusBar';
 import { ElementCopyOverlay } from './components/ui/overlays/ElementCopyOverlay';
 import { MapEditOverlay } from './components/ui/overlays/MapEditOverlay';
@@ -290,6 +291,7 @@ function App() {
       <KeyboardShortcutsModal isOpen={isShortcutsModalOpen} onClose={() => setShortcutsModalOpen(false)} />
       <WelcomeModal isOpen={isWelcomeModalOpen} onClose={() => setWelcomeModalOpen(false)} />
       <PluginDataModal />
+      <PasteAttributesModal />
       <LoadingOverlay />
     </div>
   );

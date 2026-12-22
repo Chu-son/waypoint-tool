@@ -104,6 +104,7 @@ function ValueWithResetControl({
   onChange,
   disabled,
   enabled = true,
+  mixed,
   children,
 }: {
   value: OptionValue | undefined;
@@ -112,6 +113,8 @@ function ValueWithResetControl({
   onChange: (value: OptionValue | undefined) => void;
   disabled?: boolean;
   enabled?: boolean;
+  /** The selected elements differ: the button unsets the value on all of them. */
+  mixed?: boolean;
   children: React.ReactNode;
 }) {
   const t = useT();
@@ -121,13 +124,13 @@ function ValueWithResetControl({
   return (
     <div className="flex items-start gap-1">
       <div className="flex-1 min-w-0">{children}</div>
-      {value !== undefined ? (
+      {mixed || value !== undefined ? (
         <Button
           variant="ghost"
           size="icon-xs"
           type="button"
-          title={t('optionValue.reset')}
-          aria-label={t('optionValue.reset')}
+          title={mixed ? t('optionValue.resetAll') : t('optionValue.reset')}
+          aria-label={mixed ? t('optionValue.resetAll') : t('optionValue.reset')}
           disabled={disabled}
           onClick={() => transactions.run(() => onChange(undefined))}
           className="mt-1 text-text-muted hover:text-text-base shrink-0"
@@ -159,18 +162,24 @@ function ValueWithResetControl({
  * プリセットの値をコピーして編集可能な状態に切り離す（`preset_only` では「カスタム値」自体を出さない）。
  * 未定義のプリセットを参照している場合は、その旨をエラー表示する。
  */
+/** The option of the preset selector that stands for differing values. Not a valid preset name (`$`). */
+const MIXED_PRESET = '$mixed';
+
 function PresetSelector({
   spec,
   value,
   onChange,
   name,
   disabled,
+  mixed,
 }: {
   spec: TypeSpec;
   value: OptionValue | undefined;
   onChange: (value: OptionValue | undefined) => void;
   name: string;
   disabled?: boolean;
+  /** The selected elements differ: nothing is shown as chosen, and only a preset can be chosen for all. */
+  mixed?: boolean;
 }) {
   const t = useT();
   const transactions = useContext(ValueEditTransactionContext);
@@ -182,11 +191,14 @@ function PresetSelector({
     <div className="space-y-0.5">
       <Select
         aria-label={t('optionValue.presetAria', { name })}
-        value={currentRefName ?? ''}
+        value={mixed ? MIXED_PRESET : (currentRefName ?? '')}
         disabled={disabled}
         onChange={(e) => {
           const nextName = e.target.value;
+          if (nextName === MIXED_PRESET) return;
           if (nextName === '') {
+            // With differing values there is no value to detach.
+            if (mixed) return;
             // カスタム値へ切り離す: 参照していたプリセットの値をコピーして、そのまま編集を続けられるようにする。
             const detachedValue = currentRefName ? findPresetByName(spec, currentRefName)?.value : value;
             transactions.run(() => onChange(detachedValue));
@@ -196,6 +208,11 @@ function PresetSelector({
         }}
         className="h-7 text-label"
       >
+        {mixed && (
+          <option value={MIXED_PRESET} disabled>
+            {t('inspector.mixedShort')}
+          </option>
+        )}
         {!spec.preset_only && <option value="">{t('optionValue.custom')}</option>}
         {presets.map((p) => (
           <option key={p.name} value={p.name}>
@@ -225,7 +242,10 @@ export interface OptionValueEditorProps {
   /** 既定値が連動しているグローバル変数名。指定があれば、既定値の表示に出所として添える。 */
   defaultGlobal?: string;
   disabled?: boolean;
-  /** 複数選択時: スカラーは空欄 + "Mixed" 表示で一括設定を許可し、複合型は編集不可のメッセージにする。 */
+  /**
+   * 複数選択で値がそろっていない: "Mixed" と表示し、入力した値はすべてに設定する（`onChange`）。
+   * 「すべて未設定に戻す」ボタンも出す。複合型は「値を入れて上書き」で空の値から編集を始める。
+   */
   mixed?: boolean;
   /**
    * 「既定値に戻す」ボタン・「既定」バッジを表示するか。list の要素・map の値など、
@@ -246,7 +266,7 @@ export function OptionValueEditor({
   defaultValue,
   defaultGlobal,
   disabled: disabledProp,
-  mixed,
+  mixed: mixedProp,
   showResetControl = true,
 }: OptionValueEditorProps) {
   const t = useT();
@@ -255,19 +275,47 @@ export function OptionValueEditor({
   // historyTransactionDepth の再入可能な設計により、実際のスナップショットは一度しか取られない。
   const emit = (v: OptionValue | undefined) => transactions.run(() => onChange(v));
 
+  // A structured value that differs between the selected elements is not shown; "overwrite" starts editing
+  // one from empty, and the first change sets it on all of them (after which they no longer differ).
+  const [overwriting, setOverwriting] = useState(false);
+  const isMixedComplex = !!mixedProp && !isScalarType(spec.type);
+  useEffect(() => {
+    if (!isMixedComplex) setOverwriting(false);
+  }, [isMixedComplex]);
+  const mixed = !!mixedProp && !(isMixedComplex && overwriting);
+
   const hasPresets = (spec.presets?.length ?? 0) > 0;
   const presetSelector = hasPresets ? (
-    <PresetSelector spec={spec} value={mixed ? undefined : value} onChange={emit} name={name} disabled={disabledProp} />
+    <PresetSelector
+      spec={spec}
+      value={mixed ? undefined : value}
+      onChange={emit}
+      name={name}
+      disabled={disabledProp}
+      mixed={mixed}
+    />
   ) : null;
 
   if (mixed && !isScalarType(spec.type)) {
     return (
-      <div className="space-y-1">
-        {presetSelector}
-        <p className="text-label text-text-muted italic p-2 bg-surface-group rounded-control border border-border-group">
-          {t('optionValue.mixedComplex')}
-        </p>
-      </div>
+      <ValueWithResetControl value={value} onChange={onChange} disabled={disabledProp} enabled={showResetControl} mixed>
+        <div className="space-y-1">
+          {presetSelector}
+          <div className="flex items-center justify-between gap-2 p-2 bg-surface-group rounded-control border border-border-group">
+            <span className="text-label text-text-muted italic">{t('optionValue.mixedComplex')}</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              type="button"
+              disabled={disabledProp}
+              aria-label={t('optionValue.overwriteAria', { name })}
+              onClick={() => setOverwriting(true)}
+            >
+              {t('optionValue.overwrite')}
+            </Button>
+          </div>
+        </div>
+      </ValueWithResetControl>
     );
   }
 
@@ -357,8 +405,13 @@ export function OptionValueEditor({
                   disabled={disabled}
                   onChange={(e) => emit(e.target.checked)}
                 />
-                {!mixed && displayValue === undefined && defaultValue !== undefined && (
-                  <span className="text-caption text-text-muted">{defaultLabel(t, defaultValue, defaultGlobal)}</span>
+                {mixed ? (
+                  <span className="text-caption text-text-muted">{t('inspector.mixedShort')}</span>
+                ) : (
+                  displayValue === undefined &&
+                  defaultValue !== undefined && (
+                    <span className="text-caption text-text-muted">{defaultLabel(t, defaultValue, defaultGlobal)}</span>
+                  )
                 )}
               </span>
             );
@@ -415,7 +468,8 @@ export function OptionValueEditor({
       defaultGlobal={defaultGlobal}
       onChange={onChange}
       disabled={disabledProp}
-      enabled={showResetControl && !mixed}
+      enabled={showResetControl}
+      mixed={mixed}
     >
       <div className="space-y-1">
         {presetSelector}

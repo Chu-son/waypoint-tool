@@ -378,9 +378,12 @@ describe('OptionValueEditor multi-selection', () => {
     globals: [],
   };
 
-  it('bulk-sets a scalar across every selected manual waypoint', async () => {
+  it('bulk-sets a scalar that differs across every selected manual waypoint', async () => {
     const { user } = renderWithStore(<PropertiesPanel />, {
-      ...waypointTree([makeWaypoint('node-1'), makeWaypoint('node-2')]),
+      ...waypointTree([
+        makeWaypoint('node-1', { options: { speed: 1 } }),
+        makeWaypoint('node-2', { options: { speed: 3 } }),
+      ]),
       selectedNodeIds: ['node-1', 'node-2'],
       optionsSchema: schema,
     });
@@ -393,15 +396,25 @@ describe('OptionValueEditor multi-selection', () => {
     expect(getAppState().nodes['node-2'].options?.speed).toBe(2);
   });
 
-  it('shows a "select a single waypoint" message for complex types instead of editing them', () => {
-    renderWithStore(<PropertiesPanel />, {
-      ...waypointTree([makeWaypoint('node-1'), makeWaypoint('node-2')]),
+  it('hides a complex value that differs until it is overwritten, but edits one the waypoints share', async () => {
+    const { user } = renderWithStore(<PropertiesPanel />, {
+      ...waypointTree([
+        makeWaypoint('node-1', { options: { navigation: { is_through_point: true } } }),
+        makeWaypoint('node-2'),
+      ]),
       selectedNodeIds: ['node-1', 'node-2'],
       optionsSchema: schema,
     });
 
-    expect(screen.getByText(/select a single waypoint to edit/)).toBeInTheDocument();
+    expect(screen.getByText('The selected values differ')).toBeInTheDocument();
     expect(screen.queryByLabelText('navigation.is_through_point')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Enter navigation for all selected' }));
+    await user.click(screen.getByLabelText('navigation.is_through_point'));
+
+    expect(getAppState().nodes['node-1'].options?.navigation).toEqual({ is_through_point: true });
+    expect(getAppState().nodes['node-2'].options?.navigation).toEqual({ is_through_point: true });
+    expect(screen.getByLabelText('navigation.is_through_point')).toBeChecked();
   });
 });
 

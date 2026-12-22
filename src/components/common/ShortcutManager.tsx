@@ -13,6 +13,7 @@ import {
   ungroupAnnotationItems,
 } from '../../services/annotationCommands';
 
+import { copyAttributes, pasteAttributes } from '../../services/attributeCommands';
 import { DEFAULT_UI_SCALE } from '../../utils/design/uiScale';
 
 /** `e.key` of the UI size shortcuts. `+` covers the numeric keypad and layouts where it needs Shift; `0` resets. */
@@ -66,6 +67,8 @@ export function ShortcutManager() {
             return !!currentState.isWelcomeModalOpen;
           case 'plugin_data':
             return !!currentState.pluginDataModalState?.isOpen;
+          case 'paste_attributes':
+            return !!currentState.attributePasteDialog;
           default:
             return false;
         }
@@ -79,7 +82,8 @@ export function ShortcutManager() {
         !!currentState.isExportMapsModalOpen ||
         !!currentState.isShortcutsModalOpen ||
         !!currentState.isWelcomeModalOpen ||
-        !!currentState.pluginDataModalState?.isOpen;
+        !!currentState.pluginDataModalState?.isOpen ||
+        !!currentState.attributePasteDialog;
 
       if (isAnyModalOpen && e.key !== 'Escape') {
         return;
@@ -158,6 +162,13 @@ export function ShortcutManager() {
       }
 
       // Modifier-based Shortcuts
+      // Ctrl+Alt+C / V: copy / paste attributes. Matched by the physical key, since Alt changes `e.key` on macOS.
+      if ((e.ctrlKey || e.metaKey) && e.altKey && (e.code === 'KeyC' || e.code === 'KeyV')) {
+        e.preventDefault();
+        if (e.code === 'KeyC') copyAttributes();
+        else if (!editsGeneratorInputs) void pasteAttributes();
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
         switch (e.key.toLowerCase()) {
           case 'a':

@@ -432,6 +432,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             isOpen: true,
           };
         }
+        // Opened by `openAttributePasteDialog`, which sets what it pastes onto first.
 
         return updates;
       });
@@ -457,7 +458,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             ...state.pluginDataModalState,
             isOpen: false,
           };
-        }
+        } else if (popped === 'paste_attributes') updates.attributePasteDialog = null;
 
         return updates;
       });
@@ -481,7 +482,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             ...state.pluginDataModalState,
             isOpen: false,
           };
-        }
+        } else if (modal === 'paste_attributes') updates.attributePasteDialog = null;
 
         return updates;
       });
@@ -522,6 +523,8 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             return s.isWelcomeModalOpen;
           case 'plugin_data':
             return !!s.pluginDataModalState?.isOpen;
+          case 'paste_attributes':
+            return s.attributePasteDialog !== null;
         }
       };
 
@@ -566,6 +569,10 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
       }
       if (state.pluginDataModalState?.isOpen) {
         get().closeModal('plugin_data');
+        return true;
+      }
+      if (state.attributePasteDialog) {
+        get().closeModal('paste_attributes');
         return true;
       }
 
