@@ -1486,6 +1486,7 @@ export const en = {
   'inspector.ann.showLabel': 'Show Label (Name)',
   'inspector.ann.length': 'Length',
   'inspector.ann.showLength': 'Show Length Label',
+  'inspector.ann.showLengthOfLines': 'Show length labels ({count} lines)',
   'inspector.ann.showLengthTitle': 'Show the length on the canvas',
   'inspector.ann.diameter': 'Diameter',
   'inspector.annGroup.generator': 'Generator Group ({count} items)',

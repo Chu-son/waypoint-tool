@@ -1481,6 +1481,7 @@ export const ja = {
   'inspector.ann.showLabel': 'ラベル（名前）の表示',
   'inspector.ann.length': '線分の長さ',
   'inspector.ann.showLength': '線分の長さのラベルを表示',
+  'inspector.ann.showLengthOfLines': '線分の長さのラベルを表示（線 {count} 本）',
   'inspector.ann.showLengthTitle': 'キャンバス上に線分の長さを表示',
   'inspector.ann.diameter': '直径',
   'inspector.annGroup.generator': 'ジェネレーターのグループ（{count} 件）',

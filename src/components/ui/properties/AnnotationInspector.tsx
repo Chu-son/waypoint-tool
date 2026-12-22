@@ -12,15 +12,16 @@ import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { Button } from '../common/Button';
 import { ToggleSwitch } from '../common/ToggleSwitch';
 import { PipelineInspector } from './PipelineInspector';
-import { Palette, Trash2, CircleDot, Navigation, Minus, Square, Circle, Eye, Tag } from 'lucide-react';
+import { Trash2, CircleDot, Navigation, Minus, Square, Circle, Eye, Tag } from 'lucide-react';
 import { EmptyState } from '../common/EmptyState';
-import { ANNOTATION_COLOR_PRESETS, DEFAULT_ANNOTATION_COLOR } from '../../../utils/colorPresets';
+import { DEFAULT_ANNOTATION_COLOR } from '../../../utils/colorPresets';
 import { AnnotationGroupPanel } from './AnnotationGroupPanel';
 import { AnnotationCustomOptionsGroup } from './AnnotationCustomOptionsGroup';
+import { AnnotationColorPicker } from './AnnotationColorPicker';
+import { AnnotationMultiInspector } from './AnnotationMultiInspector';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
 import { InspectorGroup } from './InspectorGroup';
 import { useT } from '../../../hooks/useT';
-import { isMessageKey } from '../../../utils/i18n/translate';
 
 export function AnnotationInspector() {
   const t = useT();
@@ -40,25 +41,7 @@ export function AnnotationInspector() {
   }
 
   if (selectedAnnotationIds.length > 1) {
-    return (
-      <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="text-title font-bold text-text-base">{t('inspector.ann.multiTitle')}</span>
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => removeAnnotationObjects(selectedAnnotationIds)}
-            className="gap-1 text-label"
-          >
-            <Trash2 className="size-icon-sm" />
-            <span>{t('inspector.ann.deleteAll', { count: selectedAnnotationIds.length })}</span>
-          </Button>
-        </div>
-        <p className="text-label text-text-muted">
-          {t('inspector.ann.multiCount', { count: selectedAnnotationIds.length })}
-        </p>
-      </div>
-    );
+    return <AnnotationMultiInspector />;
   }
 
   const selectedId = selectedAnnotationIds[0];
@@ -103,10 +86,6 @@ export function AnnotationInspector() {
   };
 
   const currentColor = obj.color || DEFAULT_ANNOTATION_COLOR;
-  const presetName = (name: string) => {
-    const key = `inspector.colorPreset.${name}`;
-    return isMessageKey(key) ? t(key) : name;
-  };
 
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
@@ -171,41 +150,7 @@ export function AnnotationInspector() {
           </div>
         </div>
 
-        {/* Color Palette */}
-        <div>
-          <Label className="text-caption mb-1.5 flex items-center gap-1">
-            <Palette className="size-icon-sm" />
-            <span>{t('common.color')}</span>
-          </Label>
-          <div className="flex items-center gap-1.5">
-            {ANNOTATION_COLOR_PRESETS.map((preset) => (
-              <button
-                key={preset.hex}
-                type="button"
-                onClick={() => handleColorChange(preset.hex)}
-                className={`w-6 h-6 rounded-full border transition-all ${
-                  currentColor.toUpperCase() === preset.hex.toUpperCase()
-                    ? 'ring-2 ring-border-focus scale-110 border-text-inverse shadow-sm'
-                    : 'border-border-base hover:scale-105 opacity-80 hover:opacity-100'
-                }`}
-                style={{ backgroundColor: preset.hex }}
-                title={presetName(preset.name)}
-              />
-            ))}
-            <label
-              className="w-6 h-6 rounded-full border border-border-base cursor-pointer overflow-hidden relative flex items-center justify-center bg-surface-panel hover:scale-105 transition-all"
-              title={t('inspector.customColor')}
-            >
-              <input
-                type="color"
-                value={currentColor}
-                onChange={(e) => handleColorChange(e.target.value)}
-                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-              />
-              <Palette className="size-icon-sm text-text-muted" />
-            </label>
-          </div>
-        </div>
+        <AnnotationColorPicker value={currentColor} onChange={handleColorChange} />
       </InspectorGroup>
 
       {/* Geometry Settings */}
