@@ -10,6 +10,7 @@ import { InspectorGroup } from './InspectorGroup';
 import { AnnotationColorPicker } from './AnnotationColorPicker';
 import { BulkOptionFields } from './BulkOptionFields';
 import { BulkTargetsNote } from './BulkTargetsNote';
+import { AttributeClipboardBar } from './AttributeClipboardBar';
 import { annotationAttributeTargets, commonValue, type AttributesPatch } from '../../../utils/bulkAttributes';
 import { DEFAULT_ANNOTATION_COLOR } from '../../../utils/colorPresets';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
@@ -64,6 +65,7 @@ export function AnnotationMultiInspector() {
         targets={t('inspector.bulk.annotationTargets', { count: targets.length })}
         skippedCount={skippedIds.length}
       />
+      <AttributeClipboardBar />
 
       {targets.length > 0 && (
         <InspectorGroup id="annotation.general" title={t('inspector.general')} bodyClassName="space-y-3">

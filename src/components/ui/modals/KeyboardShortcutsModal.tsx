@@ -35,6 +35,8 @@ const shortcuts: { action: ShortcutAction; keys: string[] }[] = [
   { action: 'copy', keys: ['Ctrl', 'C'] },
   { action: 'paste', keys: ['Ctrl', 'V'] },
   { action: 'pasteAsGroup', keys: ['Ctrl', 'Shift', 'V'] },
+  { action: 'copyAttributes', keys: ['Ctrl', 'Alt', 'C'] },
+  { action: 'pasteAttributes', keys: ['Ctrl', 'Alt', 'V'] },
   { action: 'duplicate', keys: ['Ctrl', 'D'] },
   { action: 'delete', keys: ['Delete', 'or', 'Backspace'] },
   { action: 'group', keys: ['Ctrl', 'G'] },

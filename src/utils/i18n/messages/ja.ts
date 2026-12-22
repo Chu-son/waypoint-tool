@@ -1138,6 +1138,8 @@ export const ja = {
   'shortcuts.action.copy': 'マップ要素をコピー',
   'shortcuts.action.paste': 'マップ要素を貼り付け',
   'shortcuts.action.pasteAsGroup': 'グループとして貼り付け',
+  'shortcuts.action.copyAttributes': '属性をコピー（ウェイポイント・アノテーション 1 つから）',
+  'shortcuts.action.pasteAttributes': '属性を選択中の要素に貼り付け',
   'shortcuts.action.duplicate': 'マップ要素 / レイヤーを複製',
   'shortcuts.action.delete': '選択したものを削除',
   'shortcuts.action.group': '選択したレイヤー / アノテーションをグループにまとめる',
@@ -1491,6 +1493,33 @@ export const ja = {
 
   // インスペクター › ウェイポイント
   'inspector.wp.multi': '複数選択 ({count})',
+
+  // 属性のコピー / 貼り付け
+  'attributes.copy': '属性をコピー',
+  'attributes.paste': '属性を貼り付け',
+  'attributes.pasteN': '属性を貼り付け ({count})',
+  'attributes.pasteSelected': '項目を選んで属性を貼り付け…',
+  'attributes.clipboard': 'コピー中の属性: {name}',
+  'attributes.clipboardUnnamed': 'コピー中の属性: 名前なしの要素',
+  'attributes.dialog.title': '貼り付ける属性を選ぶ',
+  'attributes.dialog.source': 'コピー元: {name}',
+  'attributes.dialog.targetsNodes':
+    'ウェイポイント {count} 件に貼り付けます（コピー元で値を入れた項目だけを上書きします）',
+  'attributes.dialog.targetsAnnotations':
+    'アノテーション {count} 件に貼り付けます（コピー元で値を入れた項目だけを上書きします）',
+  'attributes.dialog.optionsOnly': 'ウェイポイントには、カスタムオプションだけを貼り付けます',
+  'attributes.dialog.options': 'カスタムオプション',
+  'attributes.dialog.appearance': '見た目',
+  'attributes.dialog.notInSchema': 'スキーマにない項目のため貼り付けません',
+  'attributes.dialog.empty': 'コピー元には貼り付けられる属性がありません',
+  'attributes.dialog.selectAll': 'すべて選ぶ',
+  'attributes.dialog.selectNone': 'すべて外す',
+  'attributes.dialog.apply': '貼り付け',
+  'attributes.report.title': '属性の貼り付け',
+  'attributes.report.noTargets': '貼り付けられる要素がありません。',
+  'attributes.report.changed': '{count} 件に貼り付けました。',
+  'attributes.report.skipped': 'パイプラインが作った {count} 件は、再実行で上書きされるため対象外にしました。',
+  'attributes.report.unknown': 'スキーマにない項目は貼り付けませんでした: {names}',
 
   // インスペクター › 一括編集
   'inspector.bulk.waypointTargets': 'ウェイポイント {count} 件に設定します（グループ・ジェネレーターの中を含む）',

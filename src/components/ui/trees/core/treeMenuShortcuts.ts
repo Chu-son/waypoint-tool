@@ -11,5 +11,7 @@ export const TREE_MENU_SHORTCUT = {
   paste: 'Ctrl+V',
   pasteAsGroup: 'Ctrl+Shift+V',
   duplicate: 'Ctrl+D',
+  copyAttributes: 'Ctrl+Alt+C',
+  pasteAttributes: 'Ctrl+Alt+V',
   delete: 'Del',
 } as const;

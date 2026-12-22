@@ -19,6 +19,7 @@ import { WaypointNode } from '../../../types/store';
 import { useT } from '../../../hooks/useT';
 import { waypointDisplayName } from '../../../utils/waypointName';
 import { WaypointNameGroup } from './WaypointNameGroup';
+import { AttributeClipboardBar } from './AttributeClipboardBar';
 
 export function PropertiesPanel() {
   const t = useT();
@@ -250,6 +251,8 @@ export function PropertiesPanel() {
       </div>
 
       <div className="space-y-4">
+        <AttributeClipboardBar />
+
         {!isMultiSelection && node && <WaypointNameGroup node={node} />}
 
         <IndexGroup isMultiSelection={isMultiSelection} nodeIndex={nodeIndex} />

@@ -15,6 +15,12 @@ import {
   type OptionsPatch,
 } from '../../utils/bulkAttributes';
 
+/** Elements named for "copy / paste attributes": waypoints or annotations (groups give what they hold). */
+export interface AttributeElements {
+  kind: 'nodes' | 'annotations';
+  ids: string[];
+}
+
 /** What a paste of attributes did. */
 export interface AttributePasteResult {
   /** Elements that changed. */
@@ -33,6 +39,8 @@ export type BulkAttributeSlice = {
    * app only (not the system clipboard), not saved, not undone; cleared when another project is opened.
    */
   attributeClipboard: AttributeSnapshot | null;
+  /** The elements the "paste selected attributes" dialog pastes onto, while it is open. */
+  attributePasteDialog: AttributeElements | null;
 
   /**
    * Merges `patch` into the custom options of the waypoints a selection stands for (`waypointAttributeTargets`:
@@ -43,17 +51,33 @@ export type BulkAttributeSlice = {
   /** The same for annotations (groups give their objects), with their appearance. */
   setAnnotationsAttributes: (ids: string[], patch: AttributesPatch) => number;
 
-  /** Copies the attributes of the one selected waypoint or annotation. False when not exactly one is selected. */
-  copyAttributes: () => boolean;
   /**
-   * Merges the copied attributes (all of them, or only `keys`) into the selected elements. Pasting onto waypoints
-   * takes the options only. One undo step. Null when there is no copy or nothing is selected.
+   * Copies the attributes of one waypoint or annotation (`from`, or else the selection). False when that is not
+   * exactly one waypoint or annotation object.
    */
-  pasteAttributes: (options?: { keys?: AttributeKey[] }) => AttributePasteResult | null;
+  copyAttributes: (from?: AttributeElements) => boolean;
+  /**
+   * Merges the copied attributes (all of them, or only `keys`) into elements (`onto`, or else the selection).
+   * Pasting onto waypoints takes the options only. One undo step. Null when there is no copy or no elements.
+   */
+  pasteAttributes: (options?: { onto?: AttributeElements; keys?: AttributeKey[] }) => AttributePasteResult | null;
+  /** Opens the dialog that chooses which copied attributes to paste onto `onto` (or else the selection). */
+  openAttributePasteDialog: (onto?: AttributeElements) => void;
+  closeAttributePasteDialog: () => void;
 };
+
+/** The selection as elements for "copy / paste attributes", or null when no waypoint or annotation is selected. */
+export function selectedAttributeElements(state: Pick<AppState, 'selection'>): AttributeElements | null {
+  const { selection } = state;
+  if ((selection.type === 'nodes' || selection.type === 'annotations') && selection.ids.length > 0) {
+    return { kind: selection.type, ids: selection.ids };
+  }
+  return null;
+}
 
 export const createBulkAttributeSlice: StateCreator<AppState, [], [], BulkAttributeSlice> = (set, get) => ({
   attributeClipboard: null,
+  attributePasteDialog: null,
 
   setNodesOptions: (ids, patch) => {
     const { nodes } = get();
@@ -92,27 +116,26 @@ export const createBulkAttributeSlice: StateCreator<AppState, [], [], BulkAttrib
     return count;
   },
 
-  copyAttributes: () => {
-    const { selection, nodes, annotationObjects } = get();
-    if (selection.type === 'nodes' && selection.ids.length === 1) {
-      const node = nodes[selection.ids[0]];
+  copyAttributes: (from) => {
+    const elements = from ?? selectedAttributeElements(get());
+    if (!elements || elements.ids.length !== 1) return false;
+    const [id] = elements.ids;
+    if (elements.kind === 'nodes') {
+      const node = get().nodes[id];
       if (node?.type !== 'manual') return false;
       set({ attributeClipboard: waypointAttributeSnapshot(node) });
       return true;
     }
-    if (selection.type === 'annotations' && selection.ids.length === 1) {
-      const obj = annotationObjects[selection.ids[0]];
-      if (!obj) return false;
-      set({ attributeClipboard: annotationAttributeSnapshot(obj) });
-      return true;
-    }
-    return false;
+    const obj = get().annotationObjects[id];
+    if (!obj) return false;
+    set({ attributeClipboard: annotationAttributeSnapshot(obj) });
+    return true;
   },
 
   pasteAttributes: (options = {}) => {
-    const { attributeClipboard, selection, optionsSchema } = get();
-    if (!attributeClipboard) return null;
-    if (selection.type !== 'nodes' && selection.type !== 'annotations') return null;
+    const { attributeClipboard, optionsSchema } = get();
+    const onto = options.onto ?? selectedAttributeElements(get());
+    if (!attributeClipboard || !onto || onto.ids.length === 0) return null;
 
     const knownOptions = (optionsSchema?.options ?? []).map((opt) => opt.name);
     const patch = snapshotPatch(attributeClipboard, { keys: options.keys, knownOptions });
@@ -120,14 +143,23 @@ export const createBulkAttributeSlice: StateCreator<AppState, [], [], BulkAttrib
       (name) => !knownOptions.includes(name) && (!options.keys || options.keys.includes(`options.${name}`)),
     );
 
-    if (selection.type === 'nodes') {
-      const { targetIds, skippedIds } = waypointAttributeTargets(selection.ids, get().nodes);
-      const changedCount = patch.options ? get().setNodesOptions(selection.ids, patch.options) : 0;
+    if (onto.kind === 'nodes') {
+      const { targetIds, skippedIds } = waypointAttributeTargets(onto.ids, get().nodes);
+      const changedCount = patch.options ? get().setNodesOptions(onto.ids, patch.options) : 0;
       return { changedCount, targetCount: targetIds.length, skippedCount: skippedIds.length, unknownOptions };
     }
     const { annotationObjects, annotationGroups } = get();
-    const { targetIds, skippedIds } = annotationAttributeTargets(selection.ids, annotationObjects, annotationGroups);
-    const changedCount = get().setAnnotationsAttributes(selection.ids, patch);
+    const { targetIds, skippedIds } = annotationAttributeTargets(onto.ids, annotationObjects, annotationGroups);
+    const changedCount = get().setAnnotationsAttributes(onto.ids, patch);
     return { changedCount, targetCount: targetIds.length, skippedCount: skippedIds.length, unknownOptions };
   },
+
+  openAttributePasteDialog: (onto) => {
+    const elements = onto ?? selectedAttributeElements(get());
+    if (!get().attributeClipboard || !elements) return;
+    set({ attributePasteDialog: elements });
+    get().pushModal('paste_attributes');
+  },
+
+  closeAttributePasteDialog: () => get().closeModal('paste_attributes'),
 });

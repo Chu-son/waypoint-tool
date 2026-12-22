@@ -35,6 +35,7 @@ import { TreeView } from './core/TreeView';
 import type { TreeRowContent } from './core/TreeRow';
 import { TREE_MENU_SHORTCUT } from './core/treeMenuShortcuts';
 import { PasteMenuItems } from './core/PasteMenuItems';
+import { AttributeMenuItems } from './core/AttributeMenuItems';
 import { useT } from '../../../hooks/useT';
 import type { MessageKey } from '../../../utils/i18n/translate';
 
@@ -363,6 +364,7 @@ export function AnnotationTree() {
                   >
                     {isMultiSelected ? t('tree.menu.duplicateN', { count }) : t('tree.menu.duplicate')}
                   </ContextMenuItem>
+                  <AttributeMenuItems elements={{ kind: 'annotations', ids: targetIds }} />
                   <ContextMenuItem
                     icon={<Code2 className="size-icon-sm text-accent-automation" />}
                     onSelect={() => {

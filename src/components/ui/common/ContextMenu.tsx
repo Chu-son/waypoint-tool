@@ -21,6 +21,9 @@ import { useClampedMenuPosition } from '../../../hooks/useClampedMenuPosition';
  */
 const ContextMenuCloseContext = React.createContext<() => void>(() => {});
 
+/** Lets `ContextMenuItem`s close a menu built without `ContextMenu` (such as the canvas menu) when chosen. */
+export const ContextMenuCloseProvider = ContextMenuCloseContext.Provider;
+
 export interface ContextMenuProps extends React.HTMLAttributes<HTMLDivElement> {
   x: number;
   y: number;
@@ -58,19 +61,22 @@ export function ContextMenu({ x, y, onClose, className, children, style, ...prop
   );
 }
 
-const itemVariants = cva('flex items-center gap-2 px-3 py-1.5 rounded-row text-left w-full transition-colors', {
-  variants: {
-    tone: {
-      default: 'hover:bg-surface-hover text-text-base',
-      danger: 'hover:bg-danger-base/10 text-danger-base',
+const itemVariants = cva(
+  'flex items-center gap-2 px-3 py-1.5 rounded-row text-left w-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent',
+  {
+    variants: {
+      tone: {
+        default: 'hover:bg-surface-hover text-text-base',
+        danger: 'hover:bg-danger-base/10 text-danger-base',
+      },
+      emphasis: {
+        normal: '',
+        strong: 'font-medium',
+      },
     },
-    emphasis: {
-      normal: '',
-      strong: 'font-medium',
-    },
+    defaultVariants: { tone: 'default', emphasis: 'normal' },
   },
-  defaultVariants: { tone: 'default', emphasis: 'normal' },
-});
+);
 
 export interface ContextMenuItemProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onSelect'>, VariantProps<typeof itemVariants> {

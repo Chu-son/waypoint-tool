@@ -1145,6 +1145,8 @@ export const en = {
   'shortcuts.action.copy': 'Copy Map Element',
   'shortcuts.action.paste': 'Paste Map Element',
   'shortcuts.action.pasteAsGroup': 'Paste as Group',
+  'shortcuts.action.copyAttributes': 'Copy Attributes (of one waypoint or annotation)',
+  'shortcuts.action.pasteAttributes': 'Paste Attributes onto the Selection',
   'shortcuts.action.duplicate': 'Duplicate Map Element / Layer',
   'shortcuts.action.delete': 'Delete Selected',
   'shortcuts.action.group': 'Group Selected Layers / Annotations',
@@ -1496,6 +1498,33 @@ export const en = {
 
   // Inspector › waypoint
   'inspector.wp.multi': 'Multiple Selected ({count})',
+
+  // Copy / paste attributes
+  'attributes.copy': 'Copy Attributes',
+  'attributes.paste': 'Paste Attributes',
+  'attributes.pasteN': 'Paste Attributes ({count})',
+  'attributes.pasteSelected': 'Paste Selected Attributes…',
+  'attributes.clipboard': 'Copied attributes: {name}',
+  'attributes.clipboardUnnamed': 'Copied attributes: unnamed element',
+  'attributes.dialog.title': 'Choose Attributes to Paste',
+  'attributes.dialog.source': 'Copied from: {name}',
+  'attributes.dialog.targetsNodes':
+    'Pastes onto {count} waypoints (only the attributes set on the copy are overwritten)',
+  'attributes.dialog.targetsAnnotations':
+    'Pastes onto {count} annotations (only the attributes set on the copy are overwritten)',
+  'attributes.dialog.optionsOnly': 'Waypoints take the custom options only',
+  'attributes.dialog.options': 'Custom Options',
+  'attributes.dialog.appearance': 'Appearance',
+  'attributes.dialog.notInSchema': 'Not in the option schema, so not pasted',
+  'attributes.dialog.empty': 'The copy has no attributes to paste',
+  'attributes.dialog.selectAll': 'Select All',
+  'attributes.dialog.selectNone': 'Clear All',
+  'attributes.dialog.apply': 'Paste',
+  'attributes.report.title': 'Paste Attributes',
+  'attributes.report.noTargets': 'There is nothing to paste onto.',
+  'attributes.report.changed': 'Pasted onto {count} items.',
+  'attributes.report.skipped': '{count} made by a pipeline were left out, since running it again would overwrite them.',
+  'attributes.report.unknown': 'Not in the option schema, so not pasted: {names}',
 
   // Inspector › bulk edit
   'inspector.bulk.waypointTargets': 'Sets {count} waypoints (including those in groups and generators)',

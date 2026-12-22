@@ -46,6 +46,7 @@ import { useT } from '../../../hooks/useT';
 import { waypointDisplayName } from '../../../utils/waypointName';
 import { TREE_MENU_SHORTCUT } from './core/treeMenuShortcuts';
 import { PasteMenuItems } from './core/PasteMenuItems';
+import { AttributeMenuItems } from './core/AttributeMenuItems';
 
 export function WaypointTree() {
   const t = useT();
@@ -626,6 +627,7 @@ export function WaypointTree() {
                   >
                     {isMultiSelected ? t('tree.menu.duplicateN', { count }) : t('tree.menu.duplicate')}
                   </ContextMenuItem>
+                  <AttributeMenuItems elements={{ kind: 'nodes', ids: targetIds }} />
                   <ContextMenuItem
                     icon={<Code2 className="size-icon-sm text-accent-automation" />}
                     onSelect={() => {

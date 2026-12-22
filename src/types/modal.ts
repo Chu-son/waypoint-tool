@@ -1,4 +1,5 @@
-export type ModalType = 'settings' | 'export' | 'import' | 'export_maps' | 'shortcuts' | 'welcome' | 'plugin_data';
+export type ModalType =
+  'settings' | 'export' | 'import' | 'export_maps' | 'shortcuts' | 'welcome' | 'plugin_data' | 'paste_attributes';
 
 export type ModalStack = ModalType[];
 

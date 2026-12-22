@@ -18,6 +18,7 @@ import { DEFAULT_ANNOTATION_COLOR } from '../../../utils/colorPresets';
 import { AnnotationGroupPanel } from './AnnotationGroupPanel';
 import { AnnotationCustomOptionsGroup } from './AnnotationCustomOptionsGroup';
 import { AnnotationColorPicker } from './AnnotationColorPicker';
+import { AttributeClipboardBar } from './AttributeClipboardBar';
 import { AnnotationMultiInspector } from './AnnotationMultiInspector';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
 import { InspectorGroup } from './InspectorGroup';
@@ -113,6 +114,8 @@ export function AnnotationInspector() {
           <span>{t('common.delete')}</span>
         </Button>
       </div>
+
+      <AttributeClipboardBar />
 
       {/* General Settings */}
       <InspectorGroup id="annotation.general" title={t('inspector.general')} bodyClassName="space-y-3">
