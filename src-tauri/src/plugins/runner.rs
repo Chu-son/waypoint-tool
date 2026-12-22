@@ -375,6 +375,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p1 = PluginInstance {
             id: "lib_a".to_string(),
@@ -401,6 +402,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p2 = PluginInstance {
             id: "exec_plugin".to_string(),
@@ -427,6 +429,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p3 = PluginInstance {
             id: "mod_b".to_string(),
@@ -474,6 +477,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p = PluginInstance {
             id: "empty_mod".to_string(),
@@ -505,6 +509,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p = PluginInstance {
             id: "no_exec".to_string(),

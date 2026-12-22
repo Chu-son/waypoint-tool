@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PluginsTab } from './PluginsTab';
 import { BackendAPI, DialogAPI } from '../../../api';
@@ -110,6 +110,94 @@ describe('PluginsTab', () => {
 
     await waitFor(() => expect(BackendAPI.checkPythonPackages).toHaveBeenCalledWith('/usr/bin/python3', ['scipy']));
     expect(screen.getByText('scipy@1.10.0')).toBeInTheDocument();
+  });
+
+  describe('preinstalled and added plugins', () => {
+    const bundledOn = { ...makePlugin('bundled-on', { name: 'Bundled On', default_enabled: true }), is_builtin: true };
+    const bundledOff = { ...makePlugin('bundled-off', { name: 'Bundled Off' }), is_builtin: true };
+    const userA = makePlugin('user-a', { name: 'User A' });
+    const userB = makePlugin('user-b', { name: 'User B' });
+
+    // Stored order interleaves the two kinds.
+    function renderSections(enabled: Record<string, boolean> = {}) {
+      const order = [bundledOn, userA, bundledOff, userB];
+      return renderWithStore(<PluginsTab bundledSdkVersion="1.0.0" globalPythonPath="/usr/bin/python3" />, {
+        plugins: Object.fromEntries(order.map((p) => [p.id, p])),
+        pluginSettings: order.map((p, i) => ({
+          ...settingFor(p, i),
+          isBuiltin: p.is_builtin,
+          enabled: enabled[p.id] ?? true,
+        })),
+      });
+    }
+    const section = (name: string) => screen.getByRole('region', { name });
+    const cardNames = (name: string) =>
+      within(section(name))
+        .getAllByRole('switch')
+        .map((s) => s.getAttribute('aria-label'));
+    const enabledOf = (id: string) => getAppState().pluginSettings.find((s) => s.id === id)?.enabled;
+
+    beforeEach(() => {
+      vi.spyOn(BackendAPI, 'checkPythonPackages').mockResolvedValue({});
+    });
+
+    it('lists added plugins and preinstalled plugins in separate sections', () => {
+      renderSections({ 'bundled-off': false });
+
+      expect(cardNames('Added Plugins')).toEqual(['Enable User A', 'Enable User B']);
+      expect(cardNames('Preinstalled Plugins')).toEqual(['Enable Bundled On', 'Enable Bundled Off']);
+      expect(within(section('Preinstalled Plugins')).getByText('1 of 2 enabled')).toBeInTheDocument();
+    });
+
+    it('disables and enables every plugin of one section at once', async () => {
+      const { user } = renderSections();
+
+      await user.click(within(section('Preinstalled Plugins')).getByRole('button', { name: 'Disable All' }));
+
+      expect([enabledOf('bundled-on'), enabledOf('bundled-off')]).toEqual([false, false]);
+      expect([enabledOf('user-a'), enabledOf('user-b')]).toEqual([true, true]);
+      expect(within(section('Preinstalled Plugins')).getByRole('button', { name: 'Disable All' })).toBeDisabled();
+
+      await user.click(within(section('Preinstalled Plugins')).getByRole('button', { name: 'Enable All' }));
+
+      expect([enabledOf('bundled-on'), enabledOf('bundled-off')]).toEqual([true, true]);
+    });
+
+    it("resets preinstalled plugins to their manifest's default after confirmation", async () => {
+      const ask = vi.spyOn(DialogAPI, 'ask').mockResolvedValue(true);
+      const { user } = renderSections({ 'bundled-on': false, 'bundled-off': true, 'user-a': false });
+
+      await user.click(screen.getByRole('button', { name: /Reset to Defaults/ }));
+
+      await waitFor(() => expect(enabledOf('bundled-on')).toBe(true));
+      expect(ask).toHaveBeenCalled();
+      expect(enabledOf('bundled-off')).toBe(false);
+      expect(enabledOf('user-a')).toBe(false);
+      expect(screen.getByRole('button', { name: /Reset to Defaults/ })).toBeDisabled();
+    });
+
+    it('keeps the choices when the reset is not confirmed', async () => {
+      vi.spyOn(DialogAPI, 'ask').mockResolvedValue(false);
+      const { user } = renderSections({ 'bundled-on': false });
+
+      await user.click(screen.getByRole('button', { name: /Reset to Defaults/ }));
+
+      await waitFor(() => expect(DialogAPI.ask).toHaveBeenCalled());
+      expect(enabledOf('bundled-on')).toBe(false);
+    });
+
+    it('moves a plugin only among plugins of its own section', async () => {
+      const { user } = renderSections();
+      const added = within(section('Added Plugins'));
+
+      expect(added.getAllByRole('button', { name: 'Move up' })[0]).toBeDisabled();
+      expect(added.getAllByRole('button', { name: 'Move down' })[1]).toBeDisabled();
+
+      await user.click(added.getAllByRole('button', { name: 'Move down' })[0]);
+
+      expect(cardNames('Added Plugins')).toEqual(['Enable User B', 'Enable User A']);
+      expect(cardNames('Preinstalled Plugins')).toEqual(['Enable Bundled On', 'Enable Bundled Off']);
+    });
   });
 
   describe('Add Folder', () => {

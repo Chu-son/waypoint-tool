@@ -7,9 +7,17 @@ export function dedupePluginsById(plugins: PluginInstance[]): PluginInstance[] {
 }
 
 /**
- * Add settings for scanned plugins that have none yet, after the existing ones. Preinstalled
- * (bundled) plugins start disabled so the user opts in to them; others start enabled.
- * Existing settings are kept as they are. Returns the same array when nothing was added.
+ * Whether a plugin starts enabled when first registered. A preinstalled (bundled) plugin follows its
+ * manifest's `default_enabled` and is disabled when that is unset, so the user opts in to it;
+ * a plugin the user added always starts enabled.
+ */
+export function initialEnabled(plugin: PluginInstance): boolean {
+  return plugin.is_builtin ? plugin.manifest.default_enabled === true : true;
+}
+
+/**
+ * Add settings for scanned plugins that have none yet, after the existing ones, enabled as
+ * `initialEnabled` says. Existing settings are kept as they are. Returns the same array when nothing was added.
  */
 export function addSettingsForScannedPlugins(settings: PluginSetting[], scanned: PluginInstance[]): PluginSetting[] {
   const next = [...settings];
@@ -17,13 +25,63 @@ export function addSettingsForScannedPlugins(settings: PluginSetting[], scanned:
     if (next.some((s) => s.id === plugin.id)) continue;
     next.push({
       id: plugin.id,
-      enabled: !plugin.is_builtin,
+      enabled: initialEnabled(plugin),
       order: next.length,
       isBuiltin: plugin.is_builtin,
       path: plugin.is_builtin ? undefined : plugin.folder_path,
     });
   }
   return next.length === settings.length ? settings : next;
+}
+
+/** Enable or disable the plugins with the given ids. Returns the same array when nothing changes. */
+export function setPluginsEnabled(
+  settings: PluginSetting[],
+  ids: readonly string[],
+  enabled: boolean,
+): PluginSetting[] {
+  const targets = new Set(ids);
+  if (!settings.some((s) => targets.has(s.id) && s.enabled !== enabled)) return settings;
+  return settings.map((s) => (targets.has(s.id) && s.enabled !== enabled ? { ...s, enabled } : s));
+}
+
+/**
+ * Put every preinstalled plugin back to the enabled state its manifest declares (`initialEnabled`).
+ * Settings of plugins that are not found, and of user plugins, are left alone.
+ */
+export function resetPreinstalledEnabled(
+  settings: PluginSetting[],
+  plugins: Record<string, PluginInstance>,
+): PluginSetting[] {
+  let changed = false;
+  const next = settings.map((s) => {
+    const plugin = plugins[s.id];
+    if (!s.isBuiltin || !plugin) return s;
+    const enabled = initialEnabled(plugin);
+    if (s.enabled === enabled) return s;
+    changed = true;
+    return { ...s, enabled };
+  });
+  return changed ? next : settings;
+}
+
+/**
+ * Swap a plugin with its neighbour (in `order`) among the plugins of the same kind (preinstalled or
+ * added by the user), so moving never mixes the two lists. Returns the same array at either end.
+ */
+export function movePluginSetting(settings: PluginSetting[], id: string, direction: -1 | 1): PluginSetting[] {
+  const self = settings.find((s) => s.id === id);
+  if (!self) return settings;
+  const peers = settings.filter((s) => s.isBuiltin === self.isBuiltin).sort((a, b) => a.order - b.order);
+  const neighbour = peers[peers.indexOf(self) + direction];
+  if (!neighbour) return settings;
+  return settings
+    .map((s) => {
+      if (s === self) return { ...s, order: neighbour.order };
+      if (s === neighbour) return { ...s, order: self.order };
+      return s;
+    })
+    .sort((a, b) => a.order - b.order);
 }
 
 /**

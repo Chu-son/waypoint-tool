@@ -51,6 +51,8 @@ export type PluginManifest = {
   plugin_dependencies?: PluginDependencyDef[];
   python_dependencies?: PythonDependencyDef[];
   pipeline?: PipelineRecipeDef;
+  /** Whether a preinstalled plugin starts enabled when first found (unset: disabled). Ignored for user plugins. */
+  default_enabled?: boolean;
 };
 
 export type PluginInstance = {

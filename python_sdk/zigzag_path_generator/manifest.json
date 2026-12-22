@@ -1,5 +1,6 @@
 {
     "name": "Zigzag Path Generator",
+    "default_enabled": false,
     "version": "1.1.0",
     "description": "始点から指定方向に平行走査線（Zigzag）を生成します。終端ヨー反転が可能です。",
     "type": "python",

@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { addSettingsForScannedPlugins, dedupePluginsById, mergeCustomPlugins, toPathList } from './pluginRegistry';
+import {
+  addSettingsForScannedPlugins,
+  dedupePluginsById,
+  mergeCustomPlugins,
+  movePluginSetting,
+  resetPreinstalledEnabled,
+  setPluginsEnabled,
+  toPathList,
+} from './pluginRegistry';
 import { makePlugin } from '../test/fixtures';
 import type { PluginSetting } from '../types/store';
 
@@ -47,11 +55,100 @@ describe('addSettingsForScannedPlugins', () => {
     ]);
   });
 
+  it('starts a preinstalled plugin enabled when its manifest says so, and ignores that for user plugins', () => {
+    const on = { ...makePlugin('on', { default_enabled: true }), is_builtin: true };
+    const off = { ...makePlugin('off', { default_enabled: false }), is_builtin: true };
+    const user = { ...makePlugin('user', { default_enabled: false }), is_builtin: false };
+
+    const result = addSettingsForScannedPlugins([], [on, off, user]);
+
+    expect(result.map((s) => [s.id, s.enabled])).toEqual([
+      ['on', true],
+      ['off', false],
+      ['user', true],
+    ]);
+  });
+
   it('keeps the choice already saved for a preinstalled plugin', () => {
     const bundled = { ...makePlugin('bundled'), is_builtin: true };
     const saved = [{ id: 'bundled', enabled: true, order: 0, isBuiltin: true }];
 
     expect(addSettingsForScannedPlugins(saved, [bundled])).toBe(saved);
+  });
+});
+
+const builtin = (id: string, order: number, enabled: boolean): PluginSetting => ({
+  id,
+  enabled,
+  order,
+  isBuiltin: true,
+});
+
+describe('setPluginsEnabled', () => {
+  it('switches only the given plugins', () => {
+    const settings = [setting('a', 0), { ...setting('b', 1), enabled: false }, setting('c', 2)];
+
+    const result = setPluginsEnabled(settings, ['a', 'b'], false);
+
+    expect(result.map((s) => s.enabled)).toEqual([false, false, true]);
+  });
+
+  it('returns the same settings when nothing changes', () => {
+    const settings = [setting('a', 0)];
+    expect(setPluginsEnabled(settings, ['a'], true)).toBe(settings);
+  });
+});
+
+describe('resetPreinstalledEnabled', () => {
+  it("puts preinstalled plugins back to their manifest's default and leaves user plugins alone", () => {
+    const plugins = {
+      on: { ...makePlugin('on', { default_enabled: true }), is_builtin: true },
+      unset: { ...makePlugin('unset'), is_builtin: true },
+      user: makePlugin('user'),
+    };
+    const settings = [builtin('on', 0, false), builtin('unset', 1, true), { ...setting('user', 2), enabled: false }];
+
+    const result = resetPreinstalledEnabled(settings, plugins);
+
+    expect(result.map((s) => [s.id, s.enabled])).toEqual([
+      ['on', true],
+      ['unset', false],
+      ['user', false],
+    ]);
+  });
+
+  it('leaves the setting of a preinstalled plugin that is not found', () => {
+    const settings = [builtin('gone', 0, true)];
+    expect(resetPreinstalledEnabled(settings, {})).toBe(settings);
+  });
+});
+
+describe('movePluginSetting', () => {
+  // Preinstalled and user plugins interleaved in the stored order.
+  const settings = [builtin('p1', 0, true), setting('u1', 1), builtin('p2', 2, true), setting('u2', 3)];
+  const ids = (list: PluginSetting[], isBuiltin: boolean) =>
+    list.filter((s) => s.isBuiltin === isBuiltin).map((s) => s.id);
+
+  it('swaps with the next plugin of the same kind, skipping the other kind', () => {
+    const result = movePluginSetting(settings, 'p1', 1);
+
+    expect(ids(result, true)).toEqual(['p2', 'p1']);
+    expect(ids(result, false)).toEqual(['u1', 'u2']);
+  });
+
+  it('moves up among plugins of the same kind', () => {
+    expect(ids(movePluginSetting(settings, 'u2', -1), false)).toEqual(['u2', 'u1']);
+  });
+
+  it('stays put at either end of its kind', () => {
+    expect(movePluginSetting(settings, 'p1', -1)).toBe(settings);
+    expect(movePluginSetting(settings, 'u2', 1)).toBe(settings);
+  });
+
+  it('does not change the stored settings', () => {
+    const before = structuredClone(settings);
+    movePluginSetting(settings, 'p1', 1);
+    expect(settings).toEqual(before);
   });
 });
 
