@@ -97,7 +97,7 @@ graph TD
 #### Axis 1: モーダルスタック (Modal Stack)
 - **管理スライス**: `interactionSlice.ts` (`modalStack: ModalType[]`)
 - **状態定義**: 空配列 `[]`（モーダルなし）または `[ModalType, ...]`（開いているモーダルの LIFO スタック）。
-- **対象モーダル**: `'settings' | 'export' | 'import' | 'export_maps' | 'shortcuts' | 'welcome' | 'plugin_data'`
+- **対象モーダル**: `'settings' | 'export' | 'import' | 'export_maps' | 'shortcuts' | 'welcome' | 'plugin_data' | 'paste_attributes'`（`paste_attributes` は「項目を選んで属性を貼り付け」。開いているかは `attributePasteDialog !== null`）
 - **性質**: 最上位のグローバルオーバーレイです。モーダルが開いている間は、キャンバスのポインタ操作やグローバルショートカットはすべて遮断されます。
 - **例外規則**: 初回起動時の `welcome` モーダル（`isInitialLaunch: true`）は、プロジェクト作成またはマップ読み込みが完了するまで Escape による破棄が禁止されます。
 - **処理中の保護**: ブロッキングなローディングタスク（`activeLoadingTasks` に `blocking !== false` があるとき。`LoadingOverlay` が表示される間）は、`Modal` が Escape を処理せず閉じません。エクスポート等の実行中にモーダルが閉じるのを防ぐためです。同じ間、`ShortcutManager` も Escape を含むすべてのグローバルショートカット（保存・読込・Undo 等）を無視します。ファイル系の処理はワーカースレッドで動き画面は応答し続けるため、実行途中に別の保存や読込が割り込んだり、Escape（Tier 1）で処理を始めたモーダルが閉じたりしないようにしています。
@@ -731,7 +731,7 @@ graph TB
 |---|---|---|---|---|---|---|
 | **`select`** | `none` | ・通常カーソル (`default`)<br>・ノードは通常色<br>・背景ドラッグでマップパン | ・全ノード通常表示<br>・青い挿入バーのみ表示 | ・**`ProjectPropertiesPanel`**<br>（プロジェクトメタデータ、ロボット寸法設定等） | ・モード: `Select`<br>・選択: `None`<br>・カーソル座標表示 | 何もしない<br>(Tier 7: No-op) |
 | **`select`** | `nodes` (1個) | ・ノードに選択枠表示<br>・Heading調整ハンドル表示<br>・ノードドラッグで移動 | ・該当ノード行が青くハイライト<br>・インライン名前変更可能 | ・**`PropertiesPanel` (単一ノード)**<br>（名前、X/Y/Z/Yaw数値入力、Anchor設定） | ・モード: `Select`<br>・選択: `Node: [名前]` | ノード選択を解除<br>(Tier 5 → `none`) |
-| **`select`** | `nodes` (複数) | ・複数ノードが選択色<br>・一括ドラッグ移動可能<br>・バウンディングボックス | ・選択ノード行がすべてハイライト | ・**`PropertiesPanel` (複数ノード)**<br>（一括オプション編集、選択ノード一覧） | ・モード: `Select`<br>・選択: `N nodes selected` | ノード選択を一括解除<br>(Tier 5 → `none`) |
+| **`select`** | `nodes` (複数) | ・複数ノードが選択色<br>・一括ドラッグ移動可能<br>・バウンディングボックス | ・選択ノード行がすべてハイライト | ・**`PropertiesPanel` (複数ノード)**<br>（Transform とカスタムオプションの一括編集。共通の値は表示し、違う値は Mixed。Mixed でも入力・「すべて既定値に戻す」ができ、構造体は「値を入れて上書き」。グループ・ジェネレーターの中のウェイポイントも対象。属性のコピー／貼り付け） | ・モード: `Select`<br>・選択: `N nodes selected` | ノード選択を一括解除<br>(Tier 5 → `none`) |
 | **`select`**<br>(Shiftドラッグ中) | (過渡状態) | ・クロスヘアカーソル<br>・**半透明青の選択矩形枠**を描画 | ・直前の選択状態を維持 | ・直前のインスペクタを維持 | ・モード: `Select (Marquee)` | 矩形選択を即座に破棄<br>(Tier 3 Abort) |
 | **`waypoint_add`** | (配置待機中) | ・十字カーソル (`crosshair`)<br>・直前ノードからの**スナップ補助線**<br>・距離数値バブル (`2.50 m`) | ・ツリーの次挿入位置に**点滅する挿入バー**を表示 | ・直前のインスペクタまたは<br>`PropertiesPanel` | ・モード: `Add Waypoint`<br>・ヒント: `Click to place, Tab to cycle` | ①寸法入力クリア<br>②拘束解除<br>③`select`復帰 |
 | **`waypoint_add`**<br>(Yaw設定中) | (過渡状態) | ・クリック地点に仮ノード表示<br>・マウス方向へ伸びる**向き矢印** | ・仮ノードがリスト末尾に一時表示 | ・配置中ノードの座標プレビュー | ・ヒント: `Release to confirm Yaw` | 仮ノードを削除し待機へ<br>(Tier 3 Abort) |
