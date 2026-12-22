@@ -72,6 +72,19 @@ describe('MapEditOverlay', () => {
     expect(getAppState().historyPast).toHaveLength(1);
   });
 
+  it('marks the black or white preset as pressed when the fill value matches it', () => {
+    renderOverlayWhileDrawing();
+    const black = screen.getByTitle('Obstacle (black: 0)');
+    const white = screen.getByTitle('Free (white: 255)');
+    expect(black).toHaveAttribute('aria-pressed', 'true');
+    expect(white).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(white);
+
+    expect(black).toHaveAttribute('aria-pressed', 'false');
+    expect(white).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('restores a deleted shape and its selection with one undo', () => {
     renderOverlay();
 
