@@ -29,6 +29,7 @@ import generators from './12-generators.mjs';
 import pipelines from './13-pipelines.mjs';
 import pluginManagement from './14-plugin-management.mjs';
 import importExport from './15-import-export.mjs';
+import customUi from './16-custom-ui.mjs';
 
 /** @type {Shot[]} */
 export const shots = [
@@ -43,4 +44,5 @@ export const shots = [
   ...pipelines,
   ...pluginManagement,
   ...importExport,
+  ...customUi,
 ];

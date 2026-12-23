@@ -15,8 +15,12 @@ export const DOCS_MOUNTS: readonly { path: string; url: string }[] = [
   { path: '/home/user/waypoint-projects/', url: '/scripts/docs/fixtures/' },
 ];
 
-/** Where the bundled plugins appear to be installed. */
-export const DOCS_PLUGIN_DIR = '/opt/waypoint-tool/python_sdk';
+/** Where the app appears to be installed; the bundled plugins are in `python_sdk` below it. */
+const DOCS_APP_DIR = '/opt/waypoint-tool';
+export const DOCS_PLUGIN_DIR = `${DOCS_APP_DIR}/python_sdk`;
+
+/** The sample Custom UI configuration, offered as the preset to switch to as the app does when it finds one. */
+const CUSTOM_UI_SAMPLE = { url: '/custom-ui.sample.json', path: `${DOCS_APP_DIR}/custom-ui.sample.json` };
 
 /**
  * A map source in a fixture project names its map file instead of carrying the image, which would make the
@@ -213,6 +217,12 @@ export class DocsBackendAPI extends MockBackendAPI {
         folder_path: `${DOCS_PLUGIN_DIR}/${id}`,
         is_builtin: true,
       }));
+  }
+
+  async loadCustomUiPreset(): Promise<{ type: 'dev' | 'sample'; path: string; config: unknown } | null> {
+    const response = await this.deps.fetch(CUSTOM_UI_SAMPLE.url);
+    if (!response.ok || response.headers.get('content-type')?.includes('text/html')) return null;
+    return { type: 'sample', path: CUSTOM_UI_SAMPLE.path, config: await response.json() };
   }
 
   async checkSdkVersion(): Promise<string> {

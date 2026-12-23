@@ -154,6 +154,17 @@ describe('DocsBackendAPI', () => {
     ]);
   });
 
+  it('offers the sample Custom UI configuration as the preset to switch to', async () => {
+    const { api } = backend({ '/custom-ui.sample.json': '{"brand":{"appName":"Sample"}}' });
+
+    expect(await api.loadCustomUiPreset()).toEqual({
+      type: 'sample',
+      path: '/opt/waypoint-tool/custom-ui.sample.json',
+      config: { brand: { appName: 'Sample' } },
+    });
+    expect(await backend({}).api.loadCustomUiPreset()).toBeNull();
+  });
+
   it('reports the bundled SDK version, when known', async () => {
     const known = new DocsBackendAPI({ ...backendDeps(), sdkVersion: '0.2.0' });
 
