@@ -39,6 +39,7 @@ waypoint-tool/
 │       ├── map/               # Map / PGM データ処理（layer_decode: デコード・分類・キャッシュ、blending: 合成、blend_preview: プレビュー）
 │       ├── models/            # データ構造定義
 │       ├── plugins/           # 外部プラグイン (Python/WASM) プロセス実行・通信
+│       ├── process.rs         # 外部プログラムの起動（Windows でコンソール画面を開かない）
 │       └── tiles.rs           # 背景地図タイルの取得とディスクキャッシュ
 └── python_sdk/                # プラグイン用 Python SDK & 標準ジェネレータープラグイン
     └── wpt_plugin/            # 幾何計算・通信用 SDK パッケージ
