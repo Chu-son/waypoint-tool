@@ -1,5 +1,6 @@
 import type { PluginManifest } from '../../types/store';
 import { version as appVersion } from '../../../package.json';
+import sdkInit from '../../../python_sdk/wpt_plugin/__init__.py?raw';
 import { MockAppAPI } from '../app/mock';
 import { DocsBackendAPI } from './backend';
 import { ScriptedDialogAPI } from './dialog';
@@ -46,12 +47,34 @@ function bundledPluginManifests(): Record<string, PluginManifest> {
   );
 }
 
+/** Where the capture script's dev server runs a bundled plugin (scripts/docs/lib/pluginRunner.mjs). */
+const RUN_PLUGIN_URL = '/__docs/run-plugin';
+
+async function runBundledPlugin(pluginId: string, context: unknown): Promise<unknown> {
+  const response = await window.fetch(RUN_PLUGIN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ plugin: pluginId, context }),
+  });
+  const body = await response.json().catch(() => ({ error: `${response.status} ${response.statusText}` }));
+  if (!response.ok) throw new Error(`Plugin execution failed:\n${body.error}`);
+  return body.result;
+}
+
+async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
 export function createDocsBackend(): DocsBackendAPI {
   return new DocsBackendAPI({
     fetch: (url) => window.fetch(url),
     encodeGrayPng,
     decodeImage,
     pluginManifests: bundledPluginManifests(),
+    runBundledPlugin,
+    deflate,
+    sdkVersion: /^__version__\s*=\s*["']([^"']+)["']/m.exec(sdkInit)?.[1],
   });
 }
 

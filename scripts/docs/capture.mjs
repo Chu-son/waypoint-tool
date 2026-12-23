@@ -11,6 +11,7 @@ import { chromium } from 'playwright';
 import { createServer, loadConfigFromFile } from 'vite';
 import { fixtureProjects } from './fixtures/projects.mjs';
 import { appSteps } from './lib/app.mjs';
+import { pluginRunnerMiddleware } from './lib/pluginRunner.mjs';
 import { shots } from './scenarios/index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -51,7 +52,10 @@ function writeFixtureProjects() {
   }
 }
 
-/** The app in screenshot mode. No file watching: nothing changes during a run (and watching can hit the OS limit). */
+/**
+ * The app in screenshot mode, able to run the bundled plugins. No file watching: nothing changes during a run
+ * (and watching can hit the OS limit).
+ */
 async function startVite() {
   const env = { command: 'serve', mode: 'docs', isSsrBuild: false, isPreview: false };
   const loaded = await loadConfigFromFile(env, path.join(ROOT, 'vite.config.ts'), ROOT, 'warn');
@@ -62,6 +66,7 @@ async function startVite() {
     root: ROOT,
     mode: 'docs',
     logLevel: 'warn',
+    plugins: [...(config.plugins ?? []), pluginRunnerMiddleware(path.join(ROOT, 'python_sdk'))],
     server: { ...config.server, port: PORT, strictPort: true, watch: null, hmr: false },
   });
   await server.listen();

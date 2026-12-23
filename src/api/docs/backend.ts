@@ -3,6 +3,7 @@ import type { BlendPreviewLayerInput, BlendPreviewResult, MapLoadResult } from '
 import { MockBackendAPI } from '../backend/mock';
 import { blendLayers, classifyPixels, type RgbaImage } from './blend';
 import { decodePgm, parseRosMapYaml, type GrayImage } from './mapFiles';
+import { buildOccupancyGrid, CELL_VALUES, type GridLayer } from './occupancyGrid';
 
 /**
  * Where the files the app sees in the manual's screenshot mode come from: an app path under `path` is read
@@ -32,7 +33,34 @@ export type DocsBackendDeps = {
   decodeImage: (dataUrl: string) => Promise<RgbaImage>;
   /** The bundled plugins' manifests, by folder name. */
   pluginManifests: Record<string, PluginManifest>;
+  /**
+   * Runs a bundled plugin (by folder name) on the context the app built and gives its output, as Tauri's
+   * `run_plugin` does. Absent, plugins run as in the browser mock (no output).
+   */
+  runBundledPlugin?: (pluginId: string, context: unknown) => Promise<unknown>;
+  /** The bundled Python SDK's version (python_sdk/wpt_plugin). */
+  sdkVersion?: string;
+  /** zlib-compresses bytes (the occupancy grid a plugin is given). */
+  deflate?: (bytes: Uint8Array) => Promise<Uint8Array>;
 };
+
+/** Needs for which the backend gives a plugin the occupancy grid of the map layers. */
+const GRID_NEEDS = ['occupancy_grid', 'occupancy_grid_in_region'];
+
+/** A layer's map info as the backend reads it for the grid (`parse_layer_info`), with its defaults. */
+function gridInfoOf(info: Record<string, unknown> | undefined) {
+  if (!info) throw new Error('Map layer has no info');
+  const origin = info.origin;
+  if (!Array.isArray(origin)) throw new Error('Map info missing origin');
+  const num = (value: unknown, fallback: number) => (typeof value === 'number' ? value : fallback);
+  return {
+    resolution: num(info.resolution, 0.05),
+    origin: [num(origin[0], 0), num(origin[1], 0), num(origin[2], 0)] as [number, number, number],
+    negate: num(info.negate, 0) !== 0,
+    occupiedThresh: num(info.occupied_thresh, 0.65),
+    freeThresh: num(info.free_thresh, 0.196),
+  };
+}
 
 function urlFor(path: string): string {
   const mount = DOCS_MOUNTS.find((m) => path.startsWith(m.path));
@@ -58,7 +86,8 @@ const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg
 /**
  * The backend of the manual's screenshot mode (`vite --mode docs`): reads the fixture files through the dev
  * server so that the app opens real maps, projects and plugins without Tauri. Everything it does not cover
- * (running plugins, writing files, exporting) behaves as the plain browser mock.
+ * (writing files, exporting) behaves as the plain browser mock. Bundled plugins run when the capture script
+ * can run them (`runBundledPlugin`).
  */
 export class DocsBackendAPI extends MockBackendAPI {
   /** Classified layer images by their data URL: the preview is redrawn often, the images rarely change. */
@@ -184,5 +213,56 @@ export class DocsBackendAPI extends MockBackendAPI {
         folder_path: `${DOCS_PLUGIN_DIR}/${id}`,
         is_builtin: true,
       }));
+  }
+
+  async checkSdkVersion(): Promise<string> {
+    return this.deps.sdkVersion ?? super.checkSdkVersion();
+  }
+
+  async runPlugin(
+    pluginInstance: PluginInstance,
+    contextData: unknown,
+    pythonPath?: string,
+    mapLayers?: BlendPreviewLayerInput[],
+  ): Promise<unknown> {
+    const prefix = `${DOCS_PLUGIN_DIR}/`;
+    const run = this.deps.runBundledPlugin;
+    if (!run || !pluginInstance.folder_path.startsWith(prefix)) {
+      return super.runPlugin(pluginInstance, contextData, pythonPath, mapLayers);
+    }
+    let context = contextData;
+    if ((pluginInstance.manifest.needs ?? []).some((need) => GRID_NEEDS.includes(need))) {
+      const grid = await this.occupancyGridOf(mapLayers ?? []);
+      if (grid) context = { ...(contextData as Record<string, unknown>), occupancy_grid: grid };
+    }
+    return run(pluginInstance.folder_path.slice(prefix.length), context);
+  }
+
+  /** The grid Tauri's `run_plugin` adds to the context, or none when no layer is visible. */
+  private async occupancyGridOf(mapLayers: BlendPreviewLayerInput[]) {
+    const visible = mapLayers.filter((l) => l.visible && l.image_base64?.trim());
+    if (visible.length === 0) return null;
+    const deflate = this.deps.deflate;
+    if (!deflate) throw new Error('Screenshot mode cannot compress the occupancy grid');
+    const layers: GridLayer[] = await Promise.all(
+      visible.map(async (layer) => ({
+        ...gridInfoOf(layer.info),
+        image: await this.deps.decodeImage(layer.image_base64!),
+        blend_mode: layer.blend_mode,
+        z_index: layer.z_index,
+        clip: layer.clip,
+      })),
+    );
+    const grid = buildOccupancyGrid(layers);
+    const compressed = await deflate(new Uint8Array(grid.values.buffer));
+    return {
+      width: grid.width,
+      height: grid.height,
+      resolution: grid.resolution,
+      origin: grid.origin,
+      data: bytesToBase64(compressed),
+      encoding: 'int8_zlib_base64',
+      cell_values: CELL_VALUES,
+    };
   }
 }

@@ -53,6 +53,18 @@ export function appSteps(page) {
       await app.idle();
     },
 
+    /** Turns bundled plugins on in the settings (they start off), by their names, and closes the settings. */
+    async enablePlugins(...names) {
+      await app.openSettings('プラグイン');
+      for (const name of names) {
+        const toggle = page.getByRole('switch', { name: `${name} を有効にする` });
+        if ((await toggle.getAttribute('aria-checked')) !== 'true') await toggle.click();
+      }
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+      await app.idle();
+    },
+
     /** Opens a title-bar menu (ファイル, 編集, 表示, ヘルプ). */
     async openMenu(name) {
       await page.getByRole('button', { name, exact: true }).first().click();

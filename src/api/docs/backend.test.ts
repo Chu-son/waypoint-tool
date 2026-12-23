@@ -16,7 +16,21 @@ function serve(files: Record<string, string | Uint8Array>) {
   return { fetch, requested };
 }
 
-function backend(files: Record<string, string | Uint8Array>, pluginManifests: Record<string, PluginManifest> = {}) {
+/** Deps for tests that read no files. */
+function backendDeps() {
+  return {
+    fetch: serve({}).fetch,
+    encodeGrayPng: async () => '',
+    decodeImage: async () => ({ width: 0, height: 0, data: new Uint8Array() }),
+    pluginManifests: {},
+  };
+}
+
+function backend(
+  files: Record<string, string | Uint8Array>,
+  pluginManifests: Record<string, PluginManifest> = {},
+  runBundledPlugin?: (pluginId: string, context: unknown) => Promise<unknown>,
+) {
   const server = serve(files);
   const api = new DocsBackendAPI({
     fetch: server.fetch,
@@ -29,6 +43,7 @@ function backend(files: Record<string, string | Uint8Array>, pluginManifests: Re
       return { width, height, data };
     },
     pluginManifests,
+    runBundledPlugin,
   });
   return { api, requested: server.requested };
 }
@@ -137,5 +152,91 @@ describe('DocsBackendAPI', () => {
       ['interpolation', 'Interpolation', true],
       ['zigzag', 'Zigzag', true],
     ]);
+  });
+
+  it('reports the bundled SDK version, when known', async () => {
+    const known = new DocsBackendAPI({ ...backendDeps(), sdkVersion: '0.2.0' });
+
+    expect(await known.checkSdkVersion()).toBe('0.2.0');
+  });
+
+  describe('running a plugin', () => {
+    const manifest = (needs: PluginManifest['needs'] = []): PluginManifest => ({
+      name: 'Zigzag',
+      type: 'python',
+      executable: 'main.py',
+      inputs: [],
+      properties: [],
+      needs,
+    });
+    const runs: [string, unknown][] = [];
+    const runner = async (pluginId: string, context: unknown) => {
+      runs.push([pluginId, context]);
+      return [{ x: 1, y: 2 }];
+    };
+
+    it('runs a bundled plugin on the context and gives its output', async () => {
+      runs.length = 0;
+      const { api } = backend({}, { zigzag: manifest() }, runner);
+      const [plugin] = await api.fetchInstalledPlugins();
+
+      const output = await api.runPlugin(plugin, { properties: { num_lines: 3 } });
+
+      expect(output).toEqual([{ x: 1, y: 2 }]);
+      expect(runs).toEqual([['zigzag', { properties: { num_lines: 3 } }]]);
+    });
+
+    it('gives a plugin that needs the occupancy grid the grid of the visible layers, as Tauri does', async () => {
+      runs.length = 0;
+      const deflated: number[][] = [];
+      const withDeflate = new DocsBackendAPI({
+        ...backendDeps(),
+        pluginManifests: { filter: manifest(['occupancy_grid']) },
+        runBundledPlugin: runner,
+        decodeImage: async () => ({ width: 2, height: 1, data: new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255]) }),
+        deflate: async (bytes) => {
+          deflated.push([...new Int8Array(bytes.buffer)]);
+          return new Uint8Array([1, 2, 3]);
+        },
+      });
+      const [plugin] = await withDeflate.fetchInstalledPlugins();
+      const map = { id: 'm', image_base64: 'data:map', info: { resolution: 0.5, origin: [1, 2, 0] }, blend_mode: 'overwrite', z_index: 0 };
+
+      await withDeflate.runPlugin(plugin, { properties: {} }, undefined, [
+        { ...map, visible: true },
+        { ...map, id: 'hidden', visible: false },
+      ]);
+
+      expect(deflated).toEqual([[100, 0]]);
+      expect(runs).toEqual([
+        [
+          'filter',
+          {
+            properties: {},
+            occupancy_grid: {
+              width: 2,
+              height: 1,
+              resolution: 0.5,
+              origin: [1, 2, 0],
+              data: 'AQID',
+              encoding: 'int8_zlib_base64',
+              cell_values: { free: 0, obstacle: 100, unknown: -1 },
+            },
+          },
+        ],
+      ]);
+    });
+
+    it('gives no output, as the browser mock, for a plugin installed elsewhere or with no runner', async () => {
+      runs.length = 0;
+      const elsewhere = backend({}, {}, runner).api;
+      const custom = { id: 'mine', manifest: manifest(), folder_path: '/home/user/plugins/mine', is_builtin: false };
+      const noRunner = backend({}, { zigzag: manifest() }).api;
+      const [bundled] = await noRunner.fetchInstalledPlugins();
+
+      expect(await elsewhere.runPlugin(custom, {})).toEqual([]);
+      expect(await noRunner.runPlugin(bundled, {})).toEqual([]);
+      expect(runs).toEqual([]);
+    });
   });
 });

@@ -43,7 +43,13 @@ export type BlendLayer = {
   clip?: { rects: { x: number; y: number; width: number; height: number }[] } | null;
 };
 
-function blend(mode: string, current: number, incoming: number): number {
+/** Rounds as Rust's `f64::round` does: halves away from zero (`Math.round(-0.5)` is 0, Rust gives -1). */
+export function roundHalfAway(value: number): number {
+  return value < 0 ? -Math.round(-value) : Math.round(value);
+}
+
+/** One cell of the layers below (`current`) with one of the layer above, by the upper layer's blend mode. */
+export function blendCell(mode: string, current: number, incoming: number): number {
   switch (mode) {
     case 'merge_obstacles':
       if (incoming === Cell.Obstacle || current === Cell.Obstacle) return Cell.Obstacle;
@@ -110,13 +116,13 @@ export function blendLayers(layers: BlendLayer[]): BlendPreviewResult {
         const dx = wx - ox;
         const lx = rotated ? dx * cos + dy * sin : dx;
         const ly = rotated ? -dx * sin + dy * cos : dy;
-        const col = Math.round(lx / layer.resolution);
-        const row = Math.round(layer.height - 1 - ly / layer.resolution);
+        const col = roundHalfAway(lx / layer.resolution);
+        const row = roundHalfAway(layer.height - 1 - ly / layer.resolution);
         if (col < 0 || col >= layer.width || row < 0 || row >= layer.height) continue;
         const incoming = layer.cells[row * layer.width + col];
         if (incoming === Cell.NoData) continue;
         const at = r * width + c;
-        out[at] = blend(layer.blend_mode, out[at], incoming);
+        out[at] = blendCell(layer.blend_mode, out[at], incoming);
       }
     }
   }
