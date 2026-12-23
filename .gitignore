@@ -58,3 +58,6 @@ Thumbs.db
 # --- Custom UI Local Dev ---
 custom-ui.dev.json
 custom-ui*.dev.json
+
+# --- Manual screenshots: fixture projects are written by scripts/docs/capture.mjs ---
+scripts/docs/fixtures/projects/

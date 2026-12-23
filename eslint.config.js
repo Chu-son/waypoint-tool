@@ -66,6 +66,13 @@ export default tseslint.config(
     },
   },
   {
+    // The screenshot scripts also pass functions to Playwright that run in the page.
+    files: ['scripts/docs/**/*.mjs'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
     languageOptions: {
       globals: { ...globals.browser },

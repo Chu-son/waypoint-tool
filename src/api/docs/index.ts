@@ -1,0 +1,51 @@
+import type { PluginManifest } from '../../types/store';
+import { version as appVersion } from '../../../package.json';
+import { MockAppAPI } from '../app/mock';
+import { DocsBackendAPI } from './backend';
+import { ScriptedDialogAPI } from './dialog';
+import type { GrayImage } from './mapFiles';
+
+/**
+ * The manual's screenshot mode: `vite --mode docs` (`npm run docs:shots`). The app runs in a plain browser on
+ * the fixture files, and the capture script drives it (scripts/docs/). Never on in the app itself.
+ */
+export const isDocsMode = () => import.meta.env.MODE === 'docs';
+
+async function encodeGrayPng({ width, height, pixels }: GrayImage): Promise<string> {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No 2D canvas to encode the map image');
+  const rgba = new ImageData(width, height);
+  for (let i = 0; i < pixels.length; i++) {
+    rgba.data[i * 4] = rgba.data[i * 4 + 1] = rgba.data[i * 4 + 2] = pixels[i];
+    rgba.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(rgba, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+
+function bundledPluginManifests(): Record<string, PluginManifest> {
+  const files = import.meta.glob<PluginManifest>('/python_sdk/*/manifest.json', { eager: true, import: 'default' });
+  return Object.fromEntries(
+    Object.entries(files).map(([file, manifest]) => [file.split('/').slice(-2, -1)[0], manifest]),
+  );
+}
+
+export function createDocsBackend(): DocsBackendAPI {
+  return new DocsBackendAPI({
+    fetch: (url) => window.fetch(url),
+    encodeGrayPng,
+    pluginManifests: bundledPluginManifests(),
+  });
+}
+
+/** The browser app, showing the version being documented rather than the mock's. */
+export class DocsAppAPI extends MockAppAPI {
+  async getVersion(): Promise<string> {
+    return appVersion;
+  }
+}
+
+export { ScriptedDialogAPI };

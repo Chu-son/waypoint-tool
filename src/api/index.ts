@@ -5,11 +5,20 @@ import { TauriDialogAPI } from './dialog/tauri';
 import { MockDialogAPI } from './dialog/mock';
 import { TauriAppAPI } from './app/tauri';
 import { MockAppAPI } from './app/mock';
+import { createDocsBackend, DocsAppAPI, isDocsMode, ScriptedDialogAPI } from './docs';
 
 export const isTauri = () => '__TAURI_INTERNALS__' in window;
 
-export const BackendAPI: IBackendAPI = isTauri() ? new TauriBackendAPI() : new MockBackendAPI();
+export const BackendAPI: IBackendAPI = isTauri()
+  ? new TauriBackendAPI()
+  : isDocsMode()
+    ? createDocsBackend()
+    : new MockBackendAPI();
 
-export const DialogAPI: IDialogAPI = isTauri() ? new TauriDialogAPI() : new MockDialogAPI();
+export const DialogAPI: IDialogAPI = isTauri()
+  ? new TauriDialogAPI()
+  : isDocsMode()
+    ? new ScriptedDialogAPI()
+    : new MockDialogAPI();
 
-export const AppAPI: IAppAPI = isTauri() ? new TauriAppAPI() : new MockAppAPI();
+export const AppAPI: IAppAPI = isTauri() ? new TauriAppAPI() : isDocsMode() ? new DocsAppAPI() : new MockAppAPI();

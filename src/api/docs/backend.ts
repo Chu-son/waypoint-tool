@@ -1,0 +1,142 @@
+import type { PluginInstance, PluginManifest } from '../../types/store';
+import type { MapLoadResult } from '../types';
+import { MockBackendAPI } from '../backend/mock';
+import { decodePgm, parseRosMapYaml, type GrayImage } from './mapFiles';
+
+/**
+ * Where the files the app sees in the manual's screenshot mode come from: an app path under `path` is read
+ * from the dev server at `url`. The app shows these paths (title bar, recent projects), so they look like
+ * a user's files rather than the repository's.
+ */
+export const DOCS_MOUNTS: readonly { path: string; url: string }[] = [
+  { path: '/home/user/maps/', url: '/docs/sample/' },
+  { path: '/home/user/waypoint-projects/', url: '/scripts/docs/fixtures/' },
+];
+
+/** Where the bundled plugins appear to be installed. */
+export const DOCS_PLUGIN_DIR = '/opt/waypoint-tool/python_sdk';
+
+/**
+ * A map source in a fixture project names its map file instead of carrying the image, which would make the
+ * fixture tens of megabytes: `{ "fixture_map": "/home/user/maps/map1/map1.yaml", ... }`. Loading the project
+ * fills in the image, its size and (unless given) the map info.
+ */
+export const FIXTURE_MAP_FIELD = 'fixture_map';
+
+export type DocsBackendDeps = {
+  fetch: (url: string) => Promise<Response>;
+  /** A grayscale image as a `data:image/png;base64,...` URL. */
+  encodeGrayPng: (image: GrayImage) => Promise<string>;
+  /** The bundled plugins' manifests, by folder name. */
+  pluginManifests: Record<string, PluginManifest>;
+};
+
+function urlFor(path: string): string {
+  const mount = DOCS_MOUNTS.find((m) => path.startsWith(m.path));
+  if (!mount) throw new Error(`File read error: ${path} (outside the screenshot fixtures)`);
+  return mount.url + path.slice(mount.path.length).split('/').map(encodeURIComponent).join('/');
+}
+
+function dirOf(path: string): string {
+  return path.slice(0, path.lastIndexOf('/') + 1);
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+
+/**
+ * The backend of the manual's screenshot mode (`vite --mode docs`): reads the fixture files through the dev
+ * server so that the app opens real maps, projects and plugins without Tauri. Everything it does not cover
+ * (running plugins, writing files, exporting) behaves as the plain browser mock.
+ */
+export class DocsBackendAPI extends MockBackendAPI {
+  constructor(private readonly deps: DocsBackendDeps) {
+    super();
+  }
+
+  private async fetchFile(path: string): Promise<Response> {
+    const response = await this.deps.fetch(urlFor(path));
+    // The dev server answers an unknown path with the app's index.html rather than a 404.
+    const isHtmlFallback =
+      response.headers.get('content-type')?.includes('text/html') && !/\.html?$/i.test(path);
+    if (!response.ok || isHtmlFallback) throw new Error(`File read error: ${path} (not found)`);
+    return response;
+  }
+
+  private async fetchBytes(path: string): Promise<Uint8Array> {
+    return new Uint8Array(await (await this.fetchFile(path)).arrayBuffer());
+  }
+
+  async readTextFile(path: string): Promise<string> {
+    if (!DOCS_MOUNTS.some((m) => path.startsWith(m.path))) return super.readTextFile(path);
+    return (await this.fetchFile(path)).text();
+  }
+
+  async readImageBase64(path: string): Promise<string> {
+    const ext = path.split('.').pop()?.toLowerCase() ?? '';
+    const type = IMAGE_TYPES[ext];
+    if (!type) throw new Error(`Unsupported image type: ${path}`);
+    return `data:${type};base64,${bytesToBase64(await this.fetchBytes(path))}`;
+  }
+
+  async loadROSMap(yamlPath: string): Promise<MapLoadResult> {
+    const info = parseRosMapYaml(await this.readTextFile(yamlPath));
+    const imagePath = info.image.startsWith('/') ? info.image : dirOf(yamlPath) + info.image;
+    if (!/\.pgm$/i.test(imagePath)) throw new Error(`Screenshot mode reads PGM maps only: ${imagePath}`);
+    const image = decodePgm(await this.fetchBytes(imagePath));
+    return {
+      info,
+      image_data_b64: await this.deps.encodeGrayPng(image),
+      width: image.width,
+      height: image.height,
+    };
+  }
+
+  async loadProject(path: string): Promise<{ map_sources?: unknown[]; [key: string]: unknown }> {
+    const project = JSON.parse(await this.readTextFile(path));
+    if (Array.isArray(project.map_sources)) {
+      project.map_sources = await Promise.all(
+        project.map_sources.map(async (source: Record<string, unknown>) => {
+          const mapPath = source[FIXTURE_MAP_FIELD];
+          if (typeof mapPath !== 'string') return source;
+          const { [FIXTURE_MAP_FIELD]: _omit, ...rest } = source;
+          const map = await this.loadROSMap(mapPath);
+          return {
+            ...rest,
+            info: rest.info ?? map.info,
+            image_base64: map.image_data_b64,
+            width: map.width,
+            height: map.height,
+          };
+        }),
+      );
+    }
+    return project;
+  }
+
+  /** Only JSON schemas: JSON is YAML, and the fixtures need nothing else. */
+  async loadOptionsSchema(path: string): Promise<unknown> {
+    const schema = JSON.parse(await this.readTextFile(path));
+    if (!schema || !Array.isArray(schema.options)) throw new Error('Options schema must have an `options` array');
+    return schema;
+  }
+
+  async fetchInstalledPlugins(): Promise<PluginInstance[]> {
+    return Object.entries(this.deps.pluginManifests)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, manifest]) => ({
+        id,
+        manifest,
+        folder_path: `${DOCS_PLUGIN_DIR}/${id}`,
+        is_builtin: true,
+      }));
+  }
+}
