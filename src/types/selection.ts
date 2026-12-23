@@ -7,3 +7,8 @@ export type ActiveSelection =
    * `selectedObjectId` is the vector object being edited, only when one hand-drawn layer is selected.
    */
   | { type: 'layers'; ids: string[]; selectedObjectId: string | null };
+
+export interface SelectOptions {
+  /** Whether a new selection may bring the Inspector forward (with `autoFocusInspector`). Default: true. */
+  focusInspector?: boolean;
+}

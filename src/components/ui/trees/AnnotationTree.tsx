@@ -31,6 +31,7 @@ import type { DropTarget, TreeModel, TreeRowInfo } from '../../../utils/treeCore
 import { useTreeReveal } from '../../../hooks/useTreeReveal';
 import { ANNOTATION_TREE_ID, groupAnnotationItems, ungroupAnnotationItems } from '../../../services/annotationCommands';
 import type { AnnotationType } from '../../../types/store';
+import type { SelectOptions } from '../../../types/selection';
 import { TreeView } from './core/TreeView';
 import type { TreeRowContent } from './core/TreeRow';
 import { TREE_MENU_SHORTCUT } from './core/treeMenuShortcuts';
@@ -117,9 +118,9 @@ export function AnnotationTree() {
     expandItems: useCallback((ids: string[]) => expandTreeItems(ANNOTATION_TREE_ID, ids), [expandTreeItems]),
   });
 
-  const select = (ids: string[]) => {
-    selectAnnotationObjects(ids);
-    if (ids.length > 0 && useAppStore.getState().autoFocusInspector) {
+  const select = (ids: string[], options?: SelectOptions) => {
+    selectAnnotationObjects(ids, false, options);
+    if (ids.length > 0 && options?.focusInspector !== false && useAppStore.getState().autoFocusInspector) {
       activateTab('inspector');
     }
   };

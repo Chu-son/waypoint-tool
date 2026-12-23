@@ -9,6 +9,7 @@ import type { TreeRowContent } from '../trees/core/TreeRow';
 import { canMoveInLayerTree, idsHiddenByGroups } from '../../../utils/layerTree';
 import { layerItemKind } from '../../../utils/layerSelection';
 import type { DropTarget, TreeModel, TreeRowInfo } from '../../../utils/treeCore';
+import type { SelectOptions } from '../../../types/selection';
 import { cn } from '../../../utils/cn';
 import { LayerTreeContextMenu, type LayerMenuState } from './LayerTreeContextMenu';
 import { useT } from '../../../hooks/useT';
@@ -61,9 +62,9 @@ export function LayerTree() {
   }, [mapLayers]);
   const selectedIds = selection.type === 'layers' ? selection.ids : [];
 
-  const select = useCallback((ids: string[]) => {
+  const select = useCallback((ids: string[], options?: SelectOptions) => {
     const store = useAppStore.getState();
-    store.setSelection(ids.length > 0 ? { type: 'layers', ids, selectedObjectId: null } : { type: 'none' });
+    store.setSelection(ids.length > 0 ? { type: 'layers', ids, selectedObjectId: null } : { type: 'none' }, options);
   }, []);
 
   const toggleVectorEdit = (id: string) => {

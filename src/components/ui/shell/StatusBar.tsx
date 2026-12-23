@@ -175,7 +175,7 @@ export const StatusBar: React.FC = () => {
   return (
     <div className="h-7 flex items-center justify-between px-3 bg-surface-panel border-t border-border-base text-label text-text-muted flex-shrink-0 z-50 select-none gap-2">
       {/* Left Section: Status / Mode Badge / Esc Guide / Tasks / Occupancy Slider */}
-      <div className="flex-1 flex items-center space-x-2 overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
+      <div className="flex items-center space-x-2 overflow-hidden text-ellipsis whitespace-nowrap min-w-0">
         {showOccupancyHighlight ? (
           <div className="flex items-center gap-2.5 text-caption shrink-0">
             <span className="font-semibold text-text-base flex items-center gap-1">
@@ -244,15 +244,19 @@ export const StatusBar: React.FC = () => {
         )}
       </div>
 
-      {/* Center Section: Cursor Coordinates & Relative Measurements */}
-      <div className="flex items-center justify-center space-x-3 shrink-0 text-caption">
+      {/* Center Section: Cursor Coordinates & Relative Measurements. It takes the room the sides leave, and the
+          relative measurement is cut short first, so that nothing runs over the metrics on the right. */}
+      <div className="flex-1 flex items-center justify-center space-x-3 min-w-0 overflow-hidden whitespace-nowrap text-caption">
         {cursorPosition ? (
           <>
-            <span className="font-mono text-text-base" title={t('status.worldTitle')}>
+            <span className="font-mono text-text-base shrink-0" title={t('status.worldTitle')}>
               {t('status.world', { x: cursorPosition.x.toFixed(3), y: cursorPosition.y.toFixed(3) })}
             </span>
             {relativeText && (
-              <span className="font-mono text-primary-text/90 hidden md:inline-block" title={t('status.relativeTitle')}>
+              <span
+                className="font-mono text-primary-text/90 hidden md:block min-w-0 truncate"
+                title={t('status.relativeTitle')}
+              >
                 {relativeText}
               </span>
             )}
@@ -265,7 +269,7 @@ export const StatusBar: React.FC = () => {
           <button
             type="button"
             onClick={() => useAppStore.getState().setInsertionTarget(null)}
-            className="cursor-pointer font-sans text-caption px-1.5 py-0.5 rounded-row bg-primary-base/15 border border-primary-base/40 text-primary-text hover:bg-primary-base/25 transition-colors flex items-center gap-1"
+            className="shrink-0 cursor-pointer font-sans text-caption px-1.5 py-0.5 rounded-row bg-primary-base/15 border border-primary-base/40 text-primary-text hover:bg-primary-base/25 transition-colors flex items-center gap-1"
             title={t('status.insertTitle')}
           >
             <MapPin className="size-icon-sm text-primary-text shrink-0" />
@@ -283,7 +287,7 @@ export const StatusBar: React.FC = () => {
       </div>
 
       {/* Right Section: Metrics, Snapping, Dirty, Resolution, Zoom & Fit */}
-      <div className="flex-1 flex justify-end items-center space-x-2.5 shrink-0 text-caption">
+      <div className="flex justify-end items-center space-x-2.5 shrink-0 whitespace-nowrap text-caption">
         {/* Node Count & Path Distance */}
         {totalWaypointsCount > 0 && (
           <div className="hidden lg:flex items-center gap-2 text-text-muted shrink-0">

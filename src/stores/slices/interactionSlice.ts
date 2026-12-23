@@ -1,7 +1,7 @@
 import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
 import { AppModeState, AppModeTransition } from '../../types/mode';
-import { ActiveSelection } from '../../types/selection';
+import type { ActiveSelection, SelectOptions } from '../../types/selection';
 import { ModalType, ModalStack } from '../../types/modal';
 import {
   writeMapElementsToClipboard,
@@ -30,7 +30,11 @@ export interface InteractionSlice {
   // Actions
   transitionToMode: (mode: AppModeTransition) => void;
   updateAppMode: (updates: Partial<AppModeState>) => void;
-  setSelection: (selection: ActiveSelection) => void;
+  /**
+   * `focusInspector: false` keeps the Inspector where it is even while `autoFocusInspector` is on: a
+   * right-click selects its row and opens a menu over the panel the row is in.
+   */
+  setSelection: (selection: ActiveSelection, options?: SelectOptions) => void;
   pushModal: (modal: ModalType) => void;
   popModal: () => ModalType | undefined;
   closeModal: (modal: ModalType) => void;
@@ -358,7 +362,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
       }));
     },
 
-    setSelection: (selection: ActiveSelection) => {
+    setSelection: (selection: ActiveSelection, { focusInspector = true }: SelectOptions = {}) => {
       set((state) => {
         const updates: Partial<AppState> = {
           selection,
@@ -376,7 +380,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.selectedAnnotationIds = [];
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (selection.ids.length > 0) {
+            if (selection.ids.length > 0 && focusInspector) {
               applyInspectorTabUpdates(state, updates);
             }
             if (state.elementCopyState) {
@@ -389,7 +393,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.selectedAnnotationIds = selection.ids;
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (selection.ids.length > 0) {
+            if (selection.ids.length > 0 && focusInspector) {
               applyInspectorTabUpdates(state, updates);
             }
             break;
@@ -403,7 +407,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             if (!customLayerId && selection.selectedObjectId) {
               updates.selection = { ...selection, selectedObjectId: null };
             }
-            if (selection.ids.length > 0) {
+            if (selection.ids.length > 0 && focusInspector) {
               applyInspectorTabUpdates(state, updates);
             }
             break;

@@ -3,6 +3,7 @@ import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
 import { AnnotationObject, AnnotationGroup } from '../../types/store';
 import type { AnnotationToolType } from '../../types/ui';
+import type { SelectOptions } from '../../types/selection';
 import { v4 as uuidv4 } from 'uuid';
 import {
   findHighestLevelParent,
@@ -52,7 +53,7 @@ export interface AnnotationSlice {
   reorderAnnotationObjects: (fromIndex: number, toIndex: number) => void;
   reorderRootAnnotations: (fromIndex: number, toIndex: number) => void;
   reorderGroupChildren: (groupId: string, fromIndex: number, toIndex: number) => void;
-  selectAnnotationObjects: (ids: string[], multi?: boolean) => void;
+  selectAnnotationObjects: (ids: string[], multi?: boolean, options?: SelectOptions) => void;
   clearAnnotationSelection: () => void;
   toggleAnnotationVisibility: (id: string) => void;
   toggleAnnotationGroupVisibility: (groupId: string) => void;
@@ -576,7 +577,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
     });
   },
 
-  selectAnnotationObjects: (ids: string[], multi = false) => {
+  selectAnnotationObjects: (ids: string[], multi = false, options?: SelectOptions) => {
     const state = get();
     const nextIds = multi
       ? (() => {
@@ -592,7 +593,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
         })()
       : ids;
 
-    state.setSelection(nextIds.length > 0 ? { type: 'annotations', ids: nextIds } : { type: 'none' });
+    state.setSelection(nextIds.length > 0 ? { type: 'annotations', ids: nextIds } : { type: 'none' }, options);
   },
 
   clearAnnotationSelection: () => {

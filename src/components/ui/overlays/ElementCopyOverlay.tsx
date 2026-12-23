@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { getActiveWaypointIds } from '../../../utils/treeUtils';
 import { FloatingActionBanner } from '../common/FloatingActionBanner';
 import { Check, X, Copy, Target } from 'lucide-react';
 import { useT } from '../../../hooks/useT';
@@ -19,7 +21,9 @@ export function ElementCopyOverlay() {
   // Determine current target node
   const targetId = elementCopyState?.previewNodeId || (selectedNodeIds.length === 1 ? selectedNodeIds[0] : null);
   const targetNode = targetId ? nodes[targetId] : null;
-  const targetIndex = targetNode ? rootNodeIds.indexOf(targetNode.id) : -1;
+  // Numbered as in the tree and the Inspector: along the route, inside groups too.
+  const routeWaypointIds = useMemo(() => getActiveWaypointIds(rootNodeIds, nodes), [rootNodeIds, nodes]);
+  const targetIndex = targetNode ? routeWaypointIds.indexOf(targetNode.id) : -1;
 
   const handleConfirmPaste = () => {
     if (targetNode && elementCopyState) {

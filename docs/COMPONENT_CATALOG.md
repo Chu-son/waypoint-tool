@@ -118,7 +118,7 @@
 - **`PluginSettingsSection`** (`ui/settings/PluginSettingsSection.tsx`): PluginsTab の区分（「追加したプラグイン」「同梱のプラグイン」。`PageSection` の `plain`）。見出しに有効数と「すべて有効にする / すべて無効にする」（`setPluginsEnabled`）、同梱の区分には `extraActions` で「既定に戻す」（`resetPreinstalledEnabled`、確認あり）を置く。
 - **`PluginCard`** (`ui/settings/PluginCard.tsx`): PluginsTab の 1 プラグイン分（有効化・並び替え・アイコン・インタプリタ上書き・SDK/依存状態）。上下ボタンは同じ区分の中だけで入れ替える（`movePluginSetting`）。同梱プラグイン（`isBuiltin`）には「Preinstalled」バッジを出す（初回検出時の有効/無効は manifest の `default_enabled`、省略時は無効。`utils/pluginRegistry.ts` の `initialEnabled` / `addSettingsForScannedPlugins`）。**`ManualLayerTools`** (`ui/properties/ManualLayerTools.tsx`): 手動ベクターレイヤーの描画ツール（選択ツールを含む）・塗りの値（`MapEditValueControls`）・描画オブジェクト一覧（行を押すと選択ツールに切り替えてその図形を選ぶ）。
 - **`useTreeItemSelection`** / **`useTreeReveal`**: ツリーのクリック・Shift 範囲選択、および選択要素までの自動展開・スクロール。
-- **`useResponsiveContainer`**: コンテナ幅に応じたレスポンシブ表示切り替え。
+- **`useResponsiveContainer`**: コンテナ幅に応じたレスポンシブ表示切り替え。`containerRef` はコールバック ref なので、モードに入ったときだけ描かれるツールバーも、描かれた時点から幅を測る。
 - **`useBasePose(domain, id)`** / **`useBasePoseTarget()`**: グループの基準位置（と保存済みか）、Inspector が対象にしているグループ。ウェイポイント・アノテーション・選択が変わったときだけ計算し直す（カーソル位置の更新のたびに子孫を走査しない）。`BasePoseSection` と `BasePoseMarkerLayer` が使う。
 - **`useSyncPluginInputs(id, inputs, saved)`**: プラグインの出力（ジェネレーター・アノテーショングループ）の保存済み入力 `interaction_data` を、開いたときと、保存値が変わったとき（一括移動・Undo/Redo）に入力欄（`pluginInteractionData`）へ読み込む。プラグインの入力ごとに丸ごと置き換える。プロパティ（`genParams`）は対象外なので、編集中の値は移動で戻らない。`GeneratorNodePanel` と `AnnotationGroupPanel` が使う。
 

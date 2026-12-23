@@ -154,6 +154,17 @@ export function computeStatusInteraction(
   const currentSelection = state.selection;
   if (currentSelection?.type === 'nodes' && currentSelection.ids.length > 0) {
     const count = currentSelection.ids.length;
+    // Picking the waypoint to paste onto selects it: the mode is still the copy, and Escape lets go of the pick.
+    if (modeState?.mode === 'element_paste') {
+      return {
+        modeBadgeText: t('mode.elementPaste', { field: modeState.field?.toUpperCase() || '' }),
+        modeIcon: 'copy',
+        modeVariant: 'anchor',
+        escActionLabel: t('mode.esc.deselect'),
+        escTier: 5,
+        hintText: t('mode.hint.elementPaste'),
+      };
+    }
     const node = count === 1 ? state.nodes?.[currentSelection.ids[0]] : undefined;
     return {
       modeBadgeText:
@@ -280,6 +291,17 @@ export function computeStatusInteraction(
       escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
       hintText: t('mode.hint.mapClip'),
+    };
+  }
+
+  if (modeState?.mode === 'measure') {
+    return {
+      modeBadgeText: t('mode.measure'),
+      modeIcon: 'region',
+      modeVariant: 'reference',
+      escActionLabel: t('mode.esc.backToSelect'),
+      escTier: 6,
+      hintText: t('mode.hint.measure'),
     };
   }
 

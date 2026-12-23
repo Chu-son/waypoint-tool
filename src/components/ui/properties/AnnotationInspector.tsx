@@ -23,6 +23,17 @@ import { AnnotationMultiInspector } from './AnnotationMultiInspector';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
 import { InspectorGroup } from './InspectorGroup';
 import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/translate';
+import type { AnnotationType } from '../../../types/store';
+
+/** The names of the shapes, as the annotation tools call them. */
+const TYPE_NAMES = {
+  point: 'mode.annotationTool.point',
+  oriented_point: 'mode.annotationTool.oriented_point',
+  line: 'mode.annotationTool.line',
+  rect: 'mode.annotationTool.rect',
+  circle: 'mode.annotationTool.circle',
+} as const satisfies Record<AnnotationType, MessageKey>;
 
 export function AnnotationInspector() {
   const t = useT();
@@ -100,7 +111,7 @@ export function AnnotationInspector() {
           {obj.type === 'circle' && <Circle className="size-icon-lg text-accent-reference" />}
           <div>
             <span className="text-label font-bold text-text-base block">{t('inspector.ann.title')}</span>
-            <span className="text-caption text-text-muted font-mono uppercase">{obj.type}</span>
+            <span className="text-caption text-text-muted">{t(TYPE_NAMES[obj.type])}</span>
           </div>
         </div>
         <Button

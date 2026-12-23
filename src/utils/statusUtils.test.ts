@@ -177,6 +177,28 @@ describe('statusUtils', () => {
       expect(res.escActionLabel).toBe('Cancel copy');
     });
 
+    it('Tier 5: still shows the copy while the waypoint to paste onto is picked, and Esc lets go of the pick', () => {
+      const state = createBaseState();
+      state.appMode = { mode: 'element_paste', field: 'x', value: 1.23, coordSystem: 'world', previewNodeId: 'n1' };
+      state.selection = { type: 'nodes', ids: ['n1'] };
+      state.nodes = { n1: { id: 'n1', type: 'manual', name: 'P1' } as WaypointNode };
+
+      const res = computeStatusInteraction(state);
+      expect(res.escTier).toBe(5);
+      expect(res.modeBadgeText).toBe('Copying Element (X)');
+      expect(res.escActionLabel).toBe('Deselect');
+    });
+
+    it('Tier 6: names the measure tool and that Esc returns to select', () => {
+      const state = createBaseState();
+      state.appMode = { mode: 'measure' };
+
+      const res = computeStatusInteraction(state);
+      expect(res.escTier).toBe(6);
+      expect(res.modeBadgeText).toBe('Measure Distance');
+      expect(res.escActionLabel).toBe('Back to Select');
+    });
+
     it('Tier 6: tells the user how to align the geo base map and that Esc returns to select', () => {
       const state = createBaseState();
       state.appMode = { mode: 'geo_map_align' };

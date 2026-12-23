@@ -274,6 +274,7 @@ export const ja = {
   'mode.elementPaste': '要素コピー中 ({field})',
   'mode.geoAlign': '背景地図の位置合わせ',
   'mode.mapClip': 'マップの使用領域を編集',
+  'mode.measure': '距離計測',
   'mode.select': '選択ツール',
   'mode.esc.close': '閉じる',
   'mode.esc.clearNumber': '数値をクリア',
@@ -299,6 +300,7 @@ export const ja = {
   'mode.hint.elementPaste': 'ノードをクリックして適用',
   'mode.hint.geoAlign': 'ドラッグで地図を移動 / Shift+ドラッグで原点まわりに回転',
   'mode.hint.mapClip': 'ドラッグで使用領域を描画 / Shift+ドラッグで領域を追加 / ハンドルで大きさを変更',
+  'mode.hint.measure': 'クリックで 2 点を指定 / Alt+クリックでオブジェクトに吸着',
   'mode.hint.select': 'クリックで選択 / Shift+ドラッグで矩形選択',
 
   // 共通部品
@@ -1238,7 +1240,7 @@ export const ja = {
   'tree.defaultGenerator': 'ジェネレーター',
   'tree.defaultAnnotation': 'アノテーション',
   'tree.menu.paste': '貼り付け',
-  'tree.menu.pasteAsGroup': 'グループで貼り付け',
+  'tree.menu.pasteAsGroup': 'グループとして貼り付け',
   'tree.menu.group': 'グループ化',
   'tree.menu.groupN': '選択項目をグループ化 ({count})',
   'tree.menu.ungroup': 'グループ解除',
@@ -2081,6 +2083,8 @@ export const ja = {
   'canvas.menu.noGroup': '(グループ未所属)',
   'canvas.preview.export': 'エクスポートのプレビューを生成中...',
   'canvas.preview.occupancy': '占有状態のプレビューを生成中...',
+  'canvas.preview.exportName': 'エクスポートのプレビュー',
+  'canvas.preview.occupancyName': '占有状態のプレビュー',
   'canvas.card.default': '既定',
   'canvas.card.count': '{count} 件',
   'canvas.card.moreItems': 'ほか {count} 件',

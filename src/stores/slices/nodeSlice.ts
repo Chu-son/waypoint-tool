@@ -1,6 +1,7 @@
 import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
 import { WaypointNode, InsertionTarget, WaypointSuppressionSet } from '../../types/store';
+import type { SelectOptions } from '../../types/selection';
 import { v4 as uuidv4 } from 'uuid';
 import { detachFromTree, insertIntoTree } from '../../utils/treeOps';
 import {
@@ -89,7 +90,7 @@ export type NodeSlice = {
   removeNodes: (ids: string[]) => void;
   reorderNodes: (fromIndex: number, toIndex: number) => void;
   reorderMultipleNodes: (movingIds: string[], targetId: string, position: 'before' | 'after') => void;
-  selectNodes: (ids: string[], multi?: boolean) => void;
+  selectNodes: (ids: string[], multi?: boolean, options?: SelectOptions) => void;
   selectAllNodes: () => void;
   deselectAllNodes: () => void;
   explodeGenerator: (id: string) => void;
@@ -660,7 +661,7 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
     }
   },
 
-  selectNodes: (ids: string[], multi = false) => {
+  selectNodes: (ids: string[], multi = false, options?: SelectOptions) => {
     const state = get();
     // グループが含まれる場合、その全子孫ノードIDを自動収集して展開（generatorは除外）
     const targetIds = expandSelectionWithDescendants(ids, state.nodes);
@@ -678,7 +679,7 @@ export const createNodeSlice: StateCreator<AppState, [], [], NodeSlice> = (set, 
         })()
       : targetIds;
 
-    state.setSelection(nextIds.length > 0 ? { type: 'nodes', ids: nextIds } : { type: 'none' });
+    state.setSelection(nextIds.length > 0 ? { type: 'nodes', ids: nextIds } : { type: 'none' }, options);
     if (nextIds.length > 0 && state.isAnnotationEditMode) {
       set({ isAnnotationEditMode: false });
     }

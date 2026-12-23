@@ -30,6 +30,9 @@ export default [
     steps: async (app) => {
       await app.openProject('basic');
       await app.selectInTree('充電ステーション');
+      // The cursor over the map, so that its coordinates and the distance from the last waypoint are shown.
+      await app.page.mouse.move(720, 450);
+      await app.idle();
     },
     clip: { x: 0, y: 870, width: 1440, height: 30 },
   },

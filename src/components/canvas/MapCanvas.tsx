@@ -16,6 +16,7 @@ import type { ClipHandle } from '../../utils/mapClip';
 import { useAppStore } from '../../stores/appStore';
 import { wholeGroupSelected } from '../../utils/waypointGroupTransform';
 import { useResolvedMapLayers } from '../../hooks/useResolvedMapLayers';
+import { useT } from '../../hooks/useT';
 import { v4 as uuidv4 } from 'uuid';
 import { AttributeCardOffset, ManualCustomLayer, EditObject, WaypointNode } from '../../types/store';
 import { GridLayer } from './layers/GridLayer';
@@ -66,9 +67,15 @@ import { useStableCallback } from '../../hooks/useStableCallback';
 import { quaternionToYaw } from '../../utils/transformUtils';
 import { CanvasContextMenu, CanvasContextMenuTarget } from './CanvasContextMenu';
 import { getFallbackGridColors } from './utils/canvasTheme';
-import { findNearestObjectCenter, hitTestPluginInputs, hitTestRectHandles, pluginInputCursor } from './utils/hitTest';
+import {
+  findNearestObjectCenter,
+  hitTestPluginInputs,
+  hitTestRectHandles,
+  pickRootWaypointIndex,
+  pluginInputCursor,
+} from './utils/hitTest';
 import { generatorInputEditTarget } from '../../stores/generatorInputEdit';
-import { interactionKeyOf } from '../../utils/pluginInputTransform';
+import { interactionKeyOf, isCoordinateInput } from '../../utils/pluginInputTransform';
 import { waypointCanvasSelectableTest, waypointDrawnTest } from '../../utils/waypointFlags';
 import { CANVAS_ACCENT_COLOR } from './canvasConstants';
 
@@ -1204,6 +1211,23 @@ function MapCanvasView() {
       const inputKey = currentInput?.name || currentInput?.id || 'start_point';
       const inputType = currentInput?.type || 'point';
 
+      // A waypoint input takes the waypoint clicked on, never coordinates; the other references (annotations,
+      // custom layers) are chosen in the Inspector only.
+      if (inputType === 'waypoint') {
+        const state = useAppStore.getState();
+        const index = pickRootWaypointIndex(
+          worldX,
+          worldY,
+          state.rootNodeIds,
+          state.nodes,
+          scale,
+          waypointDrawnTest(state),
+        );
+        if (index !== null) state.updatePluginInteractionData(inputKey, index);
+        return;
+      }
+      if (!isCoordinateInput({ type: inputType })) return;
+
       if (inputEdit.place({ ...currentInput, name: inputKey, type: inputType }, { x: worldX, y: worldY })) {
         interactionMode.current = 'plugin_input';
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -1791,10 +1815,11 @@ function MapCanvasView() {
   };
 
   // Stable while the preview is unchanged, so the memoized preview sprite is not re-rendered by each drag move.
+  const t = useT();
   const blendedPreviewLayer = useMemo(
     () => ({
       id: '__blended_preview__',
-      name: isExportPreview ? 'Export Preview' : 'Occupancy Highlight Preview',
+      name: t(isExportPreview ? 'canvas.preview.exportName' : 'canvas.preview.occupancyName'),
       visible: true,
       opacity: 1,
       image_base64: '',
@@ -1808,6 +1833,7 @@ function MapCanvasView() {
       height: previewTexture?.height ?? 0,
     }),
     [
+      t,
       isExportPreview,
       previewInfo,
       occupancySettings.defaultOccupiedThresh,
