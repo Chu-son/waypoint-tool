@@ -66,6 +66,8 @@ export function Modal({ isOpen, onClose, size = 'md', children, className, ...pr
           className,
         )}
         variant="overlay"
+        role="dialog"
+        aria-modal="true"
         {...props}
       >
         {children}

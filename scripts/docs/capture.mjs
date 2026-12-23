@@ -68,6 +68,25 @@ async function startVite() {
   return server;
 }
 
+/**
+ * The part of the page a shot keeps: everything ('full'), a fixed rectangle, or the box around the elements a
+ * function picks (one locator or several), widened by `pad` pixels and kept inside the viewport.
+ */
+async function clipRect(page, shot) {
+  const clip = shot.clip ?? 'full';
+  if (clip === 'full') return undefined;
+  if (typeof clip === 'object' && 'width' in clip) return clip;
+  const picked = clip(page);
+  const boxes = await Promise.all((Array.isArray(picked) ? picked : [picked]).map((l) => l.boundingBox()));
+  if (boxes.some((b) => !b)) throw new Error('An element to clip to is not on screen');
+  const pad = shot.pad ?? 8;
+  const left = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad);
+  const top = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad);
+  const right = Math.min(VIEWPORT.width, Math.max(...boxes.map((b) => b.x + b.width)) + pad);
+  const bottom = Math.min(VIEWPORT.height, Math.max(...boxes.map((b) => b.y + b.height)) + pad);
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 async function captureShot(browser, shot, persisted) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
@@ -94,12 +113,7 @@ async function captureShot(browser, shot, persisted) {
     const [chapter, name] = shot.id.split('/');
     const file = path.join(MANUAL_DIR, chapter, 'images', `${name}.png`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const clip = shot.clip ?? 'full';
-    if (clip === 'full') await page.screenshot({ path: file });
-    else {
-      const locator = typeof clip === 'string' ? page.locator(clip) : clip(page);
-      await locator.screenshot({ path: file });
-    }
+    await page.screenshot({ path: file, clip: await clipRect(page, shot) });
     if (errors.length > 0) throw new Error(`Page errors:\n${errors.join('\n')}`);
     return path.relative(ROOT, file);
   } finally {
