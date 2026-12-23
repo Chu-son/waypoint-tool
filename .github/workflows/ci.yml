@@ -4,19 +4,26 @@ on:
   pull_request:
   push:
     branches: [main, develop]
+  # release.yml からビルド前の検証として呼び出す。
+  workflow_call:
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # workflow_call で呼ばれたときは github.workflow が呼び出し元（Release）になるため、PR の CI とは別グループになる。
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # PR は新しい push で古い実行を打ち切る。main / develop / タグへの push は最後まで実行する。
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   frontend:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Typecheck
@@ -29,13 +36,20 @@ jobs:
         run: npm run test:coverage
 
   backend:
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows 固有の分岐（cfg!(windows)）もリリース前にコンパイル・テストする。
+        os: [ubuntu-22.04, windows-2022]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
+        shell: bash
         working-directory: src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Tauri system dependencies
+        if: runner.os == 'Linux'
         working-directory: .
         run: |
           sudo apt-get update
@@ -51,6 +65,7 @@ jobs:
         working-directory: .
         run: mkdir -p dist
       - name: Format
+        if: runner.os == 'Linux'
         run: cargo fmt --check
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
@@ -62,10 +77,10 @@ jobs:
   docs:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Generated parts are up to date
@@ -87,3 +102,19 @@ jobs:
           name: docs-shots-check
           path: docs-shots-check
           if-no-files-found: ignore
+
+  python-sdk:
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: python_sdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+      # NumPy / SciPy があるときだけ走る等価性テストも実行する。
+      - name: Install optional dependencies
+        run: python -m pip install numpy scipy
+      - name: Test
+        run: python -m unittest discover tests
