@@ -10,6 +10,19 @@ async function showOptions(app, name) {
   await app.idle();
 }
 
+/** Scrolls the settings page so that `locator` sits `above` pixels below the top of its scrolling area. */
+async function scrollSettingsTo(app, locator, above) {
+  await locator.evaluate((el, offset) => {
+    let box = el.parentElement;
+    while (box && !(box.scrollHeight > box.clientHeight && getComputedStyle(box).overflowY !== 'visible')) {
+      box = box.parentElement;
+    }
+    if (!box) return;
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - offset;
+  }, above);
+  await app.idle();
+}
+
 /** @type {import('./index.mjs').Shot[]} */
 export default [
   {
@@ -17,6 +30,25 @@ export default [
     steps: async (app) => {
       await app.openProject('attributes');
       await app.openSettings('オプションスキーマ');
+    },
+    clip: (page) => page.getByRole('dialog'),
+  },
+  {
+    // The through-tolerance option: two presets, and a default linked to a global field.
+    id: '06-attributes/schema-field',
+    steps: async (app) => {
+      await app.openProject('attributes');
+      await app.openSettings('オプションスキーマ');
+      await scrollSettingsTo(app, app.page.getByLabel('through_tolerance の型', { exact: true }), 250);
+    },
+    clip: (page) => page.getByRole('dialog'),
+  },
+  {
+    id: '06-attributes/schema-definitions',
+    steps: async (app) => {
+      await app.openProject('attributes');
+      await app.openSettings('オプションスキーマ');
+      await scrollSettingsTo(app, app.page.getByRole('heading', { name: '型定義', exact: true }), 0);
     },
     clip: (page) => page.getByRole('dialog'),
   },

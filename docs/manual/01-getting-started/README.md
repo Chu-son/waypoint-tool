@@ -51,4 +51,4 @@ GitHub の Releases から、使う OS のインストーラーを入手しま�
 - 画面の各部の名前と、パネルの並べ方: [画面構成とワークスペース](../02-workspace/README.md)
 - 速度や停止時間など、ウェイポイントに独自の値を持たせる: [ウェイポイントの属性](../06-attributes/README.md)
 - 経路を自動で作る: [ジェネレーター](../12-generators/README.md)
-- キー操作の一覧: [ショートカット一覧](../18-shortcuts/README.md)
+- キー操作の一覧: [キーボードショートカット](../18-shortcuts/README.md)

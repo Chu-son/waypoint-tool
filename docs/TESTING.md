@@ -78,7 +78,7 @@ it('Delete removes the selected waypoints', () => {
 | ストア | `stores/slices/` | 実ストアに対してアクションを実行し結果状態を検証 |
 | コンポーネント統合 | `components/` | 実ストア + ユーザー操作 + 境界スタブ。**最も価値が高い** |
 | E2E スモーク | アプリ全体 | （今後）Playwright + Mock backend |
-| マニュアルとの整合 | `src/docsManual.test.ts` | マニュアル（docs/manual）の生成部分が最新か、UI の名前・モードの節があるか、リンク・画像が切れていないか。ファイルは `import.meta.glob` で読む |
+| マニュアルとの整合 | `src/docsManual.test.ts` | マニュアル（docs/manual）の生成部分が最新か、UI の名前・モードの節があるか、表記のきまりと章へのリンクの文言、リンク・画像が切れていないか。ファイルは `import.meta.glob` で読む |
 
 - テストファイルは対象と同じディレクトリに `*.test.ts(x)` として置く。
 - テスト名は「何をすると、どうなるか」を振る舞いとして書く（例：`'undoes a drag in one step'`）。

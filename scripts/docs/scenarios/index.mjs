@@ -17,6 +17,7 @@
 
 import gettingStarted from './01-getting-started.mjs';
 import workspace from './02-workspace.mjs';
+import project from './03-project.mjs';
 import mapsLayers from './04-maps-layers.mjs';
 import waypoints from './05-waypoints.mjs';
 import attributes from './06-attributes.mjs';
@@ -34,7 +35,7 @@ import settingsReference from './17-settings-reference.mjs';
 
 /** @type {Shot[]} */
 export const shots = [
-  ...gettingStarted, ...workspace, ...mapsLayers, ...waypoints,
+  ...gettingStarted, ...workspace, ...project, ...mapsLayers, ...waypoints,
   ...attributes,
   ...annotations,
   ...customLayers,

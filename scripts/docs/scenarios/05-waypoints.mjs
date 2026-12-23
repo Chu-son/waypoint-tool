@@ -62,6 +62,32 @@ export default [
     clip: RIGHT_PANEL,
   },
   {
+    // Copying the X of WP-05 from the inspector, with WP-08 picked as the waypoint to paste it to.
+    id: '05-waypoints/element-copy',
+    steps: async (app) => {
+      await app.openProject('flat');
+      await app.selectInTree('WP-05');
+      await app.showPanel('インスペクター');
+      await app.page.getByText('X (m)', { exact: true }).first().click({ button: 'right' });
+      await app.page.getByRole('button', { name: /^ワールド座標の値でコピー/ }).click();
+      await app.selectInTree('WP-08');
+    },
+  },
+  {
+    id: '05-waypoints/paste-attributes',
+    steps: async (app) => {
+      await app.openProject('attributes');
+      await app.expand('外周ルート');
+      await app.selectInTree('WP-08');
+      await app.press('Control+Alt+c');
+      await app.selectInTree('WP-02');
+      await app.treeContextMenu('WP-02');
+      await app.page.getByRole('menuitem', { name: /^項目を選んで属性を貼り付け/ }).click();
+      await app.idle();
+    },
+    clip: (page) => page.getByRole('dialog'),
+  },
+  {
     id: '05-waypoints/attribute-cards',
     steps: async (app) => {
       await app.openProject('attributes');

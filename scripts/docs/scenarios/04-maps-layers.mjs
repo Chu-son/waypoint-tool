@@ -27,6 +27,16 @@ export default [
     clip: RIGHT_PANEL,
   },
   {
+    // The 別棟 layer group: its inspector moves every layer in it together.
+    id: '04-maps-layers/group-adjust',
+    steps: async (app) => {
+      await openLayers(app);
+      await app.selectInTree('別棟');
+      await app.showPanel('インスペクター');
+    },
+    clip: RIGHT_PANEL,
+  },
+  {
     id: '04-maps-layers/layer-menu',
     steps: async (app) => {
       await openLayers(app);

@@ -113,6 +113,59 @@ describe('docs/manual', () => {
     expect(chapters.filter((chapter) => !toc.includes(`](${chapter})`))).toEqual([]);
   });
 
+  /** 表記のきまり（目次の「表記のきまり」）に外れた書き方と、その見分け方。 */
+  const NOTATION: { rule: string; pattern: RegExp }[] = [
+    { rule: 'キーは `Ctrl` + `S` のように書く', pattern: /(?<![\w`])(Ctrl|Shift|Alt)\+/ },
+    {
+      rule: 'キーの名前は `Esc` のようにコードで書く',
+      pattern: /(?<![\w`])(Ctrl|Shift|Alt|Esc|Enter|Backspace|Delete|Tab|F2)(?![\w`])/,
+    },
+    { rule: '設定のタブは **設定 › 一般** のように書く', pattern: /→（設定の）/ },
+    {
+      rule: '注記は「> 」だけで書く（GitHub の [!NOTE] は使わない）',
+      pattern: /\[!(NOTE|TIP|WARNING|CAUTION|IMPORTANT)\]/,
+    },
+    { rule: '並べるときの区切りは半角の「 / 」', pattern: /／/ },
+    { rule: '「他の」ではなく「ほかの」と書く（画面の名前は除く）', pattern: /他の/ },
+  ];
+
+  /** 表記を確かめる本文。見出し、リンクの文言、太字（画面の名前）、インラインのコードを除く。 */
+  function notationText(markdown: string): string {
+    return prose(markdown)
+      .replace(/^#{1,6} .*$/gm, '')
+      .replace(/\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\*\*[^*]*\*\*/g, '')
+      .replace(/`[^`]*`/g, '');
+  }
+
+  it('writes keys, settings paths, notes and lists the same way in every chapter', () => {
+    const wrong = Object.entries(pages).flatMap(([file, markdown]) =>
+      notationText(markdown)
+        .split('\n')
+        .flatMap((line, i) =>
+          NOTATION.filter(({ pattern }) => pattern.test(line)).map(
+            ({ rule }) => `${file}:${i + 1}: ${rule}: ${line.trim()}`,
+          ),
+        ),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it('calls a chapter by its title when it links to the whole chapter', () => {
+    const titles = Object.fromEntries(
+      Object.entries(pages).map(([file, markdown]) => [file, /^# (.+)$/m.exec(markdown)?.[1] ?? '']),
+    );
+    const wrong = Object.entries(pages).flatMap(([file, markdown]) =>
+      [...prose(markdown).matchAll(/(?<!!)\[([^\]]+)\]\((\.\.\/\d\d-[^/)]+\/README\.md)\)/g)]
+        .filter(([, text, target]) => {
+          const title = titles[resolve(file, target)];
+          return text !== title && text !== title.replace(/（[^）]*）$/, '');
+        })
+        .map(([link, , target]) => `${file}: ${link} (title: ${titles[resolve(file, target)]})`),
+    );
+    expect(wrong).toEqual([]);
+  });
+
   /** マニュアルに名前が出てこなくてよい項目と、その理由。 */
   const UNDOCUMENTED: Partial<Record<MessageKey, string>> = {
     'menu.view.fitShortcut': 'メニューの項目名ではなく、「マップに合わせる」の横に出す操作の説明',

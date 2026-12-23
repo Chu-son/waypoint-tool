@@ -18,6 +18,18 @@ export default [
     clip: (page) => page.getByRole('dialog'),
   },
   {
+    id: '15-import-export/import-waypoints',
+    steps: async (app) => {
+      await app.openProject('basic');
+      await app.page.getByRole('button', { name: /^インポート\.\.\.（/ }).click();
+      await app.page.getByRole('dialog').getByRole('button', { name: /^ウェイポイント / }).click();
+      await app.queuePaths('/home/user/waypoint-projects/exported/route.yaml');
+      await app.page.getByRole('button', { name: '参照', exact: true }).click();
+      await app.idle();
+    },
+    clip: (page) => page.getByRole('dialog'),
+  },
+  {
     id: '15-import-export/import-project',
     steps: async (app) => {
       await app.openProject('basic');
