@@ -4,6 +4,13 @@
 //
 // Coordinates are in meters on docs/sample/map1 (a loop of corridors, origin [-130, -99]).
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const readJson = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+
 /** App paths of the fixture files: see DOCS_MOUNTS in src/api/docs/backend.ts. */
 export const MAPS_DIR = '/home/user/maps';
 export const PROJECTS_DIR = '/home/user/waypoint-projects/projects';
@@ -31,8 +38,18 @@ function mapSource(id, name, file) {
   return { id, name, fixture_map: `${MAPS_DIR}/${file}` };
 }
 
-function mapLayer(id, sourceId, name) {
-  return { id, sourceId, name, visible: true, opacity: 1, blend_mode: 'overwrite', clip: null, origin_override: null };
+function mapLayer(id, sourceId, name, overrides = {}) {
+  return {
+    id,
+    sourceId,
+    name,
+    visible: true,
+    opacity: 1,
+    blend_mode: 'overwrite',
+    clip: null,
+    origin_override: null,
+    ...overrides,
+  };
 }
 
 /** The loop route on map1: the project most screenshots start from. */
@@ -65,6 +82,73 @@ function basic() {
   };
 }
 
+/** The loop route over two maps: map1, and map2 placed east of it in a layer group. */
+function layers() {
+  const project = basic();
+  return {
+    ...project,
+    map_sources: [...project.map_sources, mapSource('map2-src', 'map2', 'map2/map2.yaml')],
+    map_layers: [
+      ...project.map_layers,
+      // map2's own origin overlaps map1; this instance stands east of it instead.
+      mapLayer('map2', 'map2-src', 'map2', { origin_override: [90, -99, 0] }),
+    ],
+    layer_root_ids: ['annex', 'map1'],
+    layer_groups: { annex: { id: 'annex', name: '別棟', visible: true, children_ids: ['map2'] } },
+  };
+}
+
+/** A suppression set's flags: every node in `nodes`, suppressed when listed. */
+function suppressedOf(nodes, ids) {
+  return Object.fromEntries(Object.keys(nodes).map((id) => [id, ids.includes(id)]));
+}
+
+/** The loop route with a detour left out (suppressed), a hidden point and two saved suppression sets. */
+function waypoints() {
+  const project = basic();
+  const nodes = structuredClone(project.nodes);
+  nodes['wp-06'].suppressed = true;
+  nodes['wp-07'].suppressed = true;
+  nodes['wp-10'].hidden = true;
+  return {
+    ...project,
+    nodes,
+    // A set decides for every node it lists; listing them all keeps it from asking to be updated.
+    waypoint_suppression_sets: [
+      { id: 'all', name: '全経路', suppressed: suppressedOf(nodes, []) },
+      { id: 'short', name: '東側を通らない', suppressed: suppressedOf(nodes, ['wp-06', 'wp-07']) },
+    ],
+    active_waypoint_suppression_set_id: 'short',
+  };
+}
+
+/** The loop route with the sample robot schema (docs/sample/option_schemas/mg_robot_v2) and attribute cards. */
+function attributes() {
+  const project = basic();
+  const nodes = structuredClone(project.nodes);
+  nodes['wp-01'].options = { on_reached_actions: [{ type: 'amcl_reset' }] };
+  nodes['wp-04'].options = { through_tolerance: 1.5 };
+  nodes['wp-08'].options = {
+    is_through_point: false,
+    on_reached_actions: [
+      {
+        type: 'service',
+        service: '/front_lidar/enable',
+        srv_module: 'std_srvs.srv',
+        srv_class: 'SetBool',
+        request: { data: true },
+      },
+    ],
+  };
+  nodes.charger.options = { is_through_point: false };
+  return {
+    ...project,
+    nodes,
+    options_schema: readJson('docs/sample/option_schemas/mg_robot_v2.schema.json'),
+    visible_attributes: ['index', 'options.is_through_point', 'options.on_reached_actions'],
+  };
+}
+
 export function fixtureProjects() {
-  return { basic: basic() };
+  return { basic: basic(), layers: layers(), waypoints: waypoints(), attributes: attributes() };
 }

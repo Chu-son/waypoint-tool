@@ -21,6 +21,13 @@ function backend(files: Record<string, string | Uint8Array>, pluginManifests: Re
   const api = new DocsBackendAPI({
     fetch: server.fetch,
     encodeGrayPng: async ({ width, height, pixels }) => `png:${width}x${height}:${[...pixels].join(',')}`,
+    // Test images are `gray:<width>x<height>:<g,g,...>` (opaque gray pixels).
+    decodeImage: async (url: string) => {
+      const [, size, values] = url.split(':');
+      const [width, height] = size.split('x').map(Number);
+      const data = new Uint8Array(values.split(',').flatMap((g) => [Number(g), Number(g), Number(g), 255]));
+      return { width, height, data };
+    },
     pluginManifests,
   });
   return { api, requested: server.requested };
@@ -97,6 +104,27 @@ describe('DocsBackendAPI', () => {
     await api.writeTextFile('/tmp/out.yaml', 'a: 1');
 
     await expect(api.readTextFile('/tmp/out.yaml')).resolves.toBe('a: 1');
+  });
+
+  it('blends the visible layers into the occupancy preview', async () => {
+    const { api } = backend({});
+    const layer = (id: string, image: string, z: number, visible = true) => ({
+      id,
+      image_base64: image,
+      info: { resolution: 1, origin: [0, 0, 0] },
+      blend_mode: 'overwrite',
+      z_index: z,
+      visible,
+    });
+
+    const preview = await api.blendMapPreview(
+      [layer('a', 'gray:2x1:0,255', 0), layer('b', 'gray:2x1:255,0', 1, false)],
+      1,
+      false,
+    );
+
+    expect(preview).toMatchObject({ width: 2, height: 1, resolution: 1, origin: [0, 0, 0] });
+    expect([...preview.cells]).toEqual([2, 1]);
   });
 
   it('lists the bundled plugins by folder name, in name order', async () => {

@@ -1,6 +1,7 @@
 import type { PluginInstance, PluginManifest } from '../../types/store';
-import type { MapLoadResult } from '../types';
+import type { BlendPreviewLayerInput, BlendPreviewResult, MapLoadResult } from '../types';
 import { MockBackendAPI } from '../backend/mock';
+import { blendLayers, classifyPixels, type RgbaImage } from './blend';
 import { decodePgm, parseRosMapYaml, type GrayImage } from './mapFiles';
 
 /**
@@ -27,6 +28,8 @@ export type DocsBackendDeps = {
   fetch: (url: string) => Promise<Response>;
   /** A grayscale image as a `data:image/png;base64,...` URL. */
   encodeGrayPng: (image: GrayImage) => Promise<string>;
+  /** The pixels of an image given as a data URL. */
+  decodeImage: (dataUrl: string) => Promise<RgbaImage>;
   /** The bundled plugins' manifests, by folder name. */
   pluginManifests: Record<string, PluginManifest>;
 };
@@ -58,8 +61,24 @@ const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg
  * (running plugins, writing files, exporting) behaves as the plain browser mock.
  */
 export class DocsBackendAPI extends MockBackendAPI {
+  /** Classified layer images by their data URL: the preview is redrawn often, the images rarely change. */
+  private classified = new Map<string, Promise<{ width: number; height: number; cells: Uint8Array }>>();
+
   constructor(private readonly deps: DocsBackendDeps) {
     super();
+  }
+
+  private classify(dataUrl: string) {
+    let entry = this.classified.get(dataUrl);
+    if (!entry) {
+      entry = this.deps.decodeImage(dataUrl).then((image) => ({
+        width: image.width,
+        height: image.height,
+        cells: classifyPixels(image),
+      }));
+      this.classified.set(dataUrl, entry);
+    }
+    return entry;
   }
 
   private async fetchFile(path: string): Promise<Response> {
@@ -120,6 +139,33 @@ export class DocsBackendAPI extends MockBackendAPI {
       );
     }
     return project;
+  }
+
+  async blendMapPreview(
+    layers: BlendPreviewLayerInput[],
+    _requestId: number,
+    _useCache: boolean,
+  ): Promise<BlendPreviewResult> {
+    const visible = layers.filter((l) => l.visible && l.image_base64);
+    const inputs = await Promise.all(
+      visible.map(async (layer) => {
+        const image = await this.classify(layer.image_base64!);
+        const origin = layer.info?.origin ?? [0, 0, 0];
+        return {
+          ...image,
+          resolution: Number(layer.info?.resolution) || 0.05,
+          origin: [Number(origin[0]) || 0, Number(origin[1]) || 0, Number(origin[2]) || 0] as [number, number, number],
+          blend_mode: layer.blend_mode,
+          z_index: layer.z_index,
+          clip: layer.clip,
+        };
+      }),
+    );
+    return blendLayers(inputs);
+  }
+
+  async clearBlendCache(): Promise<void> {
+    this.classified.clear();
   }
 
   /** Only JSON schemas: JSON is YAML, and the fixtures need nothing else. */

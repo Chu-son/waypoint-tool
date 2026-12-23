@@ -26,6 +26,19 @@ async function encodeGrayPng({ width, height, pixels }: GrayImage): Promise<stri
   return canvas.toDataURL('image/png');
 }
 
+async function decodeImage(dataUrl: string) {
+  const image = new Image();
+  image.src = dataUrl;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('No 2D canvas to decode the layer image');
+  ctx.drawImage(image, 0, 0);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
 function bundledPluginManifests(): Record<string, PluginManifest> {
   const files = import.meta.glob<PluginManifest>('/python_sdk/*/manifest.json', { eager: true, import: 'default' });
   return Object.fromEntries(
@@ -37,6 +50,7 @@ export function createDocsBackend(): DocsBackendAPI {
   return new DocsBackendAPI({
     fetch: (url) => window.fetch(url),
     encodeGrayPng,
+    decodeImage,
     pluginManifests: bundledPluginManifests(),
   });
 }

@@ -71,6 +71,12 @@ export function appSteps(page) {
         .locator(':scope > div')
         .first(),
 
+    /** Opens a group or generator in a tree. */
+    async expand(name) {
+      await page.getByRole('button', { name: `${name} を展開` }).click();
+      await app.idle();
+    },
+
     /** Clicks a tree row (with modifiers: ['Shift'] / ['Control']). */
     async selectInTree(name, modifiers = []) {
       await app.treeItem(name).click({ modifiers });
@@ -80,6 +86,16 @@ export function appSteps(page) {
     /** Opens a tree row's context menu. */
     async treeContextMenu(name) {
       await app.treeItem(name).click({ button: 'right' });
+      await app.idle();
+    },
+
+    /** Zooms the canvas in (`steps` > 0) or out around a screen point, one wheel notch per step. */
+    async zoom(x, y, steps) {
+      await page.mouse.move(x, y);
+      for (let i = 0; i < Math.abs(steps); i++) {
+        await page.mouse.wheel(0, steps > 0 ? -100 : 100);
+        await page.waitForTimeout(50);
+      }
       await app.idle();
     },
 

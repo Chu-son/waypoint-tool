@@ -17,6 +17,8 @@
 
 import gettingStarted from './01-getting-started.mjs';
 import workspace from './02-workspace.mjs';
+import mapsLayers from './04-maps-layers.mjs';
+import waypoints from './05-waypoints.mjs';
 
 /** @type {Shot[]} */
-export const shots = [...gettingStarted, ...workspace];
+export const shots = [...gettingStarted, ...workspace, ...mapsLayers, ...waypoints];
