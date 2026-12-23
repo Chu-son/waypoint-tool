@@ -70,6 +70,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 - 各モジュールの末尾にある `#[cfg(test)]` ブロックに記述。
+- 外部プログラム（Python・wasmtime 等）は `std::process::Command::new` ではなく `crate::process::command` で起動する。Windows のリリースビルドは GUI アプリとして動くため、そのまま起動すると子プロセスごとに黒いコンソール画面が開く。`src-tauri/clippy.toml` で `Command::new` を禁止しているので、直接使うと clippy が失敗する。
 
 ### Python SDK
 ```bash

@@ -227,7 +227,7 @@ pub fn get_python_environments() -> Vec<String> {
         let which_cmd = if cfg!(windows) { "where" } else { "which" };
         let args = if cfg!(windows) { vec![cmd] } else { vec!["-a", cmd] };
 
-        if let Ok(output) = std::process::Command::new(which_cmd).args(&args).output() {
+        if let Ok(output) = crate::process::command(which_cmd).args(&args).output() {
             if output.status.success() {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 for line in stdout.lines() {

@@ -1,5 +1,6 @@
+use crate::process::command;
 use std::io::Write;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 pub fn run_wasm_plugin(wasm_path: &str, context_json: &str) -> Result<serde_json::Value, String> {
     // 【WebAssembly 実行アーキテクチャの背景】
@@ -8,7 +9,7 @@ pub fn run_wasm_plugin(wasm_path: &str, context_json: &str) -> Result<serde_json
     // Tauri/Rust 内部で Wasm ランタイム（wasmtime クレートなど）を直接組み込むことも可能ですが、
     // クロスコンパイルのビルド肥大化・依存関係の複雑化を避けるため、あえて CLI コマンドを spawn() する
     // 軽量なプロセス分離アーキテクチャを採用しました。入力は stdin から流し込みます。
-    let mut child = Command::new("wasmtime")
+    let mut child = command("wasmtime")
         .arg(wasm_path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
