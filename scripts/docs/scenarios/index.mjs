@@ -20,6 +20,13 @@ import workspace from './02-workspace.mjs';
 import mapsLayers from './04-maps-layers.mjs';
 import waypoints from './05-waypoints.mjs';
 import attributes from './06-attributes.mjs';
+import annotations from './07-annotations.mjs';
+import customLayers from './08-custom-layers.mjs';
 
 /** @type {Shot[]} */
-export const shots = [...gettingStarted, ...workspace, ...mapsLayers, ...waypoints, ...attributes];
+export const shots = [
+  ...gettingStarted, ...workspace, ...mapsLayers, ...waypoints,
+  ...attributes,
+  ...annotations,
+  ...customLayers,
+];

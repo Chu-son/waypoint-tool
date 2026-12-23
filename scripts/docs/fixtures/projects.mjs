@@ -149,6 +149,74 @@ function attributes() {
   };
 }
 
+/** The loop route with one annotation of each shape (two of them in a group) and a hand-drawn layer on map1. */
+function annotations() {
+  const project = basic();
+  const shape = (id, name, type, color, fields, groupId) => ({
+    id,
+    name,
+    type,
+    visible: true,
+    labelVisible: true,
+    color,
+    ...(groupId ? { group_id: groupId } : {}),
+    options: {},
+    ...fields,
+  });
+  const annotationObjects = [
+    shape('keep-out', '進入禁止エリア', 'rect', '#EF4444', { cx: -15, cy: 110, width: 20, height: 25, angle: 0.2 }, 'safety'),
+    shape('wall', '仮想壁', 'line', '#F59E0B', { x1: -93, y1: 20, x2: -77, y2: 20, showLength: true }, 'safety'),
+    shape('charge-area', '充電エリア', 'circle', '#22C55E', { cx: -85, cy: -25, radius: 5 }),
+    shape('dock', '荷受け地点', 'oriented_point', '#3B82F6', { x: -40, y: 60, yaw: -Math.PI / 2 }),
+    shape('extinguisher', '消火器', 'point', '#A855F7', { x: -60, y: -44 }),
+  ];
+  const closure = {
+    id: 'closure',
+    name: '一時通行止め',
+    type: 'manual',
+    visible: true,
+    opacity: 1,
+    blend_mode: 'overwrite',
+    editObjects: [
+      { id: 'closure-rect', type: 'rect', fillValue: 0, cx: -14, cy: 40, width: 12, height: 1.5, angle: 0 },
+      { id: 'closure-circle', type: 'circle', fillValue: 0, cx: -63, cy: -50, radius: 1.5 },
+      {
+        id: 'closure-line',
+        type: 'polyline',
+        fillValue: 0,
+        lineWidth: 0.5,
+        points: [
+          { x: -91, y: 40 },
+          { x: -85, y: 44 },
+          { x: -79, y: 40 },
+        ],
+      },
+    ],
+  };
+  return {
+    ...project,
+    annotation_objects: annotationObjects,
+    annotation_groups: {
+      safety: {
+        id: 'safety',
+        name: '安全設備',
+        type: 'manual_group',
+        visible: true,
+        children_ids: ['keep-out', 'wall'],
+      },
+    },
+    root_annotation_ids: ['safety', 'charge-area', 'dock', 'extinguisher'],
+    custom_layers: [closure],
+    layer_root_ids: ['closure', 'map1'],
+  };
+}
+
 export function fixtureProjects() {
-  return { basic: basic(), layers: layers(), waypoints: waypoints(), attributes: attributes() };
+  return {
+    basic: basic(),
+    layers: layers(),
+    waypoints: waypoints(),
+    attributes: attributes(),
+    annotations: annotations(),
+  };
 }
