@@ -275,6 +275,52 @@ function styles() {
   };
 }
 
+/** The attributes project with an export region, the sample robot template and a profile that uses both. */
+function exporting() {
+  const template = {
+    id: 'mg-robot',
+    name: 'mg_robot v2',
+    extension: 'yaml',
+    suffix: '',
+    engine: 'jinja',
+    scope: 'local',
+    content: fs.readFileSync(path.join(ROOT, 'docs/sample/option_schemas/mg_robot_v2.yaml.j2'), 'utf8'),
+  };
+  return {
+    ...attributes(),
+    export_regions: [{ id: 'main', name: '本館', rect: { x: -100, y: -65, width: 100, height: 140 }, visible: true }],
+    export_templates: [template],
+    export_profiles: [
+      {
+        id: 'robot',
+        name: 'ロボットへの配布',
+        outputRootDir: '/home/user/waypoint-projects/out',
+        conflictResolution: 'backup_file',
+        items: [
+          {
+            id: 'route',
+            type: 'waypoint_template',
+            sourceId: template.id,
+            relativePathPattern: '{{YYYYMMDD}}/waypoints',
+            extensionMode: 'format',
+            enabled: true,
+          },
+          {
+            id: 'map',
+            type: 'map_region',
+            sourceId: 'main',
+            relativePathPattern: '{{YYYYMMDD}}/{{name}}',
+            extensionMode: 'format',
+            mapFormat: 'ros_standard',
+            enabled: true,
+          },
+        ],
+      },
+    ],
+    active_export_profile_id: 'robot',
+  };
+}
+
 export function fixtureProjects() {
   return {
     basic: basic(),
@@ -285,5 +331,6 @@ export function fixtureProjects() {
     annotations: annotations(),
     routing: routing(),
     styles: styles(),
+    exporting: exporting(),
   };
 }

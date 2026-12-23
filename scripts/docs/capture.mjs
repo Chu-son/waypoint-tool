@@ -92,6 +92,9 @@ async function clipRect(page, shot) {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
+/** The time every shot is taken at. */
+const SHOT_TIME = new Date('2026-04-01T10:00:00+09:00');
+
 async function captureShot(browser, shot, persisted) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
@@ -104,6 +107,8 @@ async function captureShot(browser, shot, persisted) {
     localStorage.setItem('waypoint-tool-storage', value);
   }, JSON.stringify(persisted));
   const page = await context.newPage();
+  // Dates on screen (export file names, "last opened") stay the same from run to run; timers still run.
+  await page.clock.setFixedTime(SHOT_TIME);
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
