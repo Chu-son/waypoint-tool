@@ -25,6 +25,9 @@ import customLayers from './08-custom-layers.mjs';
 import footprintRouting from './09-footprint-routing.mjs';
 import measure from './10-measure.mjs';
 import conditionalStyles from './11-conditional-styles.mjs';
+import generators from './12-generators.mjs';
+import pipelines from './13-pipelines.mjs';
+import pluginManagement from './14-plugin-management.mjs';
 
 /** @type {Shot[]} */
 export const shots = [
@@ -35,4 +38,7 @@ export const shots = [
   ...footprintRouting,
   ...measure,
   ...conditionalStyles,
+  ...generators,
+  ...pipelines,
+  ...pluginManagement,
 ];

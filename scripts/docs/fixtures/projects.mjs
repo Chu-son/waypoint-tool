@@ -82,6 +82,13 @@ function basic() {
   };
 }
 
+/** The loop route with its waypoints at the top of the tree, where plugins' waypoint inputs can pick them. */
+function flat() {
+  const project = basic();
+  const { loop: group, ...nodes } = project.nodes;
+  return { ...project, root_node_ids: [...group.children_ids, 'charger'], nodes };
+}
+
 /** The loop route over two maps: map1, and map2 placed east of it in a layer group. */
 function layers() {
   const project = basic();
@@ -271,6 +278,7 @@ function styles() {
 export function fixtureProjects() {
   return {
     basic: basic(),
+    flat: flat(),
     layers: layers(),
     waypoints: waypoints(),
     attributes: attributes(),
