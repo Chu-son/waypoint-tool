@@ -33,6 +33,7 @@ export type ProjectImportCategoryId =
   | 'exportFormat'
   | 'robotFootprint'
   | 'pathSettings'
+  | 'pluginParams'
   | 'conditionalStyles'
   | 'mapDisplay'
   | 'geoMap'
@@ -82,6 +83,7 @@ export const PROJECT_IMPORT_CATEGORIES: readonly ProjectImportCategory[] = [
       'sync_path_width_with_footprint',
     ],
   },
+  { id: 'pluginParams', kind: 'settings', mode: 'value', keys: ['plugin_param_presets'] },
   {
     id: 'conditionalStyles',
     kind: 'settings',
@@ -124,6 +126,8 @@ export function countIncoming(id: ProjectImportCategoryId, data: StrictProjectDa
       return data.export_templates.length + data.export_template_snapshots.length;
     case 'exportProfiles':
       return data.export_profiles.length;
+    case 'pluginParams':
+      return Object.keys(data.plugin_param_presets).length;
     case 'waypoints':
       return Object.keys(data.nodes).length;
     case 'maps':

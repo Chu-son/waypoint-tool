@@ -3,6 +3,7 @@ import type { AppState } from '../appStore';
 import { t } from '../../utils/i18n/translate';
 import {
   PluginInstance,
+  PluginParamPreset,
   PluginSetting,
   PluginCustomLayer,
   AnnotationGroup,
@@ -38,6 +39,7 @@ import {
   captureSourceSnapshot,
   flattenSourceSnapshot,
 } from '../../utils/pluginResult';
+import { deepEqual } from '../../utils/optionValues';
 import { v4 as uuidv4 } from 'uuid';
 
 export type PluginPlacement = { type: 'replace_ids'; ids: string[] } | { type: 'use_insertion_target' };
@@ -67,6 +69,11 @@ const MAX_GENERATOR_INPUT_EDITS = 100;
 export type PluginSlice = {
   plugins: Record<string, PluginInstance>;
   pluginSettings: PluginSetting[];
+  /**
+   * Inspector values remembered per plugin id, saved in the project (`plugin_param_presets`). A plugin
+   * with an entry starts the inspector with them, and its "remember" checkbox is on. Not undone.
+   */
+  pluginParamPresets: Record<string, PluginParamPreset>;
   activePluginId: string | null;
   pluginInteractionData: Record<string, any>;
   pluginActiveProperties: Record<string, any>;
@@ -84,6 +91,10 @@ export type PluginSlice = {
   setPlugins: (plugins: Record<string, PluginInstance>) => void;
   setPluginSettings: (settings: PluginSetting[]) => void;
   updatePluginSetting: (id: string, updates: Partial<PluginSetting>) => void;
+  /** Remembers `preset` for the plugin; leaves the project unchanged when it is what is remembered already. */
+  savePluginParamPreset: (pluginId: string, preset: PluginParamPreset) => void;
+  /** Forgets the plugin's values: its next use starts with the manifest's defaults. */
+  clearPluginParamPreset: (pluginId: string) => void;
   setActivePlugin: (pluginId: string | null) => void;
   updatePluginInteractionData: (inputId: string, data: any) => void;
   clearPluginInteractionData: () => void;
@@ -141,6 +152,7 @@ function stepGeneratorInputEdit(
 export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (set, get) => ({
   plugins: {},
   pluginSettings: [],
+  pluginParamPresets: {},
   activePluginId: null,
   pluginInteractionData: {},
   pluginActiveProperties: {},
@@ -187,6 +199,19 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
         pluginSettings: [...list, newSetting],
         isDirty: true,
       };
+    }),
+
+  savePluginParamPreset: (pluginId, preset) =>
+    set((state) => {
+      if (deepEqual(state.pluginParamPresets[pluginId], preset)) return {};
+      return { pluginParamPresets: { ...state.pluginParamPresets, [pluginId]: preset }, isDirty: true };
+    }),
+
+  clearPluginParamPreset: (pluginId) =>
+    set((state) => {
+      if (!(pluginId in state.pluginParamPresets)) return {};
+      const { [pluginId]: _removed, ...rest } = state.pluginParamPresets;
+      return { pluginParamPresets: rest, isDirty: true };
     }),
 
   setActivePlugin: (pluginId) =>

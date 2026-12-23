@@ -265,6 +265,7 @@ describe('projectMigration', () => {
       'default_map_opacity',
       'active_path_calculator_plugin_id',
       'path_calculator_params',
+      'plugin_param_presets',
       'auto_recalculate_path',
       'path_color',
       'path_width',
@@ -302,6 +303,7 @@ describe('projectMigration', () => {
     expect(normalized.default_map_opacity).toBe(DEFAULT_MAP_OPACITY);
     expect(normalized.active_path_calculator_plugin_id).toBeNull();
     expect(normalized.path_calculator_params).toEqual({});
+    expect(normalized.plugin_param_presets).toEqual({});
     expect(normalized.auto_recalculate_path).toBe(true);
     expect(normalized.path_width).toBe(0.1);
     expect(normalized.path_opacity).toBe(0.7);

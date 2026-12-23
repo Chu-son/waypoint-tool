@@ -1,5 +1,5 @@
 import type { Transform } from './geometry';
-import type { OptionDef, WaypointOptions } from './options';
+import type { OptionDef, OptionValue, WaypointOptions } from './options';
 import type { AnnotationType } from './annotation';
 import type { PipelineRecipeDef, PluginDependencyDef, PythonDependencyDef } from './pipeline';
 
@@ -62,6 +62,14 @@ export type PluginInstance = {
   is_builtin: boolean;
   sdk_version?: string;
 };
+
+/**
+ * Inspector values remembered for one plugin in the project, so the next use starts with them instead of
+ * the manifest's defaults. Only `properties`: the canvas inputs (points, rectangles) belong to one use.
+ */
+export interface PluginParamPreset {
+  properties: Record<string, OptionValue>;
+}
 
 export interface PluginSetting {
   id: string;
