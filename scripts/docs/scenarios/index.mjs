@@ -30,6 +30,7 @@ import pipelines from './13-pipelines.mjs';
 import pluginManagement from './14-plugin-management.mjs';
 import importExport from './15-import-export.mjs';
 import customUi from './16-custom-ui.mjs';
+import settingsReference from './17-settings-reference.mjs';
 
 /** @type {Shot[]} */
 export const shots = [
@@ -45,4 +46,5 @@ export const shots = [
   ...pluginManagement,
   ...importExport,
   ...customUi,
+  ...settingsReference,
 ];
