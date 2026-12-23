@@ -211,6 +211,63 @@ function annotations() {
   };
 }
 
+/** The loop route with a box-shaped robot whose width the path follows. */
+function routing() {
+  return {
+    ...basic(),
+    robot_footprint: { type: 'rectangular', length: 1.2, width: 0.8, offset_x: 0, offset_y: 0 },
+    sync_path_width_with_footprint: true,
+  };
+}
+
+const rule = (id, property, operator, value) => ({ id, type: 'rule', property, operator, value });
+const all = (id, children) => ({ id, type: 'group', logicalOperator: 'and', children });
+
+/** The attributes project with conditional styles keyed on its options. */
+function styles() {
+  return {
+    ...attributes(),
+    conditional_styles_enabled: true,
+    conditional_styles: [
+      {
+        id: 'stop-points',
+        name: '停止する点',
+        targetElement: 'waypoint',
+        enabled: true,
+        stopIfMatched: false,
+        condition: all('stop-cond', [rule('stop-rule', 'options.is_through_point', 'equals', false)]),
+        style: { waypoint: { color: '#EF4444', fillColor: '#EF4444', shape: 'square', scale: 1.6 } },
+      },
+      {
+        id: 'relocalize',
+        name: '自己位置を合わせ直す点',
+        targetElement: 'waypoint',
+        enabled: true,
+        stopIfMatched: false,
+        condition: all('reloc-cond', [
+          {
+            id: 'reloc-actions',
+            type: 'collection',
+            property: 'options.on_reached_actions',
+            quantifier: 'any',
+            condition: all('reloc-item', [rule('reloc-type', 'type', 'equals', 'amcl_reset')]),
+          },
+        ]),
+        style: { waypoint: { color: '#22C55E', fillColor: '#22C55E', shape: 'star', scale: 1.8 } },
+      },
+      {
+        id: 'loose',
+        name: '通過判定を小さくした区間',
+        targetElement: 'path',
+        enabled: true,
+        stopIfMatched: false,
+        condition: all('loose-cond', [rule('loose-rule', 'options.through_tolerance', 'less_than', 2)]),
+        style: { path: { color: '#F59E0B', dashPattern: 'dashed', direction: 'outgoing' } },
+      },
+    ],
+  };
+}
+
 export function fixtureProjects() {
   return {
     basic: basic(),
@@ -218,5 +275,7 @@ export function fixtureProjects() {
     waypoints: waypoints(),
     attributes: attributes(),
     annotations: annotations(),
+    routing: routing(),
+    styles: styles(),
   };
 }

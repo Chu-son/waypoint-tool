@@ -22,6 +22,9 @@ import waypoints from './05-waypoints.mjs';
 import attributes from './06-attributes.mjs';
 import annotations from './07-annotations.mjs';
 import customLayers from './08-custom-layers.mjs';
+import footprintRouting from './09-footprint-routing.mjs';
+import measure from './10-measure.mjs';
+import conditionalStyles from './11-conditional-styles.mjs';
 
 /** @type {Shot[]} */
 export const shots = [
@@ -29,4 +32,7 @@ export const shots = [
   ...attributes,
   ...annotations,
   ...customLayers,
+  ...footprintRouting,
+  ...measure,
+  ...conditionalStyles,
 ];
