@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Trash2, ChevronUp, ChevronDown, SlidersHorizontal, Copy } from 'lucide-react';
 import { Button } from '../common/Button';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 
 export function CardFrame({
   visible = true,
@@ -22,8 +23,8 @@ export function CardFrame({
       onClick={onClick}
       onContextMenu={onContextMenu}
       className={cn(
-        'bg-surface-panel/40 backdrop-blur-sm border rounded-lg p-3 shadow-subtle hover:border-border-base/60 transition-all group overflow-hidden relative cursor-pointer',
-        isActive ? 'border-primary-base/80 bg-primary-base/5 ring-1 ring-primary-base/30' : 'border-border-base/30',
+        'bg-surface-group border border-border-group rounded-group p-3 shadow-group hover:border-border-strong transition-all group overflow-hidden relative cursor-pointer',
+        isActive ? 'border-primary-base/80 bg-primary-base/5 ring-1 ring-primary-base/30' : 'border-border-group',
         className,
       )}
     >
@@ -83,6 +84,7 @@ export function LayerCardShell({
   duplicateTooltip = 'Duplicate',
   children,
 }: LayerCardShellProps) {
+  const t = useT();
   const hasReorder = !!onMoveUp && !!onMoveDown;
 
   return (
@@ -94,28 +96,28 @@ export function LayerCardShell({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-5 w-5 text-text-muted hover:text-text-base hover:bg-surface-hover/50 disabled:opacity-30 p-0"
+                className="h-5 w-5 text-text-muted hover:text-text-base hover:bg-surface-hover disabled:opacity-30 p-0"
                 onClick={(e) => {
                   e.stopPropagation();
                   onMoveUp?.();
                 }}
                 disabled={isFirst}
-                title="Move Up"
+                title={t('common.moveUp')}
               >
-                <ChevronUp size={13} />
+                <ChevronUp className="size-icon-sm" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-5 w-5 text-text-muted hover:text-text-base hover:bg-surface-hover/50 disabled:opacity-30 p-0"
+                className="h-5 w-5 text-text-muted hover:text-text-base hover:bg-surface-hover disabled:opacity-30 p-0"
                 onClick={(e) => {
                   e.stopPropagation();
                   onMoveDown?.();
                 }}
                 disabled={isLast}
-                title="Move Down"
+                title={t('common.moveDown')}
               >
-                <ChevronDown size={13} />
+                <ChevronDown className="size-icon-sm" />
               </Button>
             </div>
           )}
@@ -143,7 +145,7 @@ export function LayerCardShell({
               }}
               title={duplicateTooltip}
             >
-              <Copy size={14} />
+              <Copy className="size-icon-sm" />
             </Button>
           )}
 
@@ -161,20 +163,20 @@ export function LayerCardShell({
             title={settingsTooltip}
             aria-expanded={showSettings}
           >
-            <SlidersHorizontal size={14} />
+            <SlidersHorizontal className="size-icon-sm" />
           </Button>
 
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-text-muted hover:text-primary-base hover:bg-primary-base/10"
+            className="h-7 w-7 text-text-muted hover:text-primary-text hover:bg-primary-base/10"
             onClick={(e) => {
               e.stopPropagation();
               onToggleVisible();
             }}
-            title="Toggle Visibility"
+            title={t('layers.card.toggleVisibility')}
           >
-            {visible ? <Eye size={15} /> : <EyeOff size={15} />}
+            {visible ? <Eye className="size-icon-md" /> : <EyeOff className="size-icon-md" />}
           </Button>
 
           <Button
@@ -187,7 +189,7 @@ export function LayerCardShell({
             }}
             title={removeTooltip}
           >
-            <Trash2 size={15} />
+            <Trash2 className="size-icon-md" />
           </Button>
         </div>
       </div>
@@ -195,7 +197,7 @@ export function LayerCardShell({
       {showSettings && children && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="relative z-10 mt-2.5 pt-2.5 border-t border-border-base/40 space-y-3 bg-surface-base/40 p-2.5 rounded-xl animate-in fade-in slide-in-from-top-1 duration-150"
+          className="relative z-10 mt-2.5 pt-2.5 border-t border-border-base space-y-3 bg-surface-group-head p-2.5 rounded-control animate-in fade-in slide-in-from-top-1 duration-150"
         >
           {children}
         </div>

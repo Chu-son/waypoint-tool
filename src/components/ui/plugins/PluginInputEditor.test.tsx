@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PluginInputEditor } from './PluginInputEditor';
 import { useAppStore } from '../../../stores/appStore';
+import { renderWithStore } from '../../../test/render';
 
 describe('PluginInputEditor', () => {
   const mockOnUpdate = vi.fn();
@@ -288,7 +289,7 @@ describe('PluginInputEditor', () => {
       expect(screen.getByText('Obstacle Layer')).toBeInTheDocument();
 
       // Test remove
-      const removeBtn = screen.getByTitle('削除');
+      const removeBtn = screen.getByTitle('Delete');
       fireEvent.click(removeBtn);
       expect(mockOnUpdate).toHaveBeenCalledWith([]);
 
@@ -300,5 +301,13 @@ describe('PluginInputEditor', () => {
       fireEvent.click(addBtn);
       expect(mockOnUpdate).toHaveBeenCalledWith([mockLayers[0], mockLayers[1]]);
     });
+  });
+
+  it('shows the active-step hint in Japanese when the language is Japanese', () => {
+    renderWithStore(
+      <PluginInputEditor {...baseProps} input={pointInput} interactionData={null} mode="creation" isActive />,
+      { language: 'ja' },
+    );
+    expect(screen.getByText('▶ マップをクリックして配置')).toBeInTheDocument();
   });
 });

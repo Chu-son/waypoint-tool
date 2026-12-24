@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Input } from './Input';
+import type { EditBoundary } from './useEditSession';
 
-export interface NumericInputProps {
+export interface NumericInputProps extends EditBoundary {
   id?: string;
-  value: number;
+  /** The accessible name, for an input without a visible `<label>`. */
+  'aria-label'?: string;
+  /** `null` shows the field empty (with the placeholder), as for values that differ between selected items. */
+  value: number | null;
   onChange: (value: number) => void;
   step?: number | string;
   min?: number;
@@ -12,10 +16,6 @@ export interface NumericInputProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
-  /** キー入力開始時（フォーカス時）に呼ばれる。連続編集をUndo/Redoの1エントリにまとめるために使う。 */
-  onEditStart?: () => void;
-  /** キー入力終了時（ブラー時）に呼ばれる。 */
-  onEditEnd?: () => void;
 }
 
 /**
@@ -25,6 +25,7 @@ export interface NumericInputProps {
  */
 export function NumericInput({
   id,
+  'aria-label': ariaLabel,
   value,
   onChange,
   step,
@@ -63,6 +64,7 @@ export function NumericInput({
   return (
     <Input
       id={id}
+      aria-label={ariaLabel}
       type="text"
       inputMode="decimal"
       value={text}
@@ -70,14 +72,13 @@ export function NumericInput({
       disabled={disabled}
       step={step}
       className={className}
-      onFocus={() => {
-        setIsFocused(true);
-        onEditStart?.();
-      }}
+      // Focus to blur is one edit: the value typed is committed on blur, before the edit ends.
+      onEditStart={onEditStart}
+      onEditEnd={onEditEnd}
+      onFocus={() => setIsFocused(true)}
       onBlur={() => {
         setIsFocused(false);
         commit();
-        onEditEnd?.();
       }}
       onChange={(e) => {
         const raw = e.target.value;
@@ -107,7 +108,8 @@ export function NumericInput({
           e.preventDefault();
           const multiplier = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
           const base = parseFloat(text);
-          let next = (isNaN(base) ? value : base) + (e.key === 'ArrowUp' ? 1 : -1) * stepSize * multiplier;
+          if (isNaN(base) && value === null) return;
+          let next = (isNaN(base) ? value! : base) + (e.key === 'ArrowUp' ? 1 : -1) * stepSize * multiplier;
           if (min !== undefined) next = Math.max(min, next);
           if (max !== undefined) next = Math.min(max, next);
           next = parseFloat(next.toFixed(precision));
@@ -119,7 +121,8 @@ export function NumericInput({
   );
 }
 
-function formatNum(v: number, precision: number): string {
+function formatNum(v: number | null, precision: number): string {
+  if (v === null) return '';
   if (v === 0) return '0';
   // Remove trailing zeros after formatting
   return parseFloat(v.toFixed(precision)).toString();

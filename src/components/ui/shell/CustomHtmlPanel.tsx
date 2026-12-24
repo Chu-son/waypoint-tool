@@ -3,12 +3,15 @@ import { CustomUiPanelTabDef } from '../../../types/customUi';
 import { BackendAPI } from '../../../api';
 import { executeWorkflowAction } from '../../../services/workflowActions';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
+import { t as translateNow } from '../../../utils/i18n/translate';
 
 interface CustomHtmlPanelProps {
   tabDef: CustomUiPanelTabDef;
 }
 
 export function CustomHtmlPanel({ tabDef }: CustomHtmlPanelProps) {
+  const t = useT();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [srcDoc, setSrcDoc] = useState<string | undefined>(undefined);
 
@@ -34,7 +37,7 @@ export function CustomHtmlPanel({ tabDef }: CustomHtmlPanelProps) {
         .catch((err) => {
           console.error(`Failed to load custom HTML from ${tabDef.src}:`, err);
           setSrcDoc(
-            `<div style="color:var(--color-danger-base, #ef4444);font-family:sans-serif;font-size:12px;padding:1rem;">Failed to load HTML file: ${err}</div>`,
+            `<div style="color:var(--color-danger-base, #ef4444);font-family:sans-serif;font-size:12px;padding:1rem;">${translateNow('panel.htmlLoadFailed', { error: String(err) })}</div>`,
           );
         });
     }
@@ -76,7 +79,7 @@ export function CustomHtmlPanel({ tabDef }: CustomHtmlPanelProps) {
         src={tabDef.url}
         className="w-full h-full border-0 bg-surface-base"
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-        title={tabDef.title || 'Custom Web Panel'}
+        title={tabDef.title || t('panel.customWeb')}
       />
     );
   }
@@ -87,7 +90,7 @@ export function CustomHtmlPanel({ tabDef }: CustomHtmlPanelProps) {
       srcDoc={srcDoc}
       className="w-full h-full border-0 bg-surface-base"
       sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-      title={tabDef.title || 'Custom HTML Panel'}
+      title={tabDef.title || t('panel.customHtml')}
     />
   );
 }

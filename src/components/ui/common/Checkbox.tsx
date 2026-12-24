@@ -8,7 +8,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(({ cla
     <input
       type="checkbox"
       className={cn(
-        'h-4 w-4 cursor-pointer rounded border-border-base bg-surface-panel text-primary-base focus:ring-2 focus:ring-primary-base/30',
+        'size-icon-md cursor-pointer rounded-chip border-border-strong bg-surface-field accent-primary-base focus:ring-2 focus:ring-primary-base/30',
         'disabled:cursor-not-allowed disabled:opacity-60',
         className,
       )}

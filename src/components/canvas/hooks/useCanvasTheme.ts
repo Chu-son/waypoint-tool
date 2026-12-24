@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
-import { resolveThemeVariables } from '../../../utils/themePresets';
+import { resolveDesignVariables } from '../../../utils/design/resolveDesign';
 import { hexStringToNumber } from '../../../utils/colorUtils';
 import { CANVAS_SURFACE_BASE, CANVAS_SURFACE_BASE_HEX } from '../canvasConstants';
 
@@ -16,16 +16,18 @@ export function useCanvasTheme() {
   const isCustomUiMode = useAppStore((state) => state.isCustomUiMode);
   const themeMode = useAppStore((state) => state.themeMode);
   const themePreset = useAppStore((state) => state.themePreset);
+  const designStyle = useAppStore((state) => state.designStyle);
 
-  const resolvedTheme = useMemo(() => {
-    if (isCustomUiMode && customUiConfig?.theme) {
-      return resolveThemeVariables(customUiConfig.theme);
-    }
-    return resolveThemeVariables({
-      preset: themePreset || 'default',
-      colorScheme: themeMode,
-    });
-  }, [isCustomUiMode, customUiConfig, themeMode, themePreset]);
+  const resolvedTheme = useMemo(
+    () =>
+      resolveDesignVariables(
+        designStyle,
+        isCustomUiMode && customUiConfig?.theme
+          ? customUiConfig.theme
+          : { preset: themePreset || 'default', colorScheme: themeMode },
+      ),
+    [isCustomUiMode, customUiConfig, themeMode, themePreset, designStyle],
+  );
 
   const hasExplicitCustomSurface = useMemo(() => {
     return Boolean(

@@ -161,8 +161,9 @@ describe('projectMigration', () => {
     expect(normalized.root_node_ids).toEqual(['n1']);
     expect(normalized.map_sources[0].image_base64).toBe('b64string');
     expect(normalized.annotation_objects[0].id).toBe('ann-1');
-    expect(normalized.left_panel_view_mode).toBe('split');
-    expect(normalized.right_panel_view_mode).toBe('tabs');
+    // The retired panel view mode is dropped: the panel layout is not part of the project.
+    expect(normalized).not.toHaveProperty('left_panel_view_mode');
+    expect(normalized).not.toHaveProperty('right_panel_view_mode');
     expect(normalized.active_path_calculator_plugin_id).toBe('plug-1');
     expect(normalized.path_calculator_params).toEqual({ step: 1 });
     expect(normalized.auto_recalculate_path).toBe(false);
@@ -227,7 +228,7 @@ describe('projectMigration', () => {
     expect(normalized.root_annotation_ids).toEqual(['ann-1', 'ann-2']);
   });
 
-  it('fully populates all 32 StrictProjectData fields when input is { version: 1 } without crashing', () => {
+  it('fully populates all 33 StrictProjectData fields when input is { version: 1 } without crashing', () => {
     const incompleteV1 = { version: 1 };
     let normalized: any;
     expect(() => {
@@ -241,29 +242,37 @@ describe('projectMigration', () => {
       'map_sources',
       'map_layers',
       'layer_order',
+      'layer_root_ids',
+      'layer_groups',
       'custom_layers',
+      'map_edit_palette',
       'annotation_objects',
       'annotation_groups',
       'root_annotation_ids',
       'export_regions',
       'layer_visibility_sets',
       'active_layer_visibility_set_id',
+      'waypoint_suppression_sets',
+      'active_waypoint_suppression_set_id',
+      'attribute_card_offsets',
+      'visible_attributes',
       'options_schema',
       'export_templates',
+      'export_template_snapshots',
       'default_export_formats',
       'robot_footprint',
       'occupancy_settings',
       'default_map_opacity',
-      'left_panel_view_mode',
-      'right_panel_view_mode',
       'active_path_calculator_plugin_id',
       'path_calculator_params',
+      'plugin_param_presets',
       'auto_recalculate_path',
       'path_color',
       'path_width',
       'path_opacity',
       'sync_path_width_with_footprint',
       'index_start_index',
+      'export_integers_as_float',
       'decimal_precision',
       'conditional_styles',
       'conditional_styles_enabled',
@@ -278,6 +287,8 @@ describe('projectMigration', () => {
     expect(normalized.root_node_ids).toEqual([]);
     expect(normalized.nodes).toEqual({});
     expect(normalized.map_layers).toEqual([]);
+    expect(normalized.layer_root_ids).toEqual([]);
+    expect(normalized.layer_groups).toEqual({});
     expect(normalized.custom_layers).toEqual([]);
     expect(normalized.annotation_objects).toEqual([]);
     expect(normalized.annotation_groups).toEqual({});
@@ -285,14 +296,14 @@ describe('projectMigration', () => {
     expect(normalized.export_regions).toEqual([]);
     expect(normalized.options_schema).toBeNull();
     expect(normalized.export_templates).toEqual([]);
+    expect(normalized.export_template_snapshots).toEqual([]);
     expect(normalized.default_export_formats).toEqual(DEFAULT_EXPORT_FORMATS);
     expect(normalized.robot_footprint).toEqual(DEFAULT_ROBOT_FOOTPRINT);
     expect(normalized.occupancy_settings).toEqual(DEFAULT_OCCUPANCY_SETTINGS);
     expect(normalized.default_map_opacity).toBe(DEFAULT_MAP_OPACITY);
-    expect(normalized.left_panel_view_mode).toBe('tabs');
-    expect(normalized.right_panel_view_mode).toBe('tabs');
     expect(normalized.active_path_calculator_plugin_id).toBeNull();
     expect(normalized.path_calculator_params).toEqual({});
+    expect(normalized.plugin_param_presets).toEqual({});
     expect(normalized.auto_recalculate_path).toBe(true);
     expect(normalized.path_width).toBe(0.1);
     expect(normalized.path_opacity).toBe(0.7);
@@ -366,6 +377,13 @@ describe('projectMigration', () => {
     expect(migrateAndNormalizeProjectData({ indexStartIndex: 1 }).index_start_index).toBe(1);
   });
 
+  it('defaults export_integers_as_float to true for projects saved before the setting existed', () => {
+    expect(migrateAndNormalizeProjectData({}).export_integers_as_float).toBe(true);
+    expect(migrateAndNormalizeProjectData({ export_integers_as_float: true }).export_integers_as_float).toBe(true);
+    expect(migrateAndNormalizeProjectData({ export_integers_as_float: false }).export_integers_as_float).toBe(false);
+    expect(migrateAndNormalizeProjectData({ exportIntegersAsFloat: false }).export_integers_as_float).toBe(false);
+  });
+
   it('safely handles non-array values for array properties without throwing', () => {
     const corruptData = {
       root_node_ids: 'not an array',
@@ -387,6 +405,22 @@ describe('projectMigration', () => {
     expect(Array.isArray(normalized.export_regions)).toBe(true);
     expect(Array.isArray(normalized.export_templates)).toBe(true);
     expect(Array.isArray(normalized.default_export_formats)).toBe(true);
+  });
+
+  it('keeps the suppressed and hidden flags only when they are true', () => {
+    const normalized = migrateAndNormalizeProjectData({
+      version: 1,
+      root_node_ids: ['a', 'b', 'c'],
+      nodes: {
+        a: { id: 'a', type: 'manual', suppressed: true, hidden: false },
+        b: { id: 'b', type: 'manual', suppressed: 'yes', hidden: true },
+        c: { id: 'c', type: 'manual' },
+      },
+    });
+
+    expect(normalized.nodes.a).toEqual({ id: 'a', type: 'manual', suppressed: true });
+    expect(normalized.nodes.b).toEqual({ id: 'b', type: 'manual', hidden: true });
+    expect(normalized.nodes.c).toEqual({ id: 'c', type: 'manual' });
   });
 
   it('infers plugin_id for generator nodes from child options.generated_by if missing', () => {
@@ -497,6 +531,28 @@ describe('projectMigration', () => {
     expect(normalized.map_sources[2].info.initial_origin).toEqual([0, 0, 0]);
   });
 
+  describe('map layer own pose', () => {
+    const source = { id: 's', name: 's', info: { resolution: 0.05, origin: [0, 0, 0] }, image_base64: 'i' };
+    const layer = (id: string, extra: Record<string, unknown> = {}) => ({ id, sourceId: 's', name: id, ...extra });
+
+    it('keeps an unlinked layer pose and treats missing or invalid ones as linked', () => {
+      const normalized = migrateAndNormalizeProjectData({
+        map_sources: [source],
+        map_layers: [
+          layer('own', { origin_override: [1.5, -2, 0.5] }),
+          layer('old-file'),
+          layer('broken', { origin_override: 'nope' }),
+        ],
+      });
+
+      expect(normalized.map_layers.map((l) => [l.id, l.origin_override])).toEqual([
+        ['own', [1.5, -2, 0.5]],
+        ['old-file', null],
+        ['broken', null],
+      ]);
+    });
+  });
+
   describe('map layer stack', () => {
     const legacyMap = (id: string, extra: Record<string, unknown> = {}) => ({
       id,
@@ -525,6 +581,14 @@ describe('projectMigration', () => {
       });
       expect(normalized.map_layers[1].visible).toBe(false);
       expect(normalized.map_layers[0]).not.toHaveProperty('z_index');
+    });
+
+    it('keeps the replace blend mode and falls back to overwrite for an unknown one', () => {
+      const normalized = migrateAndNormalizeProjectData({
+        map_layers: [legacyMap('m1', { blend_mode: 'replace' }), legacyMap('m2', { blend_mode: 'bogus' })],
+      });
+
+      expect(normalized.map_layers.map((l) => l.blend_mode)).toEqual(['replace', 'overwrite']);
     });
 
     it('keeps custom layers above every map when reading an older project', () => {
@@ -686,6 +750,109 @@ describe('projectMigration', () => {
     });
   });
 
+  describe('waypoint suppression sets', () => {
+    const tree = {
+      root_node_ids: ['wp', 'gen'],
+      nodes: {
+        wp: { id: 'wp', type: 'manual' },
+        gen: { id: 'gen', type: 'generator', children_ids: ['child'] },
+        child: { id: 'child', type: 'manual' },
+      },
+    };
+
+    it('gives a project saved before the hand-drawn layer palette existed two empty slots', () => {
+      expect(migrateAndNormalizeProjectData({ version: 1, ...tree }).map_edit_palette).toEqual([null, null]);
+      expect(
+        migrateAndNormalizeProjectData({ version: 1, ...tree, map_edit_palette: [128, 'x'] }).map_edit_palette,
+      ).toEqual([128, null]);
+    });
+
+    it('gives a project saved before suppression sets existed none', () => {
+      const normalized = migrateAndNormalizeProjectData({ version: 1, ...tree });
+
+      expect(normalized.waypoint_suppression_sets).toEqual([]);
+      expect(normalized.active_waypoint_suppression_set_id).toBeNull();
+    });
+
+    it('keeps the sets of a current project', () => {
+      const sets = [{ id: 's1', name: 'Short', suppressed: { wp: true, gen: false } }];
+
+      const normalized = migrateAndNormalizeProjectData({
+        version: 1,
+        ...tree,
+        waypoint_suppression_sets: sets,
+        active_waypoint_suppression_set_id: 's1',
+      });
+
+      expect(normalized.waypoint_suppression_sets).toEqual(sets);
+      expect(normalized.active_waypoint_suppression_set_id).toBe('s1');
+    });
+
+    it('drops entries for missing nodes, generator children and values that are not on/off', () => {
+      const normalized = migrateAndNormalizeProjectData({
+        version: 1,
+        ...tree,
+        waypoint_suppression_sets: [
+          { id: 's1', name: 'Short', suppressed: { wp: true, gone: true, child: true, gen: 'yes' } },
+        ],
+        active_waypoint_suppression_set_id: 'missing',
+      });
+
+      expect(normalized.waypoint_suppression_sets[0].suppressed).toEqual({ wp: true });
+      expect(normalized.active_waypoint_suppression_set_id).toBeNull();
+    });
+
+    it('keeps the suppression set an export item names', () => {
+      const normalized = migrateAndNormalizeProjectData({
+        version: 1,
+        export_profiles: [
+          {
+            id: 'p',
+            name: 'P',
+            items: [{ id: 'i', type: 'waypoint_default', sourceId: '__default_yaml__', suppressionSetId: 's1' }],
+          },
+        ],
+      });
+
+      expect(normalized.export_profiles[0].items[0].suppressionSetId).toBe('s1');
+    });
+  });
+
+  describe('export item map list', () => {
+    const normalizeItem = (extra: Record<string, unknown>) =>
+      migrateAndNormalizeProjectData({
+        version: 1,
+        export_profiles: [
+          {
+            id: 'p',
+            name: 'P',
+            items: [
+              { id: 'i', type: 'map_all_regions', sourceId: 'all', relativePathPattern: 'Map/{{name}}.pgm', ...extra },
+            ],
+          },
+        ],
+      }).export_profiles[0].items[0];
+
+    it('keeps the list setting of a map item', () => {
+      const item = normalizeItem({ mapList: { fileName: 'map_list.txt', existing: 'conflict_setting' } });
+
+      expect(item.mapList).toEqual({ fileName: 'map_list.txt', existing: 'conflict_setting' });
+    });
+
+    it('appends to an existing list unless told otherwise', () => {
+      expect(normalizeItem({ mapList: { fileName: 'map_list.txt' } }).mapList?.existing).toBe('append');
+      expect(normalizeItem({ mapList: { fileName: 'map_list.txt', existing: 'bogus' } }).mapList?.existing).toBe(
+        'append',
+      );
+    });
+
+    it('writes no list for a project saved before the setting existed, or one with a blank name', () => {
+      expect(normalizeItem({}).mapList).toBeUndefined();
+      expect(normalizeItem({ mapList: { fileName: '  ', existing: 'append' } }).mapList).toBeUndefined();
+      expect(normalizeItem({ mapList: 'map_list.txt' }).mapList).toBeUndefined();
+    });
+  });
+
   describe('option schema globals', () => {
     const globals = [{ name: 'default_speed', label: 'Default Speed', type: 'float', value: 0.5 }];
 
@@ -710,6 +877,35 @@ describe('projectMigration', () => {
 
       expect(normalized.options_schema?.globals).toEqual(globals);
     });
+  });
+
+  it('drops attribute card positions that are broken or belong to deleted waypoints', () => {
+    const normalized = migrateAndNormalizeProjectData({
+      version: 1,
+      root_node_ids: ['a', 'b', 'c'],
+      nodes: {
+        a: { id: 'a', type: 'manual' },
+        b: { id: 'b', type: 'manual' },
+        c: { id: 'c', type: 'manual' },
+      },
+      attribute_card_offsets: { a: { x: 40, y: -60 }, b: { x: null, y: 5 }, c: null, deleted: { x: 1, y: 2 } },
+    });
+
+    expect(normalized.attribute_card_offsets).toEqual({ a: { x: 40, y: -60 } });
+  });
+
+  it('keeps the attributes picked for the cards, dropping options gone from the schema and repeats', () => {
+    const normalized = migrateAndNormalizeProjectData({
+      version: 1,
+      options_schema: { options: [{ name: 'speed', label: 'Speed', type: 'float' }], globals: [] },
+      visible_attributes: ['options.speed', 'index', 'options.removed', 'index', 42, 'unknown'],
+    });
+
+    expect(normalized.visible_attributes).toEqual(['options.speed', 'index']);
+  });
+
+  it('picks no attribute for the cards in files saved before the pick was saved', () => {
+    expect(migrateAndNormalizeProjectData({ version: 1 }).visible_attributes).toEqual([]);
   });
 
   it('preserves conditional_styles and normalizes annotation options', () => {

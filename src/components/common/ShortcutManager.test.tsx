@@ -3,8 +3,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { ShortcutManager } from './ShortcutManager';
 import { BackendAPI, DialogAPI } from '../../api';
 import { renderWithStore } from '../../test/render';
-import { getAppState, PAST_WELCOME } from '../../test/store';
-import { makeWaypoint, waypointTree } from '../../test/fixtures';
+import { getAppState, getEditObjects, PAST_WELCOME } from '../../test/store';
+import {
+  layerStackState,
+  makeManualCustomLayer,
+  makePointAnnotation,
+  makeWaypoint,
+  waypointTree,
+} from '../../test/fixtures';
 import type { AppState } from '../../stores/appStore';
 
 const press = (key: string, modifiers: Partial<KeyboardEventInit> = {}) =>
@@ -23,6 +29,75 @@ describe('ShortcutManager', () => {
 
     expect(getAppState().rootNodeIds).toEqual(['node-2']);
     expect(getAppState().nodes['node-1']).toBeUndefined();
+  });
+
+  it('Delete removes the selected shape in one undo step', () => {
+    const shape = { id: 's', type: 'rect', cx: 0, cy: 0, width: 1, height: 1, angle: 0, fillValue: 0 } as const;
+    renderShortcuts({
+      ...layerStackState(makeManualCustomLayer('wall', { editObjects: [shape] })),
+      activeCustomLayerId: 'wall',
+      selection: { type: 'layers', ids: ['wall'], selectedObjectId: 's' },
+      selectedEditObjectId: 's',
+    });
+    const shapes = () => getEditObjects('wall');
+
+    press('Delete');
+    expect(shapes()).toEqual([]);
+    expect(getAppState().historyPast).toHaveLength(1);
+    act(() => getAppState().undo());
+
+    expect(shapes()).toEqual([shape]);
+  });
+
+  describe('Ctrl+G on annotations', () => {
+    const twoAnnotations = (): Partial<AppState> => ({
+      annotationObjects: { a: makePointAnnotation('a'), b: makePointAnnotation('b') },
+      annotationGroups: {},
+      rootAnnotationIds: ['a', 'b'],
+    });
+
+    it('groups the selected annotations, and Ctrl+Shift+G dissolves the group', () => {
+      renderShortcuts(twoAnnotations());
+      act(() => getAppState().selectAnnotationObjects(['a', 'b']));
+
+      press('g', { ctrlKey: true });
+
+      const [groupId] = getAppState().rootAnnotationIds;
+      expect(getAppState().annotationGroups[groupId].children_ids).toEqual(['a', 'b']);
+      expect(getAppState().selectedAnnotationIds).toEqual([groupId]);
+
+      press('G', { ctrlKey: true, shiftKey: true });
+
+      expect(getAppState().rootAnnotationIds).toEqual(['a', 'b']);
+      expect(getAppState().annotationGroups).toEqual({});
+      expect(getAppState().selectedAnnotationIds).toEqual(['a', 'b']);
+    });
+
+    it('does nothing when nothing is selected', () => {
+      renderShortcuts(twoAnnotations());
+
+      press('g', { ctrlKey: true });
+
+      expect(getAppState().rootAnnotationIds).toEqual(['a', 'b']);
+    });
+  });
+
+  it('acts on the selection made after it started listening', () => {
+    renderShortcuts(twoWaypoints());
+    act(() => getAppState().selectNodes(['node-2']));
+
+    press('Delete');
+
+    expect(getAppState().rootNodeIds).toEqual(['node-1']);
+  });
+
+  it('M toggles the measure tool on and off', () => {
+    renderShortcuts();
+
+    press('m');
+    expect(getAppState().activeTool).toBe('measure');
+    press('m');
+    expect(getAppState().activeTool).toBe('select');
   });
 
   it('Ctrl+A selects every waypoint', () => {
@@ -135,6 +210,47 @@ describe('ShortcutManager', () => {
     input.remove();
   });
 
+  it('keeps the dialog that started a blocking task open when Escape is pressed during it', () => {
+    renderShortcuts({ modalStack: ['export'], isExportModalOpen: true });
+    let taskId = '';
+    act(() => {
+      taskId = getAppState().startLoading({ message: 'エクスポートを実行中...', blocking: true });
+    });
+
+    press('Escape');
+    expect(getAppState().isExportModalOpen).toBe(true);
+
+    act(() => getAppState().stopLoading(taskId));
+    press('Escape');
+    expect(getAppState().isExportModalOpen).toBe(false);
+  });
+
+  it('ignores shortcuts while a blocking task is running, and acts again once it ends', () => {
+    renderShortcuts({ ...twoWaypoints(), selectedNodeIds: ['node-1'] });
+    let taskId = '';
+    act(() => {
+      taskId = getAppState().startLoading({ message: 'エクスポートを実行中...', blocking: true });
+    });
+
+    press('Delete');
+    expect(getAppState().rootNodeIds).toEqual(['node-1', 'node-2']);
+
+    act(() => getAppState().stopLoading(taskId));
+    press('Delete');
+    expect(getAppState().rootNodeIds).toEqual(['node-2']);
+  });
+
+  it('keeps shortcuts working while a non-blocking task runs in the background', () => {
+    renderShortcuts({ ...twoWaypoints(), selectedNodeIds: ['node-1'] });
+    act(() => {
+      getAppState().startLoading({ message: '経路を計算中...', blocking: false });
+    });
+
+    press('Delete');
+
+    expect(getAppState().rootNodeIds).toEqual(['node-2']);
+  });
+
   it('ignores shortcuts other than Escape while a modal is open', () => {
     renderShortcuts({
       ...twoWaypoints(),
@@ -148,5 +264,44 @@ describe('ShortcutManager', () => {
 
     expect(getAppState().rootNodeIds).toEqual(['node-1', 'node-2']);
     expect(getAppState().selectedNodeIds).toEqual(['node-1']);
+  });
+
+  describe('UI size', () => {
+    it('Ctrl + = / Ctrl + - step the UI size, stopping at the ends, and Ctrl + 0 resets it', () => {
+      renderShortcuts();
+
+      press('=', { ctrlKey: true });
+      expect(getAppState().uiScale).toBe(1.125);
+      press('+', { ctrlKey: true });
+      press('+', { ctrlKey: true });
+      press('+', { ctrlKey: true });
+      expect(getAppState().uiScale).toBe(1.5);
+
+      press('0', { ctrlKey: true });
+      expect(getAppState().uiScale).toBe(1);
+
+      press('-', { ctrlKey: true });
+      press('-', { ctrlKey: true });
+      expect(getAppState().uiScale).toBe(0.9);
+    });
+
+    it('works while a modal is open, and keeps the WebView from zooming itself', () => {
+      renderShortcuts({ modalStack: ['settings'], isSettingsModalOpen: true });
+
+      const event = new KeyboardEvent('keydown', { key: '=', ctrlKey: true, cancelable: true });
+      window.dispatchEvent(event);
+
+      expect(getAppState().uiScale).toBe(1.125);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('leaves plain number and minus keys to the canvas tools', () => {
+      renderShortcuts();
+
+      press('0');
+      press('-');
+
+      expect(getAppState().uiScale).toBe(1);
+    });
   });
 });

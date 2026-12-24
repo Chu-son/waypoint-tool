@@ -1,18 +1,38 @@
 import { DEFAULT_EXPORT_FORMATS, DEFAULT_MAP_OPACITY } from './projectMigration';
 import { DefaultExportFormat, PluginSetting } from '../../types/store';
 import { VALID_DARK_THEME_PRESET_IDS } from '../../utils/themePresets';
-import type { PanelLayout } from '../../types/ui';
+import { isDesignStyleId } from '../../utils/design/resolveDesign';
+import { DEFAULT_DESIGN_STYLE, type DesignStyleId } from '../../utils/design/types';
+import { DEFAULT_UI_SCALE, normalizeUiScale } from '../../utils/design/uiScale';
+import { DEFAULT_LANGUAGE_SETTING, normalizeLanguageSetting, type LanguageSetting } from '../../utils/i18n/language';
+import type { DockLayout } from '../../types/ui';
+import {
+  clampLineWidth,
+  DEFAULT_MAP_EDIT_LINE_WIDTH,
+  DEFAULT_MAP_EDIT_SUB_TOOL,
+  isMapEditSubTool,
+} from '../../utils/mapEditTools';
+import { createDefaultDockLayout, dockLayoutFromLegacy, normalizeDockLayout } from '../../utils/dockLayout';
+import {
+  isAttributeCardDensity,
+  isAttributeCardTarget,
+  type AttributeCardDensity,
+  type AttributeCardTarget,
+} from '../slices/attributeCardSlice';
+import { DEFAULT_ZOOM_REFERENCE_RESOLUTION, isValidZoomReferenceResolution } from '../../utils/zoomPercent';
 
-export type { PanelLayout };
+export const STORAGE_VERSION = 5;
 
-export const STORAGE_VERSION = 3;
-
-export const DEFAULT_PANEL_LAYOUT: PanelLayout = {
-  leftTabs: ['waypoints', 'annotations', 'plugins'],
-  rightTabs: ['layers', 'inspector'],
-};
-
-export const ALL_BUILTIN_PANEL_TAB_IDS = ['waypoints', 'annotations', 'plugins', 'layers', 'inspector'] as const;
+/** Settings keys written before the dock layout existed; they are read once to derive `dockLayout`. */
+const PRE_DOCK_KEYS = [
+  'panelLayout',
+  'leftPanelActiveTab',
+  'rightPanelActiveTab',
+  'leftPanelWidth',
+  'rightPanelWidth',
+  'leftPanelViewMode',
+  'rightPanelViewMode',
+] as const;
 
 export interface PersistedStorageState {
   defaultMapOpacity?: number;
@@ -22,25 +42,32 @@ export interface PersistedStorageState {
   exportTemplates?: any[];
   defaultExportFormats?: DefaultExportFormat[];
   indexStartIndex?: 0 | 1;
+  exportIntegersAsFloat?: boolean;
   showPaths?: boolean;
   showGrid?: boolean;
   showFootprints?: boolean;
+  highlightExcludedWaypoints?: boolean;
+  allowSelectingSuppressed?: boolean;
   pluginSettings?: PluginSetting[];
   globalPythonPath?: string | null;
   decimalPrecision?: number;
+  enableBlendCache?: boolean;
   themeMode?: 'dark' | 'light';
   themePreset?: string;
-  leftPanelViewMode?: 'tabs' | 'split';
-  rightPanelViewMode?: 'tabs' | 'split';
-  leftPanelWidth?: number;
-  rightPanelWidth?: number;
+  designStyle?: DesignStyleId;
+  uiScale?: number;
+  language?: LanguageSetting;
   showProperties?: boolean;
+  attributeCardTarget?: AttributeCardTarget;
+  attributeCardDensity?: AttributeCardDensity;
+  zoomReferenceResolution?: number;
   mapEditFillValue?: number;
   mapEditBrushSize?: number;
+  mapEditLineWidth?: number;
   mapEditSubTool?: string;
-  panelLayout?: PanelLayout;
-  leftPanelActiveTab?: string;
-  rightPanelActiveTab?: string;
+  dockLayout?: DockLayout;
+  autoFocusInspector?: boolean;
+  collapsedInspectorGroups?: string[];
   [key: string]: any;
 }
 
@@ -52,25 +79,32 @@ export const DEFAULT_STORAGE_STATE: PersistedStorageState = {
   exportTemplates: [],
   defaultExportFormats: DEFAULT_EXPORT_FORMATS,
   indexStartIndex: 0,
+  exportIntegersAsFloat: true,
   showPaths: true,
   showGrid: true,
   showFootprints: true,
+  highlightExcludedWaypoints: false,
+  allowSelectingSuppressed: true,
   pluginSettings: [],
   globalPythonPath: null,
   decimalPrecision: 6,
+  enableBlendCache: true,
   themeMode: 'light',
   themePreset: 'default',
-  leftPanelViewMode: 'tabs',
-  rightPanelViewMode: 'tabs',
-  leftPanelWidth: 320,
-  rightPanelWidth: 320,
+  designStyle: DEFAULT_DESIGN_STYLE,
+  uiScale: DEFAULT_UI_SCALE,
+  language: DEFAULT_LANGUAGE_SETTING,
   showProperties: true,
+  attributeCardTarget: 'all',
+  attributeCardDensity: 'auto',
+  zoomReferenceResolution: DEFAULT_ZOOM_REFERENCE_RESOLUTION,
   mapEditFillValue: 0,
   mapEditBrushSize: 10,
-  mapEditSubTool: 'brush',
-  panelLayout: DEFAULT_PANEL_LAYOUT,
-  leftPanelActiveTab: 'waypoints',
-  rightPanelActiveTab: 'layers',
+  mapEditLineWidth: DEFAULT_MAP_EDIT_LINE_WIDTH,
+  mapEditSubTool: DEFAULT_MAP_EDIT_SUB_TOOL,
+  dockLayout: createDefaultDockLayout(),
+  autoFocusInspector: true,
+  collapsedInspectorGroups: [],
 };
 
 /**
@@ -121,36 +155,46 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
     }
   }
 
-  // v3 へのマイグレーション: パネルレイアウト (panelLayout) とアクティブタブの導入・正規化
-  const normalizedPanelLayout = normalizePanelLayout(state.panelLayout);
-  state.panelLayout = normalizedPanelLayout;
+  // v4 へのマイグレーション: パネルレイアウトを dockLayout に置き換える。
+  // dockLayout があればそれを正とし、なければ旧キーから導出する。
+  // 旧キーは状態に持ち込まない。dev / AppImage / Docker が同じ設定ファイルを共有するため、旧ビルドが読む旧キーは
+  // 設定ファイル側にそのまま残る (settingsStorage が、このビルドで永続化しないキーを書き戻す)。
+  const dockLayout =
+    state.dockLayout !== undefined
+      ? normalizeDockLayout(state.dockLayout)
+      : dockLayoutFromLegacy(state.panelLayout, {
+          leftActiveTab: state.leftPanelActiveTab,
+          rightActiveTab: state.rightPanelActiveTab,
+          leftWidth: state.leftPanelWidth,
+          rightWidth: state.rightPanelWidth,
+        });
+  for (const key of PRE_DOCK_KEYS) delete state[key];
 
-  // アクティブタブの安全な正規化
-  let leftTab = typeof state.leftPanelActiveTab === 'string' ? state.leftPanelActiveTab : 'waypoints';
-  if (leftTab === 'project') {
-    leftTab = 'waypoints';
+  // v5 へのマイグレーション: 既定のデザインスタイルを Carbon に変えたので、既存の設定も Carbon にそろえる。
+  // themePreset の 'default' はこの版から「スタイル標準のアクセント」を意味する（Indigo は 'indigo' で選ぶ）。
+  if (version < 5) {
+    state.designStyle = DEFAULT_DESIGN_STYLE;
   }
-  if (!normalizedPanelLayout.leftTabs.includes(leftTab) && normalizedPanelLayout.leftTabs.length > 0) {
-    leftTab = normalizedPanelLayout.leftTabs[0];
-  }
-  state.leftPanelActiveTab = leftTab;
-
-  let rightTab = typeof state.rightPanelActiveTab === 'string' ? state.rightPanelActiveTab : 'layers';
-  if (rightTab === 'project') {
-    rightTab = 'layers';
-  }
-  if (!normalizedPanelLayout.rightTabs.includes(rightTab) && normalizedPanelLayout.rightTabs.length > 0) {
-    rightTab = normalizedPanelLayout.rightTabs[0];
-  }
-  state.rightPanelActiveTab = rightTab;
 
   // 欠落プロパティのデフォルト値補完（浅いマージ + 安全なフォールバック）
   return {
     ...DEFAULT_STORAGE_STATE,
     ...state,
-    panelLayout: normalizedPanelLayout,
-    leftPanelActiveTab: leftTab,
-    rightPanelActiveTab: rightTab,
+    dockLayout,
+    autoFocusInspector: state.autoFocusInspector !== false,
+    collapsedInspectorGroups: Array.isArray(state.collapsedInspectorGroups)
+      ? state.collapsedInspectorGroups.filter((id: unknown): id is string => typeof id === 'string')
+      : [],
+    attributeCardTarget: isAttributeCardTarget(state.attributeCardTarget) ? state.attributeCardTarget : 'all',
+    attributeCardDensity: isAttributeCardDensity(state.attributeCardDensity) ? state.attributeCardDensity : 'auto',
+    zoomReferenceResolution: isValidZoomReferenceResolution(state.zoomReferenceResolution)
+      ? state.zoomReferenceResolution
+      : DEFAULT_ZOOM_REFERENCE_RESOLUTION,
+    mapEditSubTool: isMapEditSubTool(state.mapEditSubTool) ? state.mapEditSubTool : DEFAULT_MAP_EDIT_SUB_TOOL,
+    mapEditLineWidth:
+      typeof state.mapEditLineWidth === 'number' && Number.isFinite(state.mapEditLineWidth)
+        ? clampLineWidth(state.mapEditLineWidth)
+        : DEFAULT_MAP_EDIT_LINE_WIDTH,
     // 参照型や特定型の確実なガード
     recentProjects: Array.isArray(state.recentProjects) ? state.recentProjects : DEFAULT_STORAGE_STATE.recentProjects,
     exportTemplates: Array.isArray(state.exportTemplates)
@@ -161,6 +205,8 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
       : DEFAULT_STORAGE_STATE.defaultExportFormats,
     pluginSettings: Array.isArray(state.pluginSettings) ? state.pluginSettings : DEFAULT_STORAGE_STATE.pluginSettings,
     indexStartIndex: state.indexStartIndex === 1 ? 1 : 0,
+    exportIntegersAsFloat: state.exportIntegersAsFloat !== false,
+    enableBlendCache: state.enableBlendCache !== false,
     decimalPrecision: typeof state.decimalPrecision === 'number' ? Math.max(0, Math.floor(state.decimalPrecision)) : 6,
     themeMode: state.themeMode === 'dark' ? 'dark' : 'light',
     themePreset: (() => {
@@ -171,64 +217,9 @@ export function migrateStorage(persistedState: unknown, version: number): Persis
       }
       return 'default';
     })(),
+    designStyle: isDesignStyleId(state.designStyle) ? state.designStyle : DEFAULT_STORAGE_STATE.designStyle,
+    uiScale: normalizeUiScale(state.uiScale),
+    language: normalizeLanguageSetting(state.language),
     defaultMapOpacity: typeof state.defaultMapOpacity === 'number' ? state.defaultMapOpacity : DEFAULT_MAP_OPACITY,
   };
-}
-
-/**
- * 任意の入力から PanelLayout を安全に正規化します。
- * 旧 'project' タブの 'waypoints' + 'annotations' 展開や重複排除、必須ビルトインタブの欠落補完を行います。
- */
-export function normalizePanelLayout(rawLayout: any): PanelLayout {
-  if (!rawLayout || typeof rawLayout !== 'object') {
-    return {
-      leftTabs: [...DEFAULT_PANEL_LAYOUT.leftTabs],
-      rightTabs: [...DEFAULT_PANEL_LAYOUT.rightTabs],
-    };
-  }
-
-  const expandAndFilter = (tabs: any[]): string[] => {
-    if (!Array.isArray(tabs)) return [];
-    const result: string[] = [];
-    for (const t of tabs) {
-      if (typeof t !== 'string') continue;
-      if (t === 'project') {
-        if (!result.includes('waypoints')) result.push('waypoints');
-        if (!result.includes('annotations')) result.push('annotations');
-      } else {
-        if (!result.includes(t)) result.push(t);
-      }
-    }
-    return result;
-  };
-
-  let leftTabs = expandAndFilter(rawLayout.leftTabs);
-  let rightTabs = expandAndFilter(rawLayout.rightTabs);
-
-  // 左右での重複排除（先に登場した方を優先）
-  const seen = new Set<string>();
-  leftTabs = leftTabs.filter((id) => {
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
-  rightTabs = rightTabs.filter((id) => {
-    if (seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
-
-  // 必須ビルトインタブが左右どちらにも存在しない場合の補完
-  for (const tabId of ALL_BUILTIN_PANEL_TAB_IDS) {
-    if (!seen.has(tabId)) {
-      if (DEFAULT_PANEL_LAYOUT.leftTabs.includes(tabId)) {
-        leftTabs.push(tabId);
-      } else {
-        rightTabs.push(tabId);
-      }
-      seen.add(tabId);
-    }
-  }
-
-  return { leftTabs, rightTabs };
 }

@@ -17,6 +17,8 @@ describe('statusUtils', () => {
     selection: { type: 'none' },
     nodes: {},
     customLayers: [],
+    mapLayers: [],
+    layerGroups: {},
   });
 
   describe('computeStatusInteraction', () => {
@@ -27,8 +29,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(1);
-      expect(res.modeBadgeText).toBe('モーダル: 設定');
-      expect(res.escActionLabel).toBe('閉じる');
+      expect(res.modeBadgeText).toBe('Dialog: Settings');
+      expect(res.escActionLabel).toBe('Close');
     });
 
     it('Tier 1: protects welcome modal during initial launch', () => {
@@ -39,7 +41,7 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(1);
-      expect(res.modeBadgeText).toBe('モーダル: Welcome');
+      expect(res.modeBadgeText).toBe('Dialog: Welcome');
       expect(res.escActionLabel).toBeNull();
     });
 
@@ -55,8 +57,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(4);
-      expect(res.modeBadgeText).toBe('精密距離入力: 2.5');
-      expect(res.escActionLabel).toBe('数値をクリア');
+      expect(res.modeBadgeText).toBe('Exact distance: 2.5');
+      expect(res.escActionLabel).toBe('Clear the number');
     });
 
     it('Tier 4: detects forcedAxis constraint during waypoint_add', () => {
@@ -71,8 +73,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(4);
-      expect(res.modeBadgeText).toContain('X軸固定');
-      expect(res.escActionLabel).toBe('拘束を解除');
+      expect(res.modeBadgeText).toContain('X axis locked');
+      expect(res.escActionLabel).toBe('Release the constraint');
     });
 
     it('Tier 5: detects single node selection with node name', () => {
@@ -89,8 +91,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(5);
-      expect(res.modeBadgeText).toBe('ノード選択中 "wp_01"');
-      expect(res.escActionLabel).toBe('選択を解除');
+      expect(res.modeBadgeText).toBe('Node selected "wp_01"');
+      expect(res.escActionLabel).toBe('Deselect');
     });
 
     it('Tier 5: detects multiple node selection', () => {
@@ -99,8 +101,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(5);
-      expect(res.modeBadgeText).toBe('3 ノード選択中');
-      expect(res.escActionLabel).toBe('選択を解除');
+      expect(res.modeBadgeText).toBe('3 nodes selected');
+      expect(res.escActionLabel).toBe('Deselect');
     });
 
     it('Tier 5: detects annotation selection', () => {
@@ -109,8 +111,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(5);
-      expect(res.modeBadgeText).toBe('アノテーション選択中');
-      expect(res.escActionLabel).toBe('選択を解除');
+      expect(res.modeBadgeText).toBe('Annotation selected');
+      expect(res.escActionLabel).toBe('Deselect');
     });
 
     it('Tier 6: detects waypoint_add mode (unconstrained)', () => {
@@ -125,8 +127,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(6);
-      expect(res.modeBadgeText).toBe('ウェイポイント追加');
-      expect(res.escActionLabel).toBe('選択モードへ復帰');
+      expect(res.modeBadgeText).toBe('Add Waypoint');
+      expect(res.escActionLabel).toBe('Back to Select');
     });
 
     it('Tier 6: detects annotation_edit mode', () => {
@@ -139,8 +141,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(6);
-      expect(res.modeBadgeText).toBe('アノテーション編集 (矩形)');
-      expect(res.escActionLabel).toBe('選択モードへ復帰');
+      expect(res.modeBadgeText).toBe('Edit Annotations (Rectangle)');
+      expect(res.escActionLabel).toBe('Back to Select');
     });
 
     it('Tier 6: detects custom_layer_edit mode', () => {
@@ -155,8 +157,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(6);
-      expect(res.modeBadgeText).toBe('マップ編集モード');
-      expect(res.escActionLabel).toBe('選択モードへ復帰');
+      expect(res.modeBadgeText).toBe('Map Edit');
+      expect(res.escActionLabel).toBe('Back to Select');
     });
 
     it('Tier 6: detects element_paste mode', () => {
@@ -171,8 +173,30 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(6);
-      expect(res.modeBadgeText).toBe('要素コピー中 (X)');
-      expect(res.escActionLabel).toBe('コピー解除');
+      expect(res.modeBadgeText).toBe('Copying Element (X)');
+      expect(res.escActionLabel).toBe('Cancel copy');
+    });
+
+    it('Tier 5: still shows the copy while the waypoint to paste onto is picked, and Esc lets go of the pick', () => {
+      const state = createBaseState();
+      state.appMode = { mode: 'element_paste', field: 'x', value: 1.23, coordSystem: 'world', previewNodeId: 'n1' };
+      state.selection = { type: 'nodes', ids: ['n1'] };
+      state.nodes = { n1: { id: 'n1', type: 'manual', name: 'P1' } as WaypointNode };
+
+      const res = computeStatusInteraction(state);
+      expect(res.escTier).toBe(5);
+      expect(res.modeBadgeText).toBe('Copying Element (X)');
+      expect(res.escActionLabel).toBe('Deselect');
+    });
+
+    it('Tier 6: names the measure tool and that Esc returns to select', () => {
+      const state = createBaseState();
+      state.appMode = { mode: 'measure' };
+
+      const res = computeStatusInteraction(state);
+      expect(res.escTier).toBe(6);
+      expect(res.modeBadgeText).toBe('Measure Distance');
+      expect(res.escActionLabel).toBe('Back to Select');
     });
 
     it('Tier 6: tells the user how to align the geo base map and that Esc returns to select', () => {
@@ -181,8 +205,8 @@ describe('statusUtils', () => {
 
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(6);
-      expect(res.modeBadgeText).toBe('背景地図の位置合わせ');
-      expect(res.escActionLabel).toBe('選択モードへ復帰');
+      expect(res.modeBadgeText).toBe('Align Background Map');
+      expect(res.escActionLabel).toBe('Back to Select');
       expect(res.hintText).toContain('Shift');
     });
 
@@ -190,7 +214,7 @@ describe('statusUtils', () => {
       const state = createBaseState();
       const res = computeStatusInteraction(state);
       expect(res.escTier).toBe(7);
-      expect(res.modeBadgeText).toBe('選択ツール');
+      expect(res.modeBadgeText).toBe('Select Tool');
       expect(res.escActionLabel).toBeNull();
     });
   });
@@ -214,6 +238,16 @@ describe('statusUtils', () => {
       const rootNodeIds = ['wp1', 'wp2', 'wp3'];
       const total = computeTotalPathDistance(rootNodeIds, nodes);
       expect(total).toBeCloseTo(9, 3);
+    });
+
+    it('measures the route without the suppressed waypoints', () => {
+      const t = (x: number, y: number) => ({ x, y, qx: 0, qy: 0, qz: 0, qw: 1 });
+      const nodes: Record<string, WaypointNode> = {
+        wp1: { id: 'wp1', type: 'manual', transform: t(0, 0) },
+        wp2: { id: 'wp2', type: 'manual', transform: t(3, 4), suppressed: true },
+        wp3: { id: 'wp3', type: 'manual', transform: t(3, 0) },
+      };
+      expect(computeTotalPathDistance(['wp1', 'wp2', 'wp3'], nodes)).toBeCloseTo(3, 3);
     });
   });
 });

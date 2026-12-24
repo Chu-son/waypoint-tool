@@ -11,12 +11,18 @@ import { CustomOptionsGroup } from './CustomOptionsGroup';
 import { ElementCopyContextMenu } from './ElementCopyContextMenu';
 import type { ElementCopyField } from '../../../types/ui';
 import { EmptyState } from '../common/EmptyState';
+import { InspectorFocusToggle } from './InspectorFocusToggle';
 import { Anchor } from 'lucide-react';
 import { quaternionToYaw, yawToQuaternion, calculateAnchorRelativeTransform } from '../../../utils/transformUtils';
-import { collectDescendantIds, getFlattenedWaypointIds } from '../../../utils/treeUtils';
+import { collectDescendantIds, getActiveWaypointIds, getPreviousRouteWaypointId } from '../../../utils/treeUtils';
 import { WaypointNode } from '../../../types/store';
+import { useT } from '../../../hooks/useT';
+import { waypointDisplayName } from '../../../utils/waypointName';
+import { WaypointNameGroup } from './WaypointNameGroup';
+import { AttributeClipboardBar } from './AttributeClipboardBar';
 
 export function PropertiesPanel() {
+  const t = useT();
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
   const nodes = useAppStore((state) => state.nodes);
   const rootNodeIds = useAppStore((state) => state.rootNodeIds);
@@ -138,8 +144,13 @@ export function PropertiesPanel() {
     return copyNode;
   }, [rawNode, elementCopyState, anchorNode]);
 
-  const flatWaypointIds = useMemo(() => getFlattenedWaypointIds(rootNodeIds, nodes), [rootNodeIds, nodes]);
-  const nodeIndex = node ? flatWaypointIds.indexOf(node.id) : -1;
+  // The number on the route; -1 for a suppressed waypoint, which has none.
+  const routeWaypointIds = useMemo(() => getActiveWaypointIds(rootNodeIds, nodes), [rootNodeIds, nodes]);
+  const nodeIndex = node ? routeWaypointIds.indexOf(node.id) : -1;
+  const prevRouteWaypointId = useMemo(
+    () => (node ? getPreviousRouteWaypointId(rootNodeIds, nodes, node.id) : null),
+    [rootNodeIds, nodes, node],
+  );
 
   useEffect(() => {
     if (isMultiSelection || node?.type !== 'generator') {
@@ -149,8 +160,9 @@ export function PropertiesPanel() {
 
   if (selectedNodeIds.length === 0 || (!isMultiSelection && !node)) {
     return (
-      <div className="flex-1 overflow-y-auto w-full p-4">
-        <EmptyState message="No item selected." />
+      <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
+        <EmptyState message={t('inspector.none')} />
+        <InspectorFocusToggle />
       </div>
     );
   }
@@ -213,18 +225,25 @@ export function PropertiesPanel() {
   return (
     <div className="flex-1 overflow-y-auto w-full p-4">
       <div className="mb-4">
-        <h2 className="text-sm font-bold text-text-base mb-1">
-          {isMultiSelection
-            ? `Multiple Selected (${selectedNodeIds.length})`
-            : `Waypoint [${nodeIndex >= 0 ? nodeIndex + indexStartIndex : '?'}]`}
+        <h2 className="text-title font-bold text-text-base mb-1 flex items-baseline gap-1.5 min-w-0">
+          {isMultiSelection ? (
+            t('inspector.wp.multi', { count: selectedNodeIds.length })
+          ) : (
+            <>
+              <span className="truncate">{waypointDisplayName(node)}</span>
+              <span className="shrink-0 font-mono font-normal text-label text-text-muted">
+                [{nodeIndex >= 0 ? nodeIndex + indexStartIndex : '—'}]
+              </span>
+            </>
+          )}
         </h2>
         {!isMultiSelection && (
-          <p className="text-xs text-text-muted font-mono break-all flex items-center gap-1">
+          <p className="text-label text-text-muted font-mono break-all flex items-center gap-1">
             {node?.id}
             {anchorNodeId === node?.id && (
-              <span className="text-accent-anchor font-sans text-xs bg-accent-anchor/20 border border-accent-anchor/40 px-1.5 py-0.5 rounded flex items-center gap-1">
-                <Anchor size={11} className="shrink-0" />
-                Anchor
+              <span className="text-accent-anchor font-sans text-label bg-accent-anchor/20 border border-accent-anchor/40 px-1.5 py-0.5 rounded-control flex items-center gap-1">
+                <Anchor className="size-icon-sm shrink-0" />
+                {t('inspector.wp.anchor')}
               </span>
             )}
           </p>
@@ -232,6 +251,10 @@ export function PropertiesPanel() {
       </div>
 
       <div className="space-y-4">
+        <AttributeClipboardBar />
+
+        {!isMultiSelection && node && <WaypointNameGroup node={node} />}
+
         <IndexGroup isMultiSelection={isMultiSelection} nodeIndex={nodeIndex} />
 
         <TransformGroup
@@ -252,13 +275,8 @@ export function PropertiesPanel() {
           />
         )}
 
-        {!isMultiSelection && nodeIndex > 0 && node && (
-          <RelativeTransformGroup
-            node={node}
-            nodeIndex={nodeIndex}
-            prevNode={nodes[flatWaypointIds[nodeIndex - 1]]}
-            handleUpdate={handleUpdate}
-          />
+        {!isMultiSelection && node && prevRouteWaypointId && nodes[prevRouteWaypointId] && (
+          <RelativeTransformGroup node={node} prevNode={nodes[prevRouteWaypointId]} handleUpdate={handleUpdate} />
         )}
 
         <CustomOptionsGroup isMultiSelection={isMultiSelection} node={node} handleUpdate={handleUpdate} />

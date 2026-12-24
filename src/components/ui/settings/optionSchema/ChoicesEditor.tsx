@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { Input } from '../../common/Input';
+import { useT } from '../../../../hooks/useT';
 
 /**
  * `string` 型の選択肢（`enum_values`）をチップとして追加・削除する。
@@ -16,6 +17,7 @@ export function ChoicesEditor({
   onChange: (values: string[]) => void;
   fieldName: string;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState('');
 
   const handleAdd = () => {
@@ -32,16 +34,16 @@ export function ChoicesEditor({
           {values.map((v) => (
             <span
               key={v}
-              className="inline-flex items-center gap-1 text-[11px] font-mono bg-surface-hover px-2 py-0.5 rounded-full border border-border-base/40"
+              className="inline-flex items-center gap-1 text-caption font-mono bg-surface-hover px-2 py-0.5 rounded-full border border-border-base"
             >
               {v}
               <button
                 type="button"
-                aria-label={`Remove choice ${v}`}
+                aria-label={t('optionSchema.aria.removeChoice', { value: v })}
                 onClick={() => onChange(values.filter((x) => x !== v))}
                 className="text-text-muted hover:text-danger-base"
               >
-                <X size={10} />
+                <X className="size-icon-sm" />
               </button>
             </span>
           ))}
@@ -50,7 +52,7 @@ export function ChoicesEditor({
       <div className="flex gap-1.5">
         <Input
           type="text"
-          aria-label={`${fieldName} new choice`}
+          aria-label={t('optionSchema.aria.newChoice', { field: fieldName })}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -59,17 +61,17 @@ export function ChoicesEditor({
               handleAdd();
             }
           }}
-          placeholder="例: normal"
-          className="h-7 text-[12px] font-mono flex-1"
+          placeholder={t('optionSchema.choicePlaceholder')}
+          className="h-7 text-label font-mono flex-1"
         />
         <Button
           variant="ghost"
           size="xs"
           disabled={!draft.trim()}
           onClick={handleAdd}
-          className="text-primary-base hover:bg-primary-base/10"
+          className="text-primary-text hover:bg-primary-base/10"
         >
-          <Plus size={12} className="mr-1" /> Add Choice
+          <Plus className="size-icon-sm mr-1" /> {t('optionSchema.addChoice')}
         </Button>
       </div>
     </div>

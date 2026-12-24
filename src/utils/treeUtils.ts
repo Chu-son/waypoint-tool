@@ -22,6 +22,46 @@ export function getFlattenedWaypointIds(rootIds: string[], nodes: Record<string,
 }
 
 /**
+ * ルートとして扱うウェイポイント（抑制されていないもの）の ID を、`getFlattenedWaypointIds` と同じ順で返す。
+ * 抑制されたグループ・ジェネレーターの中は丸ごと飛ばす。経路・経路計算・エクスポート・番号はこれを使う。
+ */
+export function getActiveWaypointIds(rootIds: string[], nodes: Record<string, WaypointNode>): string[] {
+  const result: string[] = [];
+
+  function traverse(id: string) {
+    const node = nodes[id];
+    if (!node || node.suppressed) return;
+
+    if (node.children_ids && node.children_ids.length > 0) {
+      node.children_ids.forEach(traverse);
+    } else if (node.type === 'manual') {
+      result.push(id);
+    }
+  }
+
+  rootIds.forEach(traverse);
+  return result;
+}
+
+/**
+ * ルート上で `id` の直前にあるウェイポイント（抑制されていないもの）の ID。`id` 自身が抑制されていても、
+ * ツリーの順でそれより前にある最後のルート上のウェイポイントを返す。無ければ null。
+ */
+export function getPreviousRouteWaypointId(
+  rootIds: string[],
+  nodes: Record<string, WaypointNode>,
+  id: string,
+): string | null {
+  const active = new Set(getActiveWaypointIds(rootIds, nodes));
+  let previous: string | null = null;
+  for (const waypointId of getFlattenedWaypointIds(rootIds, nodes)) {
+    if (waypointId === id) return previous;
+    if (active.has(waypointId)) previous = waypointId;
+  }
+  return null;
+}
+
+/**
  * ウェイポイントツリーを走査し、グループ・ジェネレーターを含むすべてのノードIDを深さ優先順で抽出する。
  */
 export function getFlattenedNodeIds(rootIds: string[], nodes: Record<string, WaypointNode>): string[] {
@@ -41,38 +81,41 @@ export function getFlattenedNodeIds(rootIds: string[], nodes: Record<string, Way
 }
 
 /**
- * アノテーションツリーを深さ優先探索 (DFS) で走査し、すべてのアノテーションオブジェクトIDを順序通りに抽出する。
+ * 子ID → 親ID（ルートは null）の索引。`findNodeParentId` を同じ入力で繰り返し呼ぶ箇所で使う。
  */
-export function getFlattenedAnnotationIds(
-  rootIds: string[],
-  annotationGroups: Record<string, AnnotationGroup>,
-  annotationObjects: Record<string, AnnotationObject>,
-): string[] {
-  const result: string[] = [];
+export type ParentIndex = Map<string, string | null>;
 
-  function traverse(id: string) {
-    if (annotationObjects[id]) {
-      result.push(id);
-      return;
-    }
-    const group = annotationGroups[id];
-    if (group && group.children_ids && group.children_ids.length > 0) {
-      group.children_ids.forEach(traverse);
+/**
+ * `findNodeParentId` と同じ結果を O(1) で引ける索引を作る。
+ * ルートを最優先し、複数の親に含まれる子は `Object.entries` の順で最初の親を採用する。
+ */
+export function buildParentIndex(
+  rootIds: string[],
+  nodesOrGroups: Record<string, { children_ids?: string[] }>,
+): ParentIndex {
+  const index: ParentIndex = new Map();
+  for (const id of rootIds) index.set(id, null);
+  for (const [parentId, item] of Object.entries(nodesOrGroups)) {
+    if (!item.children_ids) continue;
+    for (const childId of item.children_ids) {
+      if (!index.has(childId)) index.set(childId, parentId);
     }
   }
-
-  rootIds.forEach(traverse);
-  return result;
+  return index;
 }
 
 /**
  * 指定されたノード/グループの親IDを探索する（ルートに存在する場合は null を返す）。
+ * `parentIndex` を渡すと、同じ `rootIds`/`nodesOrGroups` から作った索引で引く。
  */
 export function findNodeParentId(
   id: string,
   rootIds: string[],
   nodesOrGroups: Record<string, { children_ids?: string[] }>,
+  parentIndex?: ParentIndex,
 ): string | null {
+  if (parentIndex) return parentIndex.get(id) ?? null;
+
   if (rootIds.includes(id)) {
     return null;
   }
@@ -141,6 +184,7 @@ export function getNodeDepth(
   id: string,
   rootIds: string[],
   nodesOrGroups: Record<string, { children_ids?: string[] }>,
+  parentIndex?: ParentIndex,
 ): number {
   let depth = 0;
   let currentId: string | null = id;
@@ -150,11 +194,12 @@ export function getNodeDepth(
     if (visited.has(currentId)) break; // 循環参照防止
     visited.add(currentId);
 
-    if (rootIds.includes(currentId)) {
+    // 索引ではルートは null、未登録は undefined（どちらも下の分岐で現在の depth を返す）
+    if (parentIndex ? parentIndex.get(currentId) === null : rootIds.includes(currentId)) {
       return depth;
     }
 
-    const parentId = findNodeParentId(currentId, rootIds, nodesOrGroups);
+    const parentId = findNodeParentId(currentId, rootIds, nodesOrGroups, parentIndex);
     if (!parentId) {
       // ルートにも親にも見つからない場合は現在のdepthを返す
       return depth;
@@ -191,6 +236,59 @@ export function collectDescendantIds(id: string, nodesOrGroups: Record<string, {
 }
 
 /**
+ * `orderedIds` を順に見て、`selected` に含まれ、かつそれまでに採用したIDの子孫でないものを返す
+ * （親が選択されていれば子孫は親と一緒に動くため、トップレベルだけを残す）。
+ */
+export function collectTopLevelInOrder(
+  orderedIds: string[],
+  selected: Set<string>,
+  nodesOrGroups: Record<string, { children_ids?: string[] }>,
+): string[] {
+  const result: string[] = [];
+  const covered = new Set<string>();
+  for (const id of orderedIds) {
+    if (!selected.has(id) || covered.has(id)) continue;
+    result.push(id);
+    for (const descendantId of collectDescendantIds(id, nodesOrGroups)) covered.add(descendantId);
+  }
+  return result;
+}
+
+/**
+ * `ids` から、`ids` 内の自分以外のIDの子孫であるものと重複を除き、元の順序で返す。
+ */
+export function excludeDescendantsOfOthers(
+  ids: string[],
+  nodesOrGroups: Record<string, { children_ids?: string[] }>,
+): string[] {
+  // 子孫ID → それを子孫に持つ ids 内のID
+  const ancestorsInIds = new Map<string, Set<string>>();
+  for (const ancestorId of new Set(ids)) {
+    for (const descendantId of collectDescendantIds(ancestorId, nodesOrGroups)) {
+      let ancestors = ancestorsInIds.get(descendantId);
+      if (!ancestors) {
+        ancestors = new Set();
+        ancestorsInIds.set(descendantId, ancestors);
+      }
+      ancestors.add(ancestorId);
+    }
+  }
+
+  const result: string[] = [];
+  const added = new Set<string>();
+  for (const id of ids) {
+    const ancestors = ancestorsInIds.get(id);
+    // 循環していると自分自身も子孫に含まれるため、自分以外の祖先があるかで判定する
+    const isDescendantOfOther = ancestors !== undefined && ancestors.size > (ancestors.has(id) ? 1 : 0);
+    if (!isDescendantOfOther && !added.has(id)) {
+      added.add(id);
+      result.push(id);
+    }
+  }
+  return result;
+}
+
+/**
  * 複数選択されたアイテム群の中で、最も浅い階層（最上位階層）を特定し、
  * その親IDと新規グループを挿入すべきインデックス位置を決定する。
  */
@@ -204,9 +302,10 @@ export function findHighestLevelParent(
   }
 
   // 1. 各対象ノードの depth と 親ID を計算
+  const parentIndex = buildParentIndex(rootIds, nodesOrGroups);
   const itemsWithDepth = targetIds.map((id) => {
-    const depth = getNodeDepth(id, rootIds, nodesOrGroups);
-    const parentId = findNodeParentId(id, rootIds, nodesOrGroups);
+    const depth = getNodeDepth(id, rootIds, nodesOrGroups, parentIndex);
+    const parentId = findNodeParentId(id, rootIds, nodesOrGroups, parentIndex);
     return { id, depth, parentId };
   });
 
@@ -253,63 +352,6 @@ export function getVisibleTreeNodes(
   }
 
   rootIds.forEach((id) => traverse(id, 0));
-  return result;
-}
-
-/**
- * アノテーションツリー用：展開状態（expandedIds）を考慮して表示ノードを深さ優先順で収集する。
- */
-export function getVisibleAnnotationNodes(
-  rootIds: string[],
-  groups: Record<string, AnnotationGroup>,
-  objects: Record<string, AnnotationObject>,
-  expandedIds: Set<string>,
-): VisibleTreeNode[] {
-  const result: VisibleTreeNode[] = [];
-
-  function traverse(id: string, depth: number) {
-    if (objects[id]) {
-      result.push({ id, depth });
-      return;
-    }
-    const grp = groups[id];
-    if (grp) {
-      result.push({ id, depth });
-      if (expandedIds.has(id) && grp.children_ids && grp.children_ids.length > 0) {
-        grp.children_ids.forEach((childId) => traverse(childId, depth + 1));
-      }
-    }
-  }
-
-  rootIds.forEach((id) => traverse(id, 0));
-  return result;
-}
-
-/**
- * グループとオブジェクトの両方を含む、深さ優先探索での全アノテーションノードIDリストを取得する。
- */
-export function getFlattenedAnnotationNodeIds(
-  rootIds: string[],
-  groups: Record<string, AnnotationGroup>,
-  objects: Record<string, AnnotationObject>,
-): string[] {
-  const result: string[] = [];
-
-  function traverse(id: string) {
-    if (objects[id]) {
-      result.push(id);
-      return;
-    }
-    const grp = groups[id];
-    if (grp) {
-      result.push(id);
-      if (grp.children_ids && grp.children_ids.length > 0) {
-        grp.children_ids.forEach(traverse);
-      }
-    }
-  }
-
-  rootIds.forEach(traverse);
   return result;
 }
 
@@ -415,7 +457,7 @@ export function getNodesAfterInsertionTarget(
 }
 
 /**
- * 深さ優先探索 (DFS) 順で走査し、insertionTarget の直前にある有効なマニュアルウェイポイント（transform を保持）を返す。
+ * 深さ優先探索 (DFS) 順で走査し、insertionTarget の直前にある有効なマニュアルウェイポイント（transform を保持し、抑制されていないもの）を返す。
  * insertionTarget が null の場合は、ツリー全体の最後のマニュアルウェイポイントを返す。
  */
 export function getPrecedingManualWaypoint(
@@ -427,7 +469,9 @@ export function getPrecedingManualWaypoint(
   let targetFound = false;
   let result: WaypointNode | null = null;
 
-  function traverse(parentId: string | null, list: string[]) {
+  // Suppressed waypoints are not in the route, so they are never "the previous waypoint". Their groups are
+  // still walked, since the insertion point may lie inside one.
+  function traverse(parentId: string | null, list: string[], suppressed: boolean) {
     for (let i = 0; i < list.length; i++) {
       if (insertionTarget && !targetFound && insertionTarget.parentId === parentId && insertionTarget.index === i) {
         targetFound = true;
@@ -437,13 +481,14 @@ export function getPrecedingManualWaypoint(
       const id = list[i];
       const node = nodes[id];
       if (!node) continue;
+      const nodeSuppressed = suppressed || node.suppressed === true;
 
-      if (node.type === 'manual' && node.transform) {
+      if (node.type === 'manual' && node.transform && !nodeSuppressed) {
         lastManual = node;
       }
 
       if (node.children_ids && node.children_ids.length > 0) {
-        traverse(id, node.children_ids);
+        traverse(id, node.children_ids, nodeSuppressed);
         if (targetFound) return;
       }
     }
@@ -460,7 +505,7 @@ export function getPrecedingManualWaypoint(
     }
   }
 
-  traverse(null, rootNodeIds);
+  traverse(null, rootNodeIds, false);
   return insertionTarget ? (targetFound ? result : lastManual) : lastManual;
 }
 

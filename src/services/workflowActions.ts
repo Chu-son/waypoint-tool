@@ -1,8 +1,10 @@
 import { AppState, useAppStore } from '../stores/appStore';
-import { DialogAPI, BackendAPI } from '../api';
+import { isMapEditSubTool } from '../utils/mapEditTools';
 import type { AnnotationToolType } from '../types/ui';
 import { v4 as uuidv4 } from 'uuid';
+import { importMapFromDialog } from './mapImport';
 import { notify } from './notify';
+import { t } from '../utils/i18n/translate';
 
 export type WorkflowActionHandler = (store: AppState, args?: any) => Promise<void> | void;
 
@@ -125,32 +127,8 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
     }
   },
 
-  open_map_dialog: async (store) => {
-    try {
-      const selected = await DialogAPI.open({
-        filters: [
-          { name: 'ROS Map (*.yaml, *.yml)', extensions: ['yaml', 'yml'] },
-          { name: 'Image Map (*.png, *.jpg, *.jpeg, *.pgm)', extensions: ['png', 'jpg', 'jpeg', 'pgm'] },
-        ],
-      });
-      if (selected && typeof selected === 'string') {
-        const fileName = selected.split(/[/\\]/).pop() || 'Map';
-        await store.runWithLoading(
-          {
-            message: 'マップを読み込み中...',
-            detail: fileName,
-            blocking: true,
-          },
-          async () => {
-            const mapData = await BackendAPI.loadROSMap(selected);
-            store.addMapLayer(fileName, mapData.info, mapData.image_data_b64, mapData.width, mapData.height);
-            store.triggerFitToMaps();
-          },
-        );
-      }
-    } catch (err) {
-      console.error('Failed to open map in workflow action:', err);
-    }
+  open_map_dialog: async () => {
+    await importMapFromDialog({ fitToMaps: true });
   },
 
   open_export_modal: () => {
@@ -161,8 +139,8 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
     useAppStore.setState({ isExportMapsModalOpen: true });
   },
 
-  open_import_modal: () => {
-    useAppStore.setState({ isImportModalOpen: true });
+  open_import_modal: (store) => {
+    store.setImportModalOpen(true);
   },
 
   open_settings_modal: (store, args) => {
@@ -256,7 +234,7 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
 
     // 2. Enable map edit mode and sub-tool
     store.setMapEditMode(true);
-    if (args?.subTool) {
+    if (isMapEditSubTool(args?.subTool)) {
       store.setMapEditSubTool(args.subTool);
     }
     if (typeof args?.fillValue === 'number') {
@@ -296,17 +274,17 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
       const availableIds = Object.keys(plugins);
       const availableMsg =
         availableIds.length > 0
-          ? `\n\n利用可能なプラグイン一覧:\n- ${availableIds.join('\n- ')}`
-          : '\n\n(利用可能なプラグインがロードされていません)';
+          ? `\n\n${t('pluginRun.available', { list: availableIds.join('\n- ') })}`
+          : `\n\n${t('pluginRun.noneLoaded')}`;
       console.warn(`[WorkflowAction] Plugin not found: ${pluginId}`, availableIds);
-      void notify(`プラグインが見つかりません: ${pluginId || '(未指定)'}${availableMsg}`);
+      void notify(`${t('pluginRun.notFound', { id: pluginId || t('pluginRun.unspecified') })}${availableMsg}`);
       return;
     }
 
     try {
       await store.runWithLoading(
         {
-          message: 'プラグインを実行中...',
+          message: t('plugin.params.running'),
           detail: plugin.manifest.name || plugin.id,
           blocking: true,
         },
@@ -357,7 +335,7 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
       );
     } catch (err) {
       console.error('Failed to run plugin in workflow action:', err);
-      void notify(`プラグイン実行に失敗しました:\n${String(err)}`);
+      void notify(t('pluginRun.failed', { error: String(err) }));
     }
   },
 

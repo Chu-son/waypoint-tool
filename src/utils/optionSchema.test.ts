@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
+import { setCurrentLanguage } from './i18n/translate';
 import {
   normalizeOptionsSchema,
   normalizeTypeSpec,
@@ -7,6 +8,12 @@ import {
   resolveTypeSpec,
   expandSchemaRefs,
   resolveOptionsSchema,
+  listCollectionPaths,
+  listElementPropertyPaths,
+  listValueCandidates,
+  findOptionSpecAtPath,
+  findSpecAtPath,
+  getElementSpec,
 } from './optionSchema';
 import type { DefinitionDef, OptionsSchema } from '../types/options';
 
@@ -262,7 +269,7 @@ describe('validateSchema', () => {
         globals: [],
         definitions: [{ name: 'a', type: 'ref', ref: 'a' }],
       };
-      expect(validateSchema(schema).some((e) => e.message.includes('循環'))).toBe(true);
+      expect(validateSchema(schema).some((e) => e.message.includes('Circular'))).toBe(true);
     });
 
     it('flags an indirect cycle (a -> b -> a)', () => {
@@ -274,7 +281,7 @@ describe('validateSchema', () => {
           { name: 'b', type: 'ref', ref: 'a' },
         ],
       };
-      expect(validateSchema(schema).some((e) => e.message.includes('循環'))).toBe(true);
+      expect(validateSchema(schema).some((e) => e.message.includes('Circular'))).toBe(true);
     });
 
     it('flags a duplicate or empty definition name', () => {
@@ -415,6 +422,62 @@ describe('listPropertyPaths', () => {
     };
     expect(listPropertyPaths(schema)).toEqual(['options.nav', 'options.nav.is_through_point']);
   });
+
+  it('expands a union into its discriminator and the fields of every variant', () => {
+    expect(listPropertyPaths(actionSchema)).toEqual([
+      'options.pose_action',
+      'options.pose_action.type',
+      'options.pose_action.countdown_ms',
+      'options.pose_action.localization',
+      'options.actions',
+    ]);
+  });
+});
+
+const actionSchema: OptionsSchema = {
+  options: [
+    { name: 'pose_action', label: 'Pose action', type: 'ref', ref: 'action' },
+    { name: 'actions', label: 'Actions', type: 'list', item: { type: 'ref', ref: 'action' } },
+  ],
+  globals: [],
+  definitions: [
+    {
+      name: 'action',
+      type: 'union',
+      variants: [
+        { value: 'wait', fields: [{ name: 'countdown_ms', label: 'ms', type: 'integer' }] },
+        { value: 'load_map', fields: [{ name: 'localization', label: 'Loc', type: 'string' }] },
+      ],
+    },
+  ],
+};
+
+describe('collection paths for element conditions', () => {
+  it('lists only list / map properties as collection targets', () => {
+    expect(listCollectionPaths(actionSchema)).toEqual(['options.actions']);
+  });
+
+  it('offers element-relative paths, with the variant values as candidates for the discriminator', () => {
+    const resolved = resolveOptionsSchema(actionSchema)!;
+    const elementSpec = getElementSpec(findOptionSpecAtPath(resolved, 'options.actions'));
+
+    expect(listElementPropertyPaths(elementSpec)).toEqual(['', 'type', 'countdown_ms', 'localization']);
+    expect(listValueCandidates(findSpecAtPath(elementSpec!, ['type']))).toEqual(['wait', 'load_map']);
+    expect(listValueCandidates(findSpecAtPath(elementSpec!, ['localization']))).toEqual([]);
+  });
+
+  it('has no element type for a non-collection or unknown property', () => {
+    const resolved = resolveOptionsSchema(actionSchema)!;
+    expect(getElementSpec(findOptionSpecAtPath(resolved, 'options.pose_action'))).toBeUndefined();
+    expect(findOptionSpecAtPath(resolved, 'options.missing')).toBeUndefined();
+    expect(listElementPropertyPaths(undefined)).toEqual([]);
+  });
+
+  it('treats a scalar element as the element itself, and a map value type as its element', () => {
+    expect(listElementPropertyPaths({ type: 'string' })).toEqual(['']);
+    expect(getElementSpec({ type: 'map', value_type: { type: 'float' } })).toEqual({ type: 'float' });
+    expect(getElementSpec({ type: 'list' })).toEqual({ type: 'string' });
+  });
 });
 
 describe('presets', () => {
@@ -506,10 +569,10 @@ describe('presets', () => {
       globals: [],
     };
     const errors = validateSchema(schema);
-    expect(errors.some((e) => e.message.includes('プリセット名が重複'))).toBe(true);
-    expect(errors.some((e) => e.message.includes('プリセット名を空にすることはできません'))).toBe(true);
+    expect(errors.some((e) => e.message.includes('Duplicate preset name'))).toBe(true);
+    expect(errors.some((e) => e.message.includes('preset name cannot be empty'))).toBe(true);
     expect(errors.some((e) => e.path === 'options[0].presets[3].value')).toBe(true);
-    expect(errors.some((e) => e.message.includes('別のプリセットを参照することはできません'))).toBe(true);
+    expect(errors.some((e) => e.message.includes('cannot refer to another preset'))).toBe(true);
   });
 
   it('validateSchema requires at least one preset when preset_only is set', () => {
@@ -517,7 +580,7 @@ describe('presets', () => {
       options: [{ name: 'tolerance', label: 'Tolerance', type: 'float', preset_only: true }],
       globals: [],
     };
-    expect(validateSchema(schema).some((e) => e.message.includes('プリセットからのみ選択可能'))).toBe(true);
+    expect(validateSchema(schema).some((e) => e.message.includes('choosing only from presets'))).toBe(true);
   });
 
   it('validateSchema accepts a preset value for a preset_only field without flagging it as a raw value', () => {
@@ -633,7 +696,7 @@ describe('default_global (field default linked to a global variable)', () => {
       options: [{ name: 'a', label: 'A', type: 'boolean', default_global: 'nope' }],
       globals: [],
     });
-    expect(missing.map((e) => e.message).join('\n')).toContain('未定義のグローバル変数');
+    expect(missing.map((e) => e.message).join('\n')).toContain('undefined global variable');
 
     const mismatch = validateSchema({
       options: [{ name: 'a', label: 'A', type: 'boolean', default_global: 'g' }],
@@ -645,10 +708,20 @@ describe('default_global (field default linked to a global variable)', () => {
       options: [],
       globals: [{ name: 'g', label: 'G', type: 'boolean', value: true, default_global: 'g2' }],
     });
-    expect(onGlobal.map((e) => e.message).join('\n')).toContain('グローバル変数に default_global は指定できません');
+    expect(onGlobal.map((e) => e.message).join('\n')).toContain('A global variable cannot have default_global');
   });
 
   it('accepts a valid link', () => {
     expect(validateSchema(normalizeOptionsSchema(linkedSchema(false)))).toEqual([]);
+  });
+});
+
+describe('validateSchema messages in Japanese', () => {
+  afterEach(() => setCurrentLanguage('en'));
+
+  it('reports in the current language', () => {
+    setCurrentLanguage('ja');
+    const errors = validateSchema({ options: [{ name: '', label: 'A', type: 'string' }], globals: [] });
+    expect(errors.map((e) => e.message)).toContain('キー名を空にすることはできません。');
   });
 });

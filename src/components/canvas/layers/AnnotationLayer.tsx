@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { FederatedPointerEvent, TextStyle } from 'pixi.js';
 import { useAppStore } from '../../../stores/appStore';
 import {
@@ -19,6 +19,7 @@ import {
 } from '../canvasConstants';
 import { resolveAnnotationConditionalStyle, parseColorSafe } from '../../../utils/conditionalStyles';
 import { resolveOptionsSchema } from '../../../utils/optionSchema';
+import { isAnnotationShown } from '../../../utils/annotationVisibility';
 
 interface AnnotationLayerProps {
   scale: number;
@@ -36,7 +37,7 @@ export function parseHexColor(colorStr?: string, fallback = CANVAS_ACCENT_COLOR)
   return isNaN(parsed) ? fallback : parsed;
 }
 
-export function AnnotationLayer({
+export const AnnotationLayer = memo(function AnnotationLayer({
   scale,
   previewObject,
   onAnnotationPointerDown,
@@ -70,8 +71,11 @@ export function AnnotationLayer({
     onAnnotationContextMenu?.(e, id);
   };
 
+  const selectedAnnotations = useMemo(() => new Set(selectedAnnotationIds), [selectedAnnotationIds]);
   const safeScale = Math.max(scale, 0.001);
   const isPlacing = isAnnotationEditMode && activeAnnotationSubTool !== 'select';
+  // While the inputs of a generator are edited, annotations do not react (nor show a pointer cursor over them).
+  const ignored = useAppStore((state) => state.appMode.mode === 'generator_input_edit');
 
   // Label style with outline for readability
   const labelStyle = useMemo(
@@ -88,13 +92,7 @@ export function AnnotationLayer({
 
   const renderSingleAnnotation = (obj: AnnotationObject, isPreview = false) => {
     if (!isPreview) {
-      if (!obj.visible) return null;
-      let currentGid = obj.group_id;
-      while (currentGid) {
-        const grp = annotationGroups[currentGid];
-        if (grp && grp.visible === false) return null;
-        currentGid = grp?.parent_id;
-      }
+      if (!isAnnotationShown(obj, annotationGroups)) return null;
     }
 
     // Evaluate conditional styles
@@ -106,7 +104,7 @@ export function AnnotationLayer({
       return null;
     }
 
-    const isSelected = !isPreview && selectedAnnotationIds.includes(obj.id);
+    const isSelected = !isPreview && selectedAnnotations.has(obj.id);
     const baseColorHex = parseHexColor(obj.color, CANVAS_ACCENT_COLOR);
 
     const strokeColorHex = condStyle?.strokeColor ? parseColorSafe(condStyle.strokeColor, baseColorHex) : baseColorHex;
@@ -536,7 +534,7 @@ export function AnnotationLayer({
   }
 
   return (
-    <pixiContainer label="annotation-layer">
+    <pixiContainer label="annotation-layer" interactiveChildren={!ignored}>
       {annotationOrder.map((id) => {
         const obj = annotationObjects[id];
         if (!obj) return null;
@@ -546,4 +544,4 @@ export function AnnotationLayer({
       {previewObject && renderSingleAnnotation(previewObject, true)}
     </pixiContainer>
   );
-}
+});

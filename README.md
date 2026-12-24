@@ -3,7 +3,7 @@
 自律移動ロボット（ROS / ROS2 Navigation / Nav2）向けの Waypoint（通過点・姿勢・属性）を作成・編集・管理するための次世代統合デスクトップオーサリングツール。
 
 <p align="center">
-  <img src="./docs/images/main-app.png" alt="ROS Waypoint Tool Main Interface" width="800"/>
+  <img src="./docs/manual/02-workspace/images/overview.png" alt="ROS Waypoint Tool Main Interface" width="800"/>
 </p>
 
 ## 概要
@@ -103,6 +103,24 @@ make down
 make clean
 ```
 
+#### ホストとの設定共有
+
+グローバル設定（プラグインの登録、最近開いたプロジェクト、テーマなど）は `~/.config/com.chuson.waypoint-tool/settings.json` に保存され、`npm run tauri dev`・リリースの AppImage・Docker のどれで起動しても共有されます。
+
+Docker はホストと同じユーザー・同じパスで動き、次をホストからマウントします（それ以外の WebKit のデータやキャッシュはコンテナ内に留まります）。
+
+- `~/.config/com.chuson.waypoint-tool`（設定）
+- `~/.local/share/com.chuson.waypoint-tool/plugins`（プラグイン）
+- `WPT_PROJECTS_DIR`（プロジェクトやカスタムプラグインの置き場。既定は `~/waypoint-projects`。`WPT_PROJECTS_DIR=/path make dev` で変更できます）
+
+注意:
+- 最近開いたプロジェクトやカスタムプラグインはパスで保存されるため、マウントした場所の外にあるものはコンテナからは見つかりません。
+- 以前の Docker 環境（root で動いていたもの）からの更新時は、ボリュームの所有者が合わないため、一度 `make clean` してから `make dev` してください。
+- ホストと Docker で Python が違う場合、共有した Python のパス（venv など）がコンテナ内では動かないことがあります。
+- 複数の起動方式を同時に動かした場合は、最後に保存したほうの設定が残ります。
+- コンテナが非 root で動くため、ホストの X サーバーが接続を許可している必要があります（例: `xhost +local:`）。
+- 設定の保存先を変えたため、これまでの `tauri dev` やリリースで保存していた設定は引き継がれません（旧バージョンに戻せば残っています）。
+
 ---
 
 ## リリースビルド
@@ -131,7 +149,7 @@ npm run tauri build
 | ドキュメント | 内容 |
 |---|---|
 | 📖 **[REQUIREMENTS.md](./docs/REQUIREMENTS.md)** | **【システム要件定義書】** 全機能要件、システム不変条件、アーキテクチャ原則、非機能要件の公式仕様書。 |
-| 📖 **[USER_GUIDE.md](./docs/USER_GUIDE.md)** | **【ユーザーガイド】** アプリの全機能の使い方、チュートリアル、ショートカット一覧、FAQ。 |
+| 📖 **[利用マニュアル](./docs/manual/README.md)** | **【利用マニュアル】** 機能ごとの使い方（画面の画像つき）、設定とショートカットの一覧、モードと Esc、FAQ。 |
 | 📖 **[ARCHITECTURE.md](./docs/ARCHITECTURE.md)** | **【システムアーキテクチャ】** ディレクトリ構造、Zustand スライス構成、データフロー、不変条件。 |
 | 📖 **[STATE_MACHINE.md](./docs/STATE_MACHINE.md)** | **【状態機械・対話仕様書】** 5つの直交軸、8つのプライマリモード、階層型エスケープ、選択権限仕様。 |
 | 📖 **[COMPONENT_CATALOG.md](./docs/COMPONENT_CATALOG.md)** | **【コンポーネントカタログ】** UI 部品、PixiJS レイヤー、主要フック・ユーティリティの一覧と使用法。 |
@@ -139,7 +157,7 @@ npm run tauri build
 | 📖 **[PLUGIN_GUIDE.md](./docs/PLUGIN_GUIDE.md)** | **【プラグイン開発ガイド】** Python / WASM プラグインの通信仕様、マニフェスト、Python SDK の使い方。 |
 | 📖 **[DEVELOPMENT_GUIDE.md](./docs/DEVELOPMENT_GUIDE.md)** | **【開発者ガイド】** 開発環境構築、命名規則、テスト方針。 |
 | 📖 **[RULES.md](./docs/RULES.md)** | **【開発ルール】** ショートカット管理規約（Help同期義務）、後方互換性ルール。 |
-| 📖 **[DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md)** | **【デザインシステム】** デザイントークン使用ガイド、Linear Style 高密度 UI 設計原則。 |
+| 📖 **[DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md)** | **【デザインシステム】** デザイントークン使用ガイド、切り替えられるデザインスタイル（Carbon / Linear / Fluent 2 / Material 3）と UI サイズ。 |
 
 ---
 

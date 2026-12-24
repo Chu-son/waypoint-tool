@@ -1,6 +1,9 @@
 import type { WaypointNode, OptionsSchema, OptionValue } from '../types/store';
-import { getFlattenedWaypointIds } from './treeUtils';
+import type { FieldDef, TypeSpec } from '../types/options';
+import { getActiveWaypointIds } from './treeUtils';
+import type { GeoMapSettings } from '../types/geo';
 import { quaternionToYaw } from './transformUtils';
+import { mapOriginGeo } from './geo/geoTransform';
 import { resolvePresets, resolveWithDefaults, validateField } from './optionValues';
 
 export interface ExportedWaypointItem {
@@ -36,13 +39,70 @@ export function extractGlobalsForExport(optionsSchema: OptionsSchema | null): Re
   return globals;
 }
 
+/** テンプレートの `geo` 変数。位置合わせ後のマップ原点（ワールド座標 (0,0)）の地理座標と向き。 */
+export interface ExportGeoOrigin {
+  lat: number;
+  lon: number;
+  utm: { zone: number; hemisphere: 'N' | 'S'; easting: number; northing: number };
+  /** ワールド +X 軸が UTM グリッドの東から反時計回りに何度回っているか（度）。 */
+  heading_deg: number;
+  /** `heading_deg` のラジアン表記。 */
+  heading: number;
+}
+
+/** 背景地図の位置合わせ設定から、テンプレートへ渡す `geo` 変数を作る。背景地図の有効／無効には依存しない。 */
+export function extractGeoForExport(geoMap: Pick<GeoMapSettings, 'origin' | 'alignment'>): ExportGeoOrigin {
+  const { lat, lon, utm, headingDeg } = mapOriginGeo(geoMap.origin, geoMap.alignment);
+  return {
+    lat,
+    lon,
+    utm: { zone: utm.zone, hemisphere: utm.hemisphere, easting: utm.easting, northing: utm.northing },
+    heading_deg: headingDeg,
+    heading: (headingDeg * Math.PI) / 180,
+  };
+}
+
+/** 値が整数だけで構成される型か（integer、および integer の list / map）。 */
+function isIntegerSpec(spec: TypeSpec | undefined): boolean {
+  if (!spec) return false;
+  if (spec.type === 'integer') return true;
+  if (spec.type === 'list') return isIntegerSpec(spec.item);
+  if (spec.type === 'map') return isIntegerSpec(spec.value_type);
+  return false;
+}
+
+function collectFromSpec(spec: TypeSpec | undefined, keys: Set<string>): void {
+  if (!spec) return;
+  spec.fields?.forEach((field) => collectFromField(field, keys));
+  spec.variants?.forEach((variant) => variant.fields.forEach((field) => collectFromField(field, keys)));
+  collectFromSpec(spec.item, keys);
+  collectFromSpec(spec.value_type, keys);
+}
+
+function collectFromField(field: FieldDef, keys: Set<string>): void {
+  if (isIntegerSpec(field)) keys.add(field.name);
+  collectFromSpec(field, keys);
+}
+
+/**
+ * スキーマ上 integer 型（およびその list / map）のフィールド名を集める。
+ * 「整数も float で出力する」設定が有効でも、これらの値は整数のまま出力するためバックエンドへ渡す。
+ */
+export function collectIntegerOptionKeys(optionsSchema: OptionsSchema | null): string[] {
+  const keys = new Set<string>();
+  optionsSchema?.options.forEach((field) => collectFromField(field, keys));
+  optionsSchema?.globals.forEach((field) => collectFromField(field, keys));
+  optionsSchema?.definitions?.forEach((definition) => collectFromSpec(definition, keys));
+  return [...keys].sort();
+}
+
 export function extractWaypointsForExport(
   rootNodeIds: string[],
   nodes: Record<string, WaypointNode>,
   optionsSchema: OptionsSchema | null,
   indexStartIndex: number = 0,
 ): ExportedWaypointItem[] {
-  const flatIds = getFlattenedWaypointIds(rootNodeIds, nodes);
+  const flatIds = getActiveWaypointIds(rootNodeIds, nodes);
 
   return flatIds
     .map((id, index) => {
@@ -103,7 +163,7 @@ export function countWaypointsWithInvalidOptions(
   const fields = optionsSchema?.options ?? [];
   if (fields.length === 0) return 0;
 
-  const flatIds = getFlattenedWaypointIds(rootNodeIds, nodes);
+  const flatIds = getActiveWaypointIds(rootNodeIds, nodes);
   return flatIds.filter((id) => {
     const node = nodes[id];
     if (!node) return false;

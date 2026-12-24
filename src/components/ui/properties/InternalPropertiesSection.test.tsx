@@ -6,8 +6,8 @@ import { getAppState, PAST_WELCOME } from '../../../test/store';
 
 const props = {
   viewerTitle: 'Layer Plugin Data',
-  modalTitle: 'カスタムレイヤー: A',
-  modalSubtitle: 'プラグイン: p1',
+  modalTitle: 'Custom Layer: A',
+  modalSubtitle: 'Plugin: p1',
 };
 
 describe('InternalPropertiesSection', () => {
@@ -15,15 +15,15 @@ describe('InternalPropertiesSection', () => {
     const data = { seed: 42 };
     const { user } = renderWithStore(<InternalPropertiesSection data={data} {...props} />, PAST_WELCOME);
 
-    expect(screen.getByText('内部プロパティ (Internal Properties)')).toBeInTheDocument();
+    expect(screen.getByText('Internal Properties')).toBeInTheDocument();
     expect(screen.getByText('Layer Plugin Data')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /全画面ダイアログで開く/ }));
+    await user.click(screen.getByRole('button', { name: /Open in Full-Screen Dialog/ }));
 
     expect(getAppState().pluginDataModalState).toEqual({
       isOpen: true,
-      title: 'カスタムレイヤー: A',
-      subtitle: 'プラグイン: p1',
+      title: 'Custom Layer: A',
+      subtitle: 'Plugin: p1',
       data,
     });
   });
@@ -31,13 +31,19 @@ describe('InternalPropertiesSection', () => {
   it('tells the user when there is no plugin data', () => {
     renderWithStore(<InternalPropertiesSection data={{}} {...props} />, PAST_WELCOME);
 
-    expect(screen.getByText('内部プロパティ（plugin_data）はありません。')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /全画面ダイアログで開く/ })).not.toBeInTheDocument();
+    expect(screen.getByText('No internal properties (plugin_data).')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open in Full-Screen Dialog/ })).not.toBeInTheDocument();
+  });
+
+  it('shows Japanese text when the language is Japanese', () => {
+    renderWithStore(<InternalPropertiesSection data={{}} {...props} />, { ...PAST_WELCOME, language: 'ja' });
+
+    expect(screen.getByText('内部プロパティ')).toBeInTheDocument();
   });
 
   it('renders nothing for empty data when hideWhenEmpty is set', () => {
     renderWithStore(<InternalPropertiesSection data={undefined} {...props} hideWhenEmpty />, PAST_WELCOME);
 
-    expect(screen.queryByText('内部プロパティ (Internal Properties)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Internal Properties')).not.toBeInTheDocument();
   });
 });

@@ -1,32 +1,22 @@
-import { useMemo } from 'react';
 import { useAppStore } from '../../../stores/appStore';
+import { historyEditHandlers } from '../../../stores/history/historyEditHandlers';
 import { WaypointNode } from '../../../types/store';
 import { quaternionToYaw } from '../../../utils/transformUtils';
-import { getFlattenedWaypointIds } from '../../../utils/treeUtils';
 import { TransformField } from './TransformField';
-import { PropertySectionHeader } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 interface RelativeTransformGroupProps {
   node: WaypointNode;
-  nodeIndex: number;
   handleUpdate: (id: string, updates: any) => void;
-  prevNode?: WaypointNode;
+  /** The waypoint before `node` on the route; the relative pose is measured from it. */
+  prevNode: WaypointNode;
 }
 
-export function RelativeTransformGroup({
-  node,
-  nodeIndex,
-  handleUpdate,
-  prevNode: propPrevNode,
-}: RelativeTransformGroupProps) {
-  const rootNodeIds = useAppStore((state) => state.rootNodeIds);
-  const nodes = useAppStore((state) => state.nodes);
+export function RelativeTransformGroup({ node, handleUpdate, prevNode }: RelativeTransformGroupProps) {
+  const t = useT();
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
 
-  const flatWaypointIds = useMemo(() => getFlattenedWaypointIds(rootNodeIds, nodes), [rootNodeIds, nodes]);
-
-  const prevNodeId = flatWaypointIds[nodeIndex - 1];
-  const prevNode = propPrevNode || (prevNodeId ? nodes[prevNodeId] : undefined);
   if (!prevNode || !prevNode.transform || !node.transform) return null;
 
   const px = prevNode.transform.x ?? 0;
@@ -79,60 +69,53 @@ export function RelativeTransformGroup({
   };
 
   return (
-    <div className="space-y-2 pt-4 border-t border-border-base relative">
-      <PropertySectionHeader title="Transform (Relative to Prev)" />
-
+    <InspectorGroup id="waypoint.relative" title={t('inspector.tf.relative')}>
       <div className="grid grid-cols-3 gap-2">
         <TransformField
-          label="Local X (m)"
+          label={t('inspector.field.localX')}
           fieldId="x"
           value={relX}
           precision={decimalPrecision}
-          onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-          onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+          {...historyEditHandlers}
           onChange={(val) => handleFieldChange('x', val)}
         />
         <TransformField
-          label="Local Y (m)"
+          label={t('inspector.field.localY')}
           fieldId="y"
           value={relY}
           precision={decimalPrecision}
-          onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-          onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+          {...historyEditHandlers}
           onChange={(val) => handleFieldChange('y', val)}
         />
         <TransformField
-          label="Delta Z (m)"
+          label={t('inspector.field.deltaZ')}
           fieldId="z"
           value={dz}
           precision={decimalPrecision}
-          onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-          onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+          {...historyEditHandlers}
           onChange={(val) => handleFieldChange('z', val)}
         />
         <div className="col-span-3 grid grid-cols-2 gap-2">
           <TransformField
-            label="Delta Yaw (rad)"
+            label={t('inspector.field.deltaYawRad')}
             fieldId="yaw"
             value={relYaw}
             precision={decimalPrecision}
             step="0.01"
-            onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-            onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+            {...historyEditHandlers}
             onChange={(val) => handleYawChange(val, false)}
           />
           <TransformField
-            label="Delta Yaw (deg)"
+            label={t('inspector.field.deltaYawDeg')}
             fieldId="yaw"
             value={relYaw * (180.0 / Math.PI)}
             precision={decimalPrecision}
             step="1"
-            onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-            onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+            {...historyEditHandlers}
             onChange={(val) => handleYawChange(val, true)}
           />
         </div>
       </div>
-    </div>
+    </InspectorGroup>
   );
 }

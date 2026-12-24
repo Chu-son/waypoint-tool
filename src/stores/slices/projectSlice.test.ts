@@ -106,7 +106,7 @@ describe('projectSlice - currentProjectPath & save behaviors', () => {
       expect(askSpy).toHaveBeenCalledWith(
         expect.stringContaining(existingPath),
         expect.objectContaining({
-          title: '上書き保存の確認',
+          title: 'Confirm Overwrite',
         }),
       );
       // Should NOT show file save dialog

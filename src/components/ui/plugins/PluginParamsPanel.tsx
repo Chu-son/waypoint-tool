@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAppStore } from '../../../stores/appStore';
-import { Play, Settings2, X, RefreshCcw } from 'lucide-react';
+import { useT } from '../../../hooks/useT';
+import { Play, Settings2, X, RefreshCcw, RotateCcw } from 'lucide-react';
 import { PluginPropertyEditor } from './PluginPropertyEditor';
 import { PluginInputEditor } from './PluginInputEditor';
 import { Button } from '../common/Button';
@@ -9,8 +10,11 @@ import { Label } from '../common/Label';
 import { AlertBox } from '../common/AlertBox';
 import { PipelineSetupView } from '../pipeline/PipelineSetupView';
 import { notify } from '../../../services/notify';
+import { Checkbox } from '../common/Checkbox';
+import { defaultPluginParams, presetFromParams, resolvePluginParams } from '../../../utils/pluginParamPresets';
 
 export function PluginParamsPanel() {
+  const t = useT();
   const activeTool = useAppStore((state) => state.activeTool);
   const activePluginId = useAppStore((state) => state.activePluginId);
   const plugins = useAppStore((state) => state.plugins);
@@ -22,6 +26,7 @@ export function PluginParamsPanel() {
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
   const updatePluginInteractionData = useAppStore((state) => state.updatePluginInteractionData);
   const runWithLoading = useAppStore((state) => state.runWithLoading);
+  const isRemembered = useAppStore((state) => !!activePluginId && activePluginId in state.pluginParamPresets);
 
   const [params, setParams] = useState<Record<string, any>>({});
   const [isExecuting, setIsExecuting] = useState(false);
@@ -30,24 +35,10 @@ export function PluginParamsPanel() {
   const plugin = activePluginId ? plugins[activePluginId] : null;
 
   useEffect(() => {
-    // Reset params when different plugin selected
+    // Start a newly selected plugin with the values remembered in the project, or the manifest's defaults.
+    // Read once here: the panel itself keeps the remembered values up to date while it is open.
     if (plugin && plugin.manifest.type !== 'pipeline') {
-      const initialParams: Record<string, any> = {};
-      const inputs = plugin.manifest.inputs || [];
-      inputs.forEach((inp) => {
-        const key = inp.name || inp.id;
-        if (key) {
-          initialParams[key] = inp.default ?? '';
-        }
-      });
-      const properties = plugin.manifest.properties || [];
-      properties.forEach((prop) => {
-        const key = prop.name;
-        if (key) {
-          initialParams[key] = prop.default ?? '';
-        }
-      });
-      setParams(initialParams);
+      setParams(resolvePluginParams(plugin.manifest, useAppStore.getState().pluginParamPresets[plugin.id]));
       setErrorInfo(null);
     }
   }, [activePluginId, plugin]);
@@ -97,9 +88,31 @@ export function PluginParamsPanel() {
   const properties = plugin.manifest.properties || [];
   const needsSelection = plugin.manifest.needs?.includes('selected_points') || false;
 
+  /** Shows `next` in the form and, while the plugin's values are remembered, remembers it too. */
+  const applyParams = (next: Record<string, any>) => {
+    setParams(next);
+    if (isRemembered) useAppStore.getState().savePluginParamPreset(plugin.id, presetFromParams(plugin.manifest, next));
+  };
+
+  const setRemembered = (remember: boolean) => {
+    const store = useAppStore.getState();
+    if (remember) store.savePluginParamPreset(plugin.id, presetFromParams(plugin.manifest, params));
+    else store.clearPluginParamPreset(plugin.id);
+  };
+
+  const resetToDefaults = () => {
+    const defaults = defaultPluginParams(plugin.manifest);
+    // Only the properties go back: the canvas inputs are kept as they are.
+    const next = { ...params };
+    properties.forEach((prop) => {
+      if (prop.name) next[prop.name] = defaults[prop.name];
+    });
+    applyParams(next);
+  };
+
   const handleExecute = async () => {
     if (needsSelection && selectedNodeIds.length === 0) {
-      setErrorInfo('This plugin requires selecting waypoint(s) on the canvas first.');
+      setErrorInfo(t('plugin.params.needsSelectionError'));
       return;
     }
 
@@ -108,7 +121,7 @@ export function PluginParamsPanel() {
     try {
       await runWithLoading(
         {
-          message: 'プラグインを実行中...',
+          message: t('plugin.params.running'),
           detail: plugin.manifest.name || plugin.id,
           blocking: true,
         },
@@ -180,32 +193,32 @@ export function PluginParamsPanel() {
 
   return (
     <div className="flex-1 overflow-y-auto w-full p-4 flex flex-col h-full bg-surface-base border-l border-border-base">
-      <div className="flex justify-between items-start mb-4 border-b border-border-base/50 pb-3">
+      <div className="flex justify-between items-start mb-4 border-b border-border-base pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <Settings2 size={16} className="text-primary-base" />
-            <h2 className="text-sm font-bold text-text-base leading-none">{plugin.manifest.name}</h2>
+            <Settings2 className="size-icon-md text-primary-text" />
+            <h2 className="text-title font-bold text-text-base leading-none">{plugin.manifest.name}</h2>
           </div>
-          <p className="text-[11px] text-text-muted mt-1 leading-tight">
-            {plugin.manifest.description || 'No description provided'}
+          <p className="text-caption text-text-muted mt-1 leading-tight">
+            {plugin.manifest.description || t('plugin.params.noDescription')}
           </p>
         </div>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
-            title="Reload Plugin"
+            title={t('plugin.params.reload')}
             onClick={async () => {
               try {
                 const reloadPlugins = useAppStore.getState().reloadPlugins;
                 await reloadPlugins();
               } catch (err) {
-                void notify(`プラグインのリロードに失敗しました: ${String(err)}`);
+                void notify(t('plugin.params.reloadFailed', { error: String(err) }));
               }
             }}
-            className="h-7 w-7 text-text-muted hover:text-primary-base"
+            className="h-7 w-7 text-text-muted hover:text-primary-text"
           >
-            <RefreshCcw size={14} />
+            <RefreshCcw className="size-icon-sm" />
           </Button>
           <Button
             variant="ghost"
@@ -217,8 +230,9 @@ export function PluginParamsPanel() {
               store.clearPluginInteractionData();
             }}
             className="h-7 w-7"
+            title={t('common.close')}
           >
-            <X size={14} />
+            <X className="size-icon-sm" />
           </Button>
         </div>
       </div>
@@ -228,8 +242,10 @@ export function PluginParamsPanel() {
         {inputs.length > 1 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Input Steps</Label>
-              <span className="text-[10px] text-text-muted">
+              <Label className="text-caption font-semibold text-text-muted uppercase tracking-wider">
+                {t('plugin.params.inputSteps')}
+              </Label>
+              <span className="text-caption text-text-muted">
                 {activeInputIndex + 1} / {inputs.length}
               </span>
             </div>
@@ -245,19 +261,19 @@ export function PluginParamsPanel() {
                     variant={isActive ? 'primary' : hasData ? 'secondary' : 'ghost'}
                     onClick={() => setActiveInputIndex(idx)}
                     className={cn(
-                      'flex-1 py-1 px-1 h-auto text-[10px]',
-                      isActive && 'bg-primary-base/20 border-primary-base text-primary-base',
+                      'flex-1 py-1 px-1 h-auto text-caption',
+                      isActive && 'bg-primary-base/20 border-primary-base text-primary-text',
                       hasData && !isActive && 'bg-status-success/10 border-status-success/30 text-status-success',
                       !isActive &&
                         !hasData &&
-                        'bg-surface-panel/50 border-border-base/50 text-text-muted hover:border-border-base',
+                        'bg-surface-group border-border-group text-text-muted hover:border-border-base',
                     )}
                     title={inp.label || key}
                   >
                     <div className="flex items-center justify-center gap-1">
                       <span
                         className={cn(
-                          'w-4 h-4 rounded-full text-[9px] flex items-center justify-center font-bold',
+                          'w-4 h-4 rounded-full text-caption flex items-center justify-center font-bold',
                           isActive
                             ? 'bg-primary-base text-text-inverse'
                             : hasData
@@ -314,30 +330,46 @@ export function PluginParamsPanel() {
             const key = prop.name;
             if (!key) return null;
             return (
-              <div key={`prop-container-${idx}`} className="mt-3 pt-3 border-t border-border-base/50">
+              <div key={`prop-container-${idx}`} className="mt-3 pt-3 border-t border-border-base">
                 <PluginPropertyEditor
                   property={prop}
                   value={params[key]}
-                  onChange={(val) => setParams((prev) => ({ ...prev, [key]: val }))}
+                  onChange={(val) => applyParams({ ...params, [key]: val })}
                 />
               </div>
             );
           })}
 
+        {properties.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-border-base space-y-2">
+            <Label className="flex items-start gap-2 cursor-pointer">
+              <Checkbox checked={isRemembered} onChange={(e) => setRemembered(e.target.checked)} className="mt-0.5" />
+              <span className="flex flex-col">
+                <span className="text-label text-text-base font-medium">{t('plugin.params.remember')}</span>
+                <span className="text-caption text-text-muted leading-tight">{t('plugin.params.rememberHint')}</span>
+              </span>
+            </Label>
+            <Button variant="ghost" size="sm" onClick={resetToDefaults} className="w-full">
+              <RotateCcw className="size-icon-sm mr-2" />
+              {t('plugin.params.resetToDefaults')}
+            </Button>
+          </div>
+        )}
+
         {needsSelection && (
-          <AlertBox title="Requires Waypoint Selection" className="mt-4">
-            You currently have <strong className="text-primary-base">{selectedNodeIds.length}</strong> points selected.
+          <AlertBox title={t('plugin.params.needsSelection')} className="mt-4">
+            {t('plugin.params.selectedCount', { count: selectedNodeIds.length })}
           </AlertBox>
         )}
 
         {errorInfo && (
-          <AlertBox title="Execution Error" variant="danger" className="mt-4">
+          <AlertBox title={t('plugin.params.executionError')} variant="danger" className="mt-4">
             <div className="font-mono whitespace-pre-wrap break-all overflow-auto max-h-32">{errorInfo}</div>
           </AlertBox>
         )}
       </div>
 
-      <div className="mt-auto pt-4 border-t border-border-base/50">
+      <div className="mt-auto pt-4 border-t border-border-base">
         <Button
           disabled={isExecuting || (needsSelection && selectedNodeIds.length === 0)}
           onClick={handleExecute}
@@ -345,14 +377,17 @@ export function PluginParamsPanel() {
           className="w-full"
         >
           {isExecuting ? (
-            <RefreshCcw size={14} className="animate-spin mr-2" />
+            <RefreshCcw className="size-icon-sm animate-spin mr-2" />
           ) : (
             <Play
-              size={14}
-              className={cn('mr-2', !(needsSelection && selectedNodeIds.length === 0) && 'fill-current')}
+              className={cn(
+                'size-icon-sm',
+                'mr-2',
+                !(needsSelection && selectedNodeIds.length === 0) && 'fill-current',
+              )}
             />
           )}
-          {isExecuting ? 'Executing...' : 'Generate Path'}
+          {isExecuting ? t('plugin.params.executing') : t('plugin.params.generate')}
         </Button>
       </div>
     </div>

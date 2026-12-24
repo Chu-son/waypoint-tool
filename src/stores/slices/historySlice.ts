@@ -1,226 +1,182 @@
 import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
-import {
-  WaypointNode,
-  CustomLayer,
-  AnnotationObject,
-  InsertionTarget,
-  MapLayerClip,
-  ProjectMapLayer,
-} from '../../types/store';
-import { ActiveSelection } from '../../types/selection';
-import type { GeoAlignment } from '../../types/geo';
-import { validateAndCorrectInsertionTarget } from '../../utils/treeUtils';
-import { reconcileLayerOrder } from '../../utils/layerStack';
+import { captureSnapshot, matchesSnapshot, restoreSnapshot, type HistorySnapshot } from '../history/historyModel';
+import { setWithoutHistoryOf } from '../history/historyGuard';
 
 const MAX_HISTORY_LENGTH = 100;
 
-export type HistorySnapshot = {
-  nodes: Record<string, WaypointNode>;
-  rootNodeIds: string[];
-  selectedNodeIds: string[];
-  selection: ActiveSelection;
-  anchorNodeId: string | null;
-  customLayers: CustomLayer[];
-  /** Use area of every map layer at capture time; layers added afterwards keep their own. */
-  mapClips: Record<string, MapLayerClip | null>;
-  /**
-   * Visible flag of every map layer at capture time. Only recorded by operations that change map
-   * visibility in bulk (applying a layer visibility set); other snapshots leave it out so that undoing
-   * them does not revert visibility toggles made afterwards.
-   */
-  mapVisibility?: Record<string, boolean>;
-  /** Stack order at capture time; reconciled against the layers that exist when restored. */
-  layerOrder: string[];
-  annotationObjects: Record<string, AnnotationObject>;
-  annotationOrder: string[];
-  insertionTarget: InsertionTarget | null;
-  geoAlignment: GeoAlignment;
-};
-
-/** Restores the stack order saved in `snapshot` for the layers that exist after restoring its custom layers. */
-const restoredLayerOrder = (state: AppState, snapshot: HistorySnapshot): string[] =>
-  reconcileLayerOrder(snapshot.layerOrder, [
-    ...state.mapLayers.map((l) => l.id),
-    ...snapshot.customLayers.map((l) => l.id),
-  ]);
-
-/**
- * Map layers with the use areas (and, when recorded, the visibility) saved in `snapshot`; layers the
- * snapshot does not know keep theirs.
- */
-const restoredMapLayers = (state: AppState, snapshot: HistorySnapshot): ProjectMapLayer[] =>
-  state.mapLayers.map((layer) => {
-    const restored = layer.id in snapshot.mapClips ? { ...layer, clip: snapshot.mapClips[layer.id] } : layer;
-    const visible = snapshot.mapVisibility?.[layer.id];
-    return visible === undefined ? restored : { ...restored, visible };
-  });
+/** The outermost open transaction: the entry it recorded and the redo stack it cleared. */
+type OpenTransaction = { entry: HistorySnapshot; future: HistorySnapshot[]; dirty: boolean };
 
 export type HistorySlice = {
   historyPast: HistorySnapshot[];
   historyFuture: HistorySnapshot[];
   historyTransactionDepth: number;
+  historyTransaction: OpenTransaction | null;
 
-  /** `includeMapVisibility` also records which map layers are shown, so undo/redo restores it. */
-  pushHistorySnapshot: (options?: { includeMapVisibility?: boolean }) => void;
+  /** Records the state before a change, so that undo puts it back. Does nothing inside a transaction. */
+  pushHistorySnapshot: () => void;
+  /**
+   * Opens a transaction: every change until the matching `endHistoryTransaction` is undone in one step.
+   * Transactions nest; only the outermost records.
+   */
   beginHistoryTransaction: () => void;
+  /** Closes a transaction. When the outermost closes and nothing changed, its entry is dropped again. */
   endHistoryTransaction: () => void;
+  /** Closes the outermost transaction and puts back the state from when it opened (an aborted gesture). */
+  cancelHistoryTransaction: () => void;
   runInHistoryTransaction: (fn: () => void) => void;
   undo: () => void;
   redo: () => void;
   clearHistory: () => void;
 };
 
-export const cloneSelection = (sel: ActiveSelection | undefined): ActiveSelection => {
-  if (!sel) return { type: 'none' };
-  switch (sel.type) {
-    case 'none':
-      return { type: 'none' };
-    case 'nodes':
-      return { type: 'nodes', ids: [...sel.ids] };
-    case 'annotations':
-      return { type: 'annotations', ids: [...sel.ids] };
-    case 'custom_layer':
-      return { type: 'custom_layer', layerId: sel.layerId, selectedObjectId: sel.selectedObjectId };
-  }
+const withEntry = (past: HistorySnapshot[], entry: HistorySnapshot): HistorySnapshot[] => {
+  const next = [...past, entry];
+  if (next.length > MAX_HISTORY_LENGTH) next.splice(0, next.length - MAX_HISTORY_LENGTH);
+  return next;
 };
 
-const captureSnapshot = (state: AppState, includeMapVisibility = false): HistorySnapshot => ({
-  nodes: state.nodes,
-  rootNodeIds: state.rootNodeIds,
-  selectedNodeIds: state.selectedNodeIds,
-  selection: cloneSelection(
-    state.selection ??
-      (state.selectedNodeIds?.length ? { type: 'nodes', ids: state.selectedNodeIds } : { type: 'none' }),
-  ),
-  anchorNodeId: state.anchorNodeId,
-  customLayers: structuredClone(state.customLayers ?? []),
-  mapClips: Object.fromEntries(state.mapLayers.map((l) => [l.id, l.clip ? structuredClone(l.clip) : null])),
-  ...(includeMapVisibility ? { mapVisibility: Object.fromEntries(state.mapLayers.map((l) => [l.id, l.visible])) } : {}),
-  layerOrder: [...state.layerOrder],
-  annotationObjects: structuredClone(state.annotationObjects ?? {}),
-  annotationOrder: [...(state.annotationOrder ?? [])],
-  insertionTarget: state.insertionTarget ? { ...state.insertionTarget } : null,
-  geoAlignment: state.geoMap.alignment,
-});
+/** `past` without `entry` when it is the last one (it may have been trimmed away meanwhile). */
+const withoutLast = (past: HistorySnapshot[], entry: HistorySnapshot): HistorySnapshot[] =>
+  past[past.length - 1] === entry ? past.slice(0, -1) : past;
 
-export const createHistorySlice: StateCreator<AppState, [], [], HistorySlice> = (set, get) => ({
-  historyPast: [],
-  historyFuture: [],
-  historyTransactionDepth: 0,
+const warn = (message: string) => {
+  if (import.meta.env?.MODE !== 'production') console.warn(`[history] ${message}`);
+};
 
-  pushHistorySnapshot: (options) => {
-    const state = get();
-    if (state.historyTransactionDepth > 0) return;
+const editsGeneratorInputs = (state: AppState) => state.appMode.mode === 'generator_input_edit';
 
-    set((state) => {
-      const nextPast = [...state.historyPast, captureSnapshot(state, options?.includeMapVisibility === true)];
-      if (nextPast.length > MAX_HISTORY_LENGTH) {
-        nextPast.splice(0, nextPast.length - MAX_HISTORY_LENGTH);
+/** Whether `undo` has something to put back (the input editor's own steps while it is open). */
+export const selectCanUndo = (state: AppState): boolean =>
+  (editsGeneratorInputs(state) ? state.generatorInputUndo : state.historyPast).length > 0;
+
+/** Whether `redo` has something to put back (the input editor's own steps while it is open). */
+export const selectCanRedo = (state: AppState): boolean =>
+  (editsGeneratorInputs(state) ? state.generatorInputRedo : state.historyFuture).length > 0;
+
+export const createHistorySlice: StateCreator<AppState, [], [], HistorySlice> = (set, get) => {
+  /** Putting a recorded state back is not a change to record. */
+  const setRestoring = setWithoutHistoryOf(set);
+
+  /** A transaction left open by mistake would silence every later change; undo and redo close it. */
+  const closeLeakedTransaction = () => {
+    if (get().historyTransactionDepth === 0) return;
+    warn('a history transaction was left open; closing it');
+    set({ historyTransactionDepth: 0, historyTransaction: null });
+  };
+
+  /** Undo (`historyPast` → `historyFuture`) or redo (the other way): puts back the newest entry of `from`. */
+  const step = (from: 'historyPast' | 'historyFuture', to: 'historyPast' | 'historyFuture') => {
+    get().abortCanvasGestures?.();
+    closeLeakedTransaction();
+    setRestoring((state) => {
+      const stack = state[from];
+      if (stack.length === 0) return {};
+      return {
+        ...restoreSnapshot(state, stack[stack.length - 1]),
+        isDirty: true,
+        [from]: stack.slice(0, -1),
+        [to]: [...state[to], captureSnapshot(state)],
+      };
+    });
+  };
+
+  return {
+    historyPast: [],
+    historyFuture: [],
+    historyTransactionDepth: 0,
+    historyTransaction: null,
+
+    pushHistorySnapshot: () => {
+      if (get().historyTransactionDepth > 0) return;
+      set((state) => ({ historyPast: withEntry(state.historyPast, captureSnapshot(state)), historyFuture: [] }));
+    },
+
+    beginHistoryTransaction: () => {
+      const state = get();
+      if (state.historyTransactionDepth > 0) {
+        set({ historyTransactionDepth: state.historyTransactionDepth + 1 });
+        return;
       }
-      return { historyPast: nextPast, historyFuture: [] };
-    });
-  },
+      const entry = captureSnapshot(state);
+      set({
+        historyPast: withEntry(state.historyPast, entry),
+        historyFuture: [],
+        historyTransactionDepth: 1,
+        historyTransaction: { entry, future: state.historyFuture, dirty: state.isDirty },
+      });
+    },
 
-  beginHistoryTransaction: () => {
-    const state = get();
-    if (state.historyTransactionDepth === 0) {
-      state.pushHistorySnapshot();
-    }
-    set((state) => ({ historyTransactionDepth: state.historyTransactionDepth + 1 }));
-  },
+    endHistoryTransaction: () => {
+      const state = get();
+      if (state.historyTransactionDepth === 0) return;
+      if (state.historyTransactionDepth > 1) {
+        set({ historyTransactionDepth: state.historyTransactionDepth - 1 });
+        return;
+      }
+      const open = state.historyTransaction;
+      set({
+        historyTransactionDepth: 0,
+        historyTransaction: null,
+        ...(open && matchesSnapshot(open.entry, state)
+          ? { historyPast: withoutLast(state.historyPast, open.entry), historyFuture: open.future }
+          : {}),
+      });
+    },
 
-  endHistoryTransaction: () => {
-    set((state) => ({ historyTransactionDepth: Math.max(0, state.historyTransactionDepth - 1) }));
-  },
+    cancelHistoryTransaction: () => {
+      const state = get();
+      if (state.historyTransactionDepth === 0) return;
+      if (state.historyTransactionDepth > 1) {
+        warn('cancelHistoryTransaction inside a nested transaction; ending it instead');
+        state.endHistoryTransaction();
+        return;
+      }
+      const open = state.historyTransaction;
+      setRestoring({
+        ...(open && {
+          ...restoreSnapshot(state, open.entry),
+          isDirty: open.dirty,
+          historyPast: withoutLast(state.historyPast, open.entry),
+          historyFuture: open.future,
+        }),
+        historyTransactionDepth: 0,
+        historyTransaction: null,
+      });
+    },
 
-  runInHistoryTransaction: (fn: () => void) => {
-    const { beginHistoryTransaction, endHistoryTransaction } = get();
-    beginHistoryTransaction();
-    try {
-      fn();
-    } finally {
-      endHistoryTransaction();
-    }
-  },
+    runInHistoryTransaction: (fn: () => void) => {
+      const { beginHistoryTransaction, endHistoryTransaction } = get();
+      beginHistoryTransaction();
+      try {
+        fn();
+      } finally {
+        endHistoryTransaction();
+      }
+    },
 
-  undo: () => {
-    get().abortCanvasGestures?.();
-    set((state) => {
-      if (state.historyPast.length === 0) return {};
-      const nextPast = [...state.historyPast];
-      const snapshot = nextPast.pop()!;
-      const nextFuture = [...state.historyFuture, captureSnapshot(state, snapshot.mapVisibility !== undefined)];
-      const restoredTarget = validateAndCorrectInsertionTarget(
-        snapshot.insertionTarget ?? null,
-        snapshot.rootNodeIds,
-        snapshot.nodes,
-      );
-      const restoredSelection: ActiveSelection =
-        snapshot.selection ??
-        (snapshot.selectedNodeIds?.length ? { type: 'nodes', ids: snapshot.selectedNodeIds } : { type: 'none' });
+    // While the inputs of a generator are edited on the canvas, undo and redo step through those edits only:
+    // they are not in the project history, and an older project step could put back the generator and
+    // overwrite inputs not yet regenerated.
+    undo: () => {
+      if (editsGeneratorInputs(get())) {
+        get().abortCanvasGestures?.();
+        get().undoGeneratorInputEdit();
+        return;
+      }
+      step('historyPast', 'historyFuture');
+    },
+    redo: () => {
+      if (editsGeneratorInputs(get())) {
+        get().abortCanvasGestures?.();
+        get().redoGeneratorInputEdit();
+        return;
+      }
+      step('historyFuture', 'historyPast');
+    },
 
-      return {
-        historyPast: nextPast,
-        historyFuture: nextFuture,
-        nodes: snapshot.nodes,
-        rootNodeIds: snapshot.rootNodeIds,
-        selectedNodeIds: restoredSelection.type === 'nodes' ? restoredSelection.ids : [],
-        selectedAnnotationIds: restoredSelection.type === 'annotations' ? restoredSelection.ids : [],
-        activeCustomLayerId: restoredSelection.type === 'custom_layer' ? restoredSelection.layerId : null,
-        selectedEditObjectId: restoredSelection.type === 'custom_layer' ? restoredSelection.selectedObjectId : null,
-        selection: restoredSelection,
-        anchorNodeId: snapshot.anchorNodeId,
-        customLayers: snapshot.customLayers,
-        mapLayers: restoredMapLayers(state, snapshot),
-        layerOrder: restoredLayerOrder(state, snapshot),
-        annotationObjects: snapshot.annotationObjects ?? {},
-        annotationOrder: snapshot.annotationOrder ?? [],
-        insertionTarget: restoredTarget,
-        geoMap: { ...state.geoMap, alignment: snapshot.geoAlignment ?? state.geoMap.alignment },
-        isDirty: true,
-      };
-    });
-  },
-
-  redo: () => {
-    get().abortCanvasGestures?.();
-    set((state) => {
-      if (state.historyFuture.length === 0) return {};
-      const nextFuture = [...state.historyFuture];
-      const snapshot = nextFuture.pop()!;
-      const nextPast = [...state.historyPast, captureSnapshot(state, snapshot.mapVisibility !== undefined)];
-      const restoredTarget = validateAndCorrectInsertionTarget(
-        snapshot.insertionTarget ?? null,
-        snapshot.rootNodeIds,
-        snapshot.nodes,
-      );
-      const restoredSelection: ActiveSelection =
-        snapshot.selection ??
-        (snapshot.selectedNodeIds?.length ? { type: 'nodes', ids: snapshot.selectedNodeIds } : { type: 'none' });
-
-      return {
-        historyPast: nextPast,
-        historyFuture: nextFuture,
-        nodes: snapshot.nodes,
-        rootNodeIds: snapshot.rootNodeIds,
-        selectedNodeIds: restoredSelection.type === 'nodes' ? restoredSelection.ids : [],
-        selectedAnnotationIds: restoredSelection.type === 'annotations' ? restoredSelection.ids : [],
-        activeCustomLayerId: restoredSelection.type === 'custom_layer' ? restoredSelection.layerId : null,
-        selectedEditObjectId: restoredSelection.type === 'custom_layer' ? restoredSelection.selectedObjectId : null,
-        selection: restoredSelection,
-        anchorNodeId: snapshot.anchorNodeId,
-        customLayers: snapshot.customLayers,
-        mapLayers: restoredMapLayers(state, snapshot),
-        layerOrder: restoredLayerOrder(state, snapshot),
-        annotationObjects: snapshot.annotationObjects ?? {},
-        annotationOrder: snapshot.annotationOrder ?? [],
-        insertionTarget: restoredTarget,
-        geoMap: { ...state.geoMap, alignment: snapshot.geoAlignment ?? state.geoMap.alignment },
-        isDirty: true,
-      };
-    });
-  },
-
-  clearHistory: () => set({ historyPast: [], historyFuture: [], historyTransactionDepth: 0 }),
-});
+    clearHistory: () =>
+      set({ historyPast: [], historyFuture: [], historyTransactionDepth: 0, historyTransaction: null }),
+  };
+};

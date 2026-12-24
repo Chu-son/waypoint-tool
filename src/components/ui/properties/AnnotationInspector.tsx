@@ -6,21 +6,37 @@ import {
   RectAnnotation,
   CircleAnnotation,
 } from '../../../types/store';
-import { FieldLabel } from '../common/FieldLabel';
 import { Label } from '../common/Label';
 import { Input } from '../common/Input';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { Button } from '../common/Button';
 import { ToggleSwitch } from '../common/ToggleSwitch';
 import { PipelineInspector } from './PipelineInspector';
-import { Palette, Trash2, CircleDot, Navigation, Minus, Square, Circle, Eye, Tag } from 'lucide-react';
+import { Trash2, CircleDot, Navigation, Minus, Square, Circle, Eye, Tag } from 'lucide-react';
 import { EmptyState } from '../common/EmptyState';
-import { ANNOTATION_COLOR_PRESETS, DEFAULT_ANNOTATION_COLOR } from '../../../utils/colorPresets';
+import { DEFAULT_ANNOTATION_COLOR } from '../../../utils/colorPresets';
 import { AnnotationGroupPanel } from './AnnotationGroupPanel';
 import { AnnotationCustomOptionsGroup } from './AnnotationCustomOptionsGroup';
+import { AnnotationColorPicker } from './AnnotationColorPicker';
+import { AttributeClipboardBar } from './AttributeClipboardBar';
+import { AnnotationMultiInspector } from './AnnotationMultiInspector';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
+import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/translate';
+import type { AnnotationType } from '../../../types/store';
+
+/** The names of the shapes, as the annotation tools call them. */
+const TYPE_NAMES = {
+  point: 'mode.annotationTool.point',
+  oriented_point: 'mode.annotationTool.oriented_point',
+  line: 'mode.annotationTool.line',
+  rect: 'mode.annotationTool.rect',
+  circle: 'mode.annotationTool.circle',
+} as const satisfies Record<AnnotationType, MessageKey>;
 
 export function AnnotationInspector() {
+  const t = useT();
   const selectedAnnotationIds = useAppStore((state) => state.selectedAnnotationIds) || [];
   const annotationObjects = useAppStore((state) => state.annotationObjects) || {};
   const annotationGroups = useAppStore((state) => state.annotationGroups) || {};
@@ -31,29 +47,13 @@ export function AnnotationInspector() {
   if (selectedAnnotationIds.length === 0) {
     return (
       <div className="flex-1 overflow-y-auto w-full p-4">
-        <EmptyState message="アノテーション未選択：リストまたはマップ上でアノテーションを選択するとプロパティが表示されます。" />
+        <EmptyState message={t('inspector.ann.none')} />
       </div>
     );
   }
 
   if (selectedAnnotationIds.length > 1) {
-    return (
-      <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-bold text-text-base">複数アノテーション選択中</span>
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => removeAnnotationObjects(selectedAnnotationIds)}
-            className="gap-1 text-xs"
-          >
-            <Trash2 size={12} />
-            <span>一括削除 ({selectedAnnotationIds.length})</span>
-          </Button>
-        </div>
-        <p className="text-xs text-text-muted">{selectedAnnotationIds.length} 個のアノテーションが選択されています。</p>
-      </div>
-    );
+    return <AnnotationMultiInspector />;
   }
 
   const selectedId = selectedAnnotationIds[0];
@@ -80,7 +80,7 @@ export function AnnotationInspector() {
   if (!obj) {
     return (
       <div className="flex-1 overflow-y-auto w-full p-4">
-        <EmptyState message="アノテーション未選択：リストまたはマップ上でアノテーションを選択するとプロパティが表示されます。" />
+        <EmptyState message={t('inspector.ann.none')} />
       </div>
     );
   }
@@ -100,51 +100,52 @@ export function AnnotationInspector() {
   const currentColor = obj.color || DEFAULT_ANNOTATION_COLOR;
 
   return (
-    <div className="flex-1 overflow-y-auto w-full p-4 space-y-6">
+    <div className="flex-1 overflow-y-auto w-full p-4 space-y-4">
       {/* Header Info */}
-      <div className="flex items-center justify-between pb-3 border-b border-border-base/40">
+      <div className="flex items-center justify-between pb-3 border-b border-border-base">
         <div className="flex items-center gap-2">
-          {obj.type === 'point' && <CircleDot size={18} className="text-primary-base" />}
-          {obj.type === 'oriented_point' && <Navigation size={18} className="text-accent-generator" />}
-          {obj.type === 'line' && <Minus size={18} className="text-accent-anchor" />}
-          {obj.type === 'rect' && <Square size={18} className="text-accent-reference" />}
-          {obj.type === 'circle' && <Circle size={18} className="text-accent-reference" />}
+          {obj.type === 'point' && <CircleDot className="size-icon-lg text-primary-text" />}
+          {obj.type === 'oriented_point' && <Navigation className="size-icon-lg text-accent-generator" />}
+          {obj.type === 'line' && <Minus className="size-icon-lg text-accent-anchor" />}
+          {obj.type === 'rect' && <Square className="size-icon-lg text-accent-reference" />}
+          {obj.type === 'circle' && <Circle className="size-icon-lg text-accent-reference" />}
           <div>
-            <span className="text-xs font-bold text-text-base block">Annotation Inspector</span>
-            <span className="text-[10px] text-text-muted font-mono uppercase">{obj.type}</span>
+            <span className="text-label font-bold text-text-base block">{t('inspector.ann.title')}</span>
+            <span className="text-caption text-text-muted">{t(TYPE_NAMES[obj.type])}</span>
           </div>
         </div>
         <Button
           variant="ghost"
           size="sm"
           onClick={handleDelete}
-          className="text-danger-base hover:bg-danger-base/10 h-7 px-2 text-xs gap-1"
-          title="アノテーションを削除"
+          className="text-danger-base hover:bg-danger-base/10 h-7 px-2 text-label gap-1"
+          title={t('inspector.ann.delete')}
         >
-          <Trash2 size={12} />
-          <span>削除</span>
+          <Trash2 className="size-icon-sm" />
+          <span>{t('common.delete')}</span>
         </Button>
       </div>
 
+      <AttributeClipboardBar />
+
       {/* General Settings */}
-      <div className="space-y-3">
-        <FieldLabel>General</FieldLabel>
+      <InspectorGroup id="annotation.general" title={t('inspector.general')} bodyClassName="space-y-3">
         <div>
-          <Label className="text-[11px] mb-1">名前 (Name)</Label>
+          <Label className="text-caption mb-1">{t('inspector.name')}</Label>
           <Input
             value={obj.name}
             onChange={(e) => handleNameChange(e.target.value)}
-            className="h-8 text-xs"
-            placeholder="Annotation Name"
+            className="h-8 text-label"
+            placeholder={t('inspector.ann.namePlaceholder')}
           />
         </div>
 
         {/* Visibility Toggles */}
-        <div className="bg-surface-panel/40 p-3 rounded-xl border border-border-base/30 space-y-2.5">
+        <div className="bg-surface-group p-3 rounded-group border border-border-group space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-text-muted flex items-center gap-1.5">
-              <Eye size={13} />
-              <span>図形の表示</span>
+            <span className="text-label text-text-muted flex items-center gap-1.5">
+              <Eye className="size-icon-sm" />
+              <span>{t('inspector.ann.showShape')}</span>
             </span>
             <ToggleSwitch
               checked={obj.visible}
@@ -152,9 +153,9 @@ export function AnnotationInspector() {
             />
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-xs text-text-muted flex items-center gap-1.5">
-              <Tag size={13} />
-              <span>ラベル（名前）の表示</span>
+            <span className="text-label text-text-muted flex items-center gap-1.5">
+              <Tag className="size-icon-sm" />
+              <span>{t('inspector.ann.showLabel')}</span>
             </span>
             <ToggleSwitch
               checked={obj.labelVisible}
@@ -163,57 +164,21 @@ export function AnnotationInspector() {
           </div>
         </div>
 
-        {/* Color Palette */}
-        <div>
-          <Label className="text-[11px] mb-1.5 flex items-center gap-1">
-            <Palette size={12} />
-            <span>カラー (Color)</span>
-          </Label>
-          <div className="flex items-center gap-1.5">
-            {ANNOTATION_COLOR_PRESETS.map((preset) => (
-              <button
-                key={preset.hex}
-                type="button"
-                onClick={() => handleColorChange(preset.hex)}
-                className={`w-6 h-6 rounded-full border transition-all ${
-                  currentColor.toUpperCase() === preset.hex.toUpperCase()
-                    ? 'ring-2 ring-border-focus scale-110 border-text-inverse shadow-sm'
-                    : 'border-border-base hover:scale-105 opacity-80 hover:opacity-100'
-                }`}
-                style={{ backgroundColor: preset.hex }}
-                title={preset.name}
-              />
-            ))}
-            <label
-              className="w-6 h-6 rounded-full border border-border-base cursor-pointer overflow-hidden relative flex items-center justify-center bg-surface-panel hover:scale-105 transition-all"
-              title="カスタムカラー"
-            >
-              <input
-                type="color"
-                value={currentColor}
-                onChange={(e) => handleColorChange(e.target.value)}
-                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-              />
-              <Palette size={12} className="text-text-muted" />
-            </label>
-          </div>
-        </div>
-      </div>
+        <AnnotationColorPicker value={currentColor} onChange={handleColorChange} />
+      </InspectorGroup>
 
       {/* Geometry Settings */}
-      <div className="space-y-3">
-        <FieldLabel>Geometry</FieldLabel>
-
+      <InspectorGroup id="annotation.geometry" title={t('inspector.geometry')} bodyClassName="space-y-3">
         {obj.type === 'point' && (
           <div className="grid grid-cols-2 gap-2">
             <LabeledNumericInput
-              label="X (m)"
+              label={'X (m)'}
               value={(obj as PointAnnotation).x}
               precision={decimalPrecision}
               onChange={(val) => updateAnnotationObject(obj.id, { x: val })}
             />
             <LabeledNumericInput
-              label="Y (m)"
+              label={'Y (m)'}
               value={(obj as PointAnnotation).y}
               precision={decimalPrecision}
               onChange={(val) => updateAnnotationObject(obj.id, { y: val })}
@@ -225,13 +190,13 @@ export function AnnotationInspector() {
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="X (m)"
+                label={'X (m)'}
                 value={(obj as OrientedPointAnnotation).x}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { x: val })}
               />
               <LabeledNumericInput
-                label="Y (m)"
+                label={'Y (m)'}
                 value={(obj as OrientedPointAnnotation).y}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { y: val })}
@@ -239,14 +204,14 @@ export function AnnotationInspector() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="Yaw (deg)"
+                label={'Yaw (deg)'}
                 value={(((obj as OrientedPointAnnotation).yaw || 0) * 180) / Math.PI}
                 precision={1}
                 step={5}
                 onChange={(valDeg) => updateAnnotationObject(obj.id, { yaw: (valDeg * Math.PI) / 180 })}
               />
               <LabeledNumericInput
-                label="Yaw (rad)"
+                label={'Yaw (rad)'}
                 value={(obj as OrientedPointAnnotation).yaw || 0}
                 precision={decimalPrecision}
                 step={0.1}
@@ -260,13 +225,13 @@ export function AnnotationInspector() {
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="Start X1 (m)"
+                label={t('inspector.field.startX')}
                 value={(obj as LineAnnotation).x1}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { x1: val })}
               />
               <LabeledNumericInput
-                label="Start Y1 (m)"
+                label={t('inspector.field.startY')}
                 value={(obj as LineAnnotation).y1}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { y1: val })}
@@ -274,13 +239,13 @@ export function AnnotationInspector() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="End X2 (m)"
+                label={t('inspector.field.endX')}
                 value={(obj as LineAnnotation).x2}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { x2: val })}
               />
               <LabeledNumericInput
-                label="End Y2 (m)"
+                label={t('inspector.field.endY')}
                 value={(obj as LineAnnotation).y2}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { y2: val })}
@@ -293,17 +258,17 @@ export function AnnotationInspector() {
               const dy = ln.y2 - ln.y1;
               const len = Math.sqrt(dx * dx + dy * dy);
               return (
-                <div className="space-y-2 pt-1 border-t border-border-base/20">
-                  <div className="flex items-center justify-between text-xs text-text-muted px-1">
-                    <span>線分長 (Length):</span>
-                    <span className="font-mono text-text-base font-semibold">{len.toFixed(decimalPrecision)} m</span>
+                <div className="space-y-2 pt-1 border-t border-border-base">
+                  <div className="flex items-center justify-between text-label text-text-muted px-1">
+                    <span>{t('inspector.ann.length')}</span>
+                    <span className="font-mono text-text-base font-semibold">{`${len.toFixed(decimalPrecision)} m`}</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-text-muted px-1">
-                    <span>線分長ラベルを表示:</span>
+                  <div className="flex items-center justify-between text-label text-text-muted px-1">
+                    <span>{t('inspector.ann.showLength')}</span>
                     <ToggleSwitch
                       checked={ln.showLength ?? false}
                       onChange={(checked) => updateAnnotationObject(obj.id, { showLength: checked })}
-                      title="キャンバス上に線分長を表示"
+                      title={t('inspector.ann.showLengthTitle')}
                     />
                   </div>
                 </div>
@@ -316,13 +281,13 @@ export function AnnotationInspector() {
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="Center X (m)"
+                label={t('inspector.field.centerX')}
                 value={(obj as RectAnnotation).cx}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { cx: val })}
               />
               <LabeledNumericInput
-                label="Center Y (m)"
+                label={t('inspector.field.centerY')}
                 value={(obj as RectAnnotation).cy}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { cy: val })}
@@ -330,14 +295,14 @@ export function AnnotationInspector() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="Width (m)"
+                label={t('inspector.field.width')}
                 value={(obj as RectAnnotation).width}
                 precision={decimalPrecision}
                 min={0.01}
                 onChange={(val) => updateAnnotationObject(obj.id, { width: Math.max(0.01, val) })}
               />
               <LabeledNumericInput
-                label="Height (m)"
+                label={t('inspector.field.height')}
                 value={(obj as RectAnnotation).height}
                 precision={decimalPrecision}
                 min={0.01}
@@ -346,14 +311,14 @@ export function AnnotationInspector() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="Angle (deg)"
+                label={t('inspector.field.angleDeg')}
                 value={(((obj as RectAnnotation).angle || 0) * 180) / Math.PI}
                 precision={1}
                 step={5}
                 onChange={(valDeg) => updateAnnotationObject(obj.id, { angle: (valDeg * Math.PI) / 180 })}
               />
               <LabeledNumericInput
-                label="Angle (rad)"
+                label={t('inspector.field.angleRad')}
                 value={(obj as RectAnnotation).angle || 0}
                 precision={decimalPrecision}
                 step={0.1}
@@ -367,13 +332,13 @@ export function AnnotationInspector() {
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="Center X (m)"
+                label={t('inspector.field.centerX')}
                 value={(obj as CircleAnnotation).cx}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { cx: val })}
               />
               <LabeledNumericInput
-                label="Center Y (m)"
+                label={t('inspector.field.centerY')}
                 value={(obj as CircleAnnotation).cy}
                 precision={decimalPrecision}
                 onChange={(val) => updateAnnotationObject(obj.id, { cy: val })}
@@ -381,34 +346,34 @@ export function AnnotationInspector() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <LabeledNumericInput
-                label="Radius (m)"
+                label={t('inspector.field.radius')}
                 value={(obj as CircleAnnotation).radius}
                 precision={decimalPrecision}
                 min={0.01}
                 onChange={(val) => updateAnnotationObject(obj.id, { radius: Math.max(0.01, val) })}
               />
-              <div className="flex flex-col justify-center text-xs text-text-muted px-1">
-                <span>直径 (Diameter):</span>
+              <div className="flex flex-col justify-center text-label text-text-muted px-1">
+                <span>{t('inspector.ann.diameter')}</span>
                 <span className="font-mono text-text-base">
-                  {((obj as CircleAnnotation).radius * 2).toFixed(decimalPrecision)} m
+                  {`${((obj as CircleAnnotation).radius * 2).toFixed(decimalPrecision)} m`}
                 </span>
               </div>
             </div>
           </div>
         )}
+      </InspectorGroup>
 
-        {/* Custom Options */}
-        <AnnotationCustomOptionsGroup obj={obj} />
+      {/* Custom Options */}
+      <AnnotationCustomOptionsGroup obj={obj} />
 
-        {/* Internal Properties (Read-only Metadata) */}
-        <InternalPropertiesSection
-          data={obj.plugin_data}
-          viewerTitle="Annotation Plugin Data"
-          modalTitle={`アノテーション: ${obj.name}`}
-          modalSubtitle={`タイプ: ${obj.type} • 内部メタデータ (Read-only)`}
-          hideWhenEmpty
-        />
-      </div>
+      {/* Internal Properties (Read-only Metadata) */}
+      <InternalPropertiesSection
+        data={obj.plugin_data}
+        viewerTitle={t('inspector.internal.annotation')}
+        modalTitle={t('tree.internal.annotation', { name: obj.name })}
+        modalSubtitle={t('tree.internal.byType', { type: obj.type })}
+        hideWhenEmpty
+      />
     </div>
   );
 }

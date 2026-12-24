@@ -6,7 +6,8 @@ import { cn } from '../../../utils/cn';
 interface TransformFieldProps {
   label: string;
   fieldId: string;
-  value: number;
+  /** `null` when the selected waypoints differ. */
+  value: number | null;
   precision: number;
   placeholder?: string;
   step?: string;
@@ -40,11 +41,11 @@ export function TransformField({
     <div className={className}>
       <Label
         className={cn(
-          'block text-xs mb-1 cursor-context-menu select-none',
+          'block text-label mb-1 cursor-context-menu select-none',
           isCopying
             ? isAnchor
               ? 'text-accent-anchor font-bold'
-              : 'text-primary-base font-bold'
+              : 'text-primary-text font-bold'
             : 'text-text-muted hover:text-text-base',
         )}
         onContextMenu={(e) => {
@@ -57,6 +58,7 @@ export function TransformField({
         {label}
       </Label>
       <NumericInput
+        aria-label={label}
         value={value}
         precision={precision}
         placeholder={placeholder}

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
+import { setCurrentLanguage } from './i18n/translate';
 import { buildWaypointsFromImport, DEFAULT_IMPORT_MAPPING, resolvePath } from './importUtils';
 import { ImportFieldMapping, OptionsSchema } from '../types/store';
 
@@ -117,5 +118,15 @@ describe('buildWaypointsFromImport', () => {
     const { nodes } = buildWaypointsFromImport(raw, DEFAULT_IMPORT_MAPPING, schema);
 
     expect(nodes[0].options).toEqual({ speed: 2.5, extra_key: 'kept' });
+  });
+});
+
+describe('buildWaypointsFromImport messages in Japanese', () => {
+  afterEach(() => setCurrentLanguage('en'));
+
+  it('reports a non-array itemsPath in the current language', () => {
+    setCurrentLanguage('ja');
+    const { errors } = buildWaypointsFromImport({}, { ...DEFAULT_IMPORT_MAPPING, itemsPath: 'a' }, null);
+    expect(errors).toEqual(['itemsPath "a" が配列ではありません']);
   });
 });

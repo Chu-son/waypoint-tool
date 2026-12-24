@@ -2,6 +2,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../common/Button';
 import { Input } from '../../common/Input';
 import { cn } from '../../../../utils/cn';
+import { useT } from '../../../../hooks/useT';
 import { SchemaFieldCell } from './SchemaFieldCell';
 import { TypeSpecEditor } from './TypeSpecEditor';
 import type { DefinitionDef } from '../../../../types/options';
@@ -31,6 +32,7 @@ export function DefinitionListEditor({
   onChange: (definitions: DefinitionDef[]) => void;
   isAppliedAndUnchanged: boolean;
 }) {
+  const t = useT();
   const allNames = definitions.map((d) => d.name).filter((n) => n.trim() !== '');
 
   const handleAdd = () => {
@@ -50,53 +52,53 @@ export function DefinitionListEditor({
         // 直接の自己参照は明らかな誤りなので候補から外す（間接的な循環は validateSchema が検出する）。
         const definitionNamesForThis = allNames.filter((n) => n !== d.name);
         return (
-          <div key={i} className="bg-surface-panel/40 p-4 rounded-xl border border-border-base/30 space-y-3">
+          <div key={i} className="bg-surface-group p-4 rounded-group border border-border-group space-y-3">
             <div className="flex gap-3 items-start">
-              <SchemaFieldCell label="Type Name" className="flex-1">
+              <SchemaFieldCell label={t('optionSchema.typeName')} className="flex-1">
                 <Input
                   type="text"
-                  aria-label="Definition name"
+                  aria-label={t('optionSchema.aria.definitionName')}
                   value={d.name}
                   onChange={(e) =>
                     handleUpdate(i, { name: e.target.value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() })
                   }
                   className={cn(
-                    'h-8 text-[13px] font-mono',
+                    'h-8 text-body font-mono',
                     isDuplicateName || d.name.trim() === ''
                       ? 'border-danger-base focus:border-danger-base ring-danger-base/20'
                       : '',
                   )}
-                  placeholder="e.g. action"
+                  placeholder={t('optionSchema.typeNamePlaceholder')}
                 />
               </SchemaFieldCell>
-              <SchemaFieldCell label="Label (optional)" className="flex-1">
+              <SchemaFieldCell label={t('optionSchema.labelOptional')} className="flex-1">
                 <Input
                   type="text"
-                  aria-label={`${d.name} definition label`}
+                  aria-label={t('optionSchema.aria.definitionLabel', { name: d.name })}
                   value={d.label || ''}
                   onChange={(e) => handleUpdate(i, { label: e.target.value || undefined })}
-                  className="h-8 text-[13px]"
-                  placeholder="e.g. Action"
+                  className="h-8 text-body"
+                  placeholder={t('optionSchema.typeLabelPlaceholder')}
                 />
               </SchemaFieldCell>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Remove definition ${d.name}`}
+                aria-label={t('optionSchema.aria.removeDefinition', { name: d.name })}
                 onClick={() => handleRemove(i)}
                 className="mt-6 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
               >
-                <Trash2 size={16} />
+                <Trash2 className="size-icon-md" />
               </Button>
             </div>
-            <SchemaFieldCell label="Description (optional)">
+            <SchemaFieldCell label={t('optionSchema.descriptionOptional')}>
               <Input
                 type="text"
-                aria-label={`${d.name} definition description`}
+                aria-label={t('optionSchema.aria.definitionDescription', { name: d.name })}
                 value={d.description || ''}
                 onChange={(e) => handleUpdate(i, { description: e.target.value || undefined })}
-                className="h-8 text-[13px]"
-                placeholder="この型が何を表すかの補足説明"
+                className="h-8 text-body"
+                placeholder={t('optionSchema.typeDescriptionPlaceholder')}
               />
             </SchemaFieldCell>
             <TypeSpecEditor
@@ -111,7 +113,7 @@ export function DefinitionListEditor({
         );
       })}
       <Button variant="secondary" size="sm" onClick={handleAdd}>
-        <Plus size={14} className="mr-1" /> Add Definition
+        <Plus className="size-icon-sm mr-1" /> {t('optionSchema.addDefinition')}
       </Button>
     </div>
   );

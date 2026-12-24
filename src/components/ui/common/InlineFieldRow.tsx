@@ -10,9 +10,7 @@ export interface InlineFieldRowProps {
 export function InlineFieldRow({ label, children, className }: InlineFieldRowProps) {
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <span className="text-[10px] font-bold text-text-muted uppercase tracking-tight shrink-0 select-none">
-        {label}
-      </span>
+      <span className="text-caption font-semibold text-text-muted shrink-0 select-none">{label}</span>
       {children}
     </div>
   );

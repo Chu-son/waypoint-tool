@@ -42,6 +42,8 @@ export interface CustomUiTheme {
     'default' | 'dark' | 'emerald' | 'roomba' | 'ocean' | 'amber' | 'purple' | 'midnight' | 'light' | (string & {});
   colors?: CustomUiThemeColors;
   colorScheme?: 'dark' | 'light';
+  /** Pins the design style ('carbon' | 'linear' | 'fluent' | 'material'); the user's setting applies otherwise. */
+  style?: string;
   cssVariables?: Record<string, string>;
   customCssPath?: string;
 }
@@ -74,6 +76,7 @@ export interface CustomUiPanelTabDef {
 export interface CustomUiPanelContainerLayout {
   defaultOpen?: boolean;
   defaultWidth?: number;
+  /** @deprecated Accepted but ignored: tabs are shown one at a time, and users split a panel from the tab rail. */
   viewMode?: 'tabs' | 'split';
   tabs?: CustomUiPanelTabDef[];
 }

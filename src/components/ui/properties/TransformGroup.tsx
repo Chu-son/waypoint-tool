@@ -1,11 +1,15 @@
+import { useMemo } from 'react';
 import { RotateCcw, FlipHorizontal2, RotateCw } from 'lucide-react';
 import { useAppStore } from '../../../stores/appStore';
+import { historyEditHandlers } from '../../../stores/history/historyEditHandlers';
 import { WaypointNode, Transform } from '../../../types/store';
 import { quaternionToYaw, yawToQuaternion } from '../../../utils/transformUtils';
 import type { ElementCopyField } from '../../../types/ui';
 import { Button } from '../common/Button';
 import { TransformField } from './TransformField';
-import { PropertySectionHeader } from './PropertySectionHeader';
+import { CanvasVisibilityToggle } from './PropertySectionHeader';
+import { InspectorGroup } from './InspectorGroup';
+import { useT } from '../../../hooks/useT';
 
 interface TransformGroupProps {
   isMultiSelection: boolean;
@@ -22,13 +26,28 @@ export function TransformGroup({
   onContextMenuLabel,
   isCopyingField,
 }: TransformGroupProps) {
+  const t = useT();
   const visibleAttributes = useAppStore((state) => state.visibleAttributes);
   const toggleAttributeVisibility = useAppStore((state) => state.toggleAttributeVisibility);
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
   const selectedNodeIds = useAppStore((state) => state.selectedNodeIds);
   const nodes = useAppStore((state) => state.nodes);
 
-  const currentYaw = node?.transform ? quaternionToYaw(node.transform) : 0;
+  // Several selected: a field shows the value they share, or stays empty ("Mixed") when they differ.
+  const shared = useMemo(() => {
+    if (!isMultiSelection) return null;
+    const transforms = selectedNodeIds.flatMap((id) => (nodes[id]?.transform ? [nodes[id].transform!] : []));
+    return {
+      x: sharedNumber(transforms.map((tf) => tf.x ?? 0)),
+      y: sharedNumber(transforms.map((tf) => tf.y ?? 0)),
+      z: sharedNumber(transforms.map((tf) => tf.z ?? 0)),
+      yaw: sharedAngle(transforms.map((tf) => quaternionToYaw(tf))),
+    };
+  }, [isMultiSelection, selectedNodeIds, nodes]);
+
+  const currentYaw = shared ? shared.yaw : node?.transform ? quaternionToYaw(node.transform) : 0;
+  const fieldValue = (field: 'x' | 'y' | 'z'): number | null =>
+    shared ? shared[field] : (node?.transform?.[field] ?? 0);
 
   const handleFieldChange = (field: 'x' | 'y' | 'z', val: number) => {
     useAppStore.getState().runInHistoryTransaction(() => {
@@ -106,7 +125,17 @@ export function TransformGroup({
   };
 
   return (
-    <div className="space-y-2 relative pt-2">
+    <InspectorGroup
+      id="waypoint.transform"
+      title={t('inspector.tf.world')}
+      actions={
+        <CanvasVisibilityToggle
+          isVisible={visibleAttributes.includes('transform')}
+          onToggle={() => toggleAttributeVisibility('transform')}
+          title={t('inspector.toggleOnCanvas', { name: t('inspector.tf.transform') })}
+        />
+      }
+    >
       <div className="grid grid-cols-3 gap-2">
         <Button
           type="button"
@@ -114,10 +143,10 @@ export function TransformGroup({
           size="sm"
           className="w-full flex items-center justify-center h-8 text-text-muted hover:text-text-base"
           onClick={() => handleRotateRelative(90)}
-          title="Rotate 90° Left (+90°)"
-          aria-label="Rotate 90° Left"
+          title={t('inspector.tf.rotateLeft')}
+          aria-label={t('inspector.tf.rotateLeftAria')}
         >
-          <RotateCcw size={15} />
+          <RotateCcw className="size-icon-md" />
         </Button>
         <Button
           type="button"
@@ -125,10 +154,10 @@ export function TransformGroup({
           size="sm"
           className="w-full flex items-center justify-center h-8 text-text-muted hover:text-text-base"
           onClick={() => handleRotateRelative(180)}
-          title="Rotate 180° (Mirror Reverse)"
-          aria-label="Rotate 180°"
+          title={t('inspector.tf.rotate180')}
+          aria-label={t('inspector.tf.rotate180Aria')}
         >
-          <FlipHorizontal2 size={15} />
+          <FlipHorizontal2 className="size-icon-md" />
         </Button>
         <Button
           type="button"
@@ -136,86 +165,89 @@ export function TransformGroup({
           size="sm"
           className="w-full flex items-center justify-center h-8 text-text-muted hover:text-text-base"
           onClick={() => handleRotateRelative(-90)}
-          title="Rotate 90° Right (-90°)"
-          aria-label="Rotate 90° Right"
+          title={t('inspector.tf.rotateRight')}
+          aria-label={t('inspector.tf.rotateRightAria')}
         >
-          <RotateCw size={15} />
+          <RotateCw className="size-icon-md" />
         </Button>
       </div>
 
-      <PropertySectionHeader
-        title="Transform (World)"
-        isVisible={visibleAttributes.includes('transform')}
-        onToggleVisible={() => toggleAttributeVisibility('transform')}
-        toggleTitle="Toggle Transform on Canvas"
-      />
-
       <div className="grid grid-cols-3 gap-2">
         <TransformField
-          label="X (m)"
+          label={'X (m)'}
           fieldId="x"
-          value={isMultiSelection ? 0 : (node?.transform?.x ?? 0)}
+          value={fieldValue('x')}
           precision={decimalPrecision}
-          placeholder={isMultiSelection ? 'Mixed' : ''}
+          placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('x')}
           onContextMenu={(e) => onContextMenuLabel?.('x', e)}
-          onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-          onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+          {...historyEditHandlers}
           onChange={(val) => handleFieldChange('x', val)}
         />
         <TransformField
-          label="Y (m)"
+          label={'Y (m)'}
           fieldId="y"
-          value={isMultiSelection ? 0 : (node?.transform?.y ?? 0)}
+          value={fieldValue('y')}
           precision={decimalPrecision}
-          placeholder={isMultiSelection ? 'Mixed' : ''}
+          placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('y')}
           onContextMenu={(e) => onContextMenuLabel?.('y', e)}
-          onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-          onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+          {...historyEditHandlers}
           onChange={(val) => handleFieldChange('y', val)}
         />
         <TransformField
-          label="Z (m)"
+          label={'Z (m)'}
           fieldId="z"
-          value={isMultiSelection ? 0 : (node?.transform?.z ?? 0)}
+          value={fieldValue('z')}
           precision={decimalPrecision}
-          placeholder={isMultiSelection ? 'Mixed' : ''}
+          placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
           isCopying={isCopyingField?.('z')}
           onContextMenu={(e) => onContextMenuLabel?.('z', e)}
-          onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-          onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+          {...historyEditHandlers}
           onChange={(val) => handleFieldChange('z', val)}
         />
         <div className="col-span-3 grid grid-cols-2 gap-2">
           <TransformField
-            label="Yaw (rad)"
+            label={'Yaw (rad)'}
             fieldId="yaw"
-            value={isMultiSelection ? 0 : currentYaw}
+            value={currentYaw}
             precision={decimalPrecision}
-            placeholder={isMultiSelection ? 'Mixed' : ''}
+            placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
             step="0.01"
             isCopying={isCopyingField?.('yaw')}
             onContextMenu={(e) => onContextMenuLabel?.('yaw', e)}
-            onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-            onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+            {...historyEditHandlers}
             onChange={(val) => handleYawChange(val, false)}
           />
           <TransformField
-            label="Yaw (deg)"
+            label={'Yaw (deg)'}
             fieldId="yaw"
-            value={isMultiSelection ? 0 : currentYaw * (180.0 / Math.PI)}
+            value={currentYaw === null ? null : currentYaw * (180.0 / Math.PI)}
             precision={decimalPrecision}
-            placeholder={isMultiSelection ? 'Mixed' : ''}
+            placeholder={isMultiSelection ? t('inspector.mixedShort') : ''}
             step="1"
             isCopying={isCopyingField?.('yaw')}
             onContextMenu={(e) => onContextMenuLabel?.('yaw', e)}
-            onEditStart={() => useAppStore.getState().beginHistoryTransaction()}
-            onEditEnd={() => useAppStore.getState().endHistoryTransaction()}
+            {...historyEditHandlers}
             onChange={(val) => handleYawChange(val, true)}
           />
         </div>
       </div>
-    </div>
+    </InspectorGroup>
   );
+}
+
+/** Values closer than this count as the same: they come from float arithmetic (rotations, moves). */
+const SAME_VALUE_EPSILON = 1e-9;
+
+function sharedNumber(values: number[]): number | null {
+  if (values.length === 0) return 0;
+  return values.every((v) => Math.abs(v - values[0]) < SAME_VALUE_EPSILON) ? values[0] : null;
+}
+
+/** The shared angle in radians, where -π and π are the same heading. */
+function sharedAngle(values: number[]): number | null {
+  if (values.length === 0) return 0;
+  const same = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < SAME_VALUE_EPSILON;
+  return values.every((v) => same(v, values[0])) ? values[0] : null;
 }

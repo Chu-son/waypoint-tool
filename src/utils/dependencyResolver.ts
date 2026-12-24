@@ -1,5 +1,6 @@
 import { PluginInstance } from '../types/store';
 import { PluginDependencyDef } from '../types/pipeline';
+import { t } from './i18n/translate';
 
 export type DependencyIssueType = 'missing' | 'version_mismatch' | 'circular';
 
@@ -254,7 +255,7 @@ export function resolvePluginDependencies(
         pluginId: plugin.id,
         dependencyId: dep.id,
         requiredVersion: dep.version,
-        message: `Plugin "${dep.id}" is required (version ${dep.version}) but not installed.`,
+        message: t('pluginDeps.missing', { id: dep.id, version: dep.version }),
       });
       continue;
     }
@@ -278,7 +279,7 @@ export function resolvePluginDependencies(
         dependencyId: dep.id,
         requiredVersion: dep.version,
         installedVersion,
-        message: `Plugin "${dep.id}" version ${installedVersion} does not satisfy requirement "${dep.version}".`,
+        message: t('pluginDeps.versionMismatch', { id: dep.id, installed: installedVersion, version: dep.version }),
       });
     }
   }

@@ -3,6 +3,9 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Move, RotateCcw, RotateCw } from 'lucide-react';
 import { Button } from './Button';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
+import type { MessageKey } from '../../../utils/i18n/messages/ja';
+import { useEditSession, type EditBoundary } from './useEditSession';
 
 /** A relative pose change in world axes: +X right, +Y up, +yaw counter-clockwise. */
 export interface PoseNudge {
@@ -11,20 +14,20 @@ export interface PoseNudge {
   dyawDeg: number;
 }
 
-interface PoseAdjusterProps {
-  onNudge: (nudge: PoseNudge) => void;
-  /** Called when a press (or key hold) begins, so the whole gesture can be one Undo entry. */
-  onEditStart?: () => void;
-  /** Called when the press (or key hold) ends. */
-  onEditEnd?: () => void;
+interface PoseAdjusterProps extends EditBoundary {
+  /**
+   * Applies a nudge. Returning `false` (or a promise of `false`) means it was declined: the rest of the
+   * press is ignored. While a returned promise is pending, further repeats are dropped.
+   */
+  onNudge: (nudge: PoseNudge) => void | boolean | Promise<void | boolean>;
   className?: string;
 }
 
 const STEP_PRESETS = [
-  { id: 'coarse', label: 'Coarse', move: 1, rotate: 15 },
-  { id: 'normal', label: 'Normal', move: 0.1, rotate: 1 },
-  { id: 'fine', label: 'Fine', move: 0.01, rotate: 0.1 },
-] as const;
+  { id: 'coarse', label: 'pose.step.coarse', move: 1, rotate: 15 },
+  { id: 'normal', label: 'pose.step.normal', move: 0.1, rotate: 1 },
+  { id: 'fine', label: 'pose.step.fine', move: 0.01, rotate: 0.1 },
+] as const satisfies readonly { id: string; label: MessageKey; move: number; rotate: number }[];
 
 const HOLD_DELAY_MS = 400;
 const REPEAT_INTERVAL_MS = 60;
@@ -51,21 +54,26 @@ function tidy(value: number): number {
  * Shift multiplies the step by 10 and Alt divides it by 10.
  */
 export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: PoseAdjusterProps) {
+  const t = useT();
   const [presetId, setPresetId] = useState<(typeof STEP_PRESETS)[number]['id']>('normal');
   const preset = STEP_PRESETS.find((p) => p.id === presetId) ?? STEP_PRESETS[1];
 
   // Timers and repeated pointer/key callbacks always need the latest props, not the ones from when the press began.
-  const latest = useRef({ onNudge, onEditStart, onEditEnd, preset });
-  latest.current = { onNudge, onEditStart, onEditEnd, preset };
+  const latest = useRef({ onNudge, preset });
+  latest.current = { onNudge, preset };
 
-  const isEditing = useRef(false);
+  // A press (or key hold) is one edit; one still held when the pad unmounts ends then.
+  const edit = useEditSession({ onEditStart, onEditEnd });
+  // `onNudge` declined (the user cancelled a question): the rest of this press or key hold does nothing.
+  const cancelled = useRef(false);
+  const pending = useRef(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeatTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const beginEdit = () => {
-    if (isEditing.current) return;
-    isEditing.current = true;
-    latest.current.onEditStart?.();
+    if (edit.isEditing()) return;
+    cancelled.current = false;
+    edit.start();
   };
 
   const stopRepeat = () => {
@@ -77,9 +85,7 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
 
   const endEdit = () => {
     stopRepeat();
-    if (!isEditing.current) return;
-    isEditing.current = false;
-    latest.current.onEditEnd?.();
+    edit.end();
   };
 
   useEffect(() => stopRepeat, []);
@@ -97,7 +103,22 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
       cw: { dx: 0, dy: 0, dyawDeg: -r },
     };
     const { dx, dy, dyawDeg } = delta[direction];
-    latest.current.onNudge({ dx: tidy(dx), dy: tidy(dy), dyawDeg: tidy(dyawDeg) });
+    // While the previous nudge is still being answered (a dialog is open), repeats are dropped, not queued.
+    if (cancelled.current || pending.current) return;
+    const result = latest.current.onNudge({ dx: tidy(dx), dy: tidy(dy), dyawDeg: tidy(dyawDeg) });
+    if (result === false) {
+      cancelled.current = true;
+      stopRepeat();
+    } else if (result instanceof Promise) {
+      pending.current = true;
+      void result.then((accepted) => {
+        pending.current = false;
+        if (accepted === false) {
+          cancelled.current = true;
+          stopRepeat();
+        }
+      });
+    }
   };
 
   const modifierMultiplier = (e: { shiftKey: boolean; altKey: boolean }) => (e.shiftKey ? 10 : e.altKey ? 0.1 : 1);
@@ -155,53 +176,49 @@ export function PoseAdjuster({ onNudge, onEditStart, onEditEnd, className }: Pos
   return (
     <div
       role="group"
-      aria-label="Pose adjuster"
+      aria-label={t('pose.adjuster')}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
       onBlur={endEdit}
       className={cn(
-        'space-y-1.5 rounded-md p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-base/60',
+        'space-y-1.5 rounded-control p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-base/60',
         className,
       )}
     >
-      <div role="group" aria-label="Step size" className="grid grid-cols-3 gap-1">
+      <div role="group" aria-label={t('pose.stepSize')} className="grid grid-cols-3 gap-1">
         {STEP_PRESETS.map((p) => (
           <Button
             key={p.id}
             type="button"
             size="sm"
             variant={p.id === presetId ? 'primary' : 'secondary'}
-            className="h-auto flex-col gap-0 px-1 py-0.5 text-[10px] leading-tight"
+            className="h-auto flex-col gap-0 px-1 py-0.5 text-caption leading-tight"
             aria-pressed={p.id === presetId}
-            title={`${p.label}: ${p.move} m / ${p.rotate}°`}
+            title={`${t(p.label)}: ${p.move} m / ${p.rotate}°`}
             onClick={() => setPresetId(p.id)}
           >
-            <span>{p.label}</span>
-            <span className="text-[9px] font-normal opacity-70">
-              {p.move} m · {p.rotate}°
-            </span>
+            <span>{t(p.label)}</span>
+            <span className="text-caption font-normal opacity-70">{`${p.move} m · ${p.rotate}°`}</span>
           </Button>
         ))}
       </div>
 
       <div className="mx-auto grid max-w-44 grid-cols-3 gap-1">
-        {padButton('ccw', 'Rotate counter-clockwise (Q)', <RotateCcw size={14} />)}
-        {padButton('up', 'Move up (↑)', <ArrowUp size={14} />)}
-        {padButton('cw', 'Rotate clockwise (E)', <RotateCw size={14} />)}
-        {padButton('left', 'Move left (←)', <ArrowLeft size={14} />)}
+        {padButton('ccw', t('pose.rotateCcw'), <RotateCcw className="size-icon-sm" />)}
+        {padButton('up', t('pose.moveUp'), <ArrowUp className="size-icon-sm" />)}
+        {padButton('cw', t('pose.rotateCw'), <RotateCw className="size-icon-sm" />)}
+        {padButton('left', t('pose.moveLeft'), <ArrowLeft className="size-icon-sm" />)}
         <div className="flex items-center justify-center text-text-muted" aria-hidden="true">
-          <Move size={13} />
+          <Move className="size-icon-sm" />
         </div>
-        {padButton('right', 'Move right (→)', <ArrowRight size={14} />)}
+        {padButton('right', t('pose.moveRight'), <ArrowRight className="size-icon-sm" />)}
         <div />
-        {padButton('down', 'Move down (↓)', <ArrowDown size={14} />)}
+        {padButton('down', t('pose.moveDown'), <ArrowDown className="size-icon-sm" />)}
         <div />
       </div>
 
-      <p className="text-center text-[9px] text-text-muted">
-        Focus here: arrows move, Q / E rotate, Shift ×10, Alt ÷10
-      </p>
+      <p className="text-center text-caption text-text-muted">{t('pose.keyHint')}</p>
     </div>
   );
 }

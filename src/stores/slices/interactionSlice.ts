@@ -1,7 +1,7 @@
 import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
 import { AppModeState, AppModeTransition } from '../../types/mode';
-import { ActiveSelection } from '../../types/selection';
+import type { ActiveSelection, SelectOptions } from '../../types/selection';
 import { ModalType, ModalStack } from '../../types/modal';
 import {
   writeMapElementsToClipboard,
@@ -11,6 +11,9 @@ import {
 } from '../../utils/mapElementClipboard';
 import { filterTopLevelIds } from '../../utils/mapElementTreeUtils';
 import { collectDescendantIds, getFlattenedNodeIds } from '../../utils/treeUtils';
+import { selectedCustomLayerId } from '../../utils/layerSelection';
+import { activateTab } from '../../utils/dockLayout';
+import { applyDockOperation } from '../dockAccess';
 
 export type CanvasAbortHandler = () => boolean;
 
@@ -27,7 +30,11 @@ export interface InteractionSlice {
   // Actions
   transitionToMode: (mode: AppModeTransition) => void;
   updateAppMode: (updates: Partial<AppModeState>) => void;
-  setSelection: (selection: ActiveSelection) => void;
+  /**
+   * `focusInspector: false` keeps the Inspector where it is even while `autoFocusInspector` is on: a
+   * right-click selects its row and opens a menu over the panel the row is in.
+   */
+  setSelection: (selection: ActiveSelection, options?: SelectOptions) => void;
   pushModal: (modal: ModalType) => void;
   popModal: () => ModalType | undefined;
   closeModal: (modal: ModalType) => void;
@@ -45,15 +52,17 @@ export interface InteractionSlice {
   handleGlobalEscape: () => boolean;
 }
 
-function applyInspectorTabUpdates(state: AppState, updates: Partial<AppState>) {
-  const isLeft = state.panelLayout?.leftTabs?.includes('inspector');
-  if (isLeft) {
-    updates.leftPanelActiveTab = 'inspector';
-    updates.isLeftPanelOpen = true;
-  } else {
-    updates.rightPanelActiveTab = 'inspector';
-    updates.isRightPanelOpen = true;
-  }
+/**
+ * Brings the Inspector forward. Selecting an item only does so while `autoFocusInspector` is on; tool modes
+ * that work in the Inspector (`force`) always do.
+ */
+function applyInspectorTabUpdates(state: AppState, updates: Partial<AppState>, force = false) {
+  if (!force && !state.autoFocusInspector) return;
+  // Does nothing while the Inspector is already on screen (e.g. in a second column), so it never disturbs the layout.
+  Object.assign(
+    updates,
+    applyDockOperation(state, (dock) => activateTab(dock, 'inspector')),
+  );
 }
 
 export const createInteractionSlice: StateCreator<AppState, [], [], InteractionSlice> = (set, get) => {
@@ -123,12 +132,8 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
         case 'export_region_edit':
           normalizedMode = { mode: 'export_region_edit' };
           break;
-        case 'plugin_interaction':
-          normalizedMode = {
-            mode: 'plugin_interaction',
-            pluginId: mode.pluginId,
-            inputKey: mode.inputKey,
-          };
+        case 'generator_input_edit':
+          normalizedMode = { mode: 'generator_input_edit', nodeId: mode.nodeId, inputKey: mode.inputKey };
           break;
         case 'element_paste':
           normalizedMode = {
@@ -168,6 +173,21 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
         const updates: Partial<AppState> = {
           appMode: normalizedMode,
         };
+        // The undo of the input editor and what its Cancel puts back belong to one editing session: switching
+        // to another input of the same generator goes on with it.
+        const sameEditSession =
+          currentMode.mode === 'generator_input_edit' &&
+          normalizedMode.mode === 'generator_input_edit' &&
+          currentMode.nodeId === normalizedMode.nodeId;
+        if (
+          !sameEditSession &&
+          (currentMode.mode === 'generator_input_edit' || normalizedMode.mode === 'generator_input_edit')
+        ) {
+          updates.generatorInputUndo = [];
+          updates.generatorInputRedo = [];
+          updates.generatorInputEditOrigin =
+            normalizedMode.mode === 'generator_input_edit' ? { ...state.pluginInteractionData } : null;
+        }
 
         switch (normalizedMode.mode) {
           case 'select':
@@ -175,9 +195,12 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.isMapEditMode = false;
             updates.isAnnotationEditMode = false;
             updates.activePluginId = null;
-            updates.pluginInteractionData = {};
+            // The inputs edited on the canvas stay in the inspector of the generator until it is regenerated.
+            if (currentMode.mode !== 'generator_input_edit') updates.pluginInteractionData = {};
             updates.elementCopyState = null;
-            if (state.selection?.type === 'custom_layer') {
+            // Leaving vector editing deselects its layer (STATE_MACHINE §6); a layer selected while already
+            // selecting stays selected (the inspector of a hand-drawn layer switches to the select tool).
+            if (state.selection?.type === 'layers' && currentMode.mode === 'custom_layer_edit') {
               updates.selection = { type: 'none' };
               updates.activeCustomLayerId = null;
               updates.selectedEditObjectId = null;
@@ -191,7 +214,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.selectedAnnotationIds = [];
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (state.selection?.type === 'custom_layer' || state.selection?.type === 'annotations') {
+            if (state.selection?.type === 'layers' || state.selection?.type === 'annotations') {
               updates.selection = { type: 'none' };
             }
             break;
@@ -199,7 +222,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.activeTool = 'add_generator';
             updates.isMapEditMode = false;
             updates.isAnnotationEditMode = false;
-            applyInspectorTabUpdates(state, updates);
+            applyInspectorTabUpdates(state, updates, true);
             updates.elementCopyState = null;
             updates.selectedAnnotationIds = [];
             updates.selectedEditObjectId = null;
@@ -215,7 +238,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.isAnnotationEditMode = true;
             updates.activeAnnotationSubTool = normalizedMode.subTool;
             updates.isMapEditMode = false;
-            applyInspectorTabUpdates(state, updates);
+            applyInspectorTabUpdates(state, updates, true);
             updates.elementCopyState = null;
             updates.selectedNodeIds = [];
             updates.activeCustomLayerId = null;
@@ -234,16 +257,18 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.activeEditLayerId = normalizedMode.targetLayerId;
             updates.activeCustomLayerId = normalizedMode.targetLayerId;
             updates.selection = {
-              type: 'custom_layer',
-              layerId: normalizedMode.targetLayerId,
+              type: 'layers',
+              ids: [normalizedMode.targetLayerId],
               selectedObjectId: null,
             };
+            // Editing starts with no shape picked: shapes are picked with the select tool, once in the editor.
+            updates.selectedEditObjectId = null;
             updates.selectedNodeIds = [];
             updates.selectedAnnotationIds = [];
             updates.mapEditFillValue = normalizedMode.fillValue;
             updates.mapEditBrushSize = normalizedMode.brushSize;
             updates.isAnnotationEditMode = false;
-            applyInspectorTabUpdates(state, updates);
+            applyInspectorTabUpdates(state, updates, true);
             updates.elementCopyState = null;
             break;
           case 'export_region_edit':
@@ -254,24 +279,23 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.selectedAnnotationIds = [];
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (state.selection?.type === 'custom_layer' || state.selection?.type === 'annotations') {
+            if (state.selection?.type === 'layers' || state.selection?.type === 'annotations') {
               updates.selection = { type: 'none' };
             }
             break;
-          case 'plugin_interaction':
-            updates.activeTool = 'add_generator';
+          case 'generator_input_edit':
+            // The generator stays selected alone: its inspector is where the inputs are typed and regenerated.
+            // The canvas reacts to its inputs only (STATE_MACHINE §3.1).
+            updates.activeTool = 'generator_input';
             updates.isMapEditMode = false;
             updates.isAnnotationEditMode = false;
             updates.elementCopyState = null;
+            updates.selection = { type: 'nodes', ids: [normalizedMode.nodeId] };
+            updates.selectedNodeIds = [normalizedMode.nodeId];
             updates.selectedAnnotationIds = [];
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (state.selection?.type === 'custom_layer' || state.selection?.type === 'annotations') {
-              updates.selection = { type: 'none' };
-            }
-            if (normalizedMode.pluginId) {
-              updates.activePluginId = normalizedMode.pluginId;
-            }
+            applyInspectorTabUpdates(state, updates, true);
             break;
           case 'element_paste':
             updates.activeTool = 'select';
@@ -280,7 +304,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.selectedAnnotationIds = [];
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (state.selection?.type === 'custom_layer' || state.selection?.type === 'annotations') {
+            if (state.selection?.type === 'layers' || state.selection?.type === 'annotations') {
               updates.selection = { type: 'none' };
             }
             updates.elementCopyState = {
@@ -310,7 +334,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.selectedAnnotationIds = [];
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (state.selection?.type === 'custom_layer' || state.selection?.type === 'annotations') {
+            if (state.selection?.type === 'layers' || state.selection?.type === 'annotations') {
               updates.selection = { type: 'none' };
             }
             break;
@@ -338,7 +362,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
       }));
     },
 
-    setSelection: (selection: ActiveSelection) => {
+    setSelection: (selection: ActiveSelection, { focusInspector = true }: SelectOptions = {}) => {
       set((state) => {
         const updates: Partial<AppState> = {
           selection,
@@ -356,7 +380,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.selectedAnnotationIds = [];
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (selection.ids.length > 0) {
+            if (selection.ids.length > 0 && focusInspector) {
               applyInspectorTabUpdates(state, updates);
             }
             if (state.elementCopyState) {
@@ -369,17 +393,25 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             updates.selectedAnnotationIds = selection.ids;
             updates.activeCustomLayerId = null;
             updates.selectedEditObjectId = null;
-            if (selection.ids.length > 0) {
+            if (selection.ids.length > 0 && focusInspector) {
               applyInspectorTabUpdates(state, updates);
             }
             break;
-          case 'custom_layer':
+          case 'layers': {
+            // The custom layer being worked on is the one selected alone; editing a vector object needs it.
+            const customLayerId = selectedCustomLayerId(selection.ids, state);
             updates.selectedNodeIds = [];
             updates.selectedAnnotationIds = [];
-            updates.activeCustomLayerId = selection.layerId;
-            updates.selectedEditObjectId = selection.selectedObjectId;
-            applyInspectorTabUpdates(state, updates);
+            updates.activeCustomLayerId = customLayerId;
+            updates.selectedEditObjectId = customLayerId ? selection.selectedObjectId : null;
+            if (!customLayerId && selection.selectedObjectId) {
+              updates.selection = { ...selection, selectedObjectId: null };
+            }
+            if (selection.ids.length > 0 && focusInspector) {
+              applyInspectorTabUpdates(state, updates);
+            }
             break;
+          }
         }
 
         return updates;
@@ -404,6 +436,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             isOpen: true,
           };
         }
+        // Opened by `openAttributePasteDialog`, which sets what it pastes onto first.
 
         return updates;
       });
@@ -429,7 +462,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             ...state.pluginDataModalState,
             isOpen: false,
           };
-        }
+        } else if (popped === 'paste_attributes') updates.attributePasteDialog = null;
 
         return updates;
       });
@@ -453,7 +486,7 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             ...state.pluginDataModalState,
             isOpen: false,
           };
-        }
+        } else if (modal === 'paste_attributes') updates.attributePasteDialog = null;
 
         return updates;
       });
@@ -494,6 +527,8 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
             return s.isWelcomeModalOpen;
           case 'plugin_data':
             return !!s.pluginDataModalState?.isOpen;
+          case 'paste_attributes':
+            return s.attributePasteDialog !== null;
         }
       };
 
@@ -540,6 +575,10 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
         get().closeModal('plugin_data');
         return true;
       }
+      if (state.attributePasteDialog) {
+        get().closeModal('paste_attributes');
+        return true;
+      }
 
       // Tier 2: Active input / textarea / select / contentEditable focus
       if (typeof document !== 'undefined' && document.activeElement) {
@@ -582,7 +621,16 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
       }
 
       // Tier 5: Mutually Exclusive Selection
-      if (state.selection.type !== 'none') {
+      // While a hand-drawn layer is edited, its selection is the edit target: Escape lets go of the picked
+      // shape only, and otherwise leaves the layer selected for Tier 6 to end the mode.
+      // The inputs of a generator are edited while it is selected: Escape ends the editor (Tier 6) and leaves it
+      // selected.
+      if (state.appMode.mode === 'custom_layer_edit') {
+        if (state.selectedEditObjectId) {
+          get().setSelectedEditObjectId(null);
+          return true;
+        }
+      } else if (state.appMode.mode !== 'generator_input_edit' && state.selection.type !== 'none') {
         get().setSelection({ type: 'none' });
         return true;
       }
@@ -631,12 +679,13 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
 
         // アノテーションのトップレベルIDの抽出
         const topLevelIds: string[] = [];
+        const selectedSet = new Set(state.selectedAnnotationIds);
         state.selectedAnnotationIds.forEach((id) => {
           let isChildOfSelected = false;
           let curr = id;
           while (curr) {
             const parentId = state.annotationObjects[curr]?.group_id || state.annotationGroups[curr]?.parent_id;
-            if (parentId && state.selectedAnnotationIds.includes(parentId)) {
+            if (parentId && selectedSet.has(parentId)) {
               isChildOfSelected = true;
               break;
             }
@@ -715,6 +764,9 @@ export const createInteractionSlice: StateCreator<AppState, [], [], InteractionS
       }
       if (state.selectedAnnotationIds.length > 0) {
         return get().duplicateAnnotations(state.selectedAnnotationIds);
+      }
+      if (state.selection.type === 'layers') {
+        return get().duplicateLayerItems(state.selection.ids);
       }
       return [];
     },

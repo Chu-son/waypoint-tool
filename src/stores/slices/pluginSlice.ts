@@ -1,24 +1,34 @@
 import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
+import { t } from '../../utils/i18n/translate';
 import {
   PluginInstance,
+  PluginParamPreset,
   PluginSetting,
   PluginCustomLayer,
   AnnotationGroup,
   AnnotationObject,
   GeneratorStash,
+  SourceSnapshot,
   WaypointNode,
   PipelineMetadata,
-  InsertionTarget,
 } from '../../types/store';
 import { BackendAPI } from '../../api';
 import { prepareLayersForExport, enrichInteractionDataWithCustomLayers } from '../../services/mapRasterize';
-import { applyGeneratorStash, computeGeneratorStash } from '../../utils/generatorStashUtils';
+import {
+  applyGeneratorStash,
+  computeGeneratorStash,
+  resolveGeneratorStash,
+  stashedUserFlags,
+} from '../../utils/generatorStashUtils';
+import { notify } from '../../services/notify';
 import { DEFAULT_ANNOTATION_COLOR } from '../../utils/colorPresets';
 import { findNodeParentId } from '../../utils/treeUtils';
 import { baseMapResolution, insertBelowCustomLayers } from '../../utils/layerStack';
-import { cloneSelection } from './historySlice';
+import { captureSnapshot, restoreSnapshot } from '../history/historyModel';
 import { resolvePythonPath } from '../../utils/pythonPath';
+import { coordinateInputsChanged, interactionKeyOf } from '../../utils/pluginInputTransform';
+import { generatorInputEditTarget } from '../generatorInputEdit';
 import { resolveBindingExpression } from '../../utils/pluginBindings';
 import {
   extractAnnotationsFromRawResult,
@@ -26,7 +36,10 @@ import {
   extractWaypointsFromRawResult,
   pluginWaypointTransform,
   toBaselineWaypoints,
+  captureSourceSnapshot,
+  flattenSourceSnapshot,
 } from '../../utils/pluginResult';
+import { deepEqual } from '../../utils/optionValues';
 import { v4 as uuidv4 } from 'uuid';
 
 export type PluginPlacement = { type: 'replace_ids'; ids: string[] } | { type: 'use_insertion_target' };
@@ -44,24 +57,56 @@ export interface ExecutePluginParams {
   stashToApply?: GeneratorStash;
 }
 
+/**
+ * One step of the undo of the generator input editor (`generator_input_edit`): the values the changed inputs
+ * had before it. `mergeKey` joins consecutive edits of one field (typing in the inspector) into one step.
+ */
+export type GeneratorInputEdit = { values: Record<string, unknown>; mergeKey?: string };
+
+/** Steps the generator input editor keeps; older ones are dropped. */
+const MAX_GENERATOR_INPUT_EDITS = 100;
+
 export type PluginSlice = {
   plugins: Record<string, PluginInstance>;
   pluginSettings: PluginSetting[];
+  /**
+   * Inspector values remembered per plugin id, saved in the project (`plugin_param_presets`). A plugin
+   * with an entry starts the inspector with them, and its "remember" checkbox is on. Not undone.
+   */
+  pluginParamPresets: Record<string, PluginParamPreset>;
   activePluginId: string | null;
   pluginInteractionData: Record<string, any>;
   pluginActiveProperties: Record<string, any>;
   activeInputIndex: number;
   activePipelineInputRef: { stepId: string; inputId: string } | null;
+  /**
+   * The undo and redo steps of the generator input editor. The inputs are not part of the project history:
+   * while the editor is open, undo and redo step through these instead (see `historySlice`).
+   */
+  generatorInputUndo: GeneratorInputEdit[];
+  generatorInputRedo: GeneratorInputEdit[];
+  /** The inputs as they were when the input editor opened: what its Cancel puts back. */
+  generatorInputEditOrigin: Record<string, unknown> | null;
 
   setPlugins: (plugins: Record<string, PluginInstance>) => void;
   setPluginSettings: (settings: PluginSetting[]) => void;
   updatePluginSetting: (id: string, updates: Partial<PluginSetting>) => void;
+  /** Remembers `preset` for the plugin; leaves the project unchanged when it is what is remembered already. */
+  savePluginParamPreset: (pluginId: string, preset: PluginParamPreset) => void;
+  /** Forgets the plugin's values: its next use starts with the manifest's defaults. */
+  clearPluginParamPreset: (pluginId: string) => void;
   setActivePlugin: (pluginId: string | null) => void;
   updatePluginInteractionData: (inputId: string, data: any) => void;
   clearPluginInteractionData: () => void;
   setPluginActiveProperties: (props: Record<string, any>) => void;
   setActiveInputIndex: (index: number) => void;
   setActivePipelineInputRef: (ref: { stepId: string; inputId: string } | null) => void;
+  /** Records the values `values` had before an edit as one undo step of the input editor. */
+  recordGeneratorInputEdit: (values: Record<string, unknown>, mergeKey?: string) => void;
+  undoGeneratorInputEdit: () => void;
+  redoGeneratorInputEdit: () => void;
+  /** Puts the inputs the editor can change back as they were when it opened, and closes it. */
+  cancelGeneratorInputEdit: () => void;
   reloadPlugins: () => Promise<void>;
 
   executeGeneratorPlugin: (params: ExecutePluginParams) => Promise<{
@@ -87,14 +132,35 @@ export type PluginSlice = {
   detachFromPipeline: (params: { nodeId?: string; customLayerId?: string; annotationGroupId?: string }) => void;
 };
 
+/** Puts back the newest step of `from`, keeping the values it replaces as a step of `to`. */
+function stepGeneratorInputEdit(
+  state: AppState,
+  from: 'generatorInputUndo' | 'generatorInputRedo',
+  to: 'generatorInputUndo' | 'generatorInputRedo',
+): Partial<AppState> {
+  const stack = state[from];
+  const step = stack[stack.length - 1];
+  if (!step) return {};
+  const current = Object.fromEntries(Object.keys(step.values).map((key) => [key, state.pluginInteractionData[key]]));
+  return {
+    pluginInteractionData: { ...state.pluginInteractionData, ...step.values },
+    [from]: stack.slice(0, -1),
+    [to]: [...state[to], { values: current }],
+  };
+}
+
 export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (set, get) => ({
   plugins: {},
   pluginSettings: [],
+  pluginParamPresets: {},
   activePluginId: null,
   pluginInteractionData: {},
   pluginActiveProperties: {},
   activeInputIndex: 0,
   activePipelineInputRef: null,
+  generatorInputUndo: [],
+  generatorInputRedo: [],
+  generatorInputEditOrigin: null,
 
   setPlugins: (plugins) => {
     const merged: Record<string, PluginInstance> = { ...plugins };
@@ -133,6 +199,19 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
         pluginSettings: [...list, newSetting],
         isDirty: true,
       };
+    }),
+
+  savePluginParamPreset: (pluginId, preset) =>
+    set((state) => {
+      if (deepEqual(state.pluginParamPresets[pluginId], preset)) return {};
+      return { pluginParamPresets: { ...state.pluginParamPresets, [pluginId]: preset }, isDirty: true };
+    }),
+
+  clearPluginParamPreset: (pluginId) =>
+    set((state) => {
+      if (!(pluginId in state.pluginParamPresets)) return {};
+      const { [pluginId]: _removed, ...rest } = state.pluginParamPresets;
+      return { pluginParamPresets: rest, isDirty: true };
     }),
 
   setActivePlugin: (pluginId) =>
@@ -175,6 +254,38 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
 
   setActivePipelineInputRef: (ref) => set({ activePipelineInputRef: ref }),
 
+  recordGeneratorInputEdit: (values, mergeKey) =>
+    set((state) => {
+      const last = state.generatorInputUndo[state.generatorInputUndo.length - 1];
+      if (mergeKey !== undefined && last?.mergeKey === mergeKey) return { generatorInputRedo: [] };
+      return {
+        generatorInputUndo: [...state.generatorInputUndo, { values, mergeKey }].slice(-MAX_GENERATOR_INPUT_EDITS),
+        generatorInputRedo: [],
+      };
+    }),
+
+  undoGeneratorInputEdit: () =>
+    set((state) => stepGeneratorInputEdit(state, 'generatorInputUndo', 'generatorInputRedo')),
+  redoGeneratorInputEdit: () =>
+    set((state) => stepGeneratorInputEdit(state, 'generatorInputRedo', 'generatorInputUndo')),
+
+  cancelGeneratorInputEdit: () => {
+    const state = get();
+    const target = generatorInputEditTarget(state);
+    const origin = state.generatorInputEditOrigin;
+    if (target && origin) {
+      const restored = { ...state.pluginInteractionData };
+      for (const input of target.inputs) {
+        const key = interactionKeyOf(input);
+        if (!key) continue;
+        if (key in origin) restored[key] = origin[key];
+        else delete restored[key];
+      }
+      set({ pluginInteractionData: restored });
+    }
+    get().transitionToMode({ mode: 'select' });
+  },
+
   executeGeneratorPlugin: async (params) => {
     const {
       plugin,
@@ -203,7 +314,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
     const needsSelection = plugin.manifest.needs?.includes('selected_points') || false;
 
     if (needsSelection && selectedNodeIds.length === 0 && !params.existingExecutionId) {
-      throw new Error('This plugin requires selecting waypoint(s) on the canvas first.');
+      throw new Error(t('pluginRun.needsSelection'));
     }
 
     const contextData: any = {
@@ -220,6 +331,28 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
 
     if (needsSelection) {
       contextData.selected_points = selectedNodeIds.map((id) => nodes[id]?.transform).filter(Boolean);
+    }
+
+    let sourceSnapshot: SourceSnapshot | undefined = undefined;
+    if (plugin.manifest.needs?.includes('waypoint_range')) {
+      // 初回実行では消費するノード（グループ・入れ子のジェネレーターを含む部分木）をここで写しとして凍結する。
+      // 再生成では、そのジェネレーターが保持している写しを使う（同じインデックスにはもうジェネレーター自身が
+      // いるため、解決し直せない）。
+      const existingGenerator = targetParentWaypointId
+        ? nodes[targetParentWaypointId]
+        : existingExecutionId
+          ? Object.values(nodes).find((n) => n.type === 'generator' && n.source_execution_id === existingExecutionId)
+          : undefined;
+      const consumedIds = params.placement?.type === 'replace_ids' ? params.placement.ids : idsToConsume;
+
+      if (existingGenerator?.source_snapshot) {
+        sourceSnapshot = existingGenerator.source_snapshot;
+      } else if (consumedIds.length > 0) {
+        sourceSnapshot = captureSourceSnapshot(consumedIds, nodes);
+      } else {
+        throw new Error(t('pluginRun.needsRange'));
+      }
+      contextData.waypoint_range = flattenSourceSnapshot(sourceSnapshot);
     }
 
     if (plugin.manifest.needs?.includes('robot_footprint')) {
@@ -253,6 +386,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
     let resultingParentWaypointId: string | undefined = undefined;
     const resultingCustomLayerIds: string[] = [];
     let resultingAnnotationGroupId: string | undefined = undefined;
+    let unmatchedStashCount = 0;
 
     get().runInHistoryTransaction(() => {
       const store = get();
@@ -284,6 +418,13 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
           if (existingParent.children_ids && existingParent.children_ids.length > 0) {
             store.removeNodes(existingParent.children_ids);
           }
+          // Inputs placed anew give an output somewhere else: the reference pose of the earlier output (from
+          // a bulk move) no longer fits it, and the pose goes back to the centre of the new output.
+          const placedAnew = coordinateInputsChanged(
+            inputs,
+            existingParent.generator_params?.interaction_data,
+            finalContextData.interaction_data,
+          );
           store.updateNode(parentId, {
             plugin_id: plugin.id,
             source_execution_id: executionId,
@@ -291,6 +432,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
             plugin_data: waypointPluginData || rawResult.plugin_data || existingParent.plugin_data,
             name: waypointGroupName || existingParent.name,
             baseline_waypoints: baselineWaypoints,
+            ...(placedAnew && { base_pose: undefined }),
           });
           resultingParentWaypointId = parentId;
         } else {
@@ -329,6 +471,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
             plugin_data: waypointPluginData || rawResult.plugin_data,
             children_ids: [],
             baseline_waypoints: baselineWaypoints,
+            source_snapshot: sourceSnapshot,
           };
 
           store.addNodes([generatorNode], targetParentId, targetIndex);
@@ -336,7 +479,11 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
         }
 
         // Apply stash if provided
-        const waypointsToInstantiate = stashToApply ? applyGeneratorStash(waypointItems, stashToApply) : waypointItems;
+        const resolved = stashToApply
+          ? resolveGeneratorStash(waypointItems, stashToApply)
+          : { waypoints: waypointItems, unmatched: 0 };
+        unmatchedStashCount = resolved.unmatched;
+        const waypointsToInstantiate = resolved.waypoints;
 
         // Add child waypoint nodes in a single atomic batch
         const childNodes: WaypointNode[] = waypointsToInstantiate.map((wp) => ({
@@ -345,6 +492,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
           name: wp.name,
           transform: pluginWaypointTransform(wp),
           options: wp.options || {},
+          ...stashedUserFlags(wp),
         }));
 
         if (childNodes.length > 0) {
@@ -496,6 +644,13 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
       }
     });
 
+    if (unmatchedStashCount > 0) {
+      void notify(t('regen.unmatchedEdits', { count: unmatchedStashCount }), {
+        title: t('regen.title'),
+        kind: 'warning',
+      });
+    }
+
     return {
       success: true,
       executionId,
@@ -521,26 +676,11 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
       };
     }
 
-    // Capture initial state for rollback on failure
-    const initialNodes = { ...get().nodes };
-    const initialRootNodeIds = [...get().rootNodeIds];
+    // Captured for rolling back on failure
+    const initialState = captureSnapshot(get());
+    const initialNodes = initialState.nodes;
     const initialSelectedNodeIds = [...get().selectedNodeIds];
-    const initialSelection = cloneSelection(get().selection);
-    const initialCustomLayers = structuredClone(get().customLayers ?? []);
-    const initialLayerOrder = [...get().layerOrder];
-    const initialAnnotationGroups = { ...get().annotationGroups };
-    const initialAnnotationObjects = structuredClone(get().annotationObjects ?? {});
-    const initialAnnotationOrder = [...(get().annotationOrder ?? [])];
-    const initialRootAnnotationIds = [...(get().rootAnnotationIds ?? [])];
-    const initialSelectedAnnotationIds = [...(get().selectedAnnotationIds ?? [])];
-    const initialActiveCustomLayerId = get().activeCustomLayerId;
-    const initialSelectedEditObjectId = get().selectedEditObjectId;
-    const initialInsertionTarget: InsertionTarget | null = get().insertionTarget
-      ? { parentId: get().insertionTarget!.parentId, index: get().insertionTarget!.index }
-      : null;
-
-    const initialHistoryDepth = get().historyTransactionDepth;
-    const initialHistoryLength = get().historyPast.length;
+    const nested = get().historyTransactionDepth > 0;
 
     // Snapshot selected points at execution initiation so intermediate step mutations do not clobber them
     const initialSelectedPoints = initialSelectedNodeIds
@@ -603,7 +743,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
         const targetPlugin = get().plugins[step.plugin_id];
 
         if (!targetPlugin) {
-          throw new Error(`Plugin "${step.plugin_id}" for step "${stepId}" was not found.`);
+          throw new Error(t('pluginRun.stepPluginNotFound', { plugin: step.plugin_id, step: stepId }));
         }
 
         const stepExecutionId = uuidv4();
@@ -676,7 +816,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
         // 4. Validate requirements
         const needsSelection = targetPlugin.manifest?.needs?.includes('selected_points');
         if (needsSelection && initialSelectedPoints.length === 0 && !existingExecutionId) {
-          throw new Error(`Step "${stepId}" requires selecting waypoint(s) on the canvas first.`);
+          throw new Error(t('pluginRun.stepNeedsSelection', { step: stepId }));
         }
 
         const contextData: any = {
@@ -719,7 +859,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
           ? await prepareLayersForExport({
               ...get(),
               customLayers: allAvailableCustomLayers,
-              layerOrder: insertBelowCustomLayers(get().layerOrder, get().customLayers, intermediateLayers),
+              ...insertBelowCustomLayers(get(), get().customLayers, intermediateLayers),
             })
           : undefined;
 
@@ -1019,6 +1159,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
               transform: pluginWaypointTransform(wp),
               options: wp.options || {},
               pipeline_metadata: pipelineMetadata,
+              ...stashedUserFlags(wp),
             }));
             if (childNodes.length > 0) {
               store.addNodes(childNodes, parentId);
@@ -1114,27 +1255,13 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
       get().endHistoryTransaction();
       return { success: true, pipelineExecutionId };
     } catch (err: any) {
-      // Roll back cleanly
-      set({
-        nodes: initialNodes,
-        rootNodeIds: initialRootNodeIds,
-        selectedNodeIds: initialSelectedNodeIds,
-        selection: initialSelection,
-        customLayers: initialCustomLayers,
-        layerOrder: initialLayerOrder,
-        annotationGroups: initialAnnotationGroups,
-        annotationObjects: initialAnnotationObjects,
-        annotationOrder: initialAnnotationOrder,
-        rootAnnotationIds: initialRootAnnotationIds,
-        selectedAnnotationIds: initialSelectedAnnotationIds,
-        activeCustomLayerId: initialActiveCustomLayerId,
-        selectedEditObjectId: initialSelectedEditObjectId,
-        insertionTarget: initialInsertionTarget,
-      });
-      set((state) => ({
-        historyPast: state.historyPast.slice(0, initialHistoryLength),
-        historyTransactionDepth: initialHistoryDepth,
-      }));
+      // Roll back cleanly: everything the pipeline changed, and its history entry
+      if (nested) {
+        set(restoreSnapshot(get(), initialState));
+        get().endHistoryTransaction();
+      } else {
+        get().cancelHistoryTransaction();
+      }
 
       return {
         success: false,

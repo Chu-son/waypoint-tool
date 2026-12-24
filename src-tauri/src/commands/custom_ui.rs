@@ -1,6 +1,6 @@
 use serde_json::Value;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use tauri::{command, AppHandle, Manager};
 
 pub fn find_file_in_search_paths(app: &AppHandle, filename: &str) -> Option<PathBuf> {
@@ -16,7 +16,7 @@ pub fn find_file_in_search_paths(app: &AppHandle, filename: &str) -> Option<Path
     #[cfg(target_os = "linux")]
     {
         if let Ok(appimage_path) = std::env::var("APPIMAGE") {
-            if let Some(parent) = Path::new(&appimage_path).parent() {
+            if let Some(parent) = std::path::Path::new(&appimage_path).parent() {
                 let p = parent.join(filename);
                 if p.exists() && p.is_file() {
                     return Some(p);

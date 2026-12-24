@@ -1,11 +1,19 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useAppStore } from '../appStore';
-import { resetAppStore } from '../../test/store';
+import { getVisibleTabs, resetAppStore } from '../../test/store';
+import {
+  makeGenerator,
+  makeManualCustomLayer,
+  makeMap,
+  makePlugin,
+  makeWaypoint,
+  waypointTree,
+} from '../../test/fixtures';
 
 describe('interactionSlice', () => {
   beforeEach(() => {
     // Start past the first-launch welcome modal that a fresh store opens.
-    resetAppStore({ isInitialLaunch: false, isWelcomeModalOpen: false, modalStack: [], rightPanelActiveTab: 'layers' });
+    resetAppStore({ isInitialLaunch: false, isWelcomeModalOpen: false, modalStack: [] });
   });
 
   describe('Mode Transitions', () => {
@@ -38,7 +46,7 @@ describe('interactionSlice', () => {
       expect(state.appMode.mode).toBe('generator_add');
       expect(state.activeTool).toBe('add_generator');
       expect(state.activePluginId).toBe('path-gen-plugin');
-      expect(state.rightPanelActiveTab).toBe('inspector');
+      expect(getVisibleTabs()).toContain('inspector');
     });
 
     it('transitions to annotation_edit mode and activates annotation subtool', () => {
@@ -52,7 +60,7 @@ describe('interactionSlice', () => {
       expect(state.activeTool).toBe('select');
       expect(state.isAnnotationEditMode).toBe(true);
       expect(state.activeAnnotationSubTool).toBe('rect');
-      expect(state.rightPanelActiveTab).toBe('inspector');
+      expect(getVisibleTabs()).toContain('inspector');
     });
 
     it('transitions to custom_layer_edit mode and activates map edit subtool', () => {
@@ -67,10 +75,10 @@ describe('interactionSlice', () => {
       expect(state.isMapEditMode).toBe(true);
       expect(state.mapEditSubTool).toBe('circle');
       expect(state.activeCustomLayerId).toBe('layer-vector-1');
-      expect(state.rightPanelActiveTab).toBe('inspector');
+      expect(getVisibleTabs()).toContain('inspector');
       expect(state.selection).toEqual({
-        type: 'custom_layer',
-        layerId: 'layer-vector-1',
+        type: 'layers',
+        ids: ['layer-vector-1'],
         selectedObjectId: null,
       });
     });
@@ -158,32 +166,46 @@ describe('interactionSlice', () => {
       expect(state.selectedNodeIds).toEqual([]);
       expect(state.activeCustomLayerId).toBeNull();
       expect(state.selectedEditObjectId).toBeNull();
-      expect(state.rightPanelActiveTab).toBe('inspector');
+      expect(getVisibleTabs()).toContain('inspector');
     });
 
-    it('selecting custom_layer clears nodes and annotations selection', () => {
+    it('selecting a custom layer clears nodes and annotations selection', () => {
       useAppStore.setState({
         selectedNodeIds: ['node-1'],
         selectedAnnotationIds: ['ann-1'],
+        customLayers: [makeManualCustomLayer('layer-vector-1')],
       });
 
       useAppStore.getState().setSelection({
-        type: 'custom_layer',
-        layerId: 'layer-vector-1',
+        type: 'layers',
+        ids: ['layer-vector-1'],
         selectedObjectId: 'obj-polygon-1',
       });
 
       const state = useAppStore.getState();
       expect(state.selection).toEqual({
-        type: 'custom_layer',
-        layerId: 'layer-vector-1',
+        type: 'layers',
+        ids: ['layer-vector-1'],
         selectedObjectId: 'obj-polygon-1',
       });
       expect(state.activeCustomLayerId).toBe('layer-vector-1');
       expect(state.selectedEditObjectId).toBe('obj-polygon-1');
       expect(state.selectedNodeIds).toEqual([]);
       expect(state.selectedAnnotationIds).toEqual([]);
-      expect(state.rightPanelActiveTab).toBe('inspector');
+      expect(getVisibleTabs()).toContain('inspector');
+    });
+
+    it('has no custom layer to work on when several layers, or a map, are selected', () => {
+      const { layer: map } = makeMap('m');
+      useAppStore.setState({ customLayers: [makeManualCustomLayer('c')], mapLayers: [map] });
+
+      useAppStore.getState().setSelection({ type: 'layers', ids: ['c', 'm'], selectedObjectId: 'obj' });
+      expect(useAppStore.getState().activeCustomLayerId).toBeNull();
+      expect(useAppStore.getState().selectedEditObjectId).toBeNull();
+      expect(useAppStore.getState().selection).toEqual({ type: 'layers', ids: ['c', 'm'], selectedObjectId: null });
+
+      useAppStore.getState().setSelection({ type: 'layers', ids: ['m'], selectedObjectId: null });
+      expect(useAppStore.getState().activeCustomLayerId).toBeNull();
     });
 
     it('selecting none clears all selections', () => {
@@ -475,7 +497,7 @@ describe('interactionSlice', () => {
       });
       useAppStore.getState().transitionToMode({ mode: 'custom_layer_edit', targetLayerId: 'layer-1' });
       expect(useAppStore.getState().selectedNodeIds).toEqual([]);
-      expect(useAppStore.getState().selection.type).toBe('custom_layer');
+      expect(useAppStore.getState().selection.type).toBe('layers');
 
       // 2. Having selected nodes, transition to annotation_edit -> clears selectedNodeIds
       useAppStore.setState({ selectedNodeIds: ['node-1'], selection: { type: 'nodes', ids: ['node-1'] } });
@@ -485,7 +507,7 @@ describe('interactionSlice', () => {
 
       // 3. Returning from custom_layer_edit to select clears custom_layer selection
       useAppStore.getState().transitionToMode({ mode: 'custom_layer_edit', targetLayerId: 'layer-1' });
-      expect(useAppStore.getState().selection.type).toBe('custom_layer');
+      expect(useAppStore.getState().selection.type).toBe('layers');
       useAppStore.getState().transitionToMode({ mode: 'select' });
       expect(useAppStore.getState().selection.type).toBe('none');
       expect(useAppStore.getState().activeCustomLayerId).toBeNull();
@@ -607,6 +629,106 @@ describe('interactionSlice', () => {
       const dupIds = useAppStore.getState().duplicateSelectedMapElements();
       expect(dupIds).toHaveLength(1);
       expect(useAppStore.getState().nodes[dupIds[0]].transform?.x).toBe(10);
+    });
+  });
+
+  describe('Generator input editor (generator_input_edit)', () => {
+    const goalPlugin = makePlugin('gen', { inputs: [{ id: 'goal', name: 'goal', label: 'Goal', type: 'point' }] });
+    const child = makeWaypoint('c');
+
+    beforeEach(() => {
+      useAppStore.setState({
+        ...waypointTree([makeGenerator('gen', [child]), child, makeWaypoint('w')]),
+        plugins: { gen: goalPlugin },
+      });
+    });
+
+    const startEditing = () => {
+      useAppStore.getState().selectNodes(['w']);
+      useAppStore.getState().transitionToMode({ mode: 'generator_input_edit', nodeId: 'gen', inputKey: 'goal' });
+    };
+    const state = () => useAppStore.getState();
+
+    it('selects the generator alone and brings its inspector forward', () => {
+      useAppStore.setState({ autoFocusInspector: false });
+      startEditing();
+
+      expect(state().selection).toEqual({ type: 'nodes', ids: ['gen'] });
+      expect(state().selectedNodeIds).toEqual(['gen']);
+      expect(state().activeTool).toBe('generator_input');
+      expect(getVisibleTabs()).toContain('inspector');
+    });
+
+    it('ends on Escape, leaving the generator selected', () => {
+      startEditing();
+
+      expect(state().handleGlobalEscape()).toBe(true);
+
+      expect(state().appMode.mode).toBe('select');
+      expect(state().selectedNodeIds).toEqual(['gen']);
+    });
+
+    it('ends when the generator is removed', () => {
+      startEditing();
+
+      state().removeNodes(['gen']);
+
+      expect(state().appMode.mode).toBe('select');
+    });
+
+    it('does not start for an input that is not edited on the canvas', () => {
+      state().selectNodes(['gen']);
+      state().transitionToMode({ mode: 'generator_input_edit', nodeId: 'gen', inputKey: 'missing' });
+
+      expect(state().appMode.mode).toBe('select');
+    });
+
+    it('steps through its own undo while open, and the project history again once it ends', () => {
+      state().updateNode('w', { name: 'renamed' });
+      startEditing();
+      state().recordGeneratorInputEdit({ goal: undefined });
+      state().updatePluginInteractionData('goal', { x: 1, y: 2 });
+
+      state().undo();
+      expect(state().pluginInteractionData.goal).toBeUndefined();
+      expect(state().nodes.w.name).toBe('renamed');
+      state().redo();
+      expect(state().pluginInteractionData.goal).toEqual({ x: 1, y: 2 });
+
+      state().transitionToMode({ mode: 'select' });
+      state().undo();
+      expect(state().nodes.w.name).toBe('w');
+      expect(state().pluginInteractionData.goal).toEqual({ x: 1, y: 2 });
+    });
+
+    it('joins edits with the same merge key into one undo step', () => {
+      startEditing();
+      state().recordGeneratorInputEdit({ goal: 'a' }, 'inspector:goal');
+      state().recordGeneratorInputEdit({ goal: 'b' }, 'inspector:goal');
+      state().recordGeneratorInputEdit({ goal: 'c' });
+
+      expect(state().generatorInputUndo.map((step) => step.values.goal)).toEqual(['a', 'c']);
+    });
+
+    it('goes on with the same undo when switching to another input of the generator, and starts anew for another', () => {
+      const twoInputs = makePlugin('gen', {
+        inputs: [
+          { id: 'goal', name: 'goal', label: 'Goal', type: 'point' },
+          { id: 'start', name: 'start', label: 'Start', type: 'point' },
+        ],
+      });
+      useAppStore.setState({ plugins: { gen: twoInputs } });
+      startEditing();
+      state().recordGeneratorInputEdit({ goal: undefined });
+      state().updatePluginInteractionData('goal', { x: 1, y: 2 });
+
+      state().transitionToMode({ mode: 'generator_input_edit', nodeId: 'gen', inputKey: 'start' });
+      state().undo();
+      expect(state().pluginInteractionData.goal).toBeUndefined();
+
+      state().transitionToMode({ mode: 'select' });
+      startEditing();
+      expect(state().generatorInputUndo).toEqual([]);
     });
   });
 });

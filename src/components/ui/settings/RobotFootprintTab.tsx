@@ -9,14 +9,36 @@ import { FieldLabel } from '../common/FieldLabel';
 import { TabSectionHeader } from './TabSectionHeader';
 import { Save, Plus, Trash2, RotateCcw, Copy, Check, Bot } from 'lucide-react';
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 import { DEFAULT_ROBOT_FOOTPRINT } from '../../../stores/slices/projectSlice';
 import { notify } from '../../../services/notify';
+import { deepEqual } from '../../../utils/optionValues';
+import {
+  DiscardChangesButton,
+  ReportSettingsDraft,
+  SettingsPage,
+  UnappliedBadge,
+  useReportSettingsDraft,
+} from './SettingsPage';
 
-export function RobotFootprintTab() {
+interface RobotFootprintTabProps {
+  /** Receives the tab's unapplied edits, so the settings modal can ask before they are lost. */
+  onDraftChange?: ReportSettingsDraft;
+}
+
+const SHAPES = [
+  { type: 'circular', label: 'settings.footprint.circular' },
+  { type: 'rectangular', label: 'settings.footprint.rectangular' },
+  { type: 'polygon', label: 'settings.footprint.polygon' },
+] as const;
+
+export function RobotFootprintTab({ onDraftChange }: RobotFootprintTabProps = {}) {
+  const t = useT();
   const globalFootprint = useAppStore((state) => state.robotFootprint);
   const setGlobalFootprint = useAppStore((state) => state.setRobotFootprint);
+  const appliedFootprint = globalFootprint || DEFAULT_ROBOT_FOOTPRINT;
 
-  const [footprint, setFootprint] = useState<RobotFootprint>(globalFootprint || DEFAULT_ROBOT_FOOTPRINT);
+  const [footprint, setFootprint] = useState<RobotFootprint>(appliedFootprint);
   const [polygonText, setPolygonText] = useState<string>('');
   const [isCopied, setIsCopied] = useState(false);
 
@@ -30,10 +52,19 @@ export function RobotFootprintTab() {
     }
   }, [footprint]);
 
+  const isDirty = !deepEqual(footprint, appliedFootprint);
+
   const handleApply = () => {
     setGlobalFootprint(footprint);
-    void notify('ロボットフットプリント設定を適用しました。');
+    void notify(t('settings.footprint.applied'));
+    return true;
   };
+
+  const handleDiscard = () => {
+    setFootprint(appliedFootprint);
+  };
+
+  useReportSettingsDraft(onDraftChange, isDirty, handleApply, handleDiscard);
 
   const handleReset = () => {
     setFootprint(DEFAULT_ROBOT_FOOTPRINT);
@@ -79,7 +110,7 @@ export function RobotFootprintTab() {
   const handleRemovePoint = (index: number) => {
     if (footprint.type !== 'polygon') return;
     if (footprint.points.length <= 3) {
-      void notify('多角形フットプリントには最低3つの頂点が必要です。');
+      void notify(t('settings.footprint.minVertices'));
       return;
     }
     setFootprint({
@@ -113,58 +144,55 @@ export function RobotFootprintTab() {
           points,
         });
       } else {
-        void notify('無効な頂点リストです。形式: [[x1, y1], [x2, y2], ...]');
+        void notify(t('settings.footprint.invalidVertices'));
       }
     } catch {
-      void notify('JSONパースに失敗しました。形式: [[x1, y1], [x2, y2], ...]');
+      void notify(t('settings.footprint.invalidJson'));
     }
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <TabSectionHeader
-        title="Robot Footprint Settings"
-        subtitle="Define the robot's physical dimensions for canvas visualization and plugin collision checking."
-        icon={Bot}
-        actions={
-          <>
-            <Button variant="secondary" size="sm" onClick={handleReset} title="Reset to Default (0.3m Radius Circle)">
-              <RotateCcw size={14} className="mr-1" /> Reset
-            </Button>
-            <Button variant="primary" size="sm" onClick={handleApply}>
-              <Save size={14} className="mr-1" /> Apply
-            </Button>
-          </>
-        }
-      />
-
+    <SettingsPage
+      header={
+        <TabSectionHeader
+          title={t('settings.footprint.title')}
+          subtitle={t('settings.footprint.subtitle')}
+          icon={Bot}
+          badge={isDirty && <UnappliedBadge />}
+          actions={
+            <>
+              <DiscardChangesButton isDirty={isDirty} onDiscard={handleDiscard} />
+              <Button variant="secondary" size="sm" onClick={handleReset} title={t('settings.footprint.resetTitle')}>
+                <RotateCcw className="size-icon-sm mr-1" /> {t('common.reset')}
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleApply}>
+                <Save className="size-icon-sm mr-1" /> {t('common.apply')}
+              </Button>
+            </>
+          }
+        />
+      }
+    >
       <div className="grid grid-cols-12 gap-6">
         {/* Left column: Controls & Forms */}
         <div className="col-span-7 space-y-5">
           {/* Footprint Type Selection */}
-          <FormField
-            label="Footprint Shape Type"
-            description="Select the geometric model that best matches your robot."
-          >
+          <FormField label={t('settings.footprint.shape')} description={t('settings.footprint.shapeDescription')}>
             <div className="grid grid-cols-3 gap-2">
-              {[
-                { type: 'circular', label: 'Circular (Radius)' },
-                { type: 'rectangular', label: 'Rectangular (Box)' },
-                { type: 'polygon', label: 'Polygon (Vertices)' },
-              ].map((item) => (
+              {SHAPES.map((item) => (
                 <Button
                   key={item.type}
                   type="button"
                   variant={footprint.type === item.type ? 'secondary' : 'ghost'}
-                  onClick={() => handleTypeChange(item.type as any)}
+                  onClick={() => handleTypeChange(item.type)}
                   className={cn(
-                    'h-8 text-[13px] font-medium justify-center rounded-md border',
+                    'h-8 text-body font-medium justify-center rounded-control border',
                     footprint.type === item.type
-                      ? 'bg-primary-base/15 border-primary-base text-primary-base shadow-sm'
-                      : 'border-border-base/50 text-text-muted hover:text-text-base hover:bg-surface-hover',
+                      ? 'bg-primary-base/15 border-primary-base text-primary-text shadow-sm'
+                      : 'border-border-base text-text-muted hover:text-text-base hover:bg-surface-hover',
                   )}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </Button>
               ))}
             </div>
@@ -199,27 +227,36 @@ export function RobotFootprintTab() {
 
         {/* Right column: SVG Visual Preview */}
         <div className="col-span-5">
-          <div className="bg-surface-panel/50 border border-border-base/40 rounded-lg p-4 flex flex-col items-center sticky top-0">
+          <div className="bg-surface-group border border-border-group rounded-group p-4 flex flex-col items-center sticky top-0">
             <div className="w-full flex items-center justify-between mb-2">
-              <FieldLabel className="text-xs font-bold text-text-base">Footprint Preview</FieldLabel>
-              <span className="text-[10px] text-text-muted font-mono">X: Red (Forward), Y: Green</span>
+              <FieldLabel className="text-label font-bold text-text-base">{t('settings.footprint.preview')}</FieldLabel>
+              <span className="text-caption text-text-muted font-mono">{t('settings.footprint.axes')}</span>
             </div>
 
-            <div className="w-full aspect-square bg-surface-base rounded-md border border-border-base/50 relative overflow-hidden flex items-center justify-center shadow-inner">
+            <div className="w-full aspect-square bg-surface-base rounded-control border border-border-base relative overflow-hidden flex items-center justify-center shadow-inner">
               <FootprintSvgPreview footprint={footprint} />
             </div>
 
-            <div className="mt-3 text-[11px] text-text-muted text-center leading-tight">
+            <div className="mt-3 text-caption text-text-muted text-center leading-tight">
               {footprint.type === 'circular' &&
-                `Circular: Radius ${footprint.radius.toFixed(3)} m (Diameter ${(footprint.radius * 2).toFixed(3)} m)`}
+                t('settings.footprint.summaryCircular', {
+                  radius: footprint.radius.toFixed(3),
+                  diameter: (footprint.radius * 2).toFixed(3),
+                })}
               {footprint.type === 'rectangular' &&
-                `Rectangular: ${footprint.length.toFixed(3)} m (L) × ${footprint.width.toFixed(3)} m (W), Offset (${(footprint.offset_x ?? 0).toFixed(2)}, ${(footprint.offset_y ?? 0).toFixed(2)})`}
-              {footprint.type === 'polygon' && `Polygon: ${footprint.points.length} vertices`}
+                t('settings.footprint.summaryRectangular', {
+                  length: footprint.length.toFixed(3),
+                  width: footprint.width.toFixed(3),
+                  x: (footprint.offset_x ?? 0).toFixed(2),
+                  y: (footprint.offset_y ?? 0).toFixed(2),
+                })}
+              {footprint.type === 'polygon' &&
+                t('settings.footprint.summaryPolygon', { count: footprint.points.length })}
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </SettingsPage>
   );
 }
 
@@ -228,9 +265,10 @@ export function RobotFootprintTab() {
 // -----------------------------------------------------------------------------
 
 function CircularEditor({ footprint, onChange }: { footprint: CircularFootprint; onChange: (radius: number) => void }) {
+  const t = useT();
   return (
-    <div className="p-4 bg-surface-panel/30 border border-border-base/30 rounded-xl space-y-4">
-      <FormField label="Radius (m)" description="The distance from the robot center to its outer circular boundary.">
+    <div className="p-4 bg-surface-group border border-border-group rounded-group space-y-4">
+      <FormField label={t('settings.footprint.radius')} description={t('settings.footprint.radiusDescription')}>
         <NumericInput
           step={0.01}
           min={0.01}
@@ -253,10 +291,11 @@ function RectangularEditor({
   footprint: RectangularFootprint;
   onChange: (updates: Partial<RectangularFootprint>) => void;
 }) {
+  const t = useT();
   return (
-    <div className="p-4 bg-surface-panel/30 border border-border-base/30 rounded-xl space-y-4">
+    <div className="p-4 bg-surface-group border border-border-group rounded-group space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <FormField label="Length (X direction / meters)" description="Front-to-back dimension.">
+        <FormField label={t('settings.footprint.length')} description={t('settings.footprint.lengthDescription')}>
           <NumericInput
             step={0.01}
             min={0.01}
@@ -267,7 +306,7 @@ function RectangularEditor({
             placeholder="0.65"
           />
         </FormField>
-        <FormField label="Width (Y direction / meters)" description="Left-to-right dimension.">
+        <FormField label={t('settings.footprint.width')} description={t('settings.footprint.widthDescription')}>
           <NumericInput
             step={0.01}
             min={0.01}
@@ -280,8 +319,8 @@ function RectangularEditor({
         </FormField>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border-base/30">
-        <FormField label="Offset X (meters)" description="Offset of center from robot origin.">
+      <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border-base">
+        <FormField label={t('settings.footprint.offsetX')} description={t('settings.footprint.offsetDescription')}>
           <NumericInput
             step={0.01}
             precision={3}
@@ -291,7 +330,7 @@ function RectangularEditor({
             placeholder="0.0"
           />
         </FormField>
-        <FormField label="Offset Y (meters)" description="Offset of center from robot origin.">
+        <FormField label={t('settings.footprint.offsetY')} description={t('settings.footprint.offsetDescription')}>
           <NumericInput
             step={0.01}
             precision={3}
@@ -327,12 +366,13 @@ function PolygonEditor({
   isCopied: boolean;
   setIsCopied: (v: boolean) => void;
 }) {
+  const t = useT();
   return (
-    <div className="p-4 bg-surface-panel/30 border border-border-base/30 rounded-xl space-y-4">
+    <div className="p-4 bg-surface-group border border-border-group rounded-group space-y-4">
       <div className="flex items-center justify-between">
-        <FieldLabel className="text-xs font-bold text-text-base">Polygon Vertices (Robot Frame / m)</FieldLabel>
-        <Button size="sm" variant="secondary" onClick={onAddPoint} className="h-7 text-xs">
-          <Plus size={12} className="mr-1" /> Add Vertex
+        <FieldLabel className="text-label font-bold text-text-base">{t('settings.footprint.vertices')}</FieldLabel>
+        <Button size="sm" variant="secondary" onClick={onAddPoint} className="h-7 text-label">
+          <Plus className="size-icon-sm mr-1" /> {t('settings.footprint.addVertex')}
         </Button>
       </div>
 
@@ -341,27 +381,27 @@ function PolygonEditor({
         {footprint.points.map((pt, idx) => (
           <div
             key={idx}
-            className="flex items-center gap-2 bg-surface-panel/50 p-1.5 rounded-lg border border-border-base/30"
+            className="flex items-center gap-2 bg-surface-group p-1.5 rounded-group border border-border-group"
           >
-            <span className="w-6 text-[10px] text-text-muted font-mono text-center">{idx + 1}</span>
+            <span className="w-6 text-caption text-text-muted font-mono text-center">{idx + 1}</span>
             <div className="flex-1 flex items-center gap-1">
-              <span className="text-[10px] text-text-muted font-mono">X:</span>
+              <span className="text-caption text-text-muted font-mono">{'X:'}</span>
               <NumericInput
                 step={0.01}
                 precision={3}
                 value={pt[0]}
                 onChange={(val) => onUpdatePoint(idx, val, pt[1])}
-                className="h-7 text-xs font-mono px-2"
+                className="h-7 text-label font-mono px-2"
               />
             </div>
             <div className="flex-1 flex items-center gap-1">
-              <span className="text-[10px] text-text-muted font-mono">Y:</span>
+              <span className="text-caption text-text-muted font-mono">{'Y:'}</span>
               <NumericInput
                 step={0.01}
                 precision={3}
                 value={pt[1]}
                 onChange={(val) => onUpdatePoint(idx, pt[0], val)}
-                className="h-7 text-xs font-mono px-2"
+                className="h-7 text-label font-mono px-2"
               />
             </div>
             <Button
@@ -370,30 +410,35 @@ function PolygonEditor({
               disabled={footprint.points.length <= 3}
               onClick={() => onRemovePoint(idx)}
               className="h-7 w-7 text-text-muted hover:text-danger-base hover:bg-danger-base/10"
-              title="Delete vertex"
+              title={t('settings.footprint.deleteVertex')}
+              aria-label={t('settings.footprint.deleteVertex')}
             >
-              <Trash2 size={13} />
+              <Trash2 className="size-icon-sm" />
             </Button>
           </div>
         ))}
       </div>
 
       {/* JSON / Text Quick Import & Export */}
-      <div className="pt-3 border-t border-border-base/30 space-y-2">
+      <div className="pt-3 border-t border-border-base space-y-2">
         <div className="flex items-center justify-between">
-          <FieldLabel className="text-[11px]">ROS Nav2 Footprint Format</FieldLabel>
+          <FieldLabel className="text-caption">{t('settings.footprint.nav2Format')}</FieldLabel>
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 text-[10px] px-2 text-text-muted hover:text-text-base"
+            className="h-6 text-caption px-2 text-text-muted hover:text-text-base"
             onClick={() => {
               navigator.clipboard.writeText(polygonText);
               setIsCopied(true);
               setTimeout(() => setIsCopied(false), 2000);
             }}
           >
-            {isCopied ? <Check size={11} className="mr-1 text-status-success" /> : <Copy size={11} className="mr-1" />}
-            {isCopied ? 'Copied' : 'Copy'}
+            {isCopied ? (
+              <Check className="size-icon-sm mr-1 text-status-success" />
+            ) : (
+              <Copy className="size-icon-sm mr-1" />
+            )}
+            {t(isCopied ? 'common.copied' : 'common.copy')}
           </Button>
         </div>
         <div className="flex gap-2">
@@ -402,10 +447,10 @@ function PolygonEditor({
             value={polygonText}
             onChange={(e) => setPolygonText(e.target.value)}
             placeholder="[[0.3, 0.2], [-0.3, 0.2], [-0.3, -0.2], [0.3, -0.2]]"
-            className="h-8 text-[11px] font-mono"
+            className="h-8 text-caption font-mono"
           />
-          <Button size="sm" variant="secondary" onClick={onApplyText} className="h-8 text-xs shrink-0">
-            Import
+          <Button size="sm" variant="secondary" onClick={onApplyText} className="h-8 text-label shrink-0">
+            {t('common.import')}
           </Button>
         </div>
       </div>
@@ -548,10 +593,10 @@ function FootprintSvgPreview({ footprint }: { footprint: RobotFootprint }) {
 
       {/* Axis Labels */}
       <text x={cx + 38} y={cy + 4} fill="#ef4444" fontSize="10" fontWeight="bold" fontFamily="monospace">
-        +X
+        {'+X'}
       </text>
       <text x={cx + 4} y={cy - 38} fill="#22c55e" fontSize="10" fontWeight="bold" fontFamily="monospace">
-        +Y
+        {'+Y'}
       </text>
     </svg>
   );

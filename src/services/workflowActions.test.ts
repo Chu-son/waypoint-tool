@@ -97,6 +97,13 @@ describe('workflowActions', () => {
     expect(useAppStore.getState().settingsModalTab).toBe('robot');
   });
 
+  it('opens the import dialog through the modal stack', async () => {
+    await executeWorkflowAction('open_import_modal');
+
+    expect(useAppStore.getState().isImportModalOpen).toBe(true);
+    expect(useAppStore.getState().modalStack).toContain('import');
+  });
+
   it('handles set_active_plugin and run_plugin', async () => {
     const mockExecute = vi.fn().mockResolvedValue({ success: true });
     const mockPlugin: any = {
@@ -140,9 +147,21 @@ describe('workflowActions', () => {
       pluginId: 'non_existent_plugin',
     });
 
-    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('プラグインが見つかりません: non_existent_plugin'));
+    expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('Plugin not found: non_existent_plugin'));
     expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('existing_plugin'));
     alertSpy.mockRestore();
+  });
+
+  it('reports a missing plugin in Japanese when the language is Japanese', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    useAppStore.setState({ plugins: {}, language: 'ja' });
+    try {
+      await executeWorkflowAction('run_plugin', { pluginId: 'non_existent_plugin' });
+      expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('プラグインが見つかりません: non_existent_plugin'));
+    } finally {
+      useAppStore.setState({ language: 'system' });
+      alertSpy.mockRestore();
+    }
   });
 
   it('resolves explicit $fromAnnotation bindings in run_plugin', async () => {

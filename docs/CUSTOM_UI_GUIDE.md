@@ -87,7 +87,6 @@ Custom UI機能を利用することで、Waypoint Toolのコア機能（マッ�
     "leftPanel": {
       "defaultOpen": true,
       "defaultWidth": 340,
-      "viewMode": "tabs",
       "tabs": [
         { "type": "workflow", "id": "workflow", "title": "お掃除手順ガイド" },
         { "type": "builtin", "id": "project", "title": "詳細地点一覧" }
@@ -96,7 +95,6 @@ Custom UI機能を利用することで、Waypoint Toolのコア機能（マッ�
     "rightPanel": {
       "defaultOpen": true,
       "defaultWidth": 320,
-      "viewMode": "tabs",
       "tabs": [
         { "type": "builtin", "id": "inspector", "title": "属性設定" },
         { "type": "builtin", "id": "layers", "title": "マップレイヤー" }
@@ -142,38 +140,57 @@ Custom UI機能を利用することで、Waypoint Toolのコア機能（マッ�
 }
 ```
 
+`onEnter` / `onLeave` の `state` で設定できるのは、`showFootprints` のような表示設定だけです。Undo の対象のプロジェクトデータ（レイヤー、エクスポート領域など）は無視して警告を出すので、`actions` で変更してください。
+
+`layout.topMenu` でメニューを隠すときは、項目の ID（`hiddenItemIds`。例: `help_devtools`）を使うのが確実です。名前で隠す `hiddenMenuLabels` は、表示言語にかかわらず **英語の名前**（`"Edit"`、`"Show Grid (Axes)"` など）で書きます。
+
 ### 3.1 テーマ設定とプリセット (`theme`)
 
-UI全体のカラーテーマ（背景色、パネル色、ボタン色、テキスト色、枠線色など）を容易にカスタマイズできます。
+UI全体の見た目（デザインスタイル、ライト / ダーク、アクセント色、個別の色）をカスタマイズできます。Custom UI モードで `theme` があるときは、ユーザーの Appearance 設定のうちアクセントとライト / ダークの代わりに `theme` が使われます。
 
-| プリセット名 | 表示名 / 雰囲気 | メイン色 (Primary) | ホバー色 (Hover) | 基底背景 (surfaceBase) | パネル背景 (surfacePanel) | 枠線 (borderBase) |
-|---|---|---|---|---|---|---|
-| **`default`** / **`dark`** | Linear Indigo (標準ダーク) | `#5e6ad2` | `#6f7be8` | `#090a0c` | `#121316` | `rgba(255, 255, 255, 0.08)` |
-| **`roomba`** / **`emerald`** | Emerald (クリーン・エコ) | `#10b981` | `#34d399` | `#080c0a` | `#101512` | `rgba(255, 255, 255, 0.08)` |
-| **`ocean`** | Ocean (ディープブルー) | `#0ea5e9` | `#38bdf8` | `#080a0f` | `#0f131a` | `rgba(255, 255, 255, 0.08)` |
-| **`amber`** | Amber (ウォームゴールド) | `#f59e0b` | `#fbbf24` | `#0c0a09` | `#161311` | `rgba(255, 255, 255, 0.08)` |
-| **`purple`** | Purple (エレクトリックバイオレット) | `#8b5cf6` | `#a78bfa` | `#09080e` | `#121018` | `rgba(255, 255, 255, 0.08)` |
-| **`midnight`** | Midnight (OLEDピュアブラック) | `#06b6d4` | `#22d3ee` | `#000000` | `#0c0c0d` | `rgba(255, 255, 255, 0.08)` |
-| **`light`** | Linear Light (標準ライト) | `#5e6ad2` | `#4b55c0` | `#f7f8f9` | `#ffffff` | `#e2e4e8` |
+| キー | 意味 |
+|---|---|
+| `style` | デザインスタイルを固定する（`carbon` / `linear` / `fluent` / `material`）。省略するとユーザーが Appearance で選んだスタイルになる |
+| `preset` | アクセント色（下の表）。省略すると `default` |
+| `colorScheme` | `dark` / `light`。省略すると `dark`（`preset: "light"` のときだけ `light`） |
+| `colors` | 色を個別に上書きする（`primaryBase`, `surfaceBase`, `textBase` など）。`primaryBase` を指定すると、アクセントの文字色も同じ色になる |
+| `cssVariables` | CSS 変数を直接上書きする（例: `"--radius-group": "0"`）。最も優先される |
+| `customCssPath` | 追加で読み込む CSS ファイル |
 
-### Linear Style テーマ策定の 5 つの黄金律
-カスタムテーマを定義する場合も、ツール全体のデザイン統一感を維持するため以下の 5 原則を遵守してください：
-1. **基底サーフェス彩度制限律 (Saturation < 5%)**: `surfaceBase` と `surfacePanel` は彩度 5% 未満のディープチャコール（明度 3〜8%）に抑えること。画面全体が原色に染まる「ネオンテーマ」は禁止。
-2. **文字ニュートラル不変律 (Neutral Text Invariance)**: `textBase`（`#f7f8f8`）および `textMuted`（`#8a8f98`）はニュートラルを保ち、テキストへの着色を行わないこと。
-3. **1px ヘアライン半透明枠線律**: `borderBase` は原則透過アルファ `rgba(255, 255, 255, 0.08)` を使用すること。
-4. **アクセントコントラスト律 (WCAG AA 準拠)**: `primaryBase` は `surfaceBase` に対して十分なコントラスト比（4.5:1 以上）を確保すること。
-5. **キャンバス・PixiJS 整合性**: キャンバス描画領域の背景色は、ROSマップ（白領域=254）との高コントラストを担保するため常にダークチャコール（`CANVAS_SURFACE_BASE` = `0x090a0c`）を維持します（CAD・RViz方式。`customUiConfig` で明示的に `surfaceBase` が指定された場合を除く）。
+値の優先順位は **`cssVariables` > `colors` > `preset` > スタイル自身の値** です。
 
-> [!NOTE]
-> **Linear Light Theme 仕様**:
-> 単にダークモードの色を反転させただけの純白ではなく、長時間作業でも目が疲れない微細なオフホワイト（`#f7f8f9`）、パネル用のピュアホワイト（`#ffffff`）、深いチャコールグレー（`#17171a`）、そしてダークモードと共通のブランドインディゴ（`#5e6ad2`、ホバー時 `#4b55c0`）を軸とした洗練されたライトモード仕様です。また、一般設定モーダル（General）のテーマセレクターからもワンクリックでダーク／ライトを切り替え、ライトモードのまま任意のアクセントテーマ（Indigo, Emerald, Ocean, Amber, Purple, Midnight）を自由に選択可能です。さらに、ROS 2D占有グリッドマップ（空き領域が白 254）とのコントラストを保護するため、ビューポート描画領域は常に視認性の高いダークチャコール背景（Option A - CAD / RViz 方式）を維持します。
+#### アクセントのプリセット (`preset`)
+
+アクセントはすべてのスタイルで共通です。スタイルの面（背景・パネル・グループ）の色はそのままで、ボタン・フォーカス枠・選択などのアクセントだけが替わります（Linear スタイルだけは、ダークの面にもアクセントに合わせたわずかな色味がつきます）。
+
+| プリセット名 | 表示名 | メイン色 (Primary) | ダークのホバー色 | ライトのホバー色 |
+|---|---|---|---|---|
+| **`default`** / **`dark`** | Style Default（スタイル標準） | スタイルによる（Carbon は `#0f62fe`、Linear は `#5e6ad2`） | スタイルによる | スタイルによる |
+| **`indigo`** | Indigo | `#5e6ad2` | `#6f7be8` | `#4b55c0` |
+| **`roomba`** / **`emerald`** | Emerald | `#10b981` | `#34d399` | `#059669` |
+| **`ocean`** | Ocean | `#0ea5e9` | `#38bdf8` | `#0284c7` |
+| **`amber`** | Amber | `#f59e0b` | `#fbbf24` | `#d97706` |
+| **`purple`** | Purple | `#8b5cf6` | `#a78bfa` | `#7c3aed` |
+| **`midnight`** | Midnight | `#06b6d4` | `#22d3ee` | `#0891b2` |
+| **`light`** | Style Default のライト | `default` と同じ | — | スタイルによる |
+
+> [!IMPORTANT]
+> **以前の版の設定ファイルについて**: 以前は見た目が Linear だけでした。`style` を書いていない設定ファイルは、今はユーザーが選んだスタイル（既定は Carbon）で表示されます。以前と同じ見た目にするには `"style": "linear"` を指定してください。また、以前の `default`（と `dark` / `light`）は Indigo を意味していましたが、今はスタイル標準のアクセントです。Linear 以外のスタイルで Indigo を使うには `"preset": "indigo"` を指定してください（Linear では `default` が Indigo です）。
+
+#### 色を上書きするときの注意
+
+- **グループや入力欄の境界を消さない**: スタイルによって、グループの区切りを枠線で見せるもの（Linear / Fluent 2）と面の明るさの段差で見せるもの（Carbon / Material 3）があります。`surfacePanel` や `surfaceBase` を上書きするときは、グループや入力欄がまだ見分けられるかを確かめてください。
+- **文字のコントラスト**: `textBase` は背景に対して 4.5:1 以上にしてください。アクセントの上の文字（`textInverse`）は、`colors` で指定しなければ白か黒が自動で選ばれます。
+- **キャンバスの背景**: ROS の占有グリッド（白い領域 = 254）を見やすくするため、キャンバスはライト / ダークにかかわらずダークチャコール（`CANVAS_SURFACE_BASE` = `#090a0c`）のままです。`colors.surfaceBase` を明示したときだけ、その色になります。
+
+色・トークンの詳しい規約は [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) を参照してください。
 
 ```json
 {
   "theme": {
+    "style": "linear",
     "preset": "emerald",
     "colors": {
-      "primaryBase": "#10b981",
       "surfaceBase": "#080c0a"
     },
     "colorScheme": "dark"
@@ -275,7 +292,8 @@ UI全体のカラーテーマ（背景色、パネル色、ボタン色、テキ
 * **進捗MAX保持とプロジェクト永続化**:
   前のステップに戻っても、一度到達したステップのチェックマークは維持されます。また、プロジェクト保存（`.wptroj`）時にはワークフロー進捗と変数が完全保存・復元されます。
 * **Custom UI レイアウトの優先適用**:
-  Custom UI モード時は、プロジェクトファイルに記録されたレイアウト設定よりも `custom-ui.config.json` の `layout`（`viewMode` 等）が最優先で適用されます。
+  Custom UI モード時は、アプリ設定に保存されたパネル配置よりも `custom-ui.config.json` の `layout`（`tabs` / `defaultWidth` / `defaultOpen`）が優先して適用されます。Custom UI のパネル配置は保存されず、通常モードの配置には影響しません。`tabs` を指定した側は、そのタブが先頭のカラムに並びます（ユーザーはレールの右クリックで 2 カラムに分けることもできます）。
+  なお `viewMode`（`tabs` / `split`）は非推奨です。指定しても無視されます。
 
 ---
 
@@ -306,7 +324,7 @@ UI全体のカラーテーマ（背景色、パネル色、ボタン色、テキ
 | `open_import_modal` | ウェイポイントインポートモーダルを開く | なし |
 | `open_settings_modal` | 設定モーダルを開く | `{ tab: "robot" \| "general" \| "options" \| "plugins" }` |
 | `set_annotation_tool` | アノテーション配置モードを開始（ツール制限・グループ指定・変数保存対応） | `{ tool?, defaultColor?, defaultName?, allowedTools?, groupName?, saveToVariable? }` |
-| `start_map_edit` | マップ編集モードを開始（手動レイヤー自動確保） | `{ subTool: "circle" \| "rect" \| "line" \| "freehand", fillValue: 0 \| 255, brushSize?: number, layerName?: string }` |
+| `start_map_edit` | マップ編集モードを開始（手動レイヤー自動確保） | `{ subTool: "select" \| "circle" \| "rect" \| "line" \| "polyline" \| "freehand", fillValue: 0 \| 255, brushSize?: number, layerName?: string }`（未知の `subTool` は無視） |
 | `stop_map_edit` | マップ編集モードを終了 | なし |
 | `set_robot_footprint` | ロボットのフットプリントパラメータを変更 | `{ type?, radius?, length?, width?, offset_x?, offset_y? }` |
 | `setRobotFootprintRadius` | ロボットの円形Footprint半径を変更 | `{ value: number }` |

@@ -1,6 +1,7 @@
 import type { AppState } from '../stores/appStore';
-import { getFlattenedWaypointIds } from './treeUtils';
+import { getActiveWaypointIds } from './treeUtils';
 import { WaypointNode } from '../types/store';
+import { isMessageKey, t, type MessageKey } from './i18n/translate';
 
 export type StatusModeVariant = 'default' | 'primary' | 'reference' | 'obstacle' | 'anchor' | 'generator';
 export type StatusIconType =
@@ -17,6 +18,7 @@ export interface StatusInteractionInfo {
 
 /**
  * 状態機械の階層（Tier 1〜Tier 7）を評価し、現在のステータス情報およびEscキーによる遷移先を導出する。
+ * 文言は現在の表示言語で返す（呼ぶコンポーネントは `useT()` で言語を購読しておく）。
  */
 export function computeStatusInteraction(
   state: Pick<
@@ -34,6 +36,8 @@ export function computeStatusInteraction(
     | 'selection'
     | 'nodes'
     | 'customLayers'
+    | 'mapLayers'
+    | 'layerGroups'
   >,
 ): StatusInteractionInfo {
   // Tier 1: Modal Stack
@@ -79,23 +83,24 @@ export function computeStatusInteraction(
                     : null;
 
   if (topModal) {
-    const modalNames: Record<string, string> = {
-      settings: '設定',
-      export: 'エクスポート',
-      import: 'インポート',
-      export_maps: 'マップエクスポート',
-      shortcuts: 'ショートカット一覧',
-      welcome: 'Welcome',
-      plugin_data: 'プラグインデータ',
+    const modalNames: Record<string, MessageKey> = {
+      settings: 'mode.modal.settings',
+      export: 'mode.modal.export',
+      import: 'mode.modal.import',
+      export_maps: 'mode.modal.exportMaps',
+      shortcuts: 'mode.modal.shortcuts',
+      welcome: 'mode.modal.welcome',
+      plugin_data: 'mode.modal.pluginData',
     };
     const isProtectedWelcome = topModal === 'welcome' && state.isInitialLaunch;
+    const modalName = modalNames[topModal];
     return {
-      modeBadgeText: `モーダル: ${modalNames[topModal] || topModal}`,
+      modeBadgeText: t('mode.modal', { name: modalName ? t(modalName) : topModal }),
       modeIcon: 'modal',
       modeVariant: 'default',
-      escActionLabel: isProtectedWelcome ? null : '閉じる',
+      escActionLabel: isProtectedWelcome ? null : t('mode.esc.close'),
       escTier: 1,
-      hintText: isProtectedWelcome ? 'プロジェクトを作成または読込してください' : 'ダイアログ表示中',
+      hintText: t(isProtectedWelcome ? 'mode.hint.createOrOpen' : 'mode.hint.dialog'),
     };
   }
 
@@ -104,32 +109,44 @@ export function computeStatusInteraction(
   if (modeState?.mode === 'waypoint_add') {
     if (modeState.snapInput) {
       return {
-        modeBadgeText: `精密距離入力: ${modeState.snapInput}`,
+        modeBadgeText: t('mode.snapInput', { value: modeState.snapInput }),
         modeIcon: 'waypoint',
         modeVariant: 'primary',
-        escActionLabel: '数値をクリア',
+        escActionLabel: t('mode.esc.clearNumber'),
         escTier: 4,
-        hintText: 'Enterで確定 / Escでクリア',
+        hintText: t('mode.hint.snapInput'),
       };
     }
     if (modeState.forcedAxis !== null || modeState.forcedSign !== null || modeState.lockedWaypointId !== null) {
-      const axisText = modeState.forcedAxis ? `${modeState.forcedAxis}軸固定` : 'スナップロック';
+      const axisText = modeState.forcedAxis ? t('mode.axisLock', { axis: modeState.forcedAxis }) : t('mode.snapLock');
       return {
-        modeBadgeText: `ウェイポイント追加 (${axisText})`,
+        modeBadgeText: t('mode.addWaypointWith', { detail: axisText }),
         modeIcon: 'waypoint',
         modeVariant: 'primary',
-        escActionLabel: '拘束を解除',
+        escActionLabel: t('mode.esc.releaseConstraint'),
         escTier: 4,
-        hintText: 'クリック/ドラッグで配置',
+        hintText: t('mode.hint.place'),
       };
     }
     return {
-      modeBadgeText: 'ウェイポイント追加',
+      modeBadgeText: t('mode.addWaypoint'),
       modeIcon: 'waypoint',
       modeVariant: 'primary',
-      escActionLabel: '選択モードへ復帰',
+      escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
-      hintText: 'クリック/ドラッグで配置 (0-9で精密入力)',
+      hintText: t('mode.hint.placeWithNumbers'),
+    };
+  }
+
+  // The input editor keeps its generator selected, so it is told apart before the selection (Tier 5).
+  if (modeState?.mode === 'generator_input_edit') {
+    return {
+      modeBadgeText: t('mode.generatorInputEdit'),
+      modeIcon: 'generator',
+      modeVariant: 'generator',
+      escActionLabel: t('mode.esc.finishEditing'),
+      escTier: 6,
+      hintText: t('mode.hint.generatorInputEdit'),
     };
   }
 
@@ -137,160 +154,173 @@ export function computeStatusInteraction(
   const currentSelection = state.selection;
   if (currentSelection?.type === 'nodes' && currentSelection.ids.length > 0) {
     const count = currentSelection.ids.length;
-    let name = '';
-    if (count === 1) {
-      const n = state.nodes?.[currentSelection.ids[0]];
-      name = n ? ` "${n.name}"` : '';
+    // Picking the waypoint to paste onto selects it: the mode is still the copy, and Escape lets go of the pick.
+    if (modeState?.mode === 'element_paste') {
+      return {
+        modeBadgeText: t('mode.elementPaste', { field: modeState.field?.toUpperCase() || '' }),
+        modeIcon: 'copy',
+        modeVariant: 'anchor',
+        escActionLabel: t('mode.esc.deselect'),
+        escTier: 5,
+        hintText: t('mode.hint.elementPaste'),
+      };
     }
+    const node = count === 1 ? state.nodes?.[currentSelection.ids[0]] : undefined;
     return {
-      modeBadgeText: count === 1 ? `ノード選択中${name}` : `${count} ノード選択中`,
+      modeBadgeText:
+        count > 1
+          ? t('mode.nodesSelected', { count })
+          : node
+            ? t('mode.nodeSelectedNamed', { name: node.name ?? '' })
+            : t('mode.nodeSelected'),
       modeIcon: 'select',
       modeVariant: 'default',
-      escActionLabel: '選択を解除',
+      escActionLabel: t('mode.esc.deselect'),
       escTier: 5,
-      hintText: 'ドラッグで移動 / Deleteで削除',
+      hintText: t('mode.hint.nodes'),
     };
   }
 
   if (currentSelection?.type === 'annotations' && currentSelection.ids.length > 0) {
     const count = currentSelection.ids.length;
     return {
-      modeBadgeText: count === 1 ? 'アノテーション選択中' : `${count} アノテーション選択中`,
+      modeBadgeText: count === 1 ? t('mode.annotationSelected') : t('mode.annotationsSelected', { count }),
       modeIcon: 'annotation',
       modeVariant: 'reference',
-      escActionLabel: '選択を解除',
+      escActionLabel: t('mode.esc.deselect'),
       escTier: 5,
-      hintText: 'Inspectorでプロパティ編集',
+      hintText: t('mode.hint.annotations'),
     };
   }
 
-  if (currentSelection?.type === 'custom_layer') {
-    const layer = state.customLayers?.find((l) => l.id === currentSelection.layerId);
+  if (currentSelection?.type === 'layers' && currentSelection.ids.length > 0) {
+    const [id] = currentSelection.ids;
+    const name =
+      state.customLayers?.find((l) => l.id === id)?.name ??
+      state.mapLayers?.find((l) => l.id === id)?.name ??
+      state.layerGroups?.[id]?.name ??
+      t('common.layer');
     return {
-      modeBadgeText: `レイヤー選択: ${layer?.name || 'Custom Layer'}`,
+      modeBadgeText:
+        currentSelection.ids.length === 1
+          ? t('mode.layerSelected', { name })
+          : t('mode.layersSelected', { count: currentSelection.ids.length }),
       modeIcon: 'layer',
       modeVariant: 'obstacle',
-      escActionLabel: '選択を解除',
+      escActionLabel: t('mode.esc.deselect'),
       escTier: 5,
-      hintText: 'レイヤー設定編集中',
+      hintText: t('mode.hint.layers'),
     };
   }
 
   // Tier 6: Non-select Mode Transition
   if (modeState?.mode === 'generator_add') {
     return {
-      modeBadgeText: 'ジェネレータ配置中',
+      modeBadgeText: t('mode.generatorAdd'),
       modeIcon: 'generator',
       modeVariant: 'generator',
-      escActionLabel: '選択モードへ復帰',
+      escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
-      hintText: 'クリックで配置起点を決定',
+      hintText: t('mode.hint.generatorAdd'),
     };
   }
 
   if (modeState?.mode === 'annotation_edit') {
-    const subTools: Record<string, string> = {
-      point: 'ポイント',
-      oriented_point: '方向付きポイント',
-      line: 'ライン',
-      rect: '矩形',
-      circle: '円',
-      select: '選択',
-    };
-    const toolName = subTools[modeState.subTool] || modeState.subTool;
+    const toolKey = `mode.annotationTool.${modeState.subTool}`;
+    const toolName = isMessageKey(toolKey) ? t(toolKey) : modeState.subTool;
     return {
-      modeBadgeText: `アノテーション編集 (${toolName})`,
+      modeBadgeText: t('mode.annotationEdit', { tool: toolName }),
       modeIcon: 'annotation',
       modeVariant: 'reference',
-      escActionLabel: '選択モードへ復帰',
+      escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
-      hintText: 'ドラッグで図形を描画',
+      hintText: t('mode.hint.annotationEdit'),
     };
   }
 
   if (modeState?.mode === 'custom_layer_edit') {
     return {
-      modeBadgeText: 'マップ編集モード',
+      modeBadgeText: t('mode.mapEdit'),
       modeIcon: 'layer',
       modeVariant: 'obstacle',
-      escActionLabel: '選択モードへ復帰',
+      escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
-      hintText: 'ドラッグでラスター描画',
+      hintText: t('mode.hint.mapEdit'),
     };
   }
 
   if (modeState?.mode === 'export_region_edit') {
     return {
-      modeBadgeText: 'エクスポート領域編集',
+      modeBadgeText: t('mode.exportRegion'),
       modeIcon: 'region',
       modeVariant: 'anchor',
-      escActionLabel: '選択モードへ復帰',
+      escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
-      hintText: 'ドラッグで領域を指定',
-    };
-  }
-
-  if (modeState?.mode === 'plugin_interaction') {
-    return {
-      modeBadgeText: 'プラグイン対話待ち',
-      modeIcon: 'plugin',
-      modeVariant: 'generator',
-      escActionLabel: '中断して選択へ復帰',
-      escTier: 6,
-      hintText: 'キャンバス上でパラメータを指定',
+      hintText: t('mode.hint.exportRegion'),
     };
   }
 
   if (modeState?.mode === 'element_paste') {
     const field = modeState.field?.toUpperCase() || '';
     return {
-      modeBadgeText: `要素コピー中 (${field})`,
+      modeBadgeText: t('mode.elementPaste', { field }),
       modeIcon: 'copy',
       modeVariant: 'anchor',
-      escActionLabel: 'コピー解除',
+      escActionLabel: t('mode.esc.cancelCopy'),
       escTier: 6,
-      hintText: 'ノードをクリックして適用',
+      hintText: t('mode.hint.elementPaste'),
     };
   }
 
   if (modeState?.mode === 'geo_map_align') {
     return {
-      modeBadgeText: '背景地図の位置合わせ',
+      modeBadgeText: t('mode.geoAlign'),
       modeIcon: 'layer',
       modeVariant: 'reference',
-      escActionLabel: '選択モードへ復帰',
+      escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
-      hintText: 'ドラッグで地図を移動 / Shift+ドラッグで原点まわりに回転',
+      hintText: t('mode.hint.geoAlign'),
     };
   }
 
   if (modeState?.mode === 'map_clip_edit') {
     return {
-      modeBadgeText: 'マップの使用領域を編集',
+      modeBadgeText: t('mode.mapClip'),
       modeIcon: 'layer',
       modeVariant: 'reference',
-      escActionLabel: '選択モードへ復帰',
+      escActionLabel: t('mode.esc.backToSelect'),
       escTier: 6,
-      hintText: 'ドラッグで使用領域を描画 / Shift+ドラッグで領域を追加 / ハンドルで大きさを変更',
+      hintText: t('mode.hint.mapClip'),
+    };
+  }
+
+  if (modeState?.mode === 'measure') {
+    return {
+      modeBadgeText: t('mode.measure'),
+      modeIcon: 'region',
+      modeVariant: 'reference',
+      escActionLabel: t('mode.esc.backToSelect'),
+      escTier: 6,
+      hintText: t('mode.hint.measure'),
     };
   }
 
   // Tier 7: Idle
   return {
-    modeBadgeText: '選択ツール',
+    modeBadgeText: t('mode.select'),
     modeIcon: 'select',
     modeVariant: 'default',
     escActionLabel: null,
     escTier: 7,
-    hintText: 'クリックで選択 / Shift+ドラッグで矩形選択',
+    hintText: t('mode.hint.select'),
   };
 }
 
 /**
- * ウェイポイント順序リストから全経路長（メートル）を計算する。
+ * ウェイポイント順序リストから全経路長（メートル）を計算する。抑制したウェイポイントは経路に含めない。
  */
 export function computeTotalPathDistance(rootNodeIds: string[], nodes: Record<string, WaypointNode>): number {
-  const waypointIds = getFlattenedWaypointIds(rootNodeIds || [], nodes || {});
+  const waypointIds = getActiveWaypointIds(rootNodeIds || [], nodes || {});
   if (waypointIds.length < 2) return 0;
 
   let totalDistance = 0;

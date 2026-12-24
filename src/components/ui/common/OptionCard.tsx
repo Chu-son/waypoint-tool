@@ -15,9 +15,9 @@ export function OptionCard({ checked, onChange, title, description, children, cl
   return (
     <label
       className={cn(
-        'flex items-start gap-3.5 p-3.5 rounded-lg cursor-pointer group',
-        'bg-surface-panel/40 border border-border-base',
-        'hover:border-primary-base/40 hover:bg-surface-hover/60 transition-colors',
+        'flex items-start gap-3.5 p-3.5 rounded-group cursor-pointer group',
+        'bg-surface-group border border-border-group shadow-group',
+        'hover:border-primary-base/40 hover:bg-surface-hover transition-colors',
         className,
       )}
     >
@@ -25,8 +25,8 @@ export function OptionCard({ checked, onChange, title, description, children, cl
         <Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />
       </div>
       <div className="space-y-1 w-full">
-        <p className="text-sm font-bold text-text-base group-hover:text-primary-base transition-colors">{title}</p>
-        {description && <p className="text-[11px] text-text-muted/80 leading-relaxed">{description}</p>}
+        <p className="text-title font-bold text-text-base group-hover:text-primary-text transition-colors">{title}</p>
+        {description && <p className="text-caption text-text-muted leading-relaxed">{description}</p>}
         {children}
       </div>
     </label>

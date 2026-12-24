@@ -1,7 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useAppStore } from '../../stores/appStore';
-import { ListTree, Folder, Layers } from 'lucide-react';
+import { ListTree, Folder, Layers, RotateCcw } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { useClampedMenuPosition } from '../../hooks/useClampedMenuPosition';
+import { useT } from '../../hooks/useT';
+import { waypointDisplayName } from '../../utils/waypointName';
+import { useShallow } from 'zustand/react/shallow';
+import { ContextMenuCloseProvider, ContextMenuSeparator } from '../ui/common/ContextMenu';
+import { AttributeMenuItems } from '../ui/trees/core/AttributeMenuItems';
 
 export interface CanvasContextMenuTarget {
   type: 'node' | 'annotation';
@@ -20,10 +26,28 @@ export interface CanvasContextMenuProps {
 }
 
 export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuProps) {
+  const t = useT();
   const menuRef = useRef<HTMLDivElement>(null);
   const revealInTree = useAppStore((state) => state.revealInTree);
   const selectNodes = useAppStore((state) => state.selectNodes);
   const selectAnnotationObjects = useAppStore((state) => state.selectAnnotationObjects);
+  const resetAttributeCards = useAppStore((state) => state.resetAttributeCards);
+  // Pressed on one of several selected waypoints: the menu acts on the whole selection.
+  const cardIds = useAppStore((state) => {
+    if (target.type !== 'node') return null;
+    const { selectedNodeIds } = state;
+    return selectedNodeIds.length > 1 && selectedNodeIds.includes(target.id) ? selectedNodeIds : null;
+  });
+  // The elements "copy / paste attributes" act on: the selection when the menu was opened on part of it.
+  const attributeIds = useAppStore(
+    useShallow((state) => {
+      const selected = target.type === 'node' ? state.selectedNodeIds : state.selectedAnnotationIds;
+      return selected.length > 1 && selected.includes(target.id) ? selected : [target.id];
+    }),
+  );
+  const movedCardCount = useAppStore((state) =>
+    target.type === 'node' ? (cardIds ?? [target.id]).filter((id) => id in state.attributeCardOffsets).length : 0,
+  );
 
   useEffect(() => {
     let isActive = false;
@@ -55,14 +79,16 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
     };
   }, [onClose]);
 
-  // ウィンドウ外へのはみ出し防止位置調整
-  const menuWidth = 230;
-  const menuHeight = 110;
-  const adjustedX = typeof window !== 'undefined' ? Math.max(8, Math.min(x, window.innerWidth - menuWidth - 8)) : x;
-  const adjustedY = typeof window !== 'undefined' ? Math.max(8, Math.min(y, window.innerHeight - menuHeight - 8)) : y;
+  // ウィンドウ外へのはみ出し防止（実寸を測って補正する）
+  const position = useClampedMenuPosition(menuRef, x, y);
 
   const handleReveal = () => {
     revealInTree(target.type, target.id);
+    onClose();
+  };
+
+  const handleResetCard = () => {
+    resetAttributeCards(cardIds ?? [target.id]);
     onClose();
   };
 
@@ -77,21 +103,21 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
   };
 
   const isGenerator = target.parentContainerKind === 'generator';
-  const parentLabel = isGenerator ? 'ジェネレータ' : 'グループ';
   const hasParent = Boolean(target.parentContainerId);
 
   return (
     <div
       ref={menuRef}
-      style={{ top: adjustedY, left: adjustedX }}
-      className="fixed z-[9999] bg-surface-panel/95 border border-border-base rounded-xl shadow-2xl py-1 min-w-[210px] text-xs text-text-base select-none backdrop-blur-md flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+      style={position}
+      className="fixed z-[9999] bg-surface-raised border border-border-strong rounded-group shadow-modal py-1 min-w-[210px] text-label text-text-base select-none flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Header Info */}
-      <div className="px-3 py-1 text-[11px] font-semibold text-text-muted border-b border-border-base/30 flex items-center justify-between">
+      <div className="px-3 py-1 text-caption font-semibold text-text-muted border-b border-border-base flex items-center justify-between">
         <span className="truncate max-w-[170px]">
-          {target.name || (target.type === 'node' ? 'Waypoint' : 'Annotation')}
+          {target.type === 'node' ? waypointDisplayName(target) : target.name || t('canvas.menu.annotation')}
         </span>
-        <span className="text-[10px] uppercase tracking-wider px-1 py-0.2 bg-surface-hover rounded text-text-muted">
+        <span className="text-caption uppercase tracking-wider px-1 py-0.2 bg-surface-hover rounded-control text-text-muted">
+          {/* Type badges: codes, the same in both languages. */}
           {target.type === 'node' ? 'WP' : 'ROI'}
         </span>
       </div>
@@ -100,11 +126,24 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
       <button
         type="button"
         onClick={handleReveal}
-        className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg hover:bg-surface-hover text-left w-full transition-colors text-text-base font-medium"
+        className="flex items-center gap-2.5 px-3 py-1.5 rounded-group hover:bg-surface-hover text-left w-full transition-colors text-text-base font-medium"
       >
-        <ListTree size={14} className="text-primary-base" />
-        <span>一覧リストで位置を表示</span>
+        <ListTree className="size-icon-sm text-primary-text" />
+        <span>{t('canvas.menu.revealInTree')}</span>
       </button>
+
+      {movedCardCount > 0 && (
+        <button
+          type="button"
+          onClick={handleResetCard}
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-group hover:bg-surface-hover text-left w-full transition-colors text-text-base font-medium"
+        >
+          <RotateCcw className="size-icon-sm text-primary-text" />
+          <span>
+            {cardIds ? t('canvas.menu.resetSelectedCards', { count: movedCardCount }) : t('canvas.menu.resetCard')}
+          </span>
+        </button>
+      )}
 
       {/* 所属グループ / ジェネレータ全体を選択 */}
       <button
@@ -112,23 +151,28 @@ export function CanvasContextMenu({ x, y, target, onClose }: CanvasContextMenuPr
         disabled={!hasParent}
         onClick={handleSelectParent}
         className={cn(
-          'flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-left w-full transition-colors font-medium',
+          'flex items-center gap-2.5 px-3 py-1.5 rounded-group text-left w-full transition-colors font-medium',
           hasParent ? 'hover:bg-surface-hover text-text-base cursor-pointer' : 'text-text-muted/40 cursor-not-allowed',
         )}
       >
         {isGenerator ? (
-          <Layers size={14} className={hasParent ? 'text-accent-generator' : 'text-text-muted/40'} />
+          <Layers className={`size-icon-sm ${hasParent ? 'text-accent-generator' : 'text-text-muted/40'}`} />
         ) : (
-          <Folder size={14} className={hasParent ? 'text-accent-anchor' : 'text-text-muted/40'} />
+          <Folder className={`size-icon-sm ${hasParent ? 'text-accent-anchor' : 'text-text-muted/40'}`} />
         )}
         <div className="flex flex-col min-w-0">
-          <span>所属{parentLabel}全体を選択</span>
+          <span>{t(isGenerator ? 'canvas.menu.selectGenerator' : 'canvas.menu.selectGroup')}</span>
           {hasParent && target.parentContainerName && (
-            <span className="text-[10px] text-text-muted truncate max-w-[150px]">({target.parentContainerName})</span>
+            <span className="text-caption text-text-muted truncate max-w-[150px]">({target.parentContainerName})</span>
           )}
-          {!hasParent && <span className="text-[10px] text-text-muted/50">(グループ未所属)</span>}
+          {!hasParent && <span className="text-caption text-text-muted/50">{t('canvas.menu.noGroup')}</span>}
         </div>
       </button>
+
+      <ContextMenuSeparator />
+      <ContextMenuCloseProvider value={onClose}>
+        <AttributeMenuItems elements={{ kind: target.type === 'node' ? 'nodes' : 'annotations', ids: attributeIds }} />
+      </ContextMenuCloseProvider>
     </div>
   );
 }

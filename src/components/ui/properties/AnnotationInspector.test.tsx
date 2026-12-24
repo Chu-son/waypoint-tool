@@ -14,6 +14,7 @@ describe('AnnotationInspector', () => {
       selectedAnnotationIds: [],
       annotationObjects: {},
       decimalPrecision: 2,
+      language: 'system',
       updateAnnotationObject: mockUpdateAnnotationObject,
       removeAnnotationObjects: mockRemoveAnnotationObjects,
     });
@@ -21,7 +22,7 @@ describe('AnnotationInspector', () => {
 
   it('renders empty state when no annotation is selected', () => {
     render(<AnnotationInspector />);
-    expect(screen.getByText(/アノテーション未選択/)).toBeInTheDocument();
+    expect(screen.getByText(/No annotation selected/)).toBeInTheDocument();
   });
 
   it('renders inspector for selected point and allows editing', () => {
@@ -43,9 +44,9 @@ describe('AnnotationInspector', () => {
 
     render(<AnnotationInspector />);
     expect(screen.getByDisplayValue('Ref Point')).toBeInTheDocument();
-    expect(screen.getByText('point')).toBeInTheDocument();
+    expect(screen.getByText('Point')).toBeInTheDocument();
 
-    const deleteBtn = screen.getByTitle('アノテーションを削除');
+    const deleteBtn = screen.getByTitle('Delete Annotation');
     fireEvent.click(deleteBtn);
     expect(mockRemoveAnnotationObjects).toHaveBeenCalledWith(['pt-1']);
   });
@@ -77,6 +78,31 @@ describe('AnnotationInspector', () => {
     expect(screen.getByText('Height (m)')).toBeInTheDocument();
   });
 
+  it('names the shape in the interface language', () => {
+    useAppStore.setState({
+      language: 'ja',
+      selectedAnnotationIds: ['rect-1'],
+      annotationObjects: {
+        'rect-1': {
+          id: 'rect-1',
+          name: 'Zone A',
+          type: 'rect',
+          cx: 0,
+          cy: 0,
+          width: 1,
+          height: 1,
+          angle: 0,
+          visible: true,
+          labelVisible: true,
+        },
+      },
+    });
+
+    render(<AnnotationInspector />);
+    expect(screen.getByText('矩形')).toBeInTheDocument();
+    expect(screen.queryByText('rect')).not.toBeInTheDocument();
+  });
+
   it('renders custom options when optionsSchema exists and handles changes', () => {
     const point: PointAnnotation = {
       id: 'pt-2',
@@ -102,7 +128,7 @@ describe('AnnotationInspector', () => {
     });
 
     render(<AnnotationInspector />);
-    expect(screen.getByText(/カスタムオプション/)).toBeInTheDocument();
+    expect(screen.getByText(/Custom Options/)).toBeInTheDocument();
     const typeInput = screen.getByDisplayValue('charge');
     expect(typeInput).toBeInTheDocument();
 

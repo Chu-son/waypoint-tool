@@ -1,4 +1,5 @@
 import { PluginInstance, MapLayerClip, ImportFieldMapping, TemplateEngine } from '../types/store';
+import type { ExportGeoOrigin } from '../utils/exportWaypointUtils';
 
 export type MapLoadResult = {
   info: {
@@ -46,11 +47,12 @@ export type BlendPreviewLayerInput = {
 };
 
 export type BlendPreviewResult = {
-  image_data_b64: string;
   width: number;
   height: number;
   origin: [number, number, number];
   resolution: number;
+  /** `width × height` セル、上の行から、1 セル 1 バイト（0 = Unknown, 1 = Free, 2 = Obstacle）。色は `cellsToRgba` で付ける。 */
+  cells: Uint8Array;
 };
 
 export interface IBackendAPI {
@@ -79,7 +81,16 @@ export interface IBackendAPI {
   readTextFile(path: string): Promise<string>;
   writeTextFile(path: string, content: string): Promise<void>;
   exportMaps(options: ExportMapsOptions): Promise<void>;
-  blendMapPreview(layers: BlendPreviewLayerInput[]): Promise<BlendPreviewResult>;
+  /**
+   * `requestId` は呼び出しのたびに増やす。より新しい要求が届くと、古い要求は計算を途中で打ち切って
+   * `BLEND_PREVIEW_CANCELLED` で失敗する（結果が捨てられる要求が CPU を使い続けないため）。
+   */
+  blendMapPreview(layers: BlendPreviewLayerInput[], requestId: number, useCache: boolean): Promise<BlendPreviewResult>;
+  /**
+   * `blendMapPreview` に `useCache: true` を渡すと、バックエンドはデコード済みのレイヤーをメモリに残す。
+   * プレビューを止めたとき・キャッシュの設定を切ったときに、それを手放す。
+   */
+  clearBlendCache(): Promise<void>;
   loadCustomUiConfig(): Promise<any>;
   loadCustomUiPreset(): Promise<{ type: 'dev' | 'sample'; path: string; config: any } | null>;
   checkPythonPackages(pythonPath: string, packages: string[]): Promise<Record<string, boolean>>;
@@ -91,15 +102,30 @@ export interface IBackendAPI {
   fetchMapTile(url: string): Promise<string>;
 }
 
+/** Writes the package's `waypoints` to one file. */
 export type PackageExportWaypointItem = {
   path: string;
-  waypoints: Record<string, any>[];
   template?: string;
   /** 省略時はバックエンド側で 'handlebars' として扱われる。 */
   engine?: TemplateEngine;
-  image_data_b64?: string;
+  /** true: also write the package's `map_image_b64` next to the file (same name, `.png`). */
+  include_map_image: boolean;
+  /** Index into the package's `waypoint_variants`; absent writes the package's `waypoints`. */
+  waypoint_variant?: number;
 };
 
+export type PackageExportLayer = {
+  id: string;
+  name: string;
+  image_base64?: string;
+  info?: any;
+  opacity: number;
+  blend_mode: string;
+  z_index: number;
+  clip?: MapLayerClip | null;
+};
+
+/** Blends the package's `layers` that `region.layerVisibility` shows into one map file. */
 export type PackageExportMapItem = {
   save_path: string;
   format: 'ros_standard' | 'png_only';
@@ -108,16 +134,15 @@ export type PackageExportMapItem = {
     rect: { x: number; y: number; width: number; height: number };
     layerVisibility: Record<string, boolean>;
   };
-  layers: {
-    id: string;
-    name: string;
-    image_base64?: string;
-    info?: any;
-    opacity: number;
-    blend_mode: string;
-    z_index: number;
-    clip?: MapLayerClip | null;
-  }[];
+};
+
+export type PackageExportMapListItem = {
+  /** Absolute path of the list file. */
+  path: string;
+  /** One map name per line, in output order. */
+  entries: string[];
+  /** true: keep the existing lines and add only the names it lacks. false: replace per the conflict resolution. */
+  append: boolean;
 };
 
 export type ExecuteExportPackageOptions = {
@@ -126,8 +151,25 @@ export type ExecuteExportPackageOptions = {
   session_timestamp: string;
   /** Project-wide values exposed to waypoint templates as `globals`. */
   globals: Record<string, any>;
+  /** Aligned map origin (lat/lon, UTM, heading) exposed to waypoint templates as `geo`. */
+  geo: ExportGeoOrigin;
+  /** true の場合、整数値も float 形式（0 → 0.0）で出力する（`index` と `integer_keys` を除く）。 */
+  float_numbers: boolean;
+  /** float 化から除外する、スキーマ上 integer 型のオプション名。 */
+  integer_keys: string[];
+  // Large data is sent once and shared by the items: an item repeating it would multiply the request
+  // (every layer image per map region) that the IPC has to serialize and the backend to decode.
+  /** Waypoints a waypoint item writes unless it names a variant. */
+  waypoints: Record<string, any>[];
+  /** Waypoints with a suppression set applied, one list per set that items name (shared by those items). */
+  waypoint_variants?: ExecuteExportPackageOptions['waypoints'][];
+  /** Canvas screenshot (base64 PNG) for waypoint items with `include_map_image`. */
+  map_image_b64?: string;
+  /** Every layer a map item might draw, hidden ones included; each item picks its own with its visibility. */
+  layers: PackageExportLayer[];
   waypoint_items: PackageExportWaypointItem[];
   map_items: PackageExportMapItem[];
+  map_lists: PackageExportMapListItem[];
 };
 
 export type ExportResultSummary = {
@@ -159,7 +201,16 @@ export interface IDialogAPI {
   ask(message: string, options?: any): Promise<boolean>;
   /** Show an informational message box and wait until the user dismisses it. */
   message(message: string, options?: MessageDialogOptions): Promise<void>;
+  /** Ask with Yes / No / Cancel buttons (labels are customizable). Resolves to the pressed button. */
+  choose(message: string, options?: ChooseDialogOptions): Promise<ChooseResult>;
 }
+
+export type ChooseResult = 'yes' | 'no' | 'cancel';
+
+export type ChooseDialogOptions = MessageDialogOptions & {
+  /** Button labels; omitted ones use the system defaults. */
+  labels?: { yes?: string; no?: string; cancel?: string };
+};
 
 export type MessageDialogOptions = {
   title?: string;
@@ -177,6 +228,12 @@ export interface IAppAPI {
   toggleMaximizeWindow(): Promise<void>;
   /** Persist window size/position so it is restored on next launch. */
   saveWindowState(): Promise<void>;
+  /**
+   * The persisted global settings (zustand persist payload as a JSON string), or `null` if none
+   * were saved yet. Stored in the app config directory so every way of launching the app shares it.
+   */
+  loadUserSettings(): Promise<string | null>;
+  saveUserSettings(contents: string): Promise<void>;
   /**
    * Intercept the window close button. The default close is always prevented; the handler
    * decides whether to quit (e.g. by calling `forceExit`). Resolves to an unsubscribe function.

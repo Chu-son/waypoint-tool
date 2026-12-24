@@ -48,6 +48,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
           opacity: 0.85,
           blend_mode: 'overwrite',
           clip: { rects: [{ x: 0, y: 0, width: 20, height: 30 }] },
+          origin_override: null,
         },
         {
           id: 'map-2',
@@ -57,9 +58,14 @@ describe('projectPersistence roundtrip & strict validation', () => {
           opacity: 0.85,
           blend_mode: 'merge_free',
           clip: null,
+          origin_override: [1.5, -2, 0.5],
         },
       ],
       layer_order: ['cust-1', 'map-2', 'map-1'],
+      layer_root_ids: ['cust-1', 'floor-1'],
+      layer_groups: {
+        'floor-1': { id: 'floor-1', name: 'Floor 1', visible: false, children_ids: ['map-2', 'map-1'] },
+      },
       custom_layers: [
         {
           id: 'cust-1',
@@ -106,10 +112,15 @@ describe('projectPersistence roundtrip & strict validation', () => {
         },
       ],
       layer_visibility_sets: [
-        { id: 'vis-1', name: 'Localization', visibility: { 'map-1': true, 'cust-1': false } },
+        { id: 'vis-1', name: 'Localization', visibility: { 'map-1': true, 'cust-1': false, 'floor-1': true } },
         { id: 'vis-2', name: 'Navigation', visibility: { 'map-1': true, 'cust-1': true } },
       ],
       active_layer_visibility_set_id: 'vis-2',
+      waypoint_suppression_sets: [{ id: 'sup-1', name: 'Short route', suppressed: { 'node-1': true } }],
+      active_waypoint_suppression_set_id: 'sup-1',
+      attribute_card_offsets: { 'node-1': { x: 40, y: -60 } },
+      visible_attributes: ['index', 'transform'],
+      map_edit_palette: [128, null],
       options_schema: {
         options: [],
         globals: [],
@@ -123,6 +134,16 @@ describe('projectPersistence roundtrip & strict validation', () => {
           suffix: '_local',
           content: '{{#each waypoints}}{{/each}}',
           scope: 'local',
+        },
+      ],
+      export_template_snapshots: [
+        {
+          id: 'snap-tmpl-1',
+          name: 'Robot JSON',
+          extension: 'json',
+          suffix: '',
+          content: '{{ waypoints | tojson }}',
+          engine: 'jinja',
         },
       ],
       default_export_formats: [
@@ -153,16 +174,16 @@ describe('projectPersistence roundtrip & strict validation', () => {
         origin: { kind: 'utm', zone: 54, hemisphere: 'N', easting: 388500.5, northing: 3949000.25 },
         alignment: { dx: 3.5, dy: -2, yawDeg: 12.5 },
       },
-      left_panel_view_mode: 'split',
-      right_panel_view_mode: 'split',
       active_path_calculator_plugin_id: 'dijkstra-plugin',
       path_calculator_params: { tolerance: 0.05 },
+      plugin_param_presets: { 'grid-gen': { properties: { spacing: 1.5, pattern: 'spiral' } } },
       auto_recalculate_path: false,
       path_color: '#3b82f6',
       path_width: 0.25,
       path_opacity: 0.85,
       sync_path_width_with_footprint: true,
       index_start_index: 1,
+      export_integers_as_float: false,
       decimal_precision: 4,
       conditional_styles: [],
       conditional_styles_enabled: true,
@@ -179,6 +200,27 @@ describe('projectPersistence roundtrip & strict validation', () => {
               type: 'waypoint_default',
               sourceId: '__default_yaml__',
               relativePathPattern: 'waypoints/{{yyyymmdd}}_test.yaml',
+              mapFormat: 'ros_standard',
+              includeMapImage: false,
+              enabled: true,
+            },
+            {
+              id: 'item-2',
+              type: 'waypoint_template',
+              sourceId: 'snap-tmpl-1',
+              relativePathPattern: 'waypoints/robot',
+              extensionMode: 'format',
+              mapFormat: 'ros_standard',
+              includeMapImage: false,
+              enabled: true,
+            },
+            {
+              id: 'item-3',
+              type: 'waypoint_default',
+              sourceId: '__default_yaml__',
+              relativePathPattern: 'waypoints/route.v2',
+              extensionMode: 'custom',
+              customExtension: 'txt',
               mapFormat: 'ros_standard',
               includeMapImage: false,
               enabled: true,
@@ -208,29 +250,37 @@ describe('projectPersistence roundtrip & strict validation', () => {
       'map_sources',
       'map_layers',
       'layer_order',
+      'layer_root_ids',
+      'layer_groups',
       'custom_layers',
+      'map_edit_palette',
       'annotation_objects',
       'annotation_groups',
       'root_annotation_ids',
       'export_regions',
       'layer_visibility_sets',
       'active_layer_visibility_set_id',
+      'waypoint_suppression_sets',
+      'active_waypoint_suppression_set_id',
+      'attribute_card_offsets',
+      'visible_attributes',
       'options_schema',
       'export_templates',
+      'export_template_snapshots',
       'default_export_formats',
       'robot_footprint',
       'occupancy_settings',
       'default_map_opacity',
-      'left_panel_view_mode',
-      'right_panel_view_mode',
       'active_path_calculator_plugin_id',
       'path_calculator_params',
+      'plugin_param_presets',
       'auto_recalculate_path',
       'path_color',
       'path_width',
       'path_opacity',
       'sync_path_width_with_footprint',
       'index_start_index',
+      'export_integers_as_float',
       'decimal_precision',
       'conditional_styles',
       'conditional_styles_enabled',
@@ -247,6 +297,9 @@ describe('projectPersistence roundtrip & strict validation', () => {
     expect(saved.root_node_ids).toEqual(fullProjectData.root_node_ids);
     expect(saved.nodes).toEqual(fullProjectData.nodes);
     expect(saved.map_layers).toEqual(fullProjectData.map_layers);
+    expect(saved.layer_order).toEqual(fullProjectData.layer_order);
+    expect(saved.layer_root_ids).toEqual(fullProjectData.layer_root_ids);
+    expect(saved.layer_groups).toEqual(fullProjectData.layer_groups);
     expect(saved.custom_layers).toEqual(fullProjectData.custom_layers);
     expect(saved.annotation_objects).toEqual(fullProjectData.annotation_objects);
     expect(saved.annotation_groups).toEqual(fullProjectData.annotation_groups);
@@ -254,23 +307,31 @@ describe('projectPersistence roundtrip & strict validation', () => {
     expect(saved.export_regions).toEqual(fullProjectData.export_regions);
     expect(saved.layer_visibility_sets).toEqual(fullProjectData.layer_visibility_sets);
     expect(saved.active_layer_visibility_set_id).toBe('vis-2');
+    expect(saved.waypoint_suppression_sets).toEqual(fullProjectData.waypoint_suppression_sets);
+    expect(saved.active_waypoint_suppression_set_id).toBe('sup-1');
+    expect(saved.attribute_card_offsets).toEqual({ 'node-1': { x: 40, y: -60 } });
+    expect(saved.visible_attributes).toEqual(['index', 'transform']);
+    expect(saved.map_edit_palette).toEqual([128, null]);
     expect(saved.options_schema).toEqual(fullProjectData.options_schema);
     expect(saved.export_templates).toEqual(fullProjectData.export_templates);
+    expect(saved.export_template_snapshots).toEqual(fullProjectData.export_template_snapshots);
     expect(saved.default_export_formats).toEqual(fullProjectData.default_export_formats);
     expect(saved.robot_footprint).toEqual(fullProjectData.robot_footprint);
     expect(saved.occupancy_settings).toEqual(fullProjectData.occupancy_settings);
     expect(saved.default_map_opacity).toBe(0.65);
     expect(saved.geo_map).toEqual(fullProjectData.geo_map);
-    expect(saved.left_panel_view_mode).toBe('split');
-    expect(saved.right_panel_view_mode).toBe('split');
+    expect(saved).not.toHaveProperty('left_panel_view_mode');
+    expect(saved).not.toHaveProperty('right_panel_view_mode');
     expect(saved.active_path_calculator_plugin_id).toBe('dijkstra-plugin');
     expect(saved.path_calculator_params).toEqual({ tolerance: 0.05 });
+    expect(saved.plugin_param_presets).toEqual(fullProjectData.plugin_param_presets);
     expect(saved.auto_recalculate_path).toBe(false);
     expect(saved.path_color).toBe('#3b82f6');
     expect(saved.path_width).toBe(0.25);
     expect(saved.path_opacity).toBe(0.85);
     expect(saved.sync_path_width_with_footprint).toBe(true);
     expect(saved.index_start_index).toBe(1);
+    expect(saved.export_integers_as_float).toBe(false);
     expect(saved.decimal_precision).toBe(4);
     expect(saved.conditional_styles).toEqual(fullProjectData.conditional_styles);
     expect(saved.conditional_styles_enabled).toBe(fullProjectData.conditional_styles_enabled);
@@ -311,6 +372,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
     // Modify settings away from default
     useAppStore.getState().setProjectData({
       index_start_index: 1,
+      export_integers_as_float: false,
       decimal_precision: 2,
       default_map_opacity: 0.9,
       geo_map: { enabled: true, alignment: { dx: 5, dy: 6, yawDeg: 7 } },
@@ -325,6 +387,7 @@ describe('projectPersistence roundtrip & strict validation', () => {
     });
 
     expect(useAppStore.getState().indexStartIndex).toBe(1);
+    expect(useAppStore.getState().exportIntegersAsFloat).toBe(false);
     expect(useAppStore.getState().decimalPrecision).toBe(2);
     expect(useAppStore.getState().defaultMapOpacity).toBe(0.9);
     expect(useAppStore.getState().geoMap.enabled).toBe(true);
@@ -336,14 +399,13 @@ describe('projectPersistence roundtrip & strict validation', () => {
 
     const state = useAppStore.getState();
     expect(state.indexStartIndex).toBe(0);
+    expect(state.exportIntegersAsFloat).toBe(true);
     expect(state.decimalPrecision).toBe(6);
     expect(state.defaultMapOpacity).toBe(DEFAULT_MAP_OPACITY);
     expect(state.geoMap).toEqual(DEFAULT_GEO_MAP);
     expect(state.defaultExportFormats).toEqual(DEFAULT_EXPORT_FORMATS);
     expect(state.robotFootprint).toEqual(DEFAULT_ROBOT_FOOTPRINT);
     expect(state.occupancySettings).toEqual(DEFAULT_OCCUPANCY_SETTINGS);
-    expect(state.leftPanelViewMode).toBe('tabs');
-    expect(state.rightPanelViewMode).toBe('tabs');
     expect(state.autoRecalculatePath).toBe(true);
     expect(state.currentStepIndex).toBe(0);
     expect(state.workflowVariables).toEqual({});
@@ -371,28 +433,15 @@ describe('projectPersistence roundtrip & strict validation', () => {
     expect(useAppStore.getState().autoRecalculatePath).toBe(true);
   });
 
-  it('respects custom UI layout configuration over loaded project view modes when in custom UI mode', () => {
-    useAppStore.setState({
-      isCustomUiMode: true,
-      customUiConfig: {
-        layout: {
-          leftPanel: { viewMode: 'split' },
-          rightPanel: { viewMode: 'tabs' },
-        },
-      } as any,
-    });
+  it('does not touch the panel layout when an old project with split views is loaded', () => {
+    const layout = useAppStore.getState().dockLayout;
 
     useAppStore.getState().setProjectData({
-      left_panel_view_mode: 'tabs',
+      left_panel_view_mode: 'split',
       right_panel_view_mode: 'split',
-    });
+    } as any);
 
-    const state = useAppStore.getState();
-    expect(state.leftPanelViewMode).toBe('split');
-    expect(state.rightPanelViewMode).toBe('tabs');
-
-    // Clean up
-    useAppStore.setState({ isCustomUiMode: false, customUiConfig: null });
+    expect(useAppStore.getState().dockLayout).toBe(layout);
   });
 
   it('preserves generator node with baseline_waypoints, plugin_id, generator_params, and plugin_data on roundtrip', () => {
@@ -439,6 +488,8 @@ describe('projectPersistence roundtrip & strict validation', () => {
       map_sources: [],
       map_layers: [],
       layer_order: [],
+      layer_root_ids: [],
+      layer_groups: {},
       custom_layers: [],
       annotation_objects: [],
       annotation_groups: {},
@@ -446,23 +497,29 @@ describe('projectPersistence roundtrip & strict validation', () => {
       export_regions: [],
       layer_visibility_sets: [],
       active_layer_visibility_set_id: null,
+      waypoint_suppression_sets: [],
+      active_waypoint_suppression_set_id: null,
+      attribute_card_offsets: {},
+      visible_attributes: [],
+      map_edit_palette: [null, null],
       options_schema: null,
       export_templates: [],
+      export_template_snapshots: [],
       default_export_formats: DEFAULT_EXPORT_FORMATS,
       robot_footprint: DEFAULT_ROBOT_FOOTPRINT,
       occupancy_settings: DEFAULT_OCCUPANCY_SETTINGS,
       default_map_opacity: DEFAULT_MAP_OPACITY,
       geo_map: DEFAULT_GEO_MAP,
-      left_panel_view_mode: 'tabs',
-      right_panel_view_mode: 'tabs',
       active_path_calculator_plugin_id: null,
       path_calculator_params: {},
+      plugin_param_presets: {},
       auto_recalculate_path: true,
       path_color: '#3b82f6',
       path_width: 0.1,
       path_opacity: 0.7,
       sync_path_width_with_footprint: false,
       index_start_index: 0,
+      export_integers_as_float: true,
       decimal_precision: 6,
       conditional_styles: [],
       conditional_styles_enabled: true,

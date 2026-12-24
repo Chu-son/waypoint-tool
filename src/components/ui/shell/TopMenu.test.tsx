@@ -87,6 +87,29 @@ describe('TopMenu', () => {
     expect(getAppState().showPaths).toBe(false);
   });
 
+  it('View menu turns on highlighting of suppressed and hidden waypoints', () => {
+    renderMenu();
+
+    openMenu('View');
+    fireEvent.click(screen.getByText('Highlight Suppressed / Hidden Waypoints'));
+
+    expect(getAppState().highlightExcludedWaypoints).toBe(true);
+  });
+
+  it('turning off selection of suppressed waypoints drops them from the selection', () => {
+    renderMenu({
+      ...waypointTree([makeWaypoint('a'), makeWaypoint('b', { suppressed: true })]),
+      selectedNodeIds: ['a', 'b'],
+      selection: { type: 'nodes', ids: ['a', 'b'] },
+    });
+
+    openMenu('View');
+    fireEvent.click(screen.getByText('Allow Selecting Suppressed Waypoints'));
+
+    expect(getAppState().allowSelectingSuppressed).toBe(false);
+    expect(getAppState().selectedNodeIds).toEqual(['a']);
+  });
+
   describe('Edit menu', () => {
     const threeWaypoints = () => waypointTree([makeWaypoint('n1'), makeWaypoint('n2'), makeWaypoint('n3')]);
 
@@ -163,6 +186,32 @@ describe('TopMenu', () => {
     it('marks unsaved changes', () => {
       renderMenu({ currentProjectPath: '/path/to/my_route_project.wptroj', isDirty: true });
       expect(screen.getByTestId('dirty-indicator')).toBeInTheDocument();
+    });
+  });
+
+  describe('language', () => {
+    it('shows the menus and their items in Japanese', () => {
+      renderMenu({ language: 'ja' });
+      expect(screen.getByText('無題')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'ファイル' }));
+
+      expect(screen.getByText('プロジェクトを開く...')).toBeInTheDocument();
+    });
+
+    it('hides the menus and items a Custom UI names in English, whatever the language shown', () => {
+      renderMenu({
+        language: 'ja',
+        isCustomUiMode: true,
+        customUiConfig: {
+          layout: { topMenu: { hiddenMenuLabels: ['Edit', 'Show Grid (Axes)'] } },
+        } as AppState['customUiConfig'],
+      });
+
+      expect(screen.queryByRole('button', { name: '編集' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '表示' }));
+      expect(screen.queryByText('グリッド（軸）を表示')).not.toBeInTheDocument();
+      expect(screen.getByText('パスを表示')).toBeInTheDocument();
     });
   });
 });

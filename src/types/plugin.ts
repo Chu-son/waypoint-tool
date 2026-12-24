@@ -1,5 +1,5 @@
 import type { Transform } from './geometry';
-import type { OptionDef, WaypointOptions } from './options';
+import type { OptionDef, OptionValue, WaypointOptions } from './options';
 import type { AnnotationType } from './annotation';
 import type { PipelineRecipeDef, PluginDependencyDef, PythonDependencyDef } from './pipeline';
 
@@ -44,13 +44,15 @@ export type PluginManifest = {
   executable: string;
   module_name?: string;
   inputs: PluginInputDef[];
-  needs?: ('selected_points' | 'occupancy_grid' | 'occupancy_grid_in_region' | 'robot_footprint')[];
+  needs?: ('selected_points' | 'occupancy_grid' | 'occupancy_grid_in_region' | 'robot_footprint' | 'waypoint_range')[];
   properties: OptionDef[];
   icon?: string;
   legacy_ids?: string[];
   plugin_dependencies?: PluginDependencyDef[];
   python_dependencies?: PythonDependencyDef[];
   pipeline?: PipelineRecipeDef;
+  /** Whether a preinstalled plugin starts enabled when first found (unset: disabled). Ignored for user plugins. */
+  default_enabled?: boolean;
 };
 
 export type PluginInstance = {
@@ -60,6 +62,14 @@ export type PluginInstance = {
   is_builtin: boolean;
   sdk_version?: string;
 };
+
+/**
+ * Inspector values remembered for one plugin in the project, so the next use starts with them instead of
+ * the manifest's defaults. Only `properties`: the canvas inputs (points, rectangles) belong to one use.
+ */
+export interface PluginParamPreset {
+  properties: Record<string, OptionValue>;
+}
 
 export interface PluginSetting {
   id: string;

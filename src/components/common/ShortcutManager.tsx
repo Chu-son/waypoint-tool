@@ -1,47 +1,44 @@
 import { useEffect } from 'react';
 import { useAppStore } from '../../stores/appStore';
 import { confirmDiscardChanges } from '../../services/projectGuard';
+import {
+  confirmRemoveLayerItems,
+  groupLayerItems,
+  selectedLayerItemIds,
+  ungroupLayerItems,
+} from '../../services/layerCommands';
+import {
+  groupAnnotationItems,
+  selectedAnnotationItemIds,
+  ungroupAnnotationItems,
+} from '../../services/annotationCommands';
 
+import { copyAttributes, pasteAttributes } from '../../services/attributeCommands';
+import { DEFAULT_UI_SCALE } from '../../utils/design/uiScale';
+
+/** `e.key` of the UI size shortcuts. `+` covers the numeric keypad and layouts where it needs Shift; `0` resets. */
+const UI_SCALE_KEYS: Record<string, 1 | -1 | 0> = { '=': 1, '+': 1, '-': -1, '0': 0 };
+
+/**
+ * Global keyboard shortcuts. Reads the store when a key is pressed instead of subscribing to it,
+ * so it never re-renders, and registers its listener once.
+ */
 export function ShortcutManager() {
-  const {
-    selectedNodeIds = [],
-    activeTool,
-    removeNodes,
-    selectAllNodes,
-    selectNodes,
-    setExportModalOpen,
-    loadProject,
-    saveProject,
-    saveProjectAs,
-    resetProject,
-    setRightPanelActiveTab,
-    undo,
-    redo,
-    selectedEditObjectId,
-    activeCustomLayerId,
-    setActiveCustomLayerId,
-    removeEditObject,
-    setSelectedEditObjectId,
-    pushHistorySnapshot,
-    selectedAnnotationIds = [],
-    removeAnnotationObjects,
-    clearAnnotationSelection,
-    setAnnotationEditMode,
-    setActiveTool,
-    setActivePlugin,
-    clearPluginInteractionData,
-    setMapEditMode,
-    showOccupancyHighlight,
-    setShowOccupancyHighlight,
-    handleGlobalEscape,
-    copySelectedMapElements,
-    cutSelectedMapElements,
-    pasteMapElements,
-    duplicateSelectedMapElements,
-  } = useAppStore();
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // UI size (Ctrl + = / - / 0). Checked first: resizing is harmless in a text field or a modal, and it also
+      // keeps the WebView from zooming itself, which would scale the canvas too.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const step = UI_SCALE_KEYS[e.key];
+        if (step !== undefined) {
+          e.preventDefault();
+          const { stepUiScale, setUiScale } = useAppStore.getState();
+          if (step === 0) setUiScale(DEFAULT_UI_SCALE);
+          else stepUiScale(step);
+          return;
+        }
+      }
+
       // Ignore shortcuts when user is typing in input fields (except Escape)
       if (
         (document.activeElement?.tagName === 'INPUT' ||
@@ -70,6 +67,8 @@ export function ShortcutManager() {
             return !!currentState.isWelcomeModalOpen;
           case 'plugin_data':
             return !!currentState.pluginDataModalState?.isOpen;
+          case 'paste_attributes':
+            return !!currentState.attributePasteDialog;
           default:
             return false;
         }
@@ -83,22 +82,66 @@ export function ShortcutManager() {
         !!currentState.isExportMapsModalOpen ||
         !!currentState.isShortcutsModalOpen ||
         !!currentState.isWelcomeModalOpen ||
-        !!currentState.pluginDataModalState?.isOpen;
+        !!currentState.pluginDataModalState?.isOpen ||
+        !!currentState.attributePasteDialog;
 
       if (isAnyModalOpen && e.key !== 'Escape') {
         return;
       }
 
+      // A blocking task (export, map load…) covers the app with its overlay until it ends. Its backend
+      // work no longer freezes the main thread, so keys would otherwise act mid-task. Escape is ignored
+      // too: it would close the dialog that started the task (as `Modal` itself refuses to).
+      const hasBlockingTask = Object.values(currentState.activeLoadingTasks ?? {}).some(
+        (task: any) => task.blocking !== false,
+      );
+      if (hasBlockingTask) {
+        return;
+      }
+
+      const {
+        selectedNodeIds = [],
+        activeTool,
+        removeNodes,
+        selectAllNodes,
+        setExportModalOpen,
+        loadProject,
+        saveProject,
+        saveProjectAs,
+        resetProject,
+        undo,
+        redo,
+        selectedEditObjectId,
+        activeCustomLayerId,
+        removeEditObject,
+        setSelectedEditObjectId,
+        selectedAnnotationIds = [],
+        removeAnnotationObjects,
+        setActiveTool,
+        showOccupancyHighlight,
+        setShowOccupancyHighlight,
+        handleGlobalEscape,
+        copySelectedMapElements,
+        cutSelectedMapElements,
+        pasteMapElements,
+        duplicateSelectedMapElements,
+      } = useAppStore.getState();
+
+      // While the inputs of a generator are edited, the generator stays selected as what is edited: the keys
+      // that would delete, cut, duplicate or paste over the selection do nothing (STATE_MACHINE §3.1).
+      const editsGeneratorInputs = currentState.appMode?.mode === 'generator_input_edit';
+
       // Basic Actions
-      if (e.key === 'Delete' || e.key === 'Backspace') {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !editsGeneratorInputs) {
         if (selectedEditObjectId && activeCustomLayerId) {
           removeEditObject?.(activeCustomLayerId, selectedEditObjectId);
           if (setSelectedEditObjectId) setSelectedEditObjectId(null);
-          if (pushHistorySnapshot) pushHistorySnapshot();
         } else if (selectedAnnotationIds.length > 0) {
           removeAnnotationObjects?.(selectedAnnotationIds);
         } else if (selectedNodeIds.length > 0) {
           removeNodes?.(selectedNodeIds);
+        } else if (selectedLayerItemIds().length > 0) {
+          void confirmRemoveLayerItems(selectedLayerItemIds());
         }
       }
 
@@ -119,6 +162,13 @@ export function ShortcutManager() {
       }
 
       // Modifier-based Shortcuts
+      // Ctrl+Alt+C / V: copy / paste attributes. Matched by the physical key, since Alt changes `e.key` on macOS.
+      if ((e.ctrlKey || e.metaKey) && e.altKey && (e.code === 'KeyC' || e.code === 'KeyV')) {
+        e.preventDefault();
+        if (e.code === 'KeyC') copyAttributes();
+        else if (!editsGeneratorInputs) void pasteAttributes();
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
         switch (e.key.toLowerCase()) {
           case 'a':
@@ -169,16 +219,29 @@ export function ShortcutManager() {
             break;
           case 'x':
             e.preventDefault();
-            void cutSelectedMapElements?.();
+            if (!editsGeneratorInputs) void cutSelectedMapElements?.();
             break;
           case 'v':
             e.preventDefault();
-            void pasteMapElements?.({ asGroup: e.shiftKey });
+            if (!editsGeneratorInputs) void pasteMapElements?.({ asGroup: e.shiftKey });
             break;
           case 'd':
             e.preventDefault();
-            duplicateSelectedMapElements?.();
+            if (!editsGeneratorInputs) duplicateSelectedMapElements?.();
             break;
+          case 'g': {
+            // Grouping follows what is selected: layers or annotations.
+            const layerIds = selectedLayerItemIds();
+            const annotationIds = selectedAnnotationItemIds();
+            if (layerIds.length === 0 && annotationIds.length === 0) break;
+            e.preventDefault();
+            if (layerIds.length > 0) {
+              if (e.shiftKey) ungroupLayerItems(layerIds);
+              else groupLayerItems(layerIds);
+            } else if (e.shiftKey) ungroupAnnotationItems(annotationIds);
+            else groupAnnotationItems(annotationIds);
+            break;
+          }
           case 'h':
             e.preventDefault();
             setShowOccupancyHighlight(!showOccupancyHighlight);
@@ -189,42 +252,7 @@ export function ShortcutManager() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    selectedNodeIds,
-    activeTool,
-    removeNodes,
-    selectAllNodes,
-    selectNodes,
-    setExportModalOpen,
-    loadProject,
-    saveProject,
-    saveProjectAs,
-    resetProject,
-    setRightPanelActiveTab,
-    undo,
-    redo,
-    selectedEditObjectId,
-    activeCustomLayerId,
-    setActiveCustomLayerId,
-    removeEditObject,
-    setSelectedEditObjectId,
-    pushHistorySnapshot,
-    selectedAnnotationIds,
-    removeAnnotationObjects,
-    clearAnnotationSelection,
-    setAnnotationEditMode,
-    setActiveTool,
-    setActivePlugin,
-    clearPluginInteractionData,
-    setMapEditMode,
-    showOccupancyHighlight,
-    setShowOccupancyHighlight,
-    handleGlobalEscape,
-    copySelectedMapElements,
-    cutSelectedMapElements,
-    pasteMapElements,
-    duplicateSelectedMapElements,
-  ]);
+  }, []);
 
   return null;
 }

@@ -41,6 +41,8 @@ export const CANVAS_EXPORT_REGION_COLOR = 0x10b981;
 export const CANVAS_MEASURE_COLOR = 0x10b981;
 /** Origin marker of the geographic base map while it is being aligned. */
 export const CANVAS_GEO_ANCHOR_COLOR = 0xf59e0b;
+/** Reference pose of the waypoint or annotation group shown in the inspector. */
+export const CANVAS_BASE_POSE_COLOR = 0xa78bfa;
 /** Outline and handles of the use area of a map layer while it is being edited. */
 export const CANVAS_CLIP_EDIT_COLOR = 0x38bdf8;
 export const CANVAS_MEASURE_LIGHT_COLOR = 0x34d399;
@@ -54,6 +56,23 @@ export const CANVAS_PLUGIN_INPUT_COLOR = 0xec4899;
 export const CANVAS_PLUGIN_INPUT_LIGHT_COLOR = 0xf472b6;
 /** Interaction hints a plugin draws (e.g. sweep start corner). */
 export const CANVAS_PLUGIN_HINT_COLOR = 0xf97316;
+
+/** Ring around a suppressed waypoint (left out of the route) while View > Highlight is on. */
+export const CANVAS_SUPPRESSED_WAYPOINT_COLOR = 0xf43f5e;
+/** Ring around a hidden waypoint, drawn only while View > Highlight is on. */
+export const CANVAS_HIDDEN_WAYPOINT_COLOR = 0x2dd4bf;
+
+/** Text of attribute cards, by the kind of value. Keys use `CANVAS_MUTED_COLOR`, the rest `CANVAS_CONTRAST_COLOR`. */
+export const CANVAS_CARD_NUMBER_COLOR = 0x7dd3fc;
+export const CANVAS_CARD_STRING_COLOR = 0xfde68a;
+export const CANVAS_CARD_TRUE_COLOR = 0x6ee7b7;
+export const CANVAS_CARD_FALSE_COLOR = 0xfca5a5;
+/** No value, counts and notes on attribute cards. */
+export const CANVAS_CARD_NOTE_COLOR = 0x64748b;
+/** Lines that tie nested rows of an attribute card to their parent. */
+export const CANVAS_CARD_GUIDE_COLOR = 0x334155;
+/** Text on the preset tag of an attribute card (the tag is `CANVAS_ACCENT_COLOR`, faint). */
+export const CANVAS_CARD_PRESET_TEXT_COLOR = 0xc7ccfa;
 
 /** Waypoint marker stroke / fill by state. */
 export const WAYPOINT_COLORS = {

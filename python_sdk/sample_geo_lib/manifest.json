@@ -1,5 +1,6 @@
 {
   "name": "Sample Shared Geometry Library",
+  "default_enabled": false,
   "version": "1.0.0",
   "type": "python_library",
   "module_name": "sample_geo_lib",

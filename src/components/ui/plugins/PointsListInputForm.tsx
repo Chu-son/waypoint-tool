@@ -1,4 +1,5 @@
 import { cn } from '../../../utils/cn';
+import { useT } from '../../../hooks/useT';
 import { Button } from '../common/Button';
 import { LabeledNumericInput } from '../common/LabeledNumericInput';
 import { quaternionToYaw } from '../../../utils/transformUtils';
@@ -24,8 +25,9 @@ export function PointsListForm({
   minPoints = 1,
   inputSize = 'sm',
 }: PointsListFormProps) {
+  const t = useT();
   const points = Array.isArray(data) ? data : [];
-  const inputClassName = inputSize === 'md' ? 'h-7 text-xs' : 'h-6 text-[11px]';
+  const inputClassName = inputSize === 'md' ? 'h-7 text-label' : 'h-6 text-caption';
 
   const handleUpdatePoint = (idx: number, updated: any) => {
     const next = [...points];
@@ -59,12 +61,12 @@ export function PointsListForm({
   return (
     <div className="space-y-2">
       {/* Header Info & Actions */}
-      <div className="flex items-center justify-between text-[11px]">
+      <div className="flex items-center justify-between text-caption">
         <span className="text-text-muted font-medium flex items-center gap-1.5">
-          <Crosshair className="w-3.5 h-3.5 text-primary-base" />
+          <Crosshair className="w-3.5 h-3.5 text-primary-text" />
           <span>
-            {points.length} {points.length === 1 ? 'point' : 'points'}
-            {maxPoints && <span className="opacity-60"> / {maxPoints} max</span>}
+            {points.length === 1 ? t('plugin.points.countOne') : t('plugin.points.count', { count: points.length })}
+            {maxPoints && <span className="opacity-60">{t('plugin.points.max', { max: maxPoints })}</span>}
           </span>
         </span>
         <div className="flex items-center gap-1">
@@ -73,10 +75,10 @@ export function PointsListForm({
               variant="ghost"
               size="sm"
               onClick={handleClearAll}
-              className="h-6 px-1.5 text-[10px] text-danger-base hover:bg-danger-base/10"
-              title="Clear all points"
+              className="h-6 px-1.5 text-caption text-danger-base hover:bg-danger-base/10"
+              title={t('plugin.points.clearAllTitle')}
             >
-              Clear All
+              {t('plugin.points.clearAll')}
             </Button>
           )}
           {points.length < maxPoints && (
@@ -84,26 +86,26 @@ export function PointsListForm({
               variant="secondary"
               size="sm"
               onClick={handleAddManualPoint}
-              className="h-6 px-2 text-[10px] flex items-center gap-1"
-              title="Add point manually"
+              className="h-6 px-2 text-caption flex items-center gap-1"
+              title={t('plugin.points.addTitle')}
             >
               <Plus className="w-3 h-3" />
-              <span>Add</span>
+              <span>{t('plugin.points.add')}</span>
             </Button>
           )}
         </div>
       </div>
 
       {minPoints > 0 && points.length < minPoints && (
-        <p className="text-[10px] text-status-warning/90 font-medium">
-          At least {minPoints} {minPoints === 1 ? 'point is' : 'points are'} required.
+        <p className="text-caption text-status-warning/90 font-medium">
+          {minPoints === 1 ? t('plugin.points.minRequiredOne') : t('plugin.points.minRequired', { min: minPoints })}
         </p>
       )}
 
       {/* Points List */}
       {points.length === 0 ? (
-        <div className="py-2.5 text-center text-text-muted/60 italic text-[11px] border border-dashed border-border-base/50 rounded-md">
-          Click on map to add points
+        <div className="py-2.5 text-center text-text-muted/60 italic text-caption border border-dashed border-border-base rounded-control">
+          {t('plugin.points.empty')}
         </div>
       ) : (
         <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -114,22 +116,22 @@ export function PointsListForm({
             return (
               <div
                 key={key}
-                className="flex items-center gap-1.5 p-1.5 rounded bg-surface-base/80 border border-border-base/40 hover:border-border-base transition-colors"
+                className="flex items-center gap-1.5 p-1.5 rounded-control bg-surface-field border border-border-base hover:border-border-base transition-colors"
               >
-                <span className="w-4 h-4 rounded-full bg-primary-base/20 text-primary-base text-[10px] flex items-center justify-center font-bold shrink-0">
+                <span className="w-4 h-4 rounded-full bg-primary-base/20 text-primary-text text-caption flex items-center justify-center font-bold shrink-0">
                   {idx + 1}
                 </span>
 
                 <div className={cn('grid gap-1 flex-1', allowYaw ? 'grid-cols-3' : 'grid-cols-2')}>
                   <LabeledNumericInput
-                    label="X"
+                    label={'X'}
                     value={pt.x ?? 0}
                     precision={precision}
                     onChange={(val) => handleUpdatePoint(idx, { x: val })}
                     inputClassName={inputClassName}
                   />
                   <LabeledNumericInput
-                    label="Y"
+                    label={'Y'}
                     value={pt.y ?? 0}
                     precision={precision}
                     onChange={(val) => handleUpdatePoint(idx, { y: val })}
@@ -137,7 +139,7 @@ export function PointsListForm({
                   />
                   {allowYaw && (
                     <LabeledNumericInput
-                      label="Yaw"
+                      label={'Yaw'}
                       value={yaw}
                       precision={precision}
                       step="0.01"
@@ -156,7 +158,7 @@ export function PointsListForm({
                   size="sm"
                   onClick={() => handleRemovePoint(idx)}
                   className="h-6 w-6 p-0 text-text-muted hover:text-danger-base hover:bg-danger-base/10 shrink-0"
-                  title="Remove this point"
+                  title={t('plugin.points.remove')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>

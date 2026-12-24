@@ -67,4 +67,9 @@ describe('PluginListPanel', () => {
     expect(screen.getByText('pipeline')).toBeInTheDocument();
     expect(screen.getByText('Issue')).toBeInTheDocument();
   });
+
+  it('shows the empty message in Japanese when the language is Japanese', () => {
+    renderWithStore(<PluginListPanel />, { language: 'ja' });
+    expect(screen.getByText('該当するプラグインがありません。')).toBeInTheDocument();
+  });
 });

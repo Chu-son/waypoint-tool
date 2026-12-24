@@ -1,5 +1,6 @@
 {
     "name": "Rect Search Generator",
+    "default_enabled": false,
     "version": "1.2.0",
     "description": "回転可能な矩形領域内でジグザグ走査パスを生成します。開始コーナーと走査方向を選択できます。",
     "type": "python",

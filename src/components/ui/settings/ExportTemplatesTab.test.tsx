@@ -69,6 +69,22 @@ describe('ExportTemplatesTab engine selection', () => {
     );
   });
 
+  it('inserts the map origin (geo) variables with the syntax of the template engine', async () => {
+    const { user } = renderWithStore(<ExportTemplatesTab />, {
+      exportTemplates: [
+        { id: 't1', name: 'Handlebars', extension: 'yaml', suffix: '', content: '', engine: 'handlebars' },
+        { id: 't2', name: 'Jinja', extension: 'yaml', suffix: '', content: '', engine: 'jinja' },
+      ],
+    });
+
+    await user.click(screen.getAllByRole('button', { name: '{{@root.geo.lat}}' })[0]);
+    await user.click(screen.getAllByRole('button', { name: '{{ geo.utm.zone }}' })[0]);
+
+    const [handlebars, jinja] = getAppState().exportTemplates;
+    expect(handlebars.content).toBe('{{@root.geo.lat}}');
+    expect(jinja.content).toBe('{{ geo.utm.zone }}');
+  });
+
   it('copying a template preserves its source engine without asking again', async () => {
     const { user } = renderWithStore(<ExportTemplatesTab />, {
       exportTemplates: [
@@ -84,5 +100,48 @@ describe('ExportTemplatesTab engine selection', () => {
     const templates = getAppState().exportTemplates;
     expect(templates).toHaveLength(2);
     expect(templates[1].engine).toBe('jinja');
+  });
+
+  it('sends Import to the import dialog, already on the template import screen', async () => {
+    const { user } = renderWithStore(<ExportTemplatesTab />);
+
+    await user.click(screen.getByRole('button', { name: /Import/ }));
+
+    expect(getAppState().isImportModalOpen).toBe(true);
+    expect(getAppState().importModalCategory).toBe('template');
+  });
+});
+
+describe('ExportTemplatesTab template copies saved with the project', () => {
+  const snapshot = {
+    id: 'snap',
+    name: 'Robot JSON',
+    extension: 'json',
+    suffix: '',
+    content: '{{ waypoints }}',
+    engine: 'jinja' as const,
+    scope: 'snapshot' as const,
+  };
+
+  it('marks a copy the project was saved with, and makes it a global template of this PC on request', async () => {
+    const { user } = renderWithStore(<ExportTemplatesTab />, { exportTemplates: [snapshot] });
+
+    expect(screen.getByText('[Snapshot]')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('is not registered on this PC');
+
+    await user.click(screen.getByRole('button', { name: 'Register as global on this PC' }));
+
+    expect(screen.getByText('[Global]')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(getAppState().exportTemplates[0].scope).toBe('global');
+  });
+
+  it('says the same in Japanese when the interface language is Japanese', () => {
+    renderWithStore(<ExportTemplatesTab />, { language: 'ja', exportTemplates: [snapshot] });
+
+    expect(screen.getByText('カスタムエクスポートテンプレート')).toBeInTheDocument();
+    expect(screen.getByText('[写し]')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('この PC に登録されていない');
+    expect(screen.getByRole('button', { name: 'この PC のグローバルに登録' })).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@
 import type {
   AnnotationGroup,
   CircleAnnotation,
+  LayerGroup,
   LineAnnotation,
   ManualCustomLayer,
   MapSource,
@@ -33,6 +34,28 @@ export function makeWaypoint(id: string, overrides: Partial<WaypointNode> = {}):
 
 export function makeGroup(id: string, childrenIds: string[], overrides: Partial<WaypointNode> = {}): WaypointNode {
   return { id, type: 'manual_group', name: id, children_ids: childrenIds, ...overrides };
+}
+
+/**
+ * A generator holding `children` (pass them to `waypointTree` too), with its baseline taken from their
+ * current poses, so it starts out "not edited by hand".
+ */
+export function makeGenerator(
+  id: string,
+  children: WaypointNode[],
+  overrides: Partial<WaypointNode> = {},
+): WaypointNode {
+  return {
+    id,
+    type: 'generator',
+    name: id,
+    plugin_id: 'gen',
+    source_execution_id: `run-${id}`,
+    generator_params: { properties: {}, interaction_data: {} },
+    children_ids: children.map((c) => c.id),
+    baseline_waypoints: children.map((c) => ({ transform: { ...c.transform! } })),
+    ...overrides,
+  };
 }
 
 /**
@@ -86,6 +109,21 @@ export function makeManualCustomLayer(id: string, overrides: Partial<ManualCusto
   return { id, name: id, type: 'manual', visible: true, opacity: 1, editObjects: [], ...overrides };
 }
 
+export function makePluginLayer(id: string, overrides: Partial<PluginCustomLayer> = {}): PluginCustomLayer {
+  return {
+    id,
+    name: id,
+    type: 'plugin',
+    visible: true,
+    opacity: 1,
+    plugin_id: 'gen',
+    params: {},
+    image_base64: '',
+    info: { resolution: 0.05, origin: [0, 0, 0], width: 10, height: 10 },
+    ...overrides,
+  };
+}
+
 /** One loaded map: its source (image + metadata) and a map instance that draws it. */
 export type MapFixture = { source: MapSource; layer: ProjectMapLayer };
 
@@ -120,6 +158,7 @@ export function makeMap(id: string, overrides: Partial<ResolvedMapLayer> = {}): 
     opacity: 1,
     blend_mode: 'overwrite',
     clip: null,
+    origin_override: null,
     ...instance,
   };
   return { source, layer };
@@ -131,26 +170,51 @@ export function makeResolvedMapLayer(id: string, overrides: Partial<ResolvedMapL
   return resolveMapLayers([source], [layer])[0];
 }
 
+type StackItem = MapFixture | ManualCustomLayer | PluginCustomLayer;
+
+/** A layer group for `layerStackState`: `items` are listed from the top, and may be groups themselves. */
+export interface LayerGroupFixture {
+  group: { id: string; name?: string; visible?: boolean };
+  items: Array<StackItem | LayerGroupFixture>;
+}
+
+export function makeLayerGroup(
+  id: string,
+  items: Array<StackItem | LayerGroupFixture>,
+  overrides: { name?: string; visible?: boolean } = {},
+): LayerGroupFixture {
+  return { group: { id, ...overrides }, items };
+}
+
 /**
- * Store state for a layer stack. Items are listed from the top of the stack to the bottom, maps
- * (from `makeMap`) and custom layers alike. Maps that share a source pass the same `source`.
+ * Store state for a layer stack. Items are listed from the top of the stack to the bottom: maps
+ * (from `makeMap`), custom layers and groups (from `makeLayerGroup`) alike. Maps that share a source
+ * pass the same `source`.
  */
 export function layerStackState(
-  ...items: Array<MapFixture | ManualCustomLayer | PluginCustomLayer>
-): Pick<AppState, 'mapSources' | 'mapLayers' | 'customLayers' | 'layerOrder'> {
+  ...items: Array<StackItem | LayerGroupFixture>
+): Pick<AppState, 'mapSources' | 'mapLayers' | 'customLayers' | 'rootLayerIds' | 'layerGroups'> {
   const mapSources: MapSource[] = [];
   const mapLayers: ProjectMapLayer[] = [];
   const customLayers: Array<ManualCustomLayer | PluginCustomLayer> = [];
-  for (const item of items) {
-    if ('source' in item) {
-      if (!mapSources.some((s) => s.id === item.source.id)) mapSources.push(item.source);
-      mapLayers.push(item.layer);
-    } else {
+  const layerGroups: Record<string, LayerGroup> = {};
+  const place = (list: Array<StackItem | LayerGroupFixture>): string[] =>
+    list.map((item) => {
+      if ('group' in item) {
+        const { id, name, visible } = item.group;
+        layerGroups[id] = { id, name: name ?? id, visible: visible ?? true, children_ids: place(item.items) };
+        return id;
+      }
+      if ('source' in item) {
+        if (!mapSources.some((s) => s.id === item.source.id)) mapSources.push(item.source);
+        mapLayers.push(item.layer);
+        return item.layer.id;
+      }
       customLayers.push(item);
-    }
-  }
-  const layerOrder = items.map((item) => ('source' in item ? item.layer.id : item.id));
-  return { mapSources, mapLayers, customLayers, layerOrder };
+      return item.id;
+    });
+  const rootLayerIds = place(items);
+  return { mapSources, mapLayers, customLayers, rootLayerIds, layerGroups };
 }
 
 export function makePluginManifest(overrides: Partial<PluginManifest> = {}): PluginManifest {

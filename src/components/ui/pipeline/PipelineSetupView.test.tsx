@@ -66,6 +66,13 @@ describe('PipelineSetupView', () => {
     expect(screen.getByText(/Required inputs need setup: Start Point/i)).toBeInTheDocument();
   });
 
+  it('shows the interface text in Japanese when the language is Japanese', () => {
+    renderSetup({ language: 'ja' });
+
+    expect(screen.getByRole('button', { name: 'パイプラインを実行' })).toBeDisabled();
+    expect(screen.getByText('設定が必要な入力: Start Point')).toBeInTheDocument();
+  });
+
   it('starts picking an input on the canvas when the input is clicked', () => {
     renderSetup();
 

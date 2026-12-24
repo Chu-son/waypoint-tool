@@ -1,3 +1,4 @@
+import type { Pose2D } from './geometry';
 import type { PipelineMetadata } from './pipeline';
 
 // --- Custom Layers (Manual & Plugin) ---
@@ -13,7 +14,13 @@ export interface CustomLayerBase {
   pipeline_metadata?: PipelineMetadata;
 }
 
-export type EditObjectType = 'rect' | 'circle' | 'freehand' | 'line';
+export type EditObjectType = 'rect' | 'circle' | 'freehand' | 'line' | 'polyline';
+
+/** The two user-defined fill values (0..255) kept with the project; `null` is a slot not yet set. */
+export type MapEditPalette = [number | null, number | null];
+
+/** A tool of the hand-drawn layer editor: one that draws a kind of shape, or `select` to pick and edit shapes. */
+export type MapEditSubTool = EditObjectType | 'select';
 
 interface EditObjectBase {
   id: string;
@@ -52,7 +59,14 @@ export interface FreehandEditObject extends EditObjectBase {
   brushRadius: number; // Brush radius in world units (meters)
 }
 
-export type EditObject = RectEditObject | CircleEditObject | FreehandEditObject | LineEditObject;
+/** Straight segments through the points clicked, in order; an open path (not filled). */
+export interface PolylineEditObject extends EditObjectBase {
+  type: 'polyline';
+  points: Array<{ x: number; y: number }>; // World coordinates (meters), at least 2
+  lineWidth?: number; // Line width in world units (meters, optional), as for `line`
+}
+
+export type EditObject = RectEditObject | CircleEditObject | FreehandEditObject | LineEditObject | PolylineEditObject;
 
 /** Manual Vector Edit Layer */
 export interface ManualCustomLayer extends CustomLayerBase {
@@ -124,7 +138,12 @@ export interface MapLayerClip {
   rects: ClipRect[];
 }
 
-export type MapBlendMode = 'overwrite' | 'merge_obstacles' | 'merge_free';
+/**
+ * `overwrite` takes the layer's known cells and keeps the cells below where the layer is unknown;
+ * `replace` takes every cell the layer has data for, unknown ones included. Pixels the layer has no
+ * data for (transparent, outside its image or clip) never take part in blending in any mode.
+ */
+export type MapBlendMode = 'overwrite' | 'replace' | 'merge_obstacles' | 'merge_free';
 
 /**
  * One use of a `MapSource` in the layer stack (stack order lives in `layerOrder`). Duplicating a map
@@ -139,10 +158,37 @@ export interface ProjectMapLayer {
   blend_mode: MapBlendMode;
   /** `null` uses the whole map. */
   clip: MapLayerClip | null;
+  /**
+   * Pose of this instance alone. `null` follows the source's `info.origin`, so the pose is shared with
+   * every other instance of the map; a value unlinks it, so this instance can be nudged on its own.
+   */
+  origin_override: [number, number, number] | null;
 }
 
 /** A map instance joined with the pixel data and metadata of its source, ready for drawing and export. */
 export type ResolvedMapLayer = ProjectMapLayer & Pick<MapSource, 'info' | 'image_base64' | 'width' | 'height'>;
+
+/**
+ * A folder in the layer tree. The tree (`rootLayerIds` plus every group's `children_ids`, top of the
+ * stack first) is the single source of the stacking order; flattening it gives the compositing order.
+ * A group only gathers layers: it never changes how they blend.
+ */
+export interface LayerGroup {
+  id: string;
+  name: string;
+  /** Own flag only. A layer is shown when it and every group above it are visible. */
+  visible: boolean;
+  /** Ids of layers (map instances, custom layers) and groups directly inside, top first. */
+  children_ids: string[];
+  /**
+   * What the group's contents have been moved by through the group's pose adjustment, as one rigid
+   * transform around the world origin (turn by `yaw`, then shift by `x`, `y`). Absent when never moved.
+   */
+  pose_offset?: GroupPoseOffset;
+}
+
+/** A rigid transform around the world origin: a point `p` goes to `R(yaw)·p + (x, y)`. Meters and radians. */
+export type GroupPoseOffset = Pose2D;
 
 /**
  * A named snapshot of which layers are shown. Only on/off is stored: stack order, opacity and

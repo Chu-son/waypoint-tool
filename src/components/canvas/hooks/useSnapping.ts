@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { v4 as uuidv4 } from 'uuid';
 import { getFlattenedWaypointIds } from '../../../utils/treeUtils';
+import { waypointDrawnTest } from '../../../utils/waypointFlags';
 import { quaternionToYaw } from '../../../utils/transformUtils';
 
 export interface SnapState {
@@ -33,7 +34,7 @@ export function useSnapping({ scale, enableSnapping }: UseSnappingProps) {
 
   const activeTool = useAppStore((state) => state.activeTool);
   const appMode = useAppStore((state) => state.appMode);
-  const nodes = useAppStore((state) => state.nodes);
+  // Waypoints are read when a key is pressed, not subscribed to: a drag would re-render the whole canvas.
 
   const addNode = useAppStore((state) => state.addNode);
   const updateNode = useAppStore((state) => state.updateNode);
@@ -124,10 +125,12 @@ export function useSnapping({ scale, enableSnapping }: UseSnappingProps) {
       globalIndex: number;
     }[] = [];
     let globalIdx = 0;
+    // Only waypoints drawn on the canvas: snapping to one the user cannot see would be confusing.
+    const isDrawn = waypointDrawnTest(currentState);
     const flatIds = getFlattenedWaypointIds(currentRootIds, currentNodes);
     flatIds.forEach((id) => {
       const node = currentNodes[id];
-      if (node && node.transform) {
+      if (node && node.transform && isDrawn(id)) {
         renderableNodes.push({ id, node, parentIsGenerator: false, globalIndex: globalIdx++ });
       }
     });
@@ -426,15 +429,16 @@ export function useSnapping({ scale, enableSnapping }: UseSnappingProps) {
               forcedSign: null,
             }));
           } else if (interactionMode.current === 'drag_node' && activeNodeId.current) {
+            const transform = useAppStore.getState().nodes[activeNodeId.current]?.transform;
             updateNode(activeNodeId.current, {
               transform: {
-                ...nodes[activeNodeId.current]?.transform,
+                ...transform,
                 x: finalWorldX,
                 y: finalWorldY,
-                qx: nodes[activeNodeId.current]?.transform?.qx ?? 0,
-                qy: nodes[activeNodeId.current]?.transform?.qy ?? 0,
-                qz: nodes[activeNodeId.current]?.transform?.qz ?? 0,
-                qw: nodes[activeNodeId.current]?.transform?.qw ?? 1,
+                qx: transform?.qx ?? 0,
+                qy: transform?.qy ?? 0,
+                qz: transform?.qz ?? 0,
+                qw: transform?.qw ?? 1,
               } as any,
             });
             setSnapInputSynced('');
@@ -460,7 +464,6 @@ export function useSnapping({ scale, enableSnapping }: UseSnappingProps) {
       addNode,
       selectNodes,
       updateNode,
-      nodes,
       getRenderableNodesList,
       interactionMode,
       activeNodeId,

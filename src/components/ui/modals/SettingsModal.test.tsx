@@ -1,6 +1,7 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { SettingsModal } from './SettingsModal';
+import { ThemeInjector } from '../shell/ThemeInjector';
 import { useAppStore } from '../../../stores/appStore';
 import { BackendAPI, DialogAPI } from '../../../api';
 
@@ -19,6 +20,7 @@ beforeEach(() => {
 describe('SettingsModal UI', () => {
   beforeEach(() => {
     useAppStore.setState({
+      language: 'system',
       optionsSchema: null,
       exportTemplates: [],
       plugins: {},
@@ -138,6 +140,54 @@ describe('SettingsModal UI', () => {
     expect(useAppStore.getState().globalPythonPath).toBe('/usr/bin/python3');
   });
 
+  it('lets the user turn off writing integers as floats on the General tab', async () => {
+    useAppStore.setState({ exportIntegersAsFloat: true });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+
+    const toggle = screen.getByRole('switch', { name: 'Export Integers as Float' });
+    expect(toggle).toBeChecked();
+
+    act(() => {
+      fireEvent.click(toggle);
+    });
+
+    expect(toggle).not.toBeChecked();
+    expect(useAppStore.getState().exportIntegersAsFloat).toBe(false);
+    expect(useAppStore.getState().isDirty).toBe(true);
+  });
+
+  it('lets the user turn off the blend preview cache on the General tab, without touching the project', async () => {
+    useAppStore.setState({ enableBlendCache: true, isDirty: false });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+
+    const toggle = screen.getByRole('switch', { name: 'Cache Blend Preview Data' });
+    expect(toggle).toBeChecked();
+
+    act(() => {
+      fireEvent.click(toggle);
+    });
+
+    expect(toggle).not.toBeChecked();
+    expect(useAppStore.getState().enableBlendCache).toBe(false);
+    // It is a preference of this machine, not part of the project.
+    expect(useAppStore.getState().isDirty).toBe(false);
+  });
+
+  it('sets the resolution the zoom readout counts from on the General tab, ignoring one that is not positive', () => {
+    useAppStore.setState({ zoomReferenceResolution: 0.05, isDirty: false });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+
+    const input = screen.getByRole('textbox', { name: 'Zoom Reference Resolution (m/px)' });
+    fireEvent.change(input, { target: { value: '0.1' } });
+    fireEvent.blur(input);
+    expect(useAppStore.getState().zoomReferenceResolution).toBe(0.1);
+    expect(useAppStore.getState().isDirty).toBe(false);
+
+    fireEvent.change(input, { target: { value: '-1' } });
+    fireEvent.blur(input);
+    expect(useAppStore.getState().zoomReferenceResolution).toBeGreaterThan(0);
+  });
+
   it('allows switching color theme between dark and light on the Appearance tab', async () => {
     useAppStore.setState({ themeMode: 'dark', isCustomUiMode: false, customUiConfig: null });
     render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
@@ -148,8 +198,8 @@ describe('SettingsModal UI', () => {
       appearanceTab.click();
     });
 
-    const lightBtn = screen.getByRole('button', { name: /Light \(Linear Light\)/i });
-    const darkBtn = screen.getByRole('button', { name: /Dark \(Linear Dark\)/i });
+    const lightBtn = screen.getByRole('button', { name: /^Light$/i });
+    const darkBtn = screen.getByRole('button', { name: /^Dark$/i });
     expect(lightBtn).toBeInTheDocument();
     expect(darkBtn).toBeInTheDocument();
     expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
@@ -170,6 +220,78 @@ describe('SettingsModal UI', () => {
     expect(useAppStore.getState().themeMode).toBe('dark');
     expect(darkBtn).toHaveAttribute('aria-pressed', 'true');
     expect(lightBtn).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('switches the design style of the whole interface from the Appearance tab', () => {
+    useAppStore.setState({ designStyle: 'carbon', themeMode: 'dark', isCustomUiMode: false, customUiConfig: null });
+    render(
+      <>
+        <ThemeInjector />
+        <SettingsModal isOpen={true} onClose={vi.fn()} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Appearance/i }));
+
+    const styles = within(screen.getByRole('group', { name: 'Design Style' }));
+    const carbon = styles.getByRole('button', { name: /^Carbon/ });
+    const material = styles.getByRole('button', { name: /^Material 3/ });
+    expect(styles.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      expect.stringMatching(/^Carbon/),
+      expect.stringMatching(/^Linear/),
+      expect.stringMatching(/^Fluent 2/),
+      expect.stringMatching(/^Material 3/),
+    ]);
+    expect(carbon).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.dataset.designStyle).toBe('carbon');
+
+    fireEvent.click(material);
+
+    expect(material).toHaveAttribute('aria-pressed', 'true');
+    expect(carbon).toHaveAttribute('aria-pressed', 'false');
+    expect(useAppStore.getState().designStyle).toBe('material');
+    expect(document.documentElement.dataset.designStyle).toBe('material');
+    // Material 3 controls are 40px tall
+    expect(document.documentElement.style.getPropertyValue('--spacing-control')).toBe('2.5rem');
+  });
+
+  it('shows the Appearance tab in Japanese and picks the color scheme there', () => {
+    useAppStore.setState({ language: 'ja', themeMode: 'dark', isCustomUiMode: false, customUiConfig: null });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: '設定の項目' })).getByRole('button', { name: '外観' }),
+    );
+
+    expect(screen.getByText('外観と表示')).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('group', { name: '配色' })).getByRole('button', { name: 'ライト' }));
+    expect(useAppStore.getState().themeMode).toBe('light');
+    expect(
+      within(screen.getByRole('group', { name: 'アクセントカラー' })).getByRole('button', { name: /スタイルの既定/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('scales the whole interface from the UI Size choice on the Appearance tab', () => {
+    useAppStore.setState({ uiScale: 1 });
+    render(
+      <>
+        <ThemeInjector />
+        <SettingsModal isOpen={true} onClose={vi.fn()} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Appearance/i }));
+
+    const sizes = within(screen.getByRole('group', { name: 'UI Size' }));
+    expect(sizes.getAllByRole('button').map((b) => b.textContent)).toEqual(['90%', '100%', '112.5%', '125%', '150%']);
+    expect(sizes.getByRole('button', { name: '100%' })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.style.fontSize).toBe('');
+
+    fireEvent.click(sizes.getByRole('button', { name: '150%' }));
+
+    expect(sizes.getByRole('button', { name: '150%' })).toHaveAttribute('aria-pressed', 'true');
+    expect(useAppStore.getState().uiScale).toBe(1.5);
+    expect(document.documentElement.style.fontSize).toBe('150%');
+
+    fireEvent.click(sizes.getByRole('button', { name: '100%' }));
+    expect(document.documentElement.style.fontSize).toBe('');
   });
 
   it('allows selecting accent theme presets with visual chips on Appearance tab in both dark and light modes', async () => {
@@ -197,8 +319,10 @@ describe('SettingsModal UI', () => {
     expect(purpleBtn).toBeInTheDocument();
     expect(midnightBtn).toBeInTheDocument();
 
-    // Default preset is Indigo
-    expect(indigoBtn).toHaveAttribute('aria-pressed', 'true');
+    // The default preset is the style's own accent, not Indigo
+    const styleDefaultBtn = screen.getByRole('button', { name: /^Style Default$/i });
+    expect(styleDefaultBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(indigoBtn).toHaveAttribute('aria-pressed', 'false');
     expect(oceanBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Click Ocean preset
@@ -208,10 +332,10 @@ describe('SettingsModal UI', () => {
 
     expect(useAppStore.getState().themePreset).toBe('ocean');
     expect(oceanBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(indigoBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(styleDefaultBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Switch to Light mode: presets grid remains visible and accessible
-    const lightBtn = screen.getByRole('button', { name: /Light \(Linear Light\)/i });
+    const lightBtn = screen.getByRole('button', { name: /^Light$/i });
     act(() => {
       fireEvent.click(lightBtn);
     });
@@ -495,5 +619,181 @@ describe('SettingsModal UI', () => {
     });
 
     expect(screen.getByRole('heading', { name: /Conditional Styles/i })).toBeInTheDocument();
+  });
+});
+
+describe('SettingsModal unapplied changes', () => {
+  beforeEach(() => {
+    useAppStore.setState({
+      optionsSchema: null,
+      robotFootprint: { type: 'circular', radius: 0.3 },
+      exportTemplates: [],
+      plugins: {},
+      pluginSettings: [],
+      settingsModalTab: 'options',
+      language: 'system',
+    });
+  });
+
+  /** Opens the modal on Option Schema and adds one field, leaving an unapplied edit. */
+  function renderWithUnappliedOption(onClose = vi.fn()) {
+    render(<SettingsModal isOpen={true} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: /Add Field/i }));
+    return onClose;
+  }
+
+  const sectionsNav = () => screen.getByRole('navigation', { name: 'Settings sections' });
+
+  it('groups the sections by whether they need Apply', () => {
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+
+    const immediate = within(sectionsNav()).getByRole('group', { name: 'Applies immediately' });
+    const needsApply = within(sectionsNav()).getByRole('group', { name: 'Needs Apply' });
+    expect(within(needsApply).getByRole('button', { name: 'Option Schema' })).toBeInTheDocument();
+    expect(within(needsApply).getByRole('button', { name: 'Robot Footprint' })).toBeInTheDocument();
+    expect(within(immediate).getByRole('button', { name: 'Appearance' })).toBeInTheDocument();
+  });
+
+  it('shows the sections and asks about unapplied changes in the chosen language', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('cancel');
+    useAppStore.setState({ language: 'ja' });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+    const nav = screen.getByRole('navigation', { name: '設定の項目' });
+    expect(within(nav).getByRole('group', { name: '適用で反映' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'フィールドを追加' }));
+    expect(within(nav).getByRole('button', { name: /オプションスキーマ.*未適用の変更あり/ })).toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole('button', { name: '外観' }));
+
+    await waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    const [message, options] = choose.mock.calls[0];
+    expect(message).toContain('「オプションスキーマ」');
+    expect(options?.labels).toEqual({ yes: '適用して移動', no: '破棄して移動', cancel: 'キャンセル' });
+  });
+
+  it('names the tab and the next step in English too', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('cancel');
+    renderWithUnappliedOption();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    const [message, options] = choose.mock.calls[0];
+    expect(message).toContain('"Option Schema"');
+    expect(options?.labels).toEqual({ yes: 'Apply and Close', no: 'Discard and Close', cancel: 'Cancel' });
+  });
+
+  it('switches tabs without asking while nothing is left unapplied', () => {
+    const choose = vi.spyOn(DialogAPI, 'choose');
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+
+    expect(screen.queryByText('Unapplied changes')).not.toBeInTheDocument();
+    fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'Appearance' }));
+
+    expect(choose).not.toHaveBeenCalled();
+    expect(screen.getByText('Appearance & Display')).toBeInTheDocument();
+  });
+
+  it('marks the page and its section while an edit is unapplied', () => {
+    renderWithUnappliedOption();
+
+    expect(screen.getByText('Unapplied changes')).toBeInTheDocument();
+    expect(within(sectionsNav()).getByRole('button', { name: /Option Schema.*unapplied changes/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Discard Changes/ })).toBeEnabled();
+  });
+
+  it('discards the edit from the page header', () => {
+    renderWithUnappliedOption();
+    expect(screen.getAllByPlaceholderText('e.g. velocity')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Discard Changes/ }));
+
+    expect(screen.queryAllByPlaceholderText('e.g. velocity')).toHaveLength(0);
+    expect(screen.queryByText('Unapplied changes')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Discard Changes/ })).toBeDisabled();
+  });
+
+  it('stays on the tab with the edit kept when the user cancels', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('cancel');
+    renderWithUnappliedOption();
+
+    fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'Appearance' }));
+
+    await waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Waypoint Options Schema')).toBeInTheDocument();
+    expect(screen.getAllByPlaceholderText('e.g. velocity')).toHaveLength(1);
+    expect(useAppStore.getState().optionsSchema).toBeNull();
+  });
+
+  it('throws the edit away and moves on when the user discards', async () => {
+    vi.spyOn(DialogAPI, 'choose').mockResolvedValue('no');
+    renderWithUnappliedOption();
+
+    fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'Appearance' }));
+    expect(await screen.findByText('Appearance & Display')).toBeInTheDocument();
+    expect(useAppStore.getState().optionsSchema).toBeNull();
+
+    fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'Option Schema' }));
+    expect(screen.queryAllByPlaceholderText('e.g. velocity')).toHaveLength(0);
+  });
+
+  it('applies the edit and moves on when the user chooses Apply', async () => {
+    vi.spyOn(DialogAPI, 'choose').mockResolvedValue('yes');
+    renderWithUnappliedOption();
+
+    fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'Appearance' }));
+
+    expect(await screen.findByText('Appearance & Display')).toBeInTheDocument();
+    expect(useAppStore.getState().optionsSchema?.options).toHaveLength(1);
+  });
+
+  it('stays with the edit kept when Apply is chosen but the schema cannot be applied', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('yes');
+    renderWithUnappliedOption();
+    fireEvent.change(screen.getByPlaceholderText('e.g. velocity'), { target: { value: '' } });
+
+    fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'Appearance' }));
+
+    await waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(DialogAPI.message).toHaveBeenCalled());
+    expect(screen.getByText('Waypoint Options Schema')).toBeInTheDocument();
+    expect(screen.getAllByPlaceholderText('e.g. velocity')).toHaveLength(1);
+    expect(within(sectionsNav()).getByRole('button', { name: /Option Schema.*unapplied changes/ })).toBeInTheDocument();
+    expect(useAppStore.getState().optionsSchema).toBeNull();
+  });
+
+  it('keeps the modal open when closing with an unapplied edit is cancelled', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('cancel');
+    const onClose = renderWithUnappliedOption();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(choose).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes after discarding when Escape is pressed with an unapplied edit', async () => {
+    vi.spyOn(DialogAPI, 'choose').mockResolvedValue('no');
+    const onClose = renderWithUnappliedOption();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(useAppStore.getState().optionsSchema).toBeNull();
+  });
+
+  it('asks about an unapplied robot footprint too', async () => {
+    const choose = vi.spyOn(DialogAPI, 'choose').mockResolvedValue('yes');
+    useAppStore.setState({ settingsModalTab: 'robot' });
+    render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rectangular (Box)' }));
+    expect(screen.getByText('Unapplied changes')).toBeInTheDocument();
+
+    fireEvent.click(within(sectionsNav()).getByRole('button', { name: 'General' }));
+
+    expect(await screen.findByText('General Settings')).toBeInTheDocument();
+    expect(choose).toHaveBeenCalledTimes(1);
+    expect(useAppStore.getState().robotFootprint.type).toBe('rectangular');
   });
 });

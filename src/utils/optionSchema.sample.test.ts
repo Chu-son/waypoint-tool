@@ -3,7 +3,7 @@ import raw from '../../docs/sample/option_schemas/mg_robot_v2.schema.json';
 import { normalizeOptionsSchema, validateSchema, resolveOptionsSchema } from './optionSchema';
 
 /**
- * docs/sample/option_schemas/mg_robot_v2.schema.json は USER_GUIDE.md が例として示すスキーマであり、
+ * docs/sample/option_schemas/mg_robot_v2.schema.json は利用マニュアル（docs/manual）が例として示すスキーマであり、
  * ドキュメントと実装が乖離しないよう、正規化・検証・ref 解決のすべてを通ることをここで保証する。
  */
 describe('docs/sample/option_schemas/mg_robot_v2.schema.json', () => {

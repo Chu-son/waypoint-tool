@@ -1,5 +1,6 @@
 import { CustomLayer, ManualCustomLayer, EditObject, MapLayerClip } from '../types/store';
-import { LayerStack, orderedMapLayers, baseMapResolution, stackZIndexes } from '../utils/layerStack';
+import { LayerStack, orderedMapLayers, baseMapResolution, stackEntries, stackZIndexes } from '../utils/layerStack';
+import { layerOrderOf } from '../utils/layerTree';
 
 /**
  * Converts world coordinates (meters) to pixel coordinates on the map.
@@ -97,6 +98,20 @@ function drawEditObjectToCanvas(
     ctx.lineTo(p2.px, p2.py);
     ctx.stroke();
     ctx.restore();
+  } else if (obj.type === 'polyline') {
+    if (obj.points.length < 2) return;
+    ctx.save();
+    ctx.lineWidth = obj.lineWidth ? obj.lineWidth / resolution : 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    obj.points.forEach((p, i) => {
+      const { px, py } = worldToPixel(p.x, p.y, info);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -144,6 +159,14 @@ export function getEditLayerBoundingBox(
       maxX = Math.max(maxX, obj.x1 + padding, obj.x2 + padding);
       minY = Math.min(minY, obj.y1 - padding, obj.y2 - padding);
       maxY = Math.max(maxY, obj.y1 + padding, obj.y2 + padding);
+    } else if (obj.type === 'polyline') {
+      const padding = (obj.lineWidth || 0.1) / 2;
+      for (const p of obj.points) {
+        minX = Math.min(minX, p.x - padding);
+        maxX = Math.max(maxX, p.x + padding);
+        minY = Math.min(minY, p.y - padding);
+        maxY = Math.max(maxY, p.y + padding);
+      }
     }
   }
 
@@ -165,18 +188,14 @@ export function getEditLayerBoundingBox(
   return { minX, maxX, minY, maxY, widthPx, heightPx };
 }
 
-/**
- * Rasterizes a manual CustomLayer into an independent ExportLayer with a transparent background.
- */
-export async function rasterizeManualCustomLayerToExportLayer(
-  customLayer: ManualCustomLayer,
-  targetResolution?: number,
-): Promise<Omit<PreparedExportLayer, 'z_index' | 'visible'> | null> {
-  if (!customLayer.visible || customLayer.editObjects.length === 0) {
-    return null;
-  }
+/** A manual layer drawn to a PNG: the picture and where its lower-left corner lies in the world. */
+type RasterizedPicture = { dataUrl: string; originX: number; originY: number };
 
-  const resolution = targetResolution || 0.05;
+/**
+ * Draws the objects of a manual layer onto a transparent canvas. The picture depends only on the
+ * objects and the resolution (not on the layer's name or blend mode).
+ */
+function renderManualLayerPicture(customLayer: ManualCustomLayer, resolution: number): RasterizedPicture | null {
   const bbox = getEditLayerBoundingBox(customLayer, resolution);
 
   const canvas = document.createElement('canvas');
@@ -200,16 +219,56 @@ export async function rasterizeManualCustomLayerToExportLayer(
     drawEditObjectToCanvas(ctx, obj, info);
   }
 
-  const dataUrl = canvas.toDataURL('image/png');
+  return { dataUrl: canvas.toDataURL('image/png'), originX: bbox.minX, originY: bbox.minY };
+}
+
+/**
+ * Remembers the last picture drawn for each manual layer, so drawing the layers again for a preview
+ * skips the ones that did not change. Costs memory (one PNG per layer), so callers opt in by creating one.
+ * It is a plain object the caller owns, not module state: whoever creates it decides how long it lives.
+ */
+export type RasterCache = Map<string, { editObjects: EditObject[]; resolution: number; picture: RasterizedPicture }>;
+
+export function createRasterCache(): RasterCache {
+  return new Map();
+}
+
+/**
+ * Rasterizes a manual CustomLayer into an independent ExportLayer with a transparent background.
+ * With a `cache`, the picture is reused while the layer's objects (compared by identity: the store
+ * replaces the array on every edit) and the resolution stay the same.
+ */
+export async function rasterizeManualCustomLayerToExportLayer(
+  customLayer: ManualCustomLayer,
+  targetResolution?: number,
+  cache?: RasterCache,
+): Promise<Omit<PreparedExportLayer, 'z_index' | 'visible'> | null> {
+  // Whether the layer is drawn is the caller's decision (an export may show a layer hidden on screen).
+  if (customLayer.editObjects.length === 0) {
+    return null;
+  }
+
+  const resolution = targetResolution || 0.05;
+  const cached = cache?.get(customLayer.id);
+  let picture: RasterizedPicture | null;
+  if (cached && cached.editObjects === customLayer.editObjects && cached.resolution === resolution) {
+    picture = cached.picture;
+  } else {
+    picture = renderManualLayerPicture(customLayer, resolution);
+    if (picture && cache) {
+      cache.set(customLayer.id, { editObjects: customLayer.editObjects, resolution, picture });
+    }
+  }
+  if (!picture) return null;
 
   return {
     id: customLayer.id,
     name: customLayer.name,
-    image_base64: dataUrl,
+    image_base64: picture.dataUrl,
     info: {
       image: `${customLayer.name.replace(/\s+/g, '_').toLowerCase()}.png`,
       resolution,
-      origin: [bbox.minX, bbox.minY, 0],
+      origin: [picture.originX, picture.originY, 0],
       negate: 0,
       occupied_thresh: 0.65,
       free_thresh: 0.196,
@@ -351,15 +410,25 @@ export type PreparedExportLayer = {
  * export or preview. `z_index` follows the stack order, bottom first, so blending honours the order
  * the user arranged across map and custom layers alike.
  *
- * With `includeHidden`, hidden layers are prepared as well, for callers that decide per export which
- * layers to draw (see `layerVisibility` of an export region). Reference layers are never included.
+ * A layer counts as visible when it and every group above it are visible. With `includeHidden`, hidden
+ * layers are prepared as well, for callers that decide per export which layers to draw (see
+ * `layerVisibility` of an export region). Reference layers are never included.
  */
 export async function prepareLayersForExport(
   stack: LayerStack,
-  options: { includeHidden?: boolean } = {},
+  options: { includeHidden?: boolean; rasterCache?: RasterCache } = {},
 ): Promise<PreparedExportLayer[]> {
-  const { customLayers, layerOrder } = stack;
   const includeHidden = options.includeHidden === true;
+  const layerOrder = layerOrderOf(stack);
+  const customLayers = stackEntries(stack).flatMap((e) => (e.kind === 'custom' ? [e.layer] : []));
+  const { rasterCache } = options;
+  if (rasterCache) {
+    // Let go of the pictures of layers that no longer exist.
+    const present = new Set(customLayers.map((l) => l.id));
+    for (const id of rasterCache.keys()) {
+      if (!present.has(id)) rasterCache.delete(id);
+    }
+  }
   const zIndexes = stackZIndexes(layerOrder);
   const zOf = (id: string) => zIndexes.get(id) ?? 0;
 
@@ -386,7 +455,7 @@ export async function prepareLayersForExport(
         const zIndex = zOf(cl.id);
 
         if (cl.type === 'manual') {
-          const exportLayer = await rasterizeManualCustomLayerToExportLayer(cl, baseResolution);
+          const exportLayer = await rasterizeManualCustomLayerToExportLayer(cl, baseResolution, rasterCache);
           if (!exportLayer) return null;
           return {
             ...exportLayer,

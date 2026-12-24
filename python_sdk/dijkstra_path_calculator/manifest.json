@@ -1,5 +1,6 @@
 {
   "name": "Dijkstra Obstacle Avoidance",
+  "default_enabled": false,
   "category": "path_calculator",
   "version": "1.0.0",
   "description": "Calculates obstacle-avoiding path between waypoints using Dijkstra / A* grid search.",

@@ -1,4 +1,5 @@
 import type { AnnotationToolType, ElementCopyField, ElementCopyCoordSystem } from './ui';
+import type { MapEditSubTool } from './layer';
 
 export type AppModeState =
   | { mode: 'select' }
@@ -20,15 +21,16 @@ export type AppModeState =
     }
   | {
       mode: 'custom_layer_edit';
-      subTool: 'rect' | 'circle' | 'freehand' | 'line';
+      subTool: MapEditSubTool;
       targetLayerId: string;
       fillValue: number;
       brushSize: number;
     }
   | { mode: 'export_region_edit' }
   | {
-      mode: 'plugin_interaction';
-      pluginId: string;
+      /** Editing the coordinate inputs of a generator on the canvas; `inputKey` is the one a press on empty space places. */
+      mode: 'generator_input_edit';
+      nodeId: string;
       inputKey: string;
     }
   | {
@@ -63,14 +65,15 @@ export type AppModeTransition =
   | {
       mode: 'custom_layer_edit';
       targetLayerId: string;
-      subTool?: 'rect' | 'circle' | 'freehand' | 'line';
+      subTool?: MapEditSubTool;
       fillValue?: number;
       brushSize?: number;
     }
   | { mode: 'export_region_edit' }
   | {
-      mode: 'plugin_interaction';
-      pluginId: string;
+      /** Editing the coordinate inputs of a generator on the canvas; `inputKey` is the one a press on empty space places. */
+      mode: 'generator_input_edit';
+      nodeId: string;
       inputKey: string;
     }
   | {

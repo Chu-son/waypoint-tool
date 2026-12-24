@@ -59,7 +59,7 @@ npm run lint           # ESLint（層ルール・循環参照・Hooks 規約）
 npm run format         # Prettier で整形
 npm run check          # typecheck + lint + format:check + test:coverage（CI と同じ内容）
 ```
-- CI（`.github/workflows/ci.yml`）で PR ごとに上記と Rust の `cargo fmt --check` / `cargo clippy -D warnings` / `cargo test` を実行します。リリースビルドは `.github/workflows/release.yml`（タグ push）が担当します（[バージョン管理とリリース](#バージョン管理とリリース) 参照）。
+- CI（`.github/workflows/ci.yml`）で PR ごとに上記と Rust の `cargo fmt --check` / `cargo clippy -D warnings` / `cargo test`（Ubuntu と Windows の両方）、Python SDK の `unittest`（NumPy / SciPy 入り）を実行します。Node のバージョンは `.nvmrc` で管理します。リリースビルドは `.github/workflows/release.yml`（タグ push）が担当します（[バージョン管理とリリース](#バージョン管理とリリース) 参照）。
 - 一括整形コミットは `.git-blame-ignore-revs` に登録済みです（`git config blame.ignoreRevsFile .git-blame-ignore-revs`）。
 
 ### バックエンド (Rust)
@@ -70,12 +70,33 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 - 各モジュールの末尾にある `#[cfg(test)]` ブロックに記述。
+- 外部プログラム（Python・wasmtime 等）は `std::process::Command::new` ではなく `crate::process::command` で起動する。Windows のリリースビルドは GUI アプリとして動くため、そのまま起動すると子プロセスごとに黒いコンソール画面が開く。`src-tauri/clippy.toml` で `Command::new` を禁止しているので、直接使うと clippy が失敗する。
 
 ### Python SDK
 ```bash
 cd python_sdk
 python3 -m unittest discover tests
 ```
+
+### 利用マニュアル (docs/manual)
+利用者向けのマニュアルは [docs/manual/](./manual/README.md) にあります（日本語のみ）。章ごとのディレクトリ `NN-slug/README.md` に本文を、`NN-slug/images/` にその章の画像を置きます。画面・操作・文言を変えたら、該当する章とその撮影シナリオも同じ PR で直してください（[RULES.md](./RULES.md#9-利用マニュアルの更新)）。
+
+#### マニュアルの画面を撮り直す
+画像はすべて自動で撮ります。手で撮った画像は置きません。
+```bash
+npx playwright install chromium     # 初回のみ
+npm run docs:shots                   # すべて撮り直す
+npm run docs:shots -- --only 05-     # id に「05-」を含むものだけ
+npm run docs:shots -- --check        # 保存せず、変わる画像を一覧（変わるものがあれば終了コード 1）
+```
+- 撮影は Vite を `--mode docs`（撮影モード）で起動し、Playwright の Chromium（1440×900、日本語、Carbon、Dark、UI 100%）で開いて行います。撮影モードでは Tauri の代わりに `src/api/docs/` のバックエンドが動き、ファイルは `scripts/docs/fixtures/`（プロジェクト）と `docs/sample/`（地図など）から読み、ファイルダイアログは撮影シナリオが決めたパスを返します。毎回同じ画像になるよう、時刻は 2026-04-01 10:00（JST）に固定し、新しく作る ID（`crypto.randomUUID`）と `Math.random` も決まった並びにします。
+- 同梱の Python プラグインは実際に動かします（`python3` が必要）。撮影用の Vite サーバーが `/__docs/run-plugin` で `python_sdk/` のプラグインを起動します。
+- 撮影シナリオは `scripts/docs/scenarios/NN-slug.mjs` に章ごとに書き、`scenarios/index.mjs` に登録します。1 つのショットは `{ id: 'NN-slug/name', steps: async (app) => …, clip? }` で、`id` がそのまま `docs/manual/NN-slug/images/name.png` になります。操作は `scripts/docs/lib/app.mjs` の手順（`openProject`、`openSettings`、`enablePlugins` など）を組み合わせます。撮影用のプロジェクトは `scripts/docs/fixtures/projects.mjs` に書きます。
+- 要素はロール・ラベル・表示文字（日本語）で探します。CSS のクラスや DOM の構造に頼らないでください。
+- CI の `docs` ジョブは `--check` を実行し、変わる画像があれば警告を出します（失敗にはしません）。描画の細かな差で変わることもあるので、警告が出たら手元で撮り直して見比べてください。
+
+#### 生成する部分
+18 章のショートカットの表は `src/components/ui/modals/shortcutList.ts`（アプリのショートカット一覧と共通）から作ります。一覧を変えたら `npm run docs:gen` で書き直してください。`src/docsManual.test.ts` が、表が最新か、メニューなどの名前がマニュアルに出てくるか、全モードの節が 19 章にあるか、リンク・見出しへのリンク・画像が切れていないかを確かめます。
 
 ## 5. コントリビュートの流れ
 1. Issue を確認、または作成する。
@@ -117,10 +138,22 @@ npm run version:check v0.1.0    # タグ名との一致も検証
 
 1. `develop` で `npm run version:bump -- X.Y.Z` を実行し、PR で `main` へマージ。
 2. `main` で `git tag vX.Y.Z && git push origin vX.Y.Z`。
-3. `.github/workflows/release.yml` が起動し、タグと各ファイルのバージョン一致を検証したうえで Windows（`.msi` / NSIS `.exe`）と Ubuntu（`.deb` / `.AppImage` / `.rpm`）をビルドし、**ドラフト** Release に添付する。
+3. `.github/workflows/release.yml` が起動し、タグと各ファイルのバージョン一致の検証と CI（`ci.yml` と同じ内容）を通したうえで、下表のインストーラをビルドし、**ドラフト** Release に添付する。
 4. GitHub の Releases でドラフトの内容を確認して Publish する。ハイフン付きタグは prerelease として作成される。
 
-Actions タブから `workflow_dispatch` で手動実行することもできる（ファイル間の一致のみ検証し、ドラフト Release `vX.Y.Z` を作成）。コード署名は行っていないため、Windows では SmartScreen の警告が表示される。
+| 対象 | ビルド環境 | 成果物 |
+|---|---|---|
+| Linux x86_64 | `ubuntu-22.04` | `.deb` / `.AppImage` / `.rpm`（`amd64` / `x86_64`） |
+| Linux ARM64 | `ubuntu-22.04-arm` | `.deb` / `.AppImage` / `.rpm`（`arm64` / `aarch64`） |
+| Windows x64 | `windows-2022` | `.msi` / NSIS `.exe`（`x64`） |
+| Windows ARM64 | `windows-2022` からクロスビルド | NSIS `.exe`（`arm64`） |
+
+- Intel と AMD はどちらも x86_64 なので、同じインストーラで動く。
+- Windows ARM64 は WiX が対応していないため MSI を作らない。また MSI はバージョンに英字のプレリリース（`0.2.0-rc.1` 等）を受け付けないため、プレリリースでは Windows x64 も NSIS のみになる。
+- Linux は古い glibc でビルドして新しいディストリビューションでも動くよう、`ubuntu-22.04` に固定している。
+- Release はビルド前に 1 つだけ作り、各ビルドにその ID を渡す（並列ビルドでドラフトが重複しないように）。同じタグのドラフトがあれば再利用し、公開済みならエラーにする。
+
+Actions タブから `workflow_dispatch` で手動実行することもできる（ファイル間の一致のみ検証）。入力 `release` を有効にするとドラフト Release `vX.Y.Z` に添付し、無効にすると Release を作らずに Actions の成果物（Artifacts）として保存するだけになる（ビルドの確認用）。コード署名は行っていないため、Windows では SmartScreen の警告が表示される。
 
 ## 6. キャンバスイベントの取り扱い (PixiJS & React)
 

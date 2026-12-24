@@ -1,7 +1,13 @@
-import { describe, it, expect } from 'vitest';
-import { prepareLayersForExport, getEditLayerBoundingBox } from './mapRasterize';
-import { layerStackState, makeManualCustomLayer, makeMap } from '../test/fixtures';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  prepareLayersForExport,
+  prepareCustomLayerPayload,
+  getEditLayerBoundingBox,
+  createRasterCache,
+} from './mapRasterize';
+import { layerStackState, makeLayerGroup, makeManualCustomLayer, makeMap } from '../test/fixtures';
 import type { PluginCustomLayer } from '../types/store';
+import type { PolylineEditObject } from '../types/layer';
 
 const pluginLayer = (id: string, overrides: Partial<PluginCustomLayer> = {}): PluginCustomLayer => ({
   id,
@@ -34,7 +40,7 @@ describe('prepareLayersForExport', () => {
     const stack = layerStackState(makeMap('map-1'), makeMap('map-2'));
     expect(await bottomToTop(stack)).toEqual(['map-2', 'map-1']);
 
-    const reordered = { ...stack, layerOrder: ['map-2', 'map-1'] };
+    const reordered = { ...stack, rootLayerIds: ['map-2', 'map-1'] };
     expect(await bottomToTop(reordered)).toEqual(['map-1', 'map-2']);
   });
 
@@ -113,5 +119,174 @@ describe('getEditLayerBoundingBox', () => {
     expect(bbox.maxX).toBeGreaterThanOrEqual(8.0);
     expect(bbox.minY).toBeLessThanOrEqual(3.0);
     expect(bbox.maxY).toBeGreaterThanOrEqual(7.0);
+  });
+});
+
+describe('a polyline on a hand-drawn layer', () => {
+  const polyline: PolylineEditObject = {
+    id: 'pl',
+    type: 'polyline',
+    fillValue: 0,
+    lineWidth: 0.3,
+    points: [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 4, y: 3 },
+    ],
+  };
+
+  it('fits in the bounding box with half its width around every vertex', () => {
+    const bbox = getEditLayerBoundingBox(makeManualCustomLayer('m', { editObjects: [polyline] }));
+
+    expect(bbox.minX).toBeLessThanOrEqual(-0.15);
+    expect(bbox.maxX).toBeGreaterThanOrEqual(4.15);
+    expect(bbox.minY).toBeLessThanOrEqual(-0.15);
+    expect(bbox.maxY).toBeGreaterThanOrEqual(3.15);
+  });
+
+  it('is painted as one stroke through every vertex, as wide as its width on the map', async () => {
+    const calls: string[] = [];
+    let lineWidthPx = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      new Proxy(
+        {},
+        {
+          get: (_, key) => () => calls.push(String(key)),
+          set: (_, key, value) => {
+            if (key === 'lineWidth') lineWidthPx = value;
+            return true;
+          },
+        },
+      ) as never,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,x');
+
+    await prepareCustomLayerPayload(makeManualCustomLayer('m', { editObjects: [polyline] }), 0.05);
+
+    expect(calls.filter((c) => c === 'moveTo')).toHaveLength(1);
+    expect(calls.filter((c) => c === 'lineTo')).toHaveLength(2);
+    expect(calls).toContain('stroke');
+    expect(lineWidthPx).toBeCloseTo(6);
+  });
+});
+
+describe('prepareLayersForExport with a raster cache', () => {
+  const rect = (id: string, cx: number) =>
+    ({ id, type: 'rect', cx, cy: 0, width: 1, height: 1, angle: 0, fillValue: 0 }) as const;
+
+  /** jsdom has no canvas: stand in for the drawing surface and give every picture a number of its own. */
+  let pictures = 0;
+  beforeEach(() => {
+    pictures = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      new Proxy({}, { get: () => () => {}, set: () => true }) as never,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(
+      () => `data:image/png;base64,picture-${++pictures}`,
+    );
+  });
+
+  const stackOf = (...layers: ReturnType<typeof makeManualCustomLayer>[]) => layerStackState(makeMap('map'), ...layers);
+  const pictureOf = async (
+    stack: ReturnType<typeof layerStackState>,
+    id: string,
+    options?: Parameters<typeof prepareLayersForExport>[1],
+  ) => (await prepareLayersForExport(stack, options)).find((l) => l.id === id)?.image_base64;
+
+  it('leaves out layers inside a hidden group, and prepares them when hidden layers are asked for', async () => {
+    const stack = layerStackState(
+      makeMap('shown'),
+      makeLayerGroup('off', [makeMap('in-group'), makeManualCustomLayer('drawing', { editObjects: [rect('r', 0)] })], {
+        visible: false,
+      }),
+    );
+
+    expect(await bottomToTop(stack)).toEqual(['shown']);
+    const all = await prepareLayersForExport(stack, { includeHidden: true });
+    expect(all.map((l) => l.id).sort()).toEqual(['drawing', 'in-group', 'shown']);
+  });
+
+  it('prepares a hidden hand-drawn layer when hidden layers are asked for (an export set may show it)', async () => {
+    const stack = stackOf(makeManualCustomLayer('drawing', { visible: false, editObjects: [rect('r', 0)] }));
+
+    expect(await pictureOf(stack, 'drawing')).toBeUndefined();
+    expect(await pictureOf(stack, 'drawing', { includeHidden: true })).toMatch(/^data:image\/png/);
+  });
+
+  it('draws a custom layer every time without a cache', async () => {
+    const stack = stackOf(makeManualCustomLayer('drawing', { editObjects: [rect('r', 0)] }));
+
+    const first = await pictureOf(stack, 'drawing');
+    const second = await pictureOf(stack, 'drawing');
+
+    expect(second).not.toBe(first);
+  });
+
+  it('reuses the picture of a layer that did not change', async () => {
+    const cache = createRasterCache();
+    const stack = stackOf(makeManualCustomLayer('drawing', { editObjects: [rect('r', 0)] }));
+
+    const first = await pictureOf(stack, 'drawing', { rasterCache: cache });
+    const second = await pictureOf(stack, 'drawing', { rasterCache: cache });
+
+    expect(second).toBe(first);
+  });
+
+  it('draws a layer again once its objects change, and only that layer', async () => {
+    const cache = createRasterCache();
+    const untouched = makeManualCustomLayer('untouched', { editObjects: [rect('a', 0)] });
+    const edited = makeManualCustomLayer('edited', { editObjects: [rect('b', 0)] });
+    const before = stackOf(untouched, edited);
+    const untouchedBefore = await pictureOf(before, 'untouched', { rasterCache: cache });
+    const editedBefore = await pictureOf(before, 'edited', { rasterCache: cache });
+
+    // The store replaces the objects array on every edit.
+    const after = stackOf(untouched, { ...edited, editObjects: [rect('b', 3)] });
+
+    expect(await pictureOf(after, 'untouched', { rasterCache: cache })).toBe(untouchedBefore);
+    expect(await pictureOf(after, 'edited', { rasterCache: cache })).not.toBe(editedBefore);
+  });
+
+  it('keeps the new name and blend mode of a layer whose picture is reused', async () => {
+    const cache = createRasterCache();
+    const objects = [rect('r', 0)];
+    const stack = stackOf(makeManualCustomLayer('drawing', { name: 'Old', editObjects: objects }));
+    await prepareLayersForExport(stack, { rasterCache: cache });
+
+    const renamed = stackOf(
+      makeManualCustomLayer('drawing', { name: 'New name', blend_mode: 'merge_obstacles', editObjects: objects }),
+    );
+    const layer = (await prepareLayersForExport(renamed, { rasterCache: cache })).find((l) => l.id === 'drawing');
+
+    expect(layer?.name).toBe('New name');
+    expect(layer?.blend_mode).toBe('merge_obstacles');
+    expect(layer?.info.image).toBe('new_name.png');
+    expect(pictures).toBe(1);
+  });
+
+  it('draws a layer again when the resolution of the base map changes', async () => {
+    const cache = createRasterCache();
+    const objects = [rect('r', 0)];
+    const layer = makeManualCustomLayer('drawing', { editObjects: objects });
+    const coarse = layerStackState(makeMap('map', { info: { resolution: 0.1 } }), layer);
+    const fine = layerStackState(makeMap('map', { info: { resolution: 0.05 } }), layer);
+
+    const first = await pictureOf(coarse, 'drawing', { rasterCache: cache });
+    const second = await pictureOf(fine, 'drawing', { rasterCache: cache });
+
+    expect(second).not.toBe(first);
+  });
+
+  it('forgets the pictures of layers that were removed', async () => {
+    const cache = createRasterCache();
+    const objects = [rect('r', 0)];
+    const withLayer = stackOf(makeManualCustomLayer('drawing', { editObjects: objects }));
+    const first = await pictureOf(withLayer, 'drawing', { rasterCache: cache });
+
+    await prepareLayersForExport(stackOf(), { rasterCache: cache });
+    // The same layer comes back (an undo): the cache must not hand out the picture it had before.
+    const second = await pictureOf(withLayer, 'drawing', { rasterCache: cache });
+
+    expect(second).not.toBe(first);
   });
 });

@@ -8,10 +8,7 @@ export interface FieldLabelProps extends React.LabelHTMLAttributes<HTMLLabelElem
 
 export function FieldLabel({ children, className, ...props }: FieldLabelProps) {
   return (
-    <label
-      className={cn('block text-[10px] font-bold text-text-muted uppercase tracking-wider select-none', className)}
-      {...props}
-    >
+    <label className={cn('block text-caption font-semibold text-text-muted select-none', className)} {...props}>
       {children}
     </label>
   );

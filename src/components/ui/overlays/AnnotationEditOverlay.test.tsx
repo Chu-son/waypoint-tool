@@ -11,6 +11,7 @@ describe('AnnotationEditOverlay', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAppStore.setState({
+      language: 'en',
       isAnnotationEditMode: false,
       isCustomUiMode: false,
       activeAnnotationSubTool: 'point',
@@ -32,14 +33,14 @@ describe('AnnotationEditOverlay', () => {
   it('renders overlay banner when in annotation edit mode', () => {
     useAppStore.setState({ isAnnotationEditMode: true });
     render(<AnnotationEditOverlay />);
-    expect(screen.getByText('アノテーション配置・編集モード')).toBeInTheDocument();
-    expect(screen.getByText('丸 (Point)')).toBeInTheDocument();
-    expect(screen.getByText('三角 (Oriented)')).toBeInTheDocument();
-    expect(screen.getByText('線分 (Line)')).toBeInTheDocument();
-    expect(screen.getByText('矩形 (Rect)')).toBeInTheDocument();
-    expect(screen.getByText('円形 (Circle)')).toBeInTheDocument();
+    expect(screen.getByText('Annotation Placement & Editing')).toBeInTheDocument();
+    expect(screen.getByText('Point')).toBeInTheDocument();
+    expect(screen.getByText('Oriented')).toBeInTheDocument();
+    expect(screen.getByText('Line')).toBeInTheDocument();
+    expect(screen.getByText('Rectangle')).toBeInTheDocument();
+    expect(screen.getByText('Circle')).toBeInTheDocument();
 
-    const doneButton = screen.getByTitle('配置モードを終了');
+    const doneButton = screen.getByTitle('Exit placement mode');
     fireEvent.click(doneButton);
     expect(mockSetAnnotationEditMode).toHaveBeenCalledWith(false);
   });
@@ -51,12 +52,12 @@ describe('AnnotationEditOverlay', () => {
       allowedAnnotationSubTools: ['point', 'rect'],
     });
     render(<AnnotationEditOverlay />);
-    expect(screen.getByText('丸 (Point)')).toBeInTheDocument();
-    expect(screen.getByText('矩形 (Rect)')).toBeInTheDocument();
-    expect(screen.getByText('選択')).toBeInTheDocument();
-    expect(screen.queryByText('三角 (Oriented)')).not.toBeInTheDocument();
-    expect(screen.queryByText('線分 (Line)')).not.toBeInTheDocument();
-    expect(screen.queryByText('円形 (Circle)')).not.toBeInTheDocument();
+    expect(screen.getByText('Point')).toBeInTheDocument();
+    expect(screen.getByText('Rectangle')).toBeInTheDocument();
+    expect(screen.getByText('Select')).toBeInTheDocument();
+    expect(screen.queryByText('Oriented')).not.toBeInTheDocument();
+    expect(screen.queryByText('Line')).not.toBeInTheDocument();
+    expect(screen.queryByText('Circle')).not.toBeInTheDocument();
   });
 
   it('shows all tools in standard UI when allowedAnnotationSubTools remains set', () => {
@@ -66,12 +67,18 @@ describe('AnnotationEditOverlay', () => {
       allowedAnnotationSubTools: ['point'],
     });
     render(<AnnotationEditOverlay />);
-    expect(screen.getByText('丸 (Point)')).toBeInTheDocument();
-    expect(screen.getByText('三角 (Oriented)')).toBeInTheDocument();
-    expect(screen.getByText('線分 (Line)')).toBeInTheDocument();
-    expect(screen.getByText('矩形 (Rect)')).toBeInTheDocument();
-    expect(screen.getByText('円形 (Circle)')).toBeInTheDocument();
-    expect(screen.getByText('選択')).toBeInTheDocument();
+    expect(screen.getByText('Point')).toBeInTheDocument();
+    expect(screen.getByText('Oriented')).toBeInTheDocument();
+    expect(screen.getByText('Line')).toBeInTheDocument();
+    expect(screen.getByText('Rectangle')).toBeInTheDocument();
+    expect(screen.getByText('Circle')).toBeInTheDocument();
+    expect(screen.getByText('Select')).toBeInTheDocument();
+  });
+
+  it('shows Japanese text when the language is Japanese', () => {
+    useAppStore.setState({ isAnnotationEditMode: true, language: 'ja' });
+    render(<AnnotationEditOverlay />);
+    expect(screen.getByText('アノテーション配置・編集モード')).toBeInTheDocument();
   });
 
   it('automatically exits annotation edit mode when activeTool is switched to non-select tool', () => {

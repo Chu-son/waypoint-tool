@@ -422,6 +422,21 @@ describe('NodeSlice - groupNodes and ungroupNode', () => {
     expect(useAppStore.getState().nodes['wp-1'].name).toBe('New Name');
   });
 
+  it('removes the name when renamed to an empty or blank name, and records nothing when the name is unchanged', () => {
+    useAppStore.setState({
+      nodes: { 'wp-1': { id: 'wp-1', type: 'manual', name: 'Dock' } },
+      rootNodeIds: ['wp-1'],
+      historyPast: [],
+    });
+
+    useAppStore.getState().renameNode('wp-1', ' Dock ');
+    expect(useAppStore.getState().historyPast).toHaveLength(0);
+
+    useAppStore.getState().renameNode('wp-1', '   ');
+    expect(useAppStore.getState().nodes['wp-1'].name).toBeUndefined();
+    expect(useAppStore.getState().historyPast).toHaveLength(1);
+  });
+
   it('removes group and all its descendants recursively', () => {
     const wp1: WaypointNode = { id: 'wp-1', type: 'manual' };
     const wp2: WaypointNode = { id: 'wp-2', type: 'manual' };
@@ -826,5 +841,232 @@ describe('NodeSlice - insertionTarget & group selection', () => {
 
     // Should automatically escape outside generator (after gen-1 at Root index 1)
     expect(useAppStore.getState().insertionTarget).toEqual({ parentId: null, index: 1 });
+  });
+});
+
+describe('NodeSlice - restoreGeneratorSource', () => {
+  const t = (x: number) => ({ x, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1 });
+  // The generator replaced: a, a group holding g1 and a nested generator (with its parameters), and b.
+  const snapshot = {
+    topLevelIds: ['a', 'grp', 'b'],
+    nodes: {
+      a: { id: 'a', type: 'manual', name: 'A', transform: t(0), options: { stop: true } },
+      grp: { id: 'grp', type: 'group', name: 'Group', children_ids: ['g1', 'inner'] },
+      g1: { id: 'g1', type: 'manual', name: 'G1', transform: t(1) },
+      inner: {
+        id: 'inner',
+        type: 'generator',
+        name: 'Inner',
+        plugin_id: 'sweep',
+        generator_params: { properties: { pitch: 2 } },
+        children_ids: ['i1'],
+      },
+      i1: { id: 'i1', type: 'manual', transform: t(2) },
+      b: { id: 'b', type: 'manual', name: 'B', transform: t(3) },
+    },
+  } as const;
+  const generator = (id = 'gen'): WaypointNode => ({
+    id,
+    type: 'generator',
+    children_ids: [`${id}-c0`, `${id}-c1`],
+    source_snapshot: JSON.parse(JSON.stringify(snapshot)),
+  });
+  const withGenerator = (parentId?: string) => {
+    const nodes: Record<string, WaypointNode> = {
+      before: { id: 'before', type: 'manual', transform: t(-1) },
+      gen: generator(),
+      'gen-c0': { id: 'gen-c0', type: 'manual', transform: t(0) },
+      'gen-c1': { id: 'gen-c1', type: 'manual', transform: t(3) },
+      after: { id: 'after', type: 'manual', transform: t(9) },
+    };
+    if (parentId) {
+      nodes[parentId] = { id: parentId, type: 'group', children_ids: ['before', 'gen', 'after'] };
+      useAppStore.setState({ nodes, rootNodeIds: [parentId] });
+    } else {
+      useAppStore.setState({ nodes, rootNodeIds: ['before', 'gen', 'after'] });
+    }
+  };
+  const state = () => useAppStore.getState();
+  const named = (ids: string[]) => ids.map((id) => state().nodes[id].name);
+
+  it('puts the original hierarchy back where the generator was, groups and nested generators included', () => {
+    withGenerator();
+
+    const restored = state().restoreGeneratorSource('gen');
+
+    expect(state().rootNodeIds).toEqual(['before', ...restored, 'after']);
+    expect(named(restored)).toEqual(['A', 'Group', 'B']);
+    const group = state().nodes[restored[1]];
+    expect(named(group.children_ids!)).toEqual(['G1', 'Inner']);
+    const inner = state().nodes[group.children_ids![1]];
+    expect(inner.generator_params).toEqual({ properties: { pitch: 2 } });
+    expect(inner.children_ids).toHaveLength(1);
+    expect(state().nodes[restored[0]].options).toEqual({ stop: true });
+  });
+
+  it('keeps the restored nodes out of the route when the generator was suppressed', () => {
+    withGenerator();
+    state().setNodesSuppressed(['gen'], true);
+
+    const restored = state().restoreGeneratorSource('gen');
+
+    expect(restored.map((id) => state().nodes[id].suppressed)).toEqual([true, true, true]);
+  });
+
+  it('removes the generator and its children', () => {
+    withGenerator();
+
+    state().restoreGeneratorSource('gen');
+
+    expect(state().nodes['gen']).toBeUndefined();
+    expect(state().nodes['gen-c0']).toBeUndefined();
+    expect(state().nodes['gen-c1']).toBeUndefined();
+  });
+
+  it('restores inside the parent group when the generator sat in one', () => {
+    withGenerator('outer');
+
+    const restored = state().restoreGeneratorSource('gen');
+
+    expect(state().rootNodeIds).toEqual(['outer']);
+    expect(state().nodes['outer'].children_ids).toEqual(['before', ...restored, 'after']);
+  });
+
+  it('gives the restored nodes new ids, so restoring two copies of a generator does not collide', () => {
+    withGenerator();
+
+    const first = state().restoreGeneratorSource('gen');
+    useAppStore.setState((s) => ({
+      nodes: { ...s.nodes, gen2: generator('gen2') },
+      rootNodeIds: [...s.rootNodeIds, 'gen2'],
+    }));
+    const second = state().restoreGeneratorSource('gen2');
+
+    expect(first.some((id) => second.includes(id))).toBe(false);
+    expect(first).not.toContain('a');
+  });
+
+  it('selects the restored nodes', () => {
+    withGenerator();
+
+    const restored = state().restoreGeneratorSource('gen');
+
+    expect(state().selectedNodeIds).toEqual(expect.arrayContaining(restored));
+  });
+
+  it('is undone in one step', () => {
+    withGenerator();
+
+    state().restoreGeneratorSource('gen');
+    state().undo();
+
+    expect(state().rootNodeIds).toEqual(['before', 'gen', 'after']);
+    expect(state().nodes['gen'].children_ids).toEqual(['gen-c0', 'gen-c1']);
+  });
+
+  it('does nothing for a generator without a snapshot', () => {
+    useAppStore.setState({
+      nodes: { gen: { id: 'gen', type: 'generator', children_ids: [] } },
+      rootNodeIds: ['gen'],
+    });
+
+    expect(state().restoreGeneratorSource('gen')).toEqual([]);
+    expect(state().rootNodeIds).toEqual(['gen']);
+  });
+});
+
+describe('NodeSlice - suppress and hide', () => {
+  const state = () => useAppStore.getState();
+  beforeEach(() => {
+    useAppStore.setState({
+      nodes: {
+        a: { id: 'a', type: 'manual' },
+        b: { id: 'b', type: 'manual', suppressed: true },
+        g: { id: 'g', type: 'group', children_ids: ['c'] },
+        c: { id: 'c', type: 'manual' },
+      },
+      rootNodeIds: ['a', 'b', 'g'],
+      historyPast: [],
+      historyFuture: [],
+    });
+  });
+
+  it('suppresses several nodes in one undo step and stores only true', () => {
+    state().setNodesSuppressed(['a', 'g'], true);
+    expect(state().nodes.a.suppressed).toBe(true);
+    expect(state().nodes.g.suppressed).toBe(true);
+
+    state().setNodesSuppressed(['b'], false);
+    expect('suppressed' in state().nodes.b).toBe(false);
+
+    state().undo();
+    expect(state().nodes.b.suppressed).toBe(true);
+    state().undo();
+    expect(state().nodes.a.suppressed).toBeUndefined();
+    expect(state().nodes.g.suppressed).toBeUndefined();
+  });
+
+  it('records nothing when no node changes', () => {
+    state().setNodesSuppressed(['b', 'missing'], true);
+    state().setNodesHidden(['a'], false);
+    expect(state().historyPast).toHaveLength(0);
+  });
+
+  it('hides and shows nodes without touching their suppression', () => {
+    state().setNodesHidden(['b', 'c'], true);
+    expect(state().nodes.b).toMatchObject({ hidden: true, suppressed: true });
+    expect(state().nodes.c.hidden).toBe(true);
+
+    state().setNodesHidden(['c'], false);
+    expect(state().nodes.c.hidden).toBeUndefined();
+  });
+
+  it('keeps the selection when the selected nodes are suppressed', () => {
+    state().selectNodes(['a']);
+    state().setNodesSuppressed(['a'], true);
+    expect(state().selectedNodeIds).toEqual(['a']);
+  });
+
+  it('keeps what was inside a suppressed or hidden group out of the route and off the canvas after ungrouping', () => {
+    useAppStore.setState({
+      nodes: {
+        ...state().nodes,
+        g: { id: 'g', type: 'group', suppressed: true, hidden: true, children_ids: ['c', 'd'] },
+        d: { id: 'd', type: 'manual', hidden: true },
+      },
+      waypointSuppressionSets: [
+        { id: 'short', name: 'Short', suppressed: { a: false, g: true } },
+        { id: 'full', name: 'Full', suppressed: { a: false, g: false } },
+      ],
+    });
+
+    state().ungroupNode('g');
+
+    expect(state().rootNodeIds).toEqual(['a', 'b', 'c', 'd']);
+    expect(state().nodes.c).toMatchObject({ suppressed: true, hidden: true });
+    expect(state().nodes.d).toMatchObject({ suppressed: true, hidden: true });
+    // A set that suppressed the group now suppresses what it held; a set that did not is left alone.
+    expect(state().waypointSuppressionSets[0].suppressed).toMatchObject({ c: true, d: true });
+    expect(state().waypointSuppressionSets[1].suppressed).toEqual({ a: false, g: false });
+
+    state().undo();
+    expect(state().nodes.g.suppressed).toBe(true);
+    expect(state().nodes.c.suppressed).toBeUndefined();
+    expect(state().waypointSuppressionSets[0].suppressed).toEqual({ a: false, g: true });
+  });
+
+  it('keeps the children of a suppressed generator out of the route after exploding it', () => {
+    useAppStore.setState({
+      nodes: {
+        a: { id: 'a', type: 'manual' },
+        gen: { id: 'gen', type: 'generator', suppressed: true, children_ids: ['g1'] },
+        g1: { id: 'g1', type: 'manual' },
+      },
+      rootNodeIds: ['a', 'gen'],
+    });
+
+    state().explodeGenerator('gen');
+
+    expect(state().nodes.g1.suppressed).toBe(true);
   });
 });

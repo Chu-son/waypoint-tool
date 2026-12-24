@@ -8,12 +8,10 @@ describe('storageMigration', () => {
     expect(migrateStorage(undefined, 0)).toEqual(DEFAULT_STORAGE_STATE);
     expect(migrateStorage('corrupt', 0)).toEqual(DEFAULT_STORAGE_STATE);
     expect(migrateStorage(12345, 0)).toEqual(DEFAULT_STORAGE_STATE);
-    expect(STORAGE_VERSION).toBe(3);
+    expect(STORAGE_VERSION).toBe(5);
     expect(DEFAULT_STORAGE_STATE.pluginSettings).toEqual([]);
-    expect(DEFAULT_STORAGE_STATE.panelLayout).toEqual({
-      leftTabs: ['waypoints', 'annotations', 'plugins'],
-      rightTabs: ['layers', 'inspector'],
-    });
+    expect(DEFAULT_STORAGE_STATE.dockLayout!.left.groups[0].tabs).toEqual(['waypoints', 'annotations', 'plugins']);
+    expect(DEFAULT_STORAGE_STATE.dockLayout!.right.groups[0].tabs).toEqual(['layers', 'inspector']);
   });
 
   it('promotes defaultExportFormats string array to object array on v0 migration', () => {
@@ -57,6 +55,58 @@ describe('storageMigration', () => {
     expect(corruptIndex.indexStartIndex).toBe(0);
   });
 
+  it('writes integers as floats unless the stored setting is explicitly off', () => {
+    expect(migrateStorage({}, 0).exportIntegersAsFloat).toBe(true);
+    expect(migrateStorage({}, 3).exportIntegersAsFloat).toBe(true);
+    expect(migrateStorage({ exportIntegersAsFloat: true }, 3).exportIntegersAsFloat).toBe(true);
+    expect(migrateStorage({ exportIntegersAsFloat: false }, 3).exportIntegersAsFloat).toBe(false);
+    expect(migrateStorage({ exportIntegersAsFloat: 'nope' }, 3).exportIntegersAsFloat).toBe(true);
+  });
+
+  it.each([
+    [undefined, 'rect'],
+    ['brush', 'rect'], // the old default, which no tool ever had
+    ['nope', 'rect'],
+    ['select', 'select'],
+    ['freehand', 'freehand'],
+  ])('restores the hand-drawn layer tool %s as %s', (stored, restored) => {
+    expect(migrateStorage({ mapEditSubTool: stored }, 4).mapEditSubTool).toBe(restored);
+  });
+
+  it.each([
+    [undefined, 0.1],
+    [0.25, 0.25],
+    [-1, 0],
+    [99, 10],
+    ['wide', 0.1],
+  ])('restores the width of the next line %s as %s m', (stored, restored) => {
+    expect(migrateStorage({ mapEditLineWidth: stored }, 4).mapEditLineWidth).toBe(restored);
+  });
+
+  it('keeps the blend preview cache on unless the stored setting is explicitly off', () => {
+    expect(migrateStorage({}, 0).enableBlendCache).toBe(true);
+    expect(migrateStorage({}, 3).enableBlendCache).toBe(true);
+    expect(migrateStorage({ enableBlendCache: true }, 3).enableBlendCache).toBe(true);
+    expect(migrateStorage({ enableBlendCache: false }, 3).enableBlendCache).toBe(false);
+    expect(migrateStorage({ enableBlendCache: 'nope' }, 3).enableBlendCache).toBe(true);
+  });
+
+  it('shows the cards of all waypoints, as much as the room allows, unless stored otherwise', () => {
+    expect(migrateStorage({}, 4)).toMatchObject({ attributeCardTarget: 'all', attributeCardDensity: 'auto' });
+    expect(
+      migrateStorage({ attributeCardTarget: 'selected_hover', attributeCardDensity: 'minimized' }, 4),
+    ).toMatchObject({ attributeCardTarget: 'selected_hover', attributeCardDensity: 'minimized' });
+    expect(migrateStorage({ attributeCardTarget: 'nope' }, 4).attributeCardTarget).toBe('all');
+    expect(migrateStorage({ attributeCardDensity: 'nope' }, 4).attributeCardDensity).toBe('auto');
+  });
+
+  it('counts the zoom from 0.05 m/px maps unless another positive resolution is stored', () => {
+    expect(migrateStorage({}, 4).zoomReferenceResolution).toBe(0.05);
+    expect(migrateStorage({ zoomReferenceResolution: 0.1 }, 4).zoomReferenceResolution).toBe(0.1);
+    expect(migrateStorage({ zoomReferenceResolution: 0 }, 4).zoomReferenceResolution).toBe(0.05);
+    expect(migrateStorage({ zoomReferenceResolution: 'x' }, 4).zoomReferenceResolution).toBe(0.05);
+  });
+
   it('normalizes themeMode to dark or light correctly', () => {
     expect(migrateStorage({ themeMode: 'light' }, 2).themeMode).toBe('light');
     expect(migrateStorage({ themeMode: 'dark' }, 2).themeMode).toBe('dark');
@@ -74,6 +124,44 @@ describe('storageMigration', () => {
     expect(migrateStorage({ themePreset: '' }, 2).themePreset).toBe('default');
     expect(migrateStorage({ themePreset: null as any }, 2).themePreset).toBe('default');
     expect(migrateStorage({}, 2).themePreset).toBe('default');
+  });
+
+  it('keeps a known design style and falls back to the default for anything else', () => {
+    expect(migrateStorage({ designStyle: 'fluent' }, 5).designStyle).toBe('fluent');
+    expect(migrateStorage({ designStyle: 'bootstrap' }, 5).designStyle).toBe(DEFAULT_STORAGE_STATE.designStyle);
+    expect(migrateStorage({}, 5).designStyle).toBe(DEFAULT_STORAGE_STATE.designStyle);
+  });
+
+  it('moves settings saved before v5 to Carbon, the new default style, and keeps their accent', () => {
+    const migrated = migrateStorage({ designStyle: 'linear', themePreset: 'ocean', themeMode: 'dark' }, 4);
+    expect(migrated.designStyle).toBe('carbon');
+    expect(migrated.themePreset).toBe('ocean');
+    expect(migrated.themeMode).toBe('dark');
+    // 'default' now means the style's own accent; Indigo stays selectable as 'indigo'.
+    expect(migrateStorage({ themePreset: 'default' }, 4).themePreset).toBe('default');
+    expect(migrateStorage({ themePreset: 'indigo' }, 5).themePreset).toBe('indigo');
+  });
+
+  it('keeps the collapsed Inspector groups, dropping anything that is not a group id', () => {
+    expect(
+      migrateStorage({ collapsedInspectorGroups: ['waypoint.transform', 3, null] }, 5).collapsedInspectorGroups,
+    ).toEqual(['waypoint.transform']);
+    expect(migrateStorage({ collapsedInspectorGroups: 'waypoint.transform' }, 5).collapsedInspectorGroups).toEqual([]);
+    expect(migrateStorage({}, 5).collapsedInspectorGroups).toEqual([]);
+  });
+
+  it('keeps a saved UI size, snapping it to an offered one, and starts at 100% without one', () => {
+    expect(migrateStorage({ uiScale: 1.25 }, 5).uiScale).toBe(1.25);
+    expect(migrateStorage({ uiScale: 1.3 }, 5).uiScale).toBe(1.25);
+    expect(migrateStorage({ uiScale: 'big' }, 5).uiScale).toBe(1);
+    expect(migrateStorage({}, 5).uiScale).toBe(1);
+  });
+
+  it('keeps a chosen language, and follows the system without one or with an unknown one', () => {
+    expect(migrateStorage({ language: 'ja' }, 5).language).toBe('ja');
+    expect(migrateStorage({ language: 'en' }, 5).language).toBe('en');
+    expect(migrateStorage({ language: 'fr' }, 5).language).toBe('system');
+    expect(migrateStorage({}, 4).language).toBe('system');
   });
 
   it('fills missing default properties when partial state is provided', () => {
@@ -117,37 +205,93 @@ describe('storageMigration', () => {
     expect(migrated.pluginSettings).toEqual(validSettings);
   });
 
-  it('migrates v2 state to v3 with panelLayout normalization and project tab expansion', () => {
-    const v2StateWithProject = {
-      panelLayout: {
-        leftTabs: ['project', 'plugins'],
-        rightTabs: ['layers', 'inspector'],
+  it('expands the retired project tab of a v2 layout into waypoints and annotations', () => {
+    const migrated = migrateStorage(
+      {
+        panelLayout: { leftTabs: ['project', 'plugins'], rightTabs: ['layers', 'inspector'] },
+        leftPanelActiveTab: 'project',
+        rightPanelActiveTab: 'inspector',
       },
-      leftPanelActiveTab: 'project',
-      rightPanelActiveTab: 'inspector',
-    };
-    const migrated = migrateStorage(v2StateWithProject, 2);
-    expect(migrated.panelLayout).toEqual({
-      leftTabs: ['waypoints', 'annotations', 'plugins'],
-      rightTabs: ['layers', 'inspector'],
+      2,
+    );
+    expect(migrated.dockLayout!.left.groups[0]).toMatchObject({
+      tabs: ['waypoints', 'annotations', 'plugins'],
+      activeTab: 'waypoints',
     });
-    expect(migrated.leftPanelActiveTab).toBe('waypoints');
-    expect(migrated.rightPanelActiveTab).toBe('inspector');
+    expect(migrated.dockLayout!.right.groups[0]).toMatchObject({
+      tabs: ['layers', 'inspector'],
+      activeTab: 'inspector',
+    });
   });
 
-  it('ensures missing builtin tabs are supplemented in panelLayout', () => {
-    const partialLayoutState = {
-      panelLayout: {
-        leftTabs: ['waypoints'],
-        rightTabs: ['inspector'],
-      },
-    };
-    const migrated = migrateStorage(partialLayoutState, 2);
-    expect(migrated.panelLayout).toBeDefined();
-    expect(migrated.panelLayout!.leftTabs).toContain('waypoints');
-    expect(migrated.panelLayout!.leftTabs).toContain('annotations');
-    expect(migrated.panelLayout!.leftTabs).toContain('plugins');
-    expect(migrated.panelLayout!.rightTabs).toContain('inspector');
-    expect(migrated.panelLayout!.rightTabs).toContain('layers');
+  it('puts built-in tabs missing from an old layout back in their default places', () => {
+    const migrated = migrateStorage({ panelLayout: { leftTabs: ['waypoints'], rightTabs: ['inspector'] } }, 2);
+    expect(migrated.dockLayout!.left.groups[0].tabs).toEqual(['waypoints', 'annotations', 'plugins']);
+    expect(migrated.dockLayout!.right.groups[0].tabs).toEqual(['inspector', 'layers']);
+  });
+
+  describe('dockLayout (v4)', () => {
+    it('derives the dock layout from the pre-dock settings, keeping tabs, active tabs and widths', () => {
+      const migrated = migrateStorage(
+        {
+          panelLayout: { leftTabs: ['waypoints', 'annotations', 'plugins'], rightTabs: ['inspector', 'layers'] },
+          leftPanelActiveTab: 'annotations',
+          rightPanelActiveTab: 'layers',
+          leftPanelWidth: 400,
+          rightPanelWidth: 350,
+        },
+        3,
+      );
+      expect(migrated.dockLayout!.left.groups[0]).toMatchObject({ activeTab: 'annotations', width: 400 });
+      expect(migrated.dockLayout!.right.groups[0]).toMatchObject({
+        tabs: ['inspector', 'layers'],
+        activeTab: 'layers',
+        width: 350,
+      });
+      expect(migrated.dockLayout!.right.groups[1].tabs).toEqual([]);
+    });
+
+    it('does not carry the pre-dock keys into the state', () => {
+      const migrated = migrateStorage(
+        {
+          panelLayout: { leftTabs: ['waypoints', 'annotations', 'plugins'], rightTabs: ['layers', 'inspector'] },
+          leftPanelActiveTab: 'plugins',
+          rightPanelActiveTab: 'inspector',
+          leftPanelWidth: 300,
+          rightPanelWidth: 330,
+          leftPanelViewMode: 'split',
+        },
+        3,
+      );
+      for (const key of [
+        'panelLayout',
+        'leftPanelActiveTab',
+        'rightPanelActiveTab',
+        'leftPanelWidth',
+        'rightPanelWidth',
+        'leftPanelViewMode',
+      ]) {
+        expect(migrated).not.toHaveProperty(key);
+      }
+      expect(migrated.dockLayout!.left.groups[0]).toMatchObject({ activeTab: 'plugins', width: 300 });
+    });
+
+    it('trusts a saved dock layout over the pre-dock keys that an older build may have rewritten since', () => {
+      const dockLayout = migrateStorage({}, 3).dockLayout!;
+      dockLayout.right.groups[1] = { tabs: ['inspector'], activeTab: 'inspector', visible: true, width: 300 };
+      dockLayout.right.groups[0].tabs = ['layers'];
+      const migrated = migrateStorage(
+        { dockLayout, panelLayout: { leftTabs: [], rightTabs: ['layers', 'inspector'] } },
+        4,
+      );
+      expect(migrated.dockLayout!.right.groups[1].tabs).toEqual(['inspector']);
+      expect(migrated.dockLayout!.right.groups[0].tabs).toEqual(['layers']);
+    });
+
+    it('repairs a broken saved dock layout and is idempotent', () => {
+      const once = migrateStorage({ dockLayout: { left: { groups: [{ tabs: ['ghost'] }] } } }, 4);
+      expect(once.dockLayout!.left.groups[0].tabs).toEqual(['waypoints', 'annotations', 'plugins']);
+      expect(migrateStorage(once, 4)).toEqual(once);
+    });
   });
 });

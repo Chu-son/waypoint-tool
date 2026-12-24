@@ -3,11 +3,19 @@ import { StateCreator } from 'zustand';
 import type { AppState } from '../appStore';
 import { AnnotationObject, AnnotationGroup } from '../../types/store';
 import type { AnnotationToolType } from '../../types/ui';
+import type { SelectOptions } from '../../types/selection';
 import { v4 as uuidv4 } from 'uuid';
-import { findHighestLevelParent, collectDescendantIds, getNextSequentialName } from '../../utils/treeUtils';
+import {
+  findHighestLevelParent,
+  collectDescendantIds,
+  excludeDescendantsOfOthers,
+  getNextSequentialName,
+} from '../../utils/treeUtils';
 import { DEFAULT_ANNOTATION_COLOR } from '../../utils/colorPresets';
-import { resolveMapElementName } from '../../utils/mapElementTreeUtils';
+import { isRunIdUsedBy, resolveMapElementName, runIdRenewer } from '../../utils/mapElementTreeUtils';
 import { AnnotationClipboardPayload } from '../../utils/mapElementClipboard';
+import type { RigidTransform } from '../../utils/rigidTransform';
+import { commitClearBasePose, commitGroupMove, type GroupMoveOptions } from '../groupMove';
 
 export interface AnnotationSlice {
   annotationObjects: Record<string, AnnotationObject>;
@@ -45,7 +53,7 @@ export interface AnnotationSlice {
   reorderAnnotationObjects: (fromIndex: number, toIndex: number) => void;
   reorderRootAnnotations: (fromIndex: number, toIndex: number) => void;
   reorderGroupChildren: (groupId: string, fromIndex: number, toIndex: number) => void;
-  selectAnnotationObjects: (ids: string[], multi?: boolean) => void;
+  selectAnnotationObjects: (ids: string[], multi?: boolean, options?: SelectOptions) => void;
   clearAnnotationSelection: () => void;
   toggleAnnotationVisibility: (id: string) => void;
   toggleAnnotationGroupVisibility: (groupId: string) => void;
@@ -53,6 +61,10 @@ export interface AnnotationSlice {
   duplicateAnnotations: (ids: string[]) => string[];
   pasteAnnotations: (payload: AnnotationClipboardPayload, options?: { asGroup?: boolean }) => string[];
   setAnnotationObjects: (objects: AnnotationObject[], groups?: AnnotationGroup[], rootIds?: string[]) => void;
+  /** Moves an annotation group as one body, like `transformNodeGroup`. False when there is nothing to move. */
+  transformAnnotationGroup: (id: string, transform: RigidTransform, options?: GroupMoveOptions) => boolean;
+  /** Puts the reference pose of an annotation group back on the centre of its contents (contents stay). */
+  clearAnnotationBasePose: (id: string) => void;
 }
 
 export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSlice> = (set, get) => ({
@@ -68,6 +80,10 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
   defaultAnnotationColor: DEFAULT_ANNOTATION_COLOR,
   showAnnotations: true,
   showAnnotationLabels: true,
+
+  transformAnnotationGroup: (id, transform, options) => commitGroupMove(get, set, 'annotation', id, transform, options),
+
+  clearAnnotationBasePose: (id) => commitClearBasePose(get, set, 'annotation', id),
 
   setAnnotationEditMode: (enabled: boolean) => {
     const state = get();
@@ -228,18 +244,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
       const groupName = getNextSequentialName('Group', existingNames);
 
       // 3. 親が選択されている場合の子孫重複排除
-      const directMovingIds: string[] = [];
-
-      selectedIds.forEach((id) => {
-        const isDescendantOfSelected = selectedIds.some((pId) => {
-          if (pId === id) return false;
-          const descendants = collectDescendantIds(pId, groupMap);
-          return descendants.includes(id);
-        });
-        if (!isDescendantOfSelected && !directMovingIds.includes(id)) {
-          directMovingIds.push(id);
-        }
-      });
+      const directMovingIds = excludeDescendantsOfOthers(selectedIds, groupMap);
 
       if (directMovingIds.length === 0) return state;
 
@@ -405,19 +410,8 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
         }
       }
 
-      const directMovingIds: string[] = [];
-
-      // 親が選択されている場合の子孫重複排除
-      movingIds.forEach((id) => {
-        const isDescendant = movingIds.some((pId) => {
-          if (pId === id || !state.annotationGroups[pId]) return false;
-          const desc = collectDescendantIds(pId, state.annotationGroups);
-          return desc.includes(id);
-        });
-        if (!isDescendant && !directMovingIds.includes(id)) {
-          directMovingIds.push(id);
-        }
-      });
+      // 親が選択されている場合の子孫重複排除（グループでないIDは annotationGroups に無いので子孫を持たない）
+      const directMovingIds = excludeDescendantsOfOthers(movingIds, state.annotationGroups);
 
       if (directMovingIds.length === 0) return state;
 
@@ -583,7 +577,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
     });
   },
 
-  selectAnnotationObjects: (ids: string[], multi = false) => {
+  selectAnnotationObjects: (ids: string[], multi = false, options?: SelectOptions) => {
     const state = get();
     const nextIds = multi
       ? (() => {
@@ -599,7 +593,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
         })()
       : ids;
 
-    state.setSelection(nextIds.length > 0 ? { type: 'annotations', ids: nextIds } : { type: 'none' });
+    state.setSelection(nextIds.length > 0 ? { type: 'annotations', ids: nextIds } : { type: 'none' }, options);
   },
 
   clearAnnotationSelection: () => {
@@ -626,29 +620,9 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
     set((state) => {
       const group = state.annotationGroups[groupId];
       if (!group) return state;
-      const nextVisible = !group.visible;
-      const newObjects = { ...state.annotationObjects };
-      const newGroups = { ...state.annotationGroups };
-
-      const setVisibilityRecursive = (gid: string, vis: boolean) => {
-        if (newGroups[gid]) {
-          newGroups[gid] = { ...newGroups[gid], visible: vis };
-          (newGroups[gid].children_ids || []).forEach((cid) => {
-            if (newObjects[cid]) {
-              newObjects[cid] = { ...newObjects[cid], visible: vis };
-            }
-            if (newGroups[cid]) {
-              setVisibilityRecursive(cid, vis);
-            }
-          });
-        }
-      };
-
-      setVisibilityRecursive(groupId, nextVisible);
-
+      // Only the group's own flag changes; what is inside keeps its state (see `isAnnotationShown`).
       return {
-        annotationGroups: newGroups,
-        annotationObjects: newObjects,
+        annotationGroups: { ...state.annotationGroups, [groupId]: { ...group, visible: !group.visible } },
         isDirty: true,
       };
     });
@@ -688,6 +662,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
       );
 
       const createdObjectIds: string[] = [];
+      const renewRunId = runIdRenewer(isRunIdUsedBy(state.annotationObjects, state.annotationGroups));
 
       // オブジェクトのディープコピー（オフセットなし）
       const cloneObject = (origId: string, parentGroupId?: string): AnnotationObject | null => {
@@ -701,6 +676,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
           name: resolveMapElementName(orig.name, { existingNames, forceCopySuffix: true }) || `${orig.name} (Copy)`,
           group_id: parentGroupId,
         };
+        if (dup.source_execution_id) dup.source_execution_id = renewRunId(dup.source_execution_id);
 
         // オフセットは加算せず元座標を維持
 
@@ -736,6 +712,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
           parent_id: parentGroupId,
           children_ids: newChildIds,
         };
+        if (dupGroup.source_execution_id) dupGroup.source_execution_id = renewRunId(dupGroup.source_execution_id);
 
         nextGroups[newId] = dupGroup;
         return dupGroup;
@@ -743,12 +720,13 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
 
       // 親が選択されている場合の子孫要素は直接複製しない（二重複製防止）
       const directIds: string[] = [];
+      const idSet = new Set(ids);
       ids.forEach((id) => {
         let isChildOfSelected = false;
         let curr = id;
         while (curr) {
           const parentId = nextObjects[curr]?.group_id || nextGroups[curr]?.parent_id;
-          if (parentId && ids.includes(parentId)) {
+          if (parentId && idSet.has(parentId)) {
             isChildOfSelected = true;
             break;
           }
@@ -830,6 +808,8 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
         ].filter(Boolean) as string[],
       );
 
+      const renewRunId = runIdRenewer(isRunIdUsedBy(state.annotationObjects, state.annotationGroups));
+
       // 1. 全要素に新規UUIDを発行
       const idMap = new Map<string, string>();
       Object.keys(payload.annotationObjects).forEach((oid) => idMap.set(oid, uuidv4()));
@@ -847,6 +827,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
           group_id: newGroupId,
           name: resolveMapElementName(orig.name, { existingNames, forceCopySuffix: false }) || orig.name,
         };
+        if (cloned.source_execution_id) cloned.source_execution_id = renewRunId(cloned.source_execution_id);
         nextObjects[newId] = cloned;
       });
 
@@ -863,6 +844,7 @@ export const createAnnotationSlice: StateCreator<AppState, [], [], AnnotationSli
           children_ids: newChildIds,
           name: resolveMapElementName(orig.name, { existingNames, forceCopySuffix: false }) || orig.name,
         };
+        if (cloned.source_execution_id) cloned.source_execution_id = renewRunId(cloned.source_execution_id);
         nextGroups[newId] = cloned;
       });
 

@@ -3,6 +3,7 @@ pub mod io;
 pub mod map;
 pub mod models;
 pub mod plugins;
+pub mod process;
 pub mod templating;
 pub mod tiles;
 
@@ -25,10 +26,13 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(commands::PreviewRequests::default())
+        .manage(map::layer_decode::DecodeCache::default())
         .invoke_handler(tauri::generate_handler![
             commands::load_ros_map,
             commands::export_maps,
             commands::blend_map_preview,
+            commands::clear_blend_cache,
             commands::save_project,
             commands::load_project,
             commands::load_options_schema,
@@ -50,6 +54,8 @@ pub fn run() {
             commands::open_devtools,
             commands::load_custom_ui_config,
             commands::load_custom_ui_preset,
+            commands::load_user_settings,
+            commands::save_user_settings,
             commands::fetch_map_tile,
             commands::check_python_packages,
             commands::create_virtualenv,

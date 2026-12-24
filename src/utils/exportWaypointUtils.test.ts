@@ -1,11 +1,27 @@
 import { describe, it, expect } from 'vitest';
 import {
+  collectIntegerOptionKeys,
+  extractGeoForExport,
   extractGlobalsForExport,
   extractWaypointsForExport,
   countWaypointsWithInvalidOptions,
 } from './exportWaypointUtils';
 import type { WaypointNode, OptionsSchema } from '../types/store';
 import { normalizeOptionsSchema } from './optionSchema';
+
+describe('extractGeoForExport', () => {
+  it('describes the aligned map origin in lat/lon, UTM and heading', () => {
+    const geo = extractGeoForExport({
+      origin: { kind: 'utm', zone: 54, hemisphere: 'N', easting: 500000, northing: 3950000 },
+      alignment: { dx: 0, dy: 0, yawDeg: 90 },
+    });
+
+    expect(geo.utm).toEqual({ zone: 54, hemisphere: 'N', easting: 500000, northing: 3950000 });
+    expect(geo.lon).toBeCloseTo(141, 6); // ゾーン 54 の中央子午線
+    expect(geo.heading_deg).toBeCloseTo(-90, 9);
+    expect(geo.heading).toBeCloseTo(-Math.PI / 2, 9);
+  });
+});
 
 describe('extractGlobalsForExport', () => {
   it('maps each global field name to its value and leaves out fields without a value', () => {
@@ -24,6 +40,49 @@ describe('extractGlobalsForExport', () => {
 
   it('returns no globals when the project has no option schema', () => {
     expect(extractGlobalsForExport(null)).toEqual({});
+  });
+});
+
+describe('collectIntegerOptionKeys', () => {
+  it('collects integer fields, including nested, list, map and union ones, but not float fields', () => {
+    const schema: OptionsSchema = {
+      options: [
+        { name: 'countdown_ms', label: 'Countdown', type: 'integer' },
+        { name: 'speed', label: 'Speed', type: 'float' },
+        { name: 'ids', label: 'Ids', type: 'list', item: { type: 'integer' } },
+        { name: 'names', label: 'Names', type: 'list', item: { type: 'string' } },
+        { name: 'counts', label: 'Counts', type: 'map', value_type: { type: 'integer' } },
+        {
+          name: 'actions',
+          label: 'Actions',
+          type: 'list',
+          item: {
+            type: 'union',
+            variants: [{ value: 'wait', fields: [{ name: 'retries', label: 'Retries', type: 'integer' }] }],
+          },
+        },
+        {
+          name: 'limits',
+          label: 'Limits',
+          type: 'object',
+          fields: [{ name: 'max_count', label: 'Max', type: 'integer' }],
+        },
+      ],
+      globals: [{ name: 'default_retries', label: 'Retries', type: 'integer', value: 3 }],
+    };
+
+    expect(collectIntegerOptionKeys(schema)).toEqual([
+      'countdown_ms',
+      'counts',
+      'default_retries',
+      'ids',
+      'max_count',
+      'retries',
+    ]);
+  });
+
+  it('returns nothing when the project has no option schema', () => {
+    expect(collectIntegerOptionKeys(null)).toEqual([]);
   });
 });
 
@@ -90,6 +149,22 @@ describe('exportWaypointUtils', () => {
     expect(result[1].yaw).toBeCloseTo(Math.PI / 2);
     expect(result[1].options.speed).toBe(1.5);
     expect(result[1].raw_options).toEqual({});
+  });
+
+  it('leaves suppressed waypoints out and numbers the rest without gaps; hidden ones stay', () => {
+    const t = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1 };
+    const nodes: Record<string, WaypointNode> = {
+      a: { id: 'a', type: 'manual', transform: t },
+      b: { id: 'b', type: 'manual', transform: t, suppressed: true },
+      c: { id: 'c', type: 'manual', transform: t, hidden: true },
+    };
+
+    const result = extractWaypointsForExport(['a', 'b', 'c'], nodes, null, 0);
+
+    expect(result.map((w) => [w.id, w.index])).toEqual([
+      ['a', 0],
+      ['c', 1],
+    ]);
   });
 
   it('resolves defaults inside nested union fields for options, while raw_options keeps only explicit input', () => {

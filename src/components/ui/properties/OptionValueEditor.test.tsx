@@ -203,7 +203,7 @@ describe('OptionValueEditor "reset to default" control', () => {
     await user.click(resetButton);
 
     expect(getAppState().nodes['node-1'].options).toEqual({});
-    expect(screen.getByLabelText('speed')).toHaveAttribute('placeholder', '既定: 0.5');
+    expect(screen.getByLabelText('speed')).toHaveAttribute('placeholder', 'Default: 0.5');
   });
 
   it('does not show a reset button while the field is unset', () => {
@@ -356,7 +356,7 @@ describe('OptionValueEditor scalar list editing', () => {
       optionsSchema: tagsSchema,
     });
 
-    await user.click(screen.getByRole('button', { name: /カンマ区切りで貼り付け/ }));
+    await user.click(screen.getByRole('button', { name: /Paste comma-separated/ }));
     await user.type(screen.getByLabelText('tags paste csv'), 'a, b, c');
     await user.keyboard('{Enter}');
 
@@ -378,9 +378,12 @@ describe('OptionValueEditor multi-selection', () => {
     globals: [],
   };
 
-  it('bulk-sets a scalar across every selected manual waypoint', async () => {
+  it('bulk-sets a scalar that differs across every selected manual waypoint', async () => {
     const { user } = renderWithStore(<PropertiesPanel />, {
-      ...waypointTree([makeWaypoint('node-1'), makeWaypoint('node-2')]),
+      ...waypointTree([
+        makeWaypoint('node-1', { options: { speed: 1 } }),
+        makeWaypoint('node-2', { options: { speed: 3 } }),
+      ]),
       selectedNodeIds: ['node-1', 'node-2'],
       optionsSchema: schema,
     });
@@ -393,15 +396,25 @@ describe('OptionValueEditor multi-selection', () => {
     expect(getAppState().nodes['node-2'].options?.speed).toBe(2);
   });
 
-  it('shows a "select a single waypoint" message for complex types instead of editing them', () => {
-    renderWithStore(<PropertiesPanel />, {
-      ...waypointTree([makeWaypoint('node-1'), makeWaypoint('node-2')]),
+  it('hides a complex value that differs until it is overwritten, but edits one the waypoints share', async () => {
+    const { user } = renderWithStore(<PropertiesPanel />, {
+      ...waypointTree([
+        makeWaypoint('node-1', { options: { navigation: { is_through_point: true } } }),
+        makeWaypoint('node-2'),
+      ]),
       selectedNodeIds: ['node-1', 'node-2'],
       optionsSchema: schema,
     });
 
-    expect(screen.getByText(/select a single waypoint to edit/)).toBeInTheDocument();
+    expect(screen.getByText('The selected values differ')).toBeInTheDocument();
     expect(screen.queryByLabelText('navigation.is_through_point')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Enter navigation for all selected' }));
+    await user.click(screen.getByLabelText('navigation.is_through_point'));
+
+    expect(getAppState().nodes['node-1'].options?.navigation).toEqual({ is_through_point: true });
+    expect(getAppState().nodes['node-2'].options?.navigation).toEqual({ is_through_point: true });
+    expect(screen.getByLabelText('navigation.is_through_point')).toBeChecked();
   });
 });
 
@@ -461,7 +474,7 @@ describe('OptionValueEditor presets', () => {
       optionsSchema: presetOnlySchema,
     });
 
-    expect(within(screen.getByLabelText('tolerance preset')).queryByText('カスタム値')).not.toBeInTheDocument();
+    expect(within(screen.getByLabelText('tolerance preset')).queryByText('Custom value')).not.toBeInTheDocument();
   });
 
   it('offers to convert a custom value that matches a preset exactly into a reference', async () => {
@@ -471,7 +484,7 @@ describe('OptionValueEditor presets', () => {
       optionsSchema: toleranceSchema,
     });
 
-    await user.click(screen.getByRole('button', { name: '参照にする' }));
+    await user.click(screen.getByRole('button', { name: 'Use as reference' }));
 
     expect(getAppState().nodes['node-1'].options).toEqual({ tolerance: { $preset: 'small' } });
   });
@@ -483,7 +496,7 @@ describe('OptionValueEditor presets', () => {
       optionsSchema: toleranceSchema,
     });
 
-    expect(screen.getByText(/未定義のプリセットです: unknown/)).toBeInTheDocument();
+    expect(screen.getByText(/Undefined preset: unknown/)).toBeInTheDocument();
   });
 
   it('bulk-applies a preset across every selected waypoint', async () => {
@@ -510,7 +523,7 @@ describe('OptionValueEditor presets', () => {
       optionsSchema: noPresetsSchema,
     });
 
-    expect(screen.queryByText(/未定義のプリセットです/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Undefined preset/)).not.toBeInTheDocument();
     expect(screen.getByLabelText('metadata')).toBeInTheDocument();
   });
 });
@@ -563,7 +576,7 @@ describe('OptionValueEditor default linked to a global', () => {
     });
 
     expect(screen.getByLabelText('through')).toBeChecked();
-    expect(screen.getByText('既定: true（グローバル g_through）')).toBeInTheDocument();
+    expect(screen.getByText('Default: true (global g_through)')).toBeInTheDocument();
   });
 
   it('follows the global value when it is changed in the schema', () => {
@@ -585,6 +598,6 @@ describe('OptionValueEditor default linked to a global', () => {
     });
 
     expect(screen.getByLabelText('through')).not.toBeChecked();
-    expect(screen.getByText('既定: false（グローバル g_through）')).toBeInTheDocument();
+    expect(screen.getByText('Default: false (global g_through)')).toBeInTheDocument();
   });
 });

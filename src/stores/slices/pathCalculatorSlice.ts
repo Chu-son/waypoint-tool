@@ -3,7 +3,8 @@ import type { AppState } from '../appStore';
 import { BackendAPI } from '../../api';
 import { prepareLayersForExport } from '../../services/mapRasterize';
 import { resolvePythonPath } from '../../utils/pythonPath';
-import { getFlattenedWaypointIds } from '../../utils/treeUtils';
+import { getActiveWaypointIds } from '../../utils/treeUtils';
+import { t } from '../../utils/i18n/translate';
 
 export type PathSegments = Array<Array<{ x: number; y: number }>>;
 
@@ -105,8 +106,8 @@ export const createPathCalculatorSlice: StateCreator<AppState, [], [], PathCalcu
         return;
       }
 
-      // Canonical DFS order (docs/ARCHITECTURE.md §5.2), so waypoints inside groups are included.
-      const waypoints = getFlattenedWaypointIds(rootNodeIds, nodes)
+      // Canonical route order (docs/ARCHITECTURE.md §5.2): waypoints inside groups are included, suppressed ones are not.
+      const waypoints = getActiveWaypointIds(rootNodeIds, nodes)
         .map((id) => nodes[id]?.transform)
         .filter((t): t is NonNullable<typeof t> => !!t);
 
@@ -118,7 +119,7 @@ export const createPathCalculatorSlice: StateCreator<AppState, [], [], PathCalcu
       set({ isCalculatingPath: true });
       get().startLoading({
         id: LOADING_TASK_ID,
-        message: '経路を計算中...',
+        message: t('pathCalc.running'),
         detail: plugin.manifest.name || plugin.id,
         blocking: false,
       });

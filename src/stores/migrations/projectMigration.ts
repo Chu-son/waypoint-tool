@@ -1,4 +1,5 @@
 import {
+  AttributeCardOffset,
   StrictProjectData,
   CustomLayer,
   RobotFootprint,
@@ -7,15 +8,25 @@ import {
   RectangularFootprint,
   CircularFootprint,
   ConditionalStyleRule,
+  ExportMapList,
   ExportProfile,
+  ExportTargetItem,
+  ExportTemplate,
   LayerVisibilitySet,
   OptionsSchema,
+  WaypointSuppressionSet,
 } from '../../types/store';
 import { DEFAULT_PATH_COLOR } from '../../utils/colorPresets';
 import { normalizeGeoMap } from './geoMapNormalization';
 import { normalizeMapStack } from './mapStackNormalization';
+import { normalizeLayerTreeData } from './layerTreeNormalization';
+import { normalizeBasePoses } from '../../utils/basePoseNormalization';
+import { layerOrderOf } from '../../utils/layerTree';
+import { suppressionSetTargetIds } from '../../utils/waypointSuppressionSets';
+import { normalizeMapEditPalette } from '../../utils/mapEditTools';
 import { normalizeOptionsSchema } from '../../utils/optionSchema';
 import { v4 as uuidv4 } from 'uuid';
+import { normalizePluginParamPresets } from '../../utils/pluginParamPresets';
 
 export const DEFAULT_ROBOT_FOOTPRINT: CircularFootprint = {
   type: 'circular',
@@ -135,6 +146,32 @@ export const LEGACY_PLUGIN_ID_MAP: Record<string, string> = {
 };
 
 /**
+ * エクスポート項目の拡張子の決め方（`extensionMode` / `customExtension`）。無い項目（分割前に保存されたもの）は、
+ * 無いまま残して従来の規則で出力させる。
+ */
+function normalizeExtensionChoice(raw: {
+  extensionMode?: unknown;
+  customExtension?: unknown;
+}): Pick<ExportTargetItem, 'extensionMode' | 'customExtension'> | Record<string, never> {
+  if (raw.extensionMode === 'format') return { extensionMode: 'format' };
+  if (raw.extensionMode === 'custom') {
+    return {
+      extensionMode: 'custom',
+      customExtension: typeof raw.customExtension === 'string' ? raw.customExtension : '',
+    };
+  }
+  return {};
+}
+
+/** エクスポート項目のマップ一覧設定。ファイル名が空・不正なものは設定なしとして落とす。 */
+function normalizeMapList(raw: any): { mapList: ExportMapList } | Record<string, never> {
+  const fileName = raw?.fileName ?? raw?.file_name;
+  if (typeof fileName !== 'string' || fileName.trim() === '') return {};
+  const existing = raw.existing === 'conflict_setting' ? 'conflict_setting' : 'append';
+  return { mapList: { fileName: fileName.trim(), existing } };
+}
+
+/**
  * 頭字語（例: RS, ROS等）に対応した CamelCase/PascalCase -> snake_case 変換関数
  */
 export function toSnakeCase(str: string): string {
@@ -173,6 +210,12 @@ export function normalizeV1(raw: any): StrictProjectData {
   const nodes: Record<string, any> = { ...rawNodes };
 
   Object.keys(nodes).forEach((id) => {
+    // 抑制・非表示は true のときだけ持つ（false や不正な値は「設定なし」に揃える）。
+    const flagged = nodes[id];
+    if (flagged && typeof flagged === 'object' && ('suppressed' in flagged || 'hidden' in flagged)) {
+      const { suppressed, hidden, ...rest } = flagged;
+      nodes[id] = { ...rest, ...(suppressed === true ? { suppressed } : {}), ...(hidden === true ? { hidden } : {}) };
+    }
     const node = nodes[id];
     if (node && node.type === 'generator') {
       let pluginId = node.plugin_id;
@@ -275,6 +318,7 @@ export function normalizeV1(raw: any): StrictProjectData {
 
   // 4. マップレイヤー（ソース / インスタンス / 積み順）
   const { mapSources, mapLayers, layerOrder } = normalizeMapStack(data, customLayers, defaultMapOpacity);
+  const layerTree = normalizeLayerTreeData(data, layerOrder);
 
   // 5. アノテーション
   const rawAnnotations = data.annotation_objects ?? data.annotationObjects;
@@ -315,6 +359,9 @@ export function normalizeV1(raw: any): StrictProjectData {
 
   const rawExportTemplates = data.export_templates ?? data.exportTemplates;
   const exportTemplates = Array.isArray(rawExportTemplates) ? rawExportTemplates : [];
+  const exportTemplateSnapshots = Array.isArray(data.export_template_snapshots)
+    ? (data.export_template_snapshots as ExportTemplate[])
+    : [];
 
   // 7. エクスポートフォーマット
   let defaultExportFormats: DefaultExportFormat[] = DEFAULT_EXPORT_FORMATS;
@@ -354,12 +401,8 @@ export function normalizeV1(raw: any): StrictProjectData {
         : DEFAULT_OCCUPANCY_SETTINGS.defaultNegate,
   };
 
-  // 9. パネルビューモード & 経路計算
-  const leftPanelViewMode =
-    data.left_panel_view_mode === 'split' || data.leftPanelViewMode === 'split' ? 'split' : 'tabs';
-  const rightPanelViewMode =
-    data.right_panel_view_mode === 'split' || data.rightPanelViewMode === 'split' ? 'split' : 'tabs';
-
+  // 9. 経路計算
+  // (旧ファイルの left/right_panel_view_mode は読み捨てる。パネルのレイアウトはアプリ設定で、プロジェクトには持たない)
   const activePathCalculatorPluginId =
     typeof (data.active_path_calculator_plugin_id ?? data.activePathCalculatorPluginId) === 'string'
       ? (data.active_path_calculator_plugin_id ?? data.activePathCalculatorPluginId)
@@ -380,6 +423,8 @@ export function normalizeV1(raw: any): StrictProjectData {
 
   const rawIndex = data.index_start_index ?? data.indexStartIndex;
   const indexStartIndex: 0 | 1 = Number(rawIndex) === 1 ? 1 : 0;
+
+  const exportIntegersAsFloat = (data.export_integers_as_float ?? data.exportIntegersAsFloat) !== false;
 
   const decimalPrecision =
     typeof (data.decimal_precision ?? data.decimalPrecision) === 'number'
@@ -465,6 +510,11 @@ export function normalizeV1(raw: any): StrictProjectData {
                 ...(typeof (item.visibilitySetId ?? item.visibility_set_id) === 'string'
                   ? { visibilitySetId: item.visibilitySetId ?? item.visibility_set_id }
                   : {}),
+                ...(typeof (item.suppressionSetId ?? item.suppression_set_id) === 'string'
+                  ? { suppressionSetId: item.suppressionSetId ?? item.suppression_set_id }
+                  : {}),
+                ...normalizeMapList(item.mapList ?? item.map_list),
+                ...normalizeExtensionChoice(item),
                 enabled: item.enabled !== false,
               }))
             : [],
@@ -475,8 +525,12 @@ export function normalizeV1(raw: any): StrictProjectData {
   const activeExportProfileId: string | null =
     typeof rawActiveProfileId === 'string' ? rawActiveProfileId : (exportProfiles[0]?.id ?? null);
 
-  // レイヤー表示セット。存在しないレイヤーのエントリは、ここで取り除く。
-  const existingLayerIds = new Set([...mapLayers.map((l) => l.id), ...customLayers.map((l) => l.id)]);
+  // レイヤー表示セット。存在しないレイヤー・グループのエントリは、ここで取り除く。
+  const existingLayerIds = new Set([
+    ...mapLayers.map((l) => l.id),
+    ...customLayers.map((l) => l.id),
+    ...Object.keys(layerTree.layerGroups),
+  ]);
   const rawVisibilitySets = data.layer_visibility_sets ?? data.layerVisibilitySets;
   const layerVisibilitySets: LayerVisibilitySet[] = Array.isArray(rawVisibilitySets)
     ? rawVisibilitySets
@@ -497,34 +551,80 @@ export function normalizeV1(raw: any): StrictProjectData {
     ? rawActiveVisibilitySetId
     : null;
 
+  // ウェイポイントの抑制セット。存在しないノードやジェネレーターの子のエントリは、ここで取り除く。
+  const suppressionTargets = new Set(suppressionSetTargetIds({ rootNodeIds, nodes }));
+  const rawSuppressionSets = data.waypoint_suppression_sets ?? data.waypointSuppressionSets;
+  const waypointSuppressionSets: WaypointSuppressionSet[] = Array.isArray(rawSuppressionSets)
+    ? rawSuppressionSets
+        .filter((s: any) => s && typeof s === 'object')
+        .map((s: any) => ({
+          id: typeof s.id === 'string' ? s.id : uuidv4(),
+          name: typeof s.name === 'string' && s.name.trim() ? s.name : 'Route Variant',
+          suppressed: Object.fromEntries(
+            Object.entries(s.suppressed && typeof s.suppressed === 'object' ? s.suppressed : {}).filter(
+              ([nodeId, value]) => typeof value === 'boolean' && suppressionTargets.has(nodeId),
+            ),
+          ) as Record<string, boolean>,
+        }))
+    : [];
+  const rawActiveSuppressionSetId = data.active_waypoint_suppression_set_id ?? data.activeWaypointSuppressionSetId;
+  const activeWaypointSuppressionSetId: string | null = waypointSuppressionSets.some(
+    (s) => s.id === rawActiveSuppressionSetId,
+  )
+    ? rawActiveSuppressionSetId
+    : null;
+
+  // 手で動かした属性カードの位置。もう存在しないウェイポイントのものは、ここで取り除く。
+  const rawCardOffsets = (data.attribute_card_offsets ?? {}) as Record<string, AttributeCardOffset | null>;
+  const attributeCardOffsets: Record<string, AttributeCardOffset> = {};
+  Object.entries(rawCardOffsets).forEach(([nodeId, offset]) => {
+    if (!offset || !nodes[nodeId] || !Number.isFinite(offset.x) || !Number.isFinite(offset.y)) return;
+    attributeCardOffsets[nodeId] = { x: offset.x, y: offset.y };
+  });
+
+  // Attributes the cards show. Options no longer in the schema are dropped, and so are repeats.
+  const optionNames = new Set((optionsSchema?.options ?? []).map((o) => o.name));
+  const visibleAttributes = Array.isArray(data.visible_attributes)
+    ? [...new Set(data.visible_attributes)].filter(
+        (attr): attr is string =>
+          attr === 'index' ||
+          attr === 'transform' ||
+          (typeof attr === 'string' && attr.startsWith('options.') && optionNames.has(attr.slice('options.'.length))),
+      )
+    : [];
+
   return {
     version: 1,
     root_node_ids: rootNodeIds,
-    nodes,
+    nodes: normalizeBasePoses(nodes),
     map_sources: mapSources,
     map_layers: mapLayers,
-    layer_order: layerOrder,
+    layer_order: layerOrderOf(layerTree),
+    layer_root_ids: layerTree.rootLayerIds,
+    layer_groups: layerTree.layerGroups,
     custom_layers: customLayers,
+    map_edit_palette: normalizeMapEditPalette(data.map_edit_palette ?? data.mapEditPalette),
     annotation_objects: annotationObjects,
-    annotation_groups: annotationGroups,
+    annotation_groups: normalizeBasePoses(annotationGroups),
     root_annotation_ids: rootAnnotationIds,
     export_regions: exportRegions,
     options_schema: optionsSchema,
     export_templates: exportTemplates,
+    export_template_snapshots: exportTemplateSnapshots,
     default_export_formats: defaultExportFormats,
     robot_footprint: robotFootprint,
     occupancy_settings: occupancySettings,
     default_map_opacity: defaultMapOpacity,
-    left_panel_view_mode: leftPanelViewMode,
-    right_panel_view_mode: rightPanelViewMode,
     active_path_calculator_plugin_id: activePathCalculatorPluginId,
     path_calculator_params: pathCalculatorParams,
+    plugin_param_presets: normalizePluginParamPresets(data.plugin_param_presets),
     auto_recalculate_path: autoRecalculatePath,
     path_color: pathColor,
     path_width: pathWidth,
     path_opacity: pathOpacity,
     sync_path_width_with_footprint: syncPathWidthWithFootprint,
     index_start_index: indexStartIndex,
+    export_integers_as_float: exportIntegersAsFloat,
     decimal_precision: decimalPrecision,
     conditional_styles: conditionalStyles,
     conditional_styles_enabled: conditionalStylesEnabled,
@@ -532,6 +632,10 @@ export function normalizeV1(raw: any): StrictProjectData {
     active_export_profile_id: activeExportProfileId,
     layer_visibility_sets: layerVisibilitySets,
     active_layer_visibility_set_id: activeLayerVisibilitySetId,
+    waypoint_suppression_sets: waypointSuppressionSets,
+    active_waypoint_suppression_set_id: activeWaypointSuppressionSetId,
+    attribute_card_offsets: attributeCardOffsets,
+    visible_attributes: visibleAttributes,
     geo_map: normalizeGeoMap(data.geo_map),
     custom_ui_data: customUiData,
   };

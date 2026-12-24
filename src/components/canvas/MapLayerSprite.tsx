@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Graphics, Texture, TextStyle } from 'pixi.js';
 import { useAppStore } from '../../stores/appStore';
+import { useT } from '../../hooks/useT';
 import { ResolvedMapLayer, PluginCustomLayer } from '../../types/store';
-import { resolveThemeVariables } from '../../utils/themePresets';
+import { useCanvasTheme } from './hooks/useCanvasTheme';
 import { hexStringToVec3 } from '../../utils/colorUtils';
 import { OccupancyHighlightFilter } from './filters/OccupancyHighlightFilter';
 import { drawClipMask } from './utils/clipMask';
 
-/** Draws one occupancy-grid image (ROS map or plugin layer) at its ROS origin, with its name label. */
-export function MapLayerSprite({
+/**
+ * Draws one occupancy-grid image (ROS map or plugin layer) at its ROS origin, with its name label.
+ * Memoized: the canvas re-renders on each pointer move of a drag, which leaves the maps as they are.
+ */
+export const MapLayerSprite = memo(function MapLayerSprite({
   layer,
   scale,
   textStyle,
@@ -19,6 +23,7 @@ export function MapLayerSprite({
   textStyle: TextStyle;
   overrideTexture?: Texture | null;
 }) {
+  const t = useT();
   const [texture, setTexture] = useState<Texture | null>(overrideTexture || null);
   const [imgSize, setImgSize] = useState({
     w: overrideTexture ? overrideTexture.width : 0,
@@ -26,10 +31,6 @@ export function MapLayerSprite({
   });
   const showOccupancyHighlight = useAppStore((state) => state.showOccupancyHighlight);
   const occupancyHighlightAlpha = useAppStore((state) => state.occupancyHighlightAlpha);
-  const customUiConfig = useAppStore((state) => state.customUiConfig);
-  const isCustomUiMode = useAppStore((state) => state.isCustomUiMode);
-  const themeMode = useAppStore((state) => state.themeMode);
-  const themePreset = useAppStore((state) => state.themePreset);
 
   // Only the clip rectangles of a map instance take part in drawing; the mask lives in world space
   // next to the sprite so both share the same transform.
@@ -41,15 +42,7 @@ export function MapLayerSprite({
   const freeThresh = layer.info?.free_thresh ?? 0.25;
   const negate = layer.info?.negate ?? 0;
 
-  const resolvedTheme = useMemo(() => {
-    if (isCustomUiMode && customUiConfig?.theme) {
-      return resolveThemeVariables(customUiConfig.theme);
-    }
-    return resolveThemeVariables({
-      preset: themePreset || 'default',
-      colorScheme: themeMode,
-    });
-  }, [isCustomUiMode, customUiConfig, themeMode, themePreset]);
+  const { resolvedTheme } = useCanvasTheme();
 
   const freeColorVec = useMemo(
     () => hexStringToVec3(resolvedTheme.variables['--color-occupancy-free'], [0.0627, 0.7255, 0.5059]),
@@ -193,8 +186,14 @@ export function MapLayerSprite({
       </pixiContainer>
       {/* Top-Left Map Layer Name */}
       <pixiContainer x={topLeftX} y={topLeftY} scale={{ x: 1 / scale, y: -1 / scale }}>
-        <pixiText text={layer.name || 'Map Layer'} style={textStyle} anchor={{ x: 0, y: 1 }} x={4} y={-4} />
+        <pixiText
+          text={layer.name || t('canvas.mapLayerFallback')}
+          style={textStyle}
+          anchor={{ x: 0, y: 1 }}
+          x={4}
+          y={-4}
+        />
       </pixiContainer>
     </pixiContainer>
   );
-}
+});

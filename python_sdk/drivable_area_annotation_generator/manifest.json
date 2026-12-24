@@ -1,5 +1,6 @@
 {
   "name": "Drivable Area (Annotation Seeds)",
+  "default_enabled": false,
   "category": "map_layer_generator",
   "version": "1.0.0",
   "description": "Expands drivable area from selected annotation Point objects using multi-source flood-fill with robot footprint clearance, unknown space handling, and customizable overlay colors.",

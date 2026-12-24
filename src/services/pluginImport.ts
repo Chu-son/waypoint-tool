@@ -6,12 +6,10 @@ import { useAppStore } from '../stores/appStore';
 import type { PluginInstance } from '../types/store';
 import { dedupePluginsById, mergeCustomPlugins, toPathList } from '../utils/pluginRegistry';
 import { notify } from './notify';
-
-const SECURITY_WARNING =
-  'プラグインはPythonコードを直接実行します。有害なコードが含まれる場合、システムに悪影響を及ぼす可能性があります。自己責任で追加してください。追加を続行しますか？';
+import { t } from '../utils/i18n/translate';
 
 function confirmUntrustedCode(): Promise<boolean> {
-  return DialogAPI.ask(SECURITY_WARNING, { title: 'セキュリティ警告', kind: 'warning' });
+  return DialogAPI.ask(t('pluginImport.securityWarning'), { title: t('pluginImport.securityTitle'), kind: 'warning' });
 }
 
 function registerCustomPlugins(added: PluginInstance[]) {
@@ -24,14 +22,16 @@ function registerCustomPlugins(added: PluginInstance[]) {
 /**
  * Ask for one or more folders and import every plugin found in them (a plugin folder itself, or a
  * parent folder containing several plugins).
+ *
+ * @returns whether any plugin was imported (false when cancelled, nothing was found or loading failed).
  */
-export async function importPluginFolders(defaultPath?: string | null): Promise<void> {
-  if (!(await confirmUntrustedCode())) return;
+export async function importPluginFolders(defaultPath?: string | null): Promise<boolean> {
+  if (!(await confirmUntrustedCode())) return false;
   try {
     const targetPaths = toPathList(
       await DialogAPI.open({ multiple: true, directory: true, defaultPath: defaultPath || undefined }),
     );
-    if (targetPaths.length === 0) return;
+    if (targetPaths.length === 0) return false;
 
     const scanned: PluginInstance[] = [];
     for (const path of targetPaths) {
@@ -45,21 +45,23 @@ export async function importPluginFolders(defaultPath?: string | null): Promise<
 
     const found = dedupePluginsById(scanned);
     if (found.length === 0) {
-      void notify('指定されたディレクトリに有効なプラグイン (manifest.json) が見つかりませんでした。');
-      return;
+      void notify(t('pluginImport.notFound'));
+      return false;
     }
 
     registerCustomPlugins(found);
 
     if (found.length === 1) {
-      void notify(`Plugin '${found[0].manifest?.name || found[0].id}' をインポートしました。`);
+      void notify(t('pluginImport.importedOne', { name: found[0].manifest?.name || found[0].id }));
     } else {
       const names = found.map((p) => p.manifest?.name || p.id).join(', ');
-      void notify(`${found.length} 個のプラグインを一括インポートしました:\n${names}`);
+      void notify(t('pluginImport.importedMany', { count: found.length, names }));
     }
+    return true;
   } catch (err) {
     console.error('Failed to load custom plugin:', err);
-    void notify(`Custom Plugin の読み込みに失敗しました。\nエラー詳細: ${String(err)}`);
+    void notify(t('common.errorDetail', { message: t('pluginImport.loadFailed'), error: String(err) }));
+    return false;
   }
 }
 
@@ -73,14 +75,14 @@ export async function scaffoldNewPlugin(defaultPath?: string | null): Promise<vo
     if (!targetDir) return;
 
     // eslint-disable-next-line no-alert -- no native text-input dialog is available yet
-    const pluginName = window.prompt(`プラグイン名を入力してください:\n(作成先: ${targetDir})`)?.trim();
+    const pluginName = window.prompt(t('pluginImport.namePrompt', { dir: targetDir }))?.trim();
     if (!pluginName) return;
 
     const newPlugin = await BackendAPI.scaffoldPlugin(pluginName, targetDir);
     registerCustomPlugins([newPlugin]);
-    void notify(`Plugin '${pluginName}' を作成しました:\n${newPlugin.folder_path}`);
+    void notify(t('pluginImport.created', { name: pluginName, path: newPlugin.folder_path }));
   } catch (err) {
     console.error('Failed to scaffold plugin:', err);
-    void notify(`プラグイン雛形の生成に失敗しました。\nエラー詳細: ${String(err)}`);
+    void notify(t('common.errorDetail', { message: t('pluginImport.createFailed'), error: String(err) }));
   }
 }

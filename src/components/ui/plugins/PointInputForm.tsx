@@ -18,20 +18,20 @@ export function PointForm({
   columns = 2,
   inputSize = 'sm',
 }: PointFormProps) {
-  const inputClassName = inputSize === 'md' ? 'h-8 text-xs' : 'h-7 text-[11px]';
+  const inputClassName = inputSize === 'md' ? 'h-8 text-label' : 'h-7 text-caption';
   const gridClass = columns === 3 ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2';
 
   return (
     <div className={gridClass}>
       <LabeledNumericInput
-        label="X (m)"
+        label={'X (m)'}
         value={data.x ?? 0}
         precision={precision}
         onChange={(val) => onChange({ ...data, x: val })}
         inputClassName={inputClassName}
       />
       <LabeledNumericInput
-        label="Y (m)"
+        label={'Y (m)'}
         value={data.y ?? 0}
         precision={precision}
         onChange={(val) => onChange({ ...data, y: val })}
@@ -39,7 +39,7 @@ export function PointForm({
       />
       {includeYaw && (
         <LabeledNumericInput
-          label="Yaw (rad)"
+          label={'Yaw (rad)'}
           value={quaternionToYaw(data)}
           precision={precision}
           step="0.01"

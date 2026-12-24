@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import type { Texture, TextStyle } from 'pixi.js';
 import { useAppStore } from '../../../stores/appStore';
+import { useT } from '../../../hooks/useT';
 import { useResolvedMapLayers } from '../../../hooks/useResolvedMapLayers';
 import { stackEntries } from '../../../utils/layerStack';
 import type { CustomLayer } from '../../../types/store';
@@ -29,6 +30,9 @@ interface LayerStackProps {
   children?: ReactNode;
 }
 
+/** One empty list for every render, so the stack order stays memoized when there are no custom layers. */
+const NO_CUSTOM_LAYERS: CustomLayer[] = [];
+
 const isDrawable = (texture: Texture | null): texture is Texture =>
   !!texture && !texture.destroyed && !!texture.source && !texture.source.destroyed && !!texture.source.style;
 
@@ -44,14 +48,21 @@ export function LayerStack({
   editHandlers,
   children,
 }: LayerStackProps) {
+  const t = useT();
   const mapLayers = useAppStore((state) => state.mapLayers);
-  const customLayers = useAppStore((state) => state.customLayers) || [];
-  const layerOrder = useAppStore((state) => state.layerOrder);
+  const customLayers = useAppStore((state) => state.customLayers) || NO_CUSTOM_LAYERS;
+  const rootLayerIds = useAppStore((state) => state.rootLayerIds);
+  const layerGroups = useAppStore((state) => state.layerGroups);
   const resolvedMapLayers = useResolvedMapLayers();
+  // Shapes react to the pointer only while the select tool of the editor is on, and only on the layer being
+  // edited; the other layers are just drawn, and the drawing tools draw over every shape.
+  const editTargetLayerId = useAppStore((state) =>
+    state.isMapEditMode && state.mapEditSubTool === 'select' ? state.activeCustomLayerId : null,
+  );
 
   const bottomFirst = useMemo(
-    () => stackEntries({ mapLayers, customLayers, layerOrder }).reverse(),
-    [mapLayers, customLayers, layerOrder],
+    () => stackEntries({ mapLayers, customLayers, rootLayerIds, layerGroups }).reverse(),
+    [mapLayers, customLayers, rootLayerIds, layerGroups],
   );
   // While its use area is being drawn, the map is shown whole so the part being left out stays visible.
   const clipEditLayerId = useAppStore((state) =>
@@ -71,6 +82,7 @@ export function LayerStack({
         scale={scale}
         layer={layer}
         isExportPreview={isExportPreview}
+        interactive={layer.id === editTargetLayerId}
         {...editHandlers}
       />
     );
@@ -81,7 +93,7 @@ export function LayerStack({
         <>
           {blendedPreview.error && !blendedPreview.texture ? (
             <pixiText
-              text={`Error: ${blendedPreview.error}`}
+              text={t('canvas.preview.error', { error: blendedPreview.error })}
               x={0}
               y={0}
               style={textStyle}

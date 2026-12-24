@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useAppStore } from './appStore';
+import { layerOrderOf } from '../utils/layerTree';
+import { getVisibleTabs } from '../test/store';
 
 describe('AppStore Zustand Store', () => {
   // Reset store before each test
@@ -11,7 +13,8 @@ describe('AppStore Zustand Store', () => {
     store.selectedNodeIds = [];
     store.mapLayers = [];
     store.mapSources = [];
-    store.layerOrder = [];
+    store.rootLayerIds = [];
+    store.layerGroups = {};
     store.optionsSchema = null;
     store.exportTemplates = [];
     store.isDirty = false;
@@ -128,30 +131,30 @@ describe('AppStore Zustand Store', () => {
   });
 
   it('should handle map layer operations', () => {
-    const { addMapLayer, updateMapLayer, removeMapLayer, reorderLayers } = useAppStore.getState();
+    const { addMapLayer, updateMapLayer, removeMapLayer, moveLayerItems } = useAppStore.getState();
 
     addMapLayer('Map 1', null, 'base1', 100, 100);
-    const id1 = useAppStore.getState().layerOrder[0];
+    const id1 = layerOrderOf(useAppStore.getState())[0];
 
     addMapLayer('Map 2', null, 'base2', 100, 100);
-    const id2 = useAppStore.getState().layerOrder[0]; // A newly added map goes on top of the stack
+    const id2 = layerOrderOf(useAppStore.getState())[0]; // A newly added map goes on top of the stack
 
     let state = useAppStore.getState();
     expect(state.mapLayers.length).toBe(2);
-    expect(state.layerOrder).toEqual([id2, id1]);
+    expect(layerOrderOf(state)).toEqual([id2, id1]);
     expect(state.isDirty).toBe(true);
 
     updateMapLayer(id1, { visible: false });
     expect(useAppStore.getState().mapLayers.find((l) => l.id === id1)?.visible).toBe(false);
 
-    reorderLayers(0, 1);
+    moveLayerItems([id2], id1, 'after');
     state = useAppStore.getState();
-    // Before: [id2, id1]. Move 0 to 1 -> [id1, id2]
-    expect(state.layerOrder).toEqual([id1, id2]);
+    // Before: [id2, id1].
+    expect(layerOrderOf(state)).toEqual([id1, id2]);
 
     removeMapLayer(id2);
     expect(useAppStore.getState().mapLayers.map((l) => l.id)).toEqual([id1]);
-    expect(useAppStore.getState().layerOrder).toEqual([id1]);
+    expect(layerOrderOf(useAppStore.getState())).toEqual([id1]);
   });
 
   it('should reset isDirty when loading project data', () => {
@@ -376,34 +379,28 @@ describe('AppStore Zustand Store', () => {
     expect(state.robotFootprint).toEqual({ type: 'circular', radius: 0.3 });
   });
 
-  // --- パネル表示モード (Tab / Split View) ---
+  // --- パネルのレイアウトはアプリ設定で、プロジェクトの読み込み・リセットでは変わらない ---
 
-  it('should restore and reset panel view modes in setProjectData and resetProject', () => {
-    const { setProjectData, resetProject, setLeftPanelViewMode, setRightPanelViewMode } = useAppStore.getState();
+  it('should leave the panel layout alone in setProjectData and resetProject', () => {
+    const { setProjectData, resetProject, movePanelTab } = useAppStore.getState();
 
-    setLeftPanelViewMode('split');
-    setRightPanelViewMode('tabs');
-    expect(useAppStore.getState().leftPanelViewMode).toBe('split');
-    expect(useAppStore.getState().rightPanelViewMode).toBe('tabs');
+    movePanelTab('inspector', { side: 'right', group: 1 });
+    const layout = useAppStore.getState().dockLayout;
 
     setProjectData({
       root_node_ids: [],
       nodes: {},
-      left_panel_view_mode: 'tabs',
+      // An old project file: the retired split view of the side panels. It no longer has any effect.
+      left_panel_view_mode: 'split',
       right_panel_view_mode: 'split',
-    });
-
-    let state = useAppStore.getState();
-    expect(state.leftPanelViewMode).toBe('tabs');
-    expect(state.rightPanelViewMode).toBe('split');
+    } as any);
+    expect(useAppStore.getState().dockLayout).toBe(layout);
 
     resetProject();
-    state = useAppStore.getState();
-    expect(state.leftPanelViewMode).toBe('tabs');
-    expect(state.rightPanelViewMode).toBe('tabs');
+    expect(useAppStore.getState().dockLayout).toBe(layout);
   });
 
-  it('should prioritize Custom UI layout settings over project file and restore workflow_state', () => {
+  it('should restore workflow_state when loading a project in Custom UI mode', () => {
     const { setProjectData } = useAppStore.getState();
 
     useAppStore.setState({
@@ -419,8 +416,6 @@ describe('AppStore Zustand Store', () => {
     setProjectData({
       root_node_ids: [],
       nodes: {},
-      left_panel_view_mode: 'tabs', // Should be ignored because Custom UI is 'split'
-      right_panel_view_mode: 'split', // Should be ignored because Custom UI is 'tabs'
       workflow_state: {
         current_step_index: 3,
         max_reached_step_index: 4,
@@ -430,8 +425,6 @@ describe('AppStore Zustand Store', () => {
     });
 
     const state = useAppStore.getState();
-    expect(state.leftPanelViewMode).toBe('split');
-    expect(state.rightPanelViewMode).toBe('tabs');
     expect(state.currentStepIndex).toBe(3);
     expect(state.maxReachedStepIndex).toBe(4);
     expect(state.workflowVariables['restoredKey']).toBe('hello');
@@ -507,6 +500,6 @@ describe('AppStore Zustand Store', () => {
 
     // Switching to add_generator opens inspector
     store.setActiveTool('add_generator');
-    expect(useAppStore.getState().rightPanelActiveTab).toBe('inspector');
+    expect(getVisibleTabs()).toContain('inspector');
   });
 });

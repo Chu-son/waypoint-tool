@@ -19,7 +19,9 @@
 
 > **【重要】**
 > ショートカットキーを**追加・変更・削除**した場合は、**必ずユーザー向けのHelp（ショートカット一覧モーダル等）も合わせて修正してください。**
-> - 対象ファイル例: `src/components/ui/modals/KeyboardShortcutsModal.tsx`
+> - 一覧の定義: `src/components/ui/modals/shortcutList.ts`（`SHORTCUTS`）。ショートカット一覧モーダル（`KeyboardShortcutsModal.tsx`）とマニュアルの 18 章は、どちらもここから作る。
+> - 一覧を変えたら `npm run docs:gen` でマニュアルの表を書き直す（`src/docsManual.test.ts` が食い違いを検出する）。
+> - 操作名は辞書（`messages/ja.ts` / `en.ts`）の `shortcuts.action.<id>` に日英とも追加する。マウス操作などキー欄で訳す語は `shortcuts.key.*`。
 
 内部の実装（`ShortcutManager`等）だけを変更して、UI上の説明（Help）の更新を忘れることがないよう徹底してください。
 
@@ -39,10 +41,10 @@
   - 例: `ShortcutManager` など。
 - **`ui/`**: 画面を構成するUIコンポーネント全般。**`ui/` 直下にはファイルを置かず**、必ず以下のいずれかのサブディレクトリに配置する。
   - **`ui/common/`**: ボタン、入力欄、モーダル枠など、汎用・再利用可能な純粋な表示要素（2ファイル以上で共通利用）。
-  - **`ui/shell/`**: アプリの外枠（TopMenu, ToolPanel, StatusBar, PanelContainer/PanelRegistry, ThemeInjector 等）。
-  - **`ui/modals/`**: モーダルダイアログ（Export, Import, Settings, Welcome, KeyboardShortcuts 等）。
-  - **`ui/trees/`**: 階層ツリー（WaypointTree, AnnotationTree とそのパネル）。
-  - **`ui/layers/`**: マップ・カスタムレイヤー・エクスポート領域の一覧パネル。
+  - **`ui/shell/`**: アプリの外枠（TopMenu, ToolPanel, StatusBar, DockSide/DockRail/PanelRegistry, ThemeInjector 等）。
+  - **`ui/modals/`**: モーダルダイアログ（Export, Import, Settings, Welcome, KeyboardShortcuts 等）。インポートは入口（`ImportHubModal`）と取り込み対象ごとのパネルから成るため、親名のサブディレクトリ `ui/modals/import/` に置く。
+  - **`ui/trees/`**: 階層ツリー（WaypointTree, AnnotationTree とそのパネル）。共通のツリー部品は `ui/trees/core/`（`TreeView` / `TreeRow`）。
+  - **`ui/layers/`**: レイヤーツリー（`LayerTree`）とパネル、エクスポート領域の一覧パネル。
   - **`ui/plugins/`**: プラグイン一覧・パラメータ・入力エディタ。
   - **`ui/overlays/`**: キャンバス上に重ねるフローティング UI（MapEdit, Measure, AnnotationEdit, ElementCopy）。
   - **`ui/properties/`**: 右ペインの Inspector（PropertiesPanel とその部品）。
@@ -75,7 +77,7 @@
 | 領域 | 対象 | 境界アダプタ / マイグレータ | 遵守ルール |
 |---|---|---|---|
 | **プロジェクトファイル** | `.wptroj` | `src/stores/migrations/projectMigration.ts` | ・`migrateAndNormalizeProjectData` で v0 から v1 への昇格と全必須フィールドのデフォルト補完。<br>・Rust側は `serde_json::Value` で完全透過。<br>・保存時は `buildProjectData` により常に最新形式（StrictProjectData / version: 1）で書き出し。 |
-| **ユーザー設定永続化** | LocalStorage / Zustand persist | `src/stores/migrations/storageMigration.ts` | ・`persist` ミドルウェアに `version: STORAGE_VERSION` および `migrateStorage` を設定。<br>・設定項目の追加・変更時は旧ストレージデータの自動補完・型正規化を実装。 |
+| **ユーザー設定永続化** | `app_config_dir/settings.json` / Zustand persist | `src/stores/migrations/storageMigration.ts`, `src/stores/persistence/settingsStorage.ts` | ・`persist` ミドルウェアに `version: STORAGE_VERSION` および `migrateStorage` を設定。<br>・設定項目の追加・変更時は旧ストレージデータの自動補完・型正規化を実装。<br>・**`migrateStorage` は冪等にする**（同じ入力を何度通しても結果が変わらない）。dev / AppImage / Docker が同じファイルを共有するため、新旧のビルドが交互に読み書きする。<br>・保存先は WebView の localStorage ではなくファイル（起動方式に依らず共有するため）。localStorage を新たな永続化先として使わない。 |
 | **プラグイン通信** | `manifest.json`, IPC stdio JSON | `src/stores/slices/pluginSlice.ts` / Rust `plugins` | ・**追加のみ（Additive Only）の原則**: プラグインへ送る `context` は既存キーを変更せず、新情報は新キーとして追加。<br>・旧マニフェスト（`category` 等）は読み込み時に新仕様（`primary_output`）へ自動マッピング。<br>・出力結果は旧仕様（単一ウェイポイント配列）と新仕様（`PluginResult`）の両方を境界で判別・正規化。 |
 | **外部入出力** | ROS Map, Waypoint Import, Handlebars Template | `src/utils/importUtils.ts`, `src/components/ui/modals/ExportModal.tsx`, `src/utils/treeUtils.ts` | ・インポート時はカラム名・キー名揺れを推論アダプタで吸収。<br>・エクスポート用 Handlebars コンテキストには旧テンプレート互換用エイリアス（例: `node.name` と `node.label`）を維持・提供。 |
 | **ストアアクション** | `src/stores/slices/*.ts` | アクション定義部 | ・引数の拡張は**オプション引数オブジェクト化（`options?: { ... }`）**を推奨。<br>・シグネチャ変更時は旧関数を即時削除せず、`@deprecated` を付与したラッパーとして一時維持。 |
@@ -129,6 +131,7 @@
 ### 4.3 履歴スナップショット一元管理原則 (History Snapshot Rule)
 - `pushHistorySnapshot()` の呼び出しを UI コンポーネントや描画 Hook（`useMapEdit*.ts` 等）内で行うことを禁止する。
 - ユーザー操作によるドメインデータ変更はすべて Store アクション内に閉じ、Store アクション側で原子的（Atomic）に履歴スナップショットを記録する。
+- UI は操作の始まりと終わりだけを伝える（`useHistoryGesture`、`historyEditHandlers`、`runInHistoryTransaction`）。上の禁止は ESLint で検査している。仕組みは [ARCHITECTURE.md](./ARCHITECTURE.md) の `historySlice.ts` を参照。
 
 ---
 
@@ -147,7 +150,7 @@
 - **`setSelection` 経由の義務**:
   選択状態の変更は、必ず `useAppStore.getState().setSelection(...)` を使用すること。
 - **複数ドメイン同時選択の禁止**:
-  ウェイポイントノード（`selectedNodeIds`）とアノテーション（`selectedAnnotationIds`）やカスタムレイヤー（`activeCustomLayerId`）を同時に選択状態にしてはならない。
+  ウェイポイントノード（`selectedNodeIds`）とアノテーション（`selectedAnnotationIds`）やレイヤー（`ActiveSelection` の `layers`: マップ・カスタムレイヤー・グループの複数選択）を同時に選択状態にしてはならない。
   `ActiveSelection`（単一真実源）を介することで、別ドメインが選択された際は直前の選択IDが自動クリアされ、右ペインの Inspector 表示権が一意に保証される。
 
 ### 5.3 階層型エスケープ順序律 (Escape Hierarchy Ladder Rule)
@@ -156,12 +159,14 @@
 - **ローカルでの Escape 握りつぶし禁止**:
   個別の UI コンポーネントや Canvas イベントハンドラが `e.stopPropagation()` 等を用いて Escape キーイベントを無秩序に消費（握りつぶし）してはならない。
   局所的な過渡状態の中断は、後述の `registerCanvasAbortHandler` または DOM フォーカスの `blur()` を介してパイプラインから適切に起動されなければならない。
+- **モーダルの Escape は最前面の 1 つだけ**:
+  共通 `Modal` は開いているインスタンスの積み順を持ち、Escape には最前面の `Modal` だけが応答する（`stopPropagation` は使わない）。モーダルの上にモーダルを重ねる実装（設定画面 → インポート画面など）は、この仕組みに任せ、独自の Escape ハンドラを足してはならない。
 
 ### 5.4 過渡ジェスチャーのアトミック性とポインタ喪失保護 (Gesture Atomicity & Pointer Loss Protection Rule)
 - **Abort ハンドラーの登録義務とロールバック保証**:
-  キャンバス上でポインタの押下（PointerDown）から離脱（PointerUp）までにまたがるドラッグ、回転、描画などの過渡操作を実装する際は、必ず `registerCanvasAbortHandler` に中断ハンドラを登録しなければならない。
+  キャンバス上でポインタの押下（PointerDown）から離脱（PointerUp）までにまたがるドラッグ、回転、描画などの過渡操作を実装する際は、ストアを変えるものは `useHistoryGesture` を使い、変えないものは `registerCanvasAbortHandler` に中断ハンドラを登録しなければならない。
 - **操作前座標への完全復元**:
-  過渡ジェスチャー中に Escape キー等で中断された場合、未確定の座標変更は直前の初期状態（`initialTransforms` 等）へ原子的（Atomic）にロールバックし、作成途中の履歴スナップショット（ドラフト）は確実に破棄しなければならない。
+  過渡ジェスチャー中に Escape キー等で中断された場合、未確定の変更は開始前の状態へ原子的（Atomic）にロールバックし、作成途中の履歴スナップショット（ドラフト）は確実に破棄しなければならない（`useHistoryGesture` が `cancelHistoryTransaction` で行う）。
 - **ポインタ喪失イベント（`pointercancel`, `lostpointercapture`, `blur`）の捕捉**:
   OS通知やウィンドウ切替、タッチ操作等でポインタが喪失された場合、キャンバスは `abort()` を同期実行してドラッグ状態を解放し、ポインタのスタック（Sticky Mouse）を防止しなければならない。
 
@@ -182,6 +187,8 @@
 
 ### 6.2 ユーザー通知・確認
 - `window.alert` / `window.confirm` を新たに使用しない（ESLint `no-alert`）。ユーザーへの通知・確認は `DialogAPI`（または `services/` の通知ヘルパー）を経由する。
+- 結果が 3 つ（はい／いいえ／キャンセル）になる確認は `chooseAction`（`DialogAPI.choose`）を使い、ボタン名は選択肢の中身で付ける（「はい／いいえ」のままにしない）。キャンセルは何も変えない。
+- 位置調整のように連続して発火する操作（微調整パッドの長押し・数値入力）の確認は、答え（続行）を覚えて 1 回だけ聞く。ダイアログが開いているあいだの繰り返しは捨て、キャンセルされたら長押しの残りも止める（`PoseAdjuster` の `onNudge` が `false` を返す）。
 
 ### 6.3 ストア購読
 - 複数フィールドを購読する場合は `useShallow` でまとめ、不要な再レンダリングを避ける。ストア全体の購読（`useAppStore()` の引数なし呼び出し）は禁止。
@@ -195,4 +202,98 @@
 
 ### 6.5 テスト
 - テストは振る舞いを検証する。ストアのモック禁止、境界のみのモック、共通ヘルパーの利用など詳細は 📖 [TESTING.md](./TESTING.md) に従う。
+
+---
+
+## 7. ツリー操作の標準 (Tree Interaction Standard)
+
+レイヤー・アノテーションなど、階層を持つ一覧は共通の `TreeView`（`src/components/ui/trees/core/`）で作り、操作を揃える。新しいツリーを作るときも、`TreeView` に載せて以下を満たす。ウェイポイントツリーは挿入位置を持つため例外（[ARCHITECTURE.md](./ARCHITECTURE.md) の「ウェイポイントツリー」を参照）だが、選択・リネーム・Alt+↑↓・グループ化は同じ操作にそろえる。
+
+### 7.1 操作
+| 操作 | 動作 |
+|---|---|
+| クリック / Ctrl+クリック / Shift+クリック | 単一選択 / 追加・解除 / 表示順の範囲選択（`useTreeItemSelection`） |
+| ダブルクリック・F2 | 名前を変更（選択が 1 つのとき） |
+| Alt+↑ / Alt+↓ | 選択（同じ親の下にあるもの）を、その親の中で 1 つ上・下へ。端で止まる（親の外へは出ない） |
+| Ctrl+G / Ctrl+Shift+G | 選択をグループ化 / グループを解除（中身は残る）。`services/` のコマンド（`layerCommands.ts`・`annotationCommands.ts`）を通す |
+| Delete・Backspace / Ctrl+D | 削除（中身のあるグループは確認する）/ 複製 |
+| 右クリック | コンテキストメニュー。順序は「グループ化 → 名前を変更 → 解除 → 切り取り・コピー・貼り付け・複製 → 詳細 → 削除」 |
+| ドラッグ&ドロップ | 前・後・中（下表） |
+
+### 7.2 ドロップ（`computeDropTarget`）
+- グループの行は、上 1/4 が「前」、下 1/4 が「後」、残りが「中」。グループ以外は上半分が「前」、下半分が「後」。
+- 開いたグループの「後」は、その子の先頭（真下の行）になる。
+- グループの最後の行の「後」は、ポインタの横位置で外へ出る深さを選ぶ。`TREE_INDENT_PX`（10px）ごとに 1 段外へ出る。
+- 自分自身・自分の子孫の中へは落とせない（`canDrop`）。入れ子は深さ 8 まで（`MAX_LAYER_GROUP_DEPTH`）。
+- 閉じたグループの上に乗せ続けると開く。「中」は、レイヤーではグループの先頭、アノテーションでは末尾に入れる（アノテーションは積み順ではなく番号順のため）。
+
+### 7.3 展開状態と選択
+- 展開状態は `uiSlice.expandedTreeItems[treeId]` に持つ（既定は閉じる）。選択した項目の祖先は `TreeView` が自動で開く。閉じたグループが選択項目を含むときは、行に印を出す。
+- ローカル状態にしない。`treeId` はツリーごとに固定の文字列（`'layers'`・`'annotations'`）。
+
+### 7.4 表示の意味
+- グループの目のボタンは、グループ自身のフラグだけを切り替え、**子の表示設定は書き換えない**。実効表示は「自分 AND 祖先すべて」（レイヤーは `layerTree.idsHiddenByGroups` と `layerVisibilitySets.effectiveLayerVisibility`、アノテーションは `annotationVisibility.isAnnotationShown`）。
+- 描画・当たり判定・スナップ・エクスポートは、実効表示を使う。子の `visible` を直接読まない。祖先が非表示の行は「上のグループが非表示のため表示されていません」の印を出す。
+
+### 7.5 状態の持ち方
+- ツリーは 1 つの形（ルート ID の配列と、グループの `children_ids`）だけを持ち、積み順などはそこから導出する。平らな並びを別に持って同期しない（ずれの原因になる）。
+- ツリーの変更（移動・グループ化・解除・削除）は純関数（`layerTree.ts`・`treeOps.ts`）で行い、ストアのアクションは結果を 1 回の履歴スナップショットにして反映する。
+
+---
+
+## 8. 画面の文言と表示言語 (Interface Text & Language)
+
+画面は日本語と英語を切り替えられる（設定 › 一般 › 表示言語。`uiSlice.language`。既定は OS の言語に合わせる `'system'`）。
+
+### 8.1 文言は辞書に置く
+- 画面に出す文字（ボタン・ラベル・説明・プレースホルダー・`title` / `aria-label`・通知・確認ダイアログ）は `src/utils/i18n/messages/ja.ts` と `en.ts` に置く。`ja.ts` がキーの正で、`en.ts` は同じキーを過不足なく持つ（足りない・余るキーは型エラー）。
+- キーはフラットで、領域ごとにドットで区切る（`'settings.general.language'`）。値を差し込む所は `{name}` にして `t(key, { name })` で渡す。文を部品から組み立てない（語順が言語で変わるため）。ボタンの「適用して移動」のように組み合わせが要るときは、組み合わせごとにキーを作る。
+- コンポーネントは `useT()`（`hooks/useT.ts`）の `t` を使う。言語を変えるとその場で描き直される。通知・ダイアログ・エラーなど、出すときに一度だけ作る文字は `utils/i18n/translate.ts` の `t()` を使う（ストアのスライスや utils からも呼べる。ストアは import しない）。
+- モジュールの最上位で文言を作らない（言語を変えても作り直されない）。表の定義などにはキー（`MessageKey`）を持たせ、描画時に `t()` で訳す。React の `key` に文言を使わない。
+- 訳さないもの: ユーザーが付けた名前、プロジェクトやエクスポートに保存される値（既定名を含む）、テンプレートの中身、YAML / JSON のキー、プラグインが返す文字。
+- 訳した文字を作る helper は、`t` を引数（型 `Translate`）で受け取る。コンポーネントからは `useT()` の `t`、ストアや utils からは `translate.ts` の `t` を渡す。
+- データから作るキー（`` `mode.annotationTool.${tool}` ``）は `isMessageKey` で確かめてから引く。
+- データに付ける表示名は、文字ではなく種類と値で持ち、表示するときに訳す（例: エクスポートのツリーの `ExportFileSource` と `exportSourceLabel(source, t)`。行の `key` は言語に依らない `exportSourceId`）。
+- ファイルダイアログのフィルター名など、定数の表に入る文字は getter か関数にして、参照したときに訳す。
+- 名前を並べる書式は `common.quotedName`（「A」/ "A"）と `common.listSeparator`（、/ , ）を使う。言語を判定して分岐しない。
+- クラスコンポーネント（`ErrorBoundary`）ではフックが使えないので、文字を出す小さな関数コンポーネントを中に置く。
+- キャンバス（PixiJS）の文字も辞書から出す。ラベルを作る `useMemo` の依存に `useT()` の `t` を入れると、言語を変えたときだけ作り直される（[PERFORMANCE.md](./PERFORMANCE.md) §1.2）。
+- UI のコード（`App.tsx`・`components/`・`hooks/`）では、JSX に直接書いた文字と、`title` / `label` / `placeholder` / `fallbackTitle` などへの文字列リテラルが ESLint のエラーになる（`eslint.config.js` の `untranslatedTextRules`）。
+  - 両方の言語で同じ記号や単位（`'X (m)'`、`'WP'`）は `label={'X (m)'}` のように波括弧で囲んで渡す。
+  - PixiJS の要素（`pixiContainer` など）の `label` はデバッグ用の名前で画面に出ないため、対象外。
+- 訳さずにそのまま出すもの: Rust（バックエンド）が返すエラー文（英語）、プラグインの manifest と結果の文字（書かれたとおり。[PLUGIN_GUIDE.md](./PLUGIN_GUIDE.md) §3）。
+
+### 8.2 用語集
+日本語画面では一般名詞はカタカナ、操作（ボタン・メニュー）は日本語の動詞にする。ファイル形式・言語名・キー名は英語のまま。
+
+| 英語 | 日本語 |
+|---|---|
+| Waypoint / Annotation | ウェイポイント / アノテーション |
+| Layer / Map / Canvas / Tree / Path / Group | レイヤー / マップ / キャンバス / ツリー / パス / グループ |
+| Generator / Plugin / Inspector | ジェネレーター / プラグイン / インスペクター |
+| Template / Export / Import | テンプレート / エクスポート / インポート |
+| Option Schema / Robot Footprint / Conditional Styles | オプションスキーマ / ロボットの外形 / 条件付きスタイル |
+| Suppress / Hide | 抑制 / 非表示 |
+| Apply / Save / Cancel / Discard / Close | 適用 / 保存 / キャンセル / 破棄 / 閉じる |
+| Undo / Redo | 元に戻す / やり直す |
+| Settings / Appearance / General | 設定 / 外観 / 一般 |
+| 英語のまま | YAML, JSON, CSV, PNG, PGM, GeoJSON, Python, venv, SDK, Ctrl / Shift / Alt, ROS |
+
+### 8.3 確認
+- 英語のほうが文字数が多い。縦書きのタブ・ツールバー・設定の一覧など幅の決まった所は、両方の言語で見た目を確かめる。
+- テストは英語で動く（[TESTING.md](./TESTING.md)）。日本語の表示を確かめるテストは、そのテストの中で `language: 'ja'` にする。
 - リファクタリングの前に対象の振る舞いテストを用意し、テストが通る状態を保ったまま進める。
+
+---
+
+## 9. 利用マニュアルの更新
+
+利用者向けのマニュアル（[docs/manual/](./manual/README.md)、日本語のみ）は、アプリと一緒に保守する。
+
+- 画面・操作・メニュー・設定・文言を追加・変更・削除したら、該当する章を同じ PR で直す。機能を足したら、どの章で説明するかを決めて書く。
+- 画面が変わったら、その章の撮影シナリオ（`scripts/docs/scenarios/NN-slug.mjs`）を直して `npm run docs:shots` で撮り直す。画像は手で撮らない（手順は [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md#マニュアルの画面を撮り直す)）。
+- 本文に書く画面の名前（メニュー・ボタン・タブ・設定の項目）は、日本語の辞書（`messages/ja.ts`）の文言と同じにする。メニューは **表示 › 項目** のように書く。
+- `src/docsManual.test.ts` は、メニュー・設定のタブ・インポートの種類・描画ツール・右クリックメニューの名前がマニュアルのどこかに出てくることを確かめる。説明しなくてよい項目は、理由を添えてそのテストの `UNDOCUMENTED` に足す。
+- モード（`AppModeState`）を足したら、19 章に節を足す（同じテストが確かめる）。
+- 表記は目次の「表記のきまり」に従う。キーは `` `Ctrl` + `S` ``、設定のタブは **設定 › 一般**、注記は「> 」だけ（GitHub の `[!NOTE]` は使わない）、並べるときの区切りは半角の「 / 」、「他の」ではなく「ほかの」。章全体へのリンクの文言は、その章の題名（末尾の括弧書きは省いてよい）にする。どれも同じテストが確かめる。
+- 各章は、題名と目次へのリンクのあとに、その章で何を説明するかの導入の文を置く。

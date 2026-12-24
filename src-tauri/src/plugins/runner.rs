@@ -152,7 +152,8 @@ pub fn run_plugin_sync(
             ));
         }
 
-        use std::process::{Command, Stdio};
+        use crate::process::command;
+        use std::process::Stdio;
 
         let default_cmd = if cfg!(windows) {
             "python".to_string()
@@ -180,7 +181,7 @@ pub fn run_plugin_sync(
             println!("[DEBUG/RUST] Using safe PYTHONPATH: {}", safe_python_path);
         }
 
-        let mut cmd = Command::new(&py_cmd);
+        let mut cmd = command(&py_cmd);
         cmd.arg(&plugin_instance.manifest.executable)
             .current_dir(&plugin_instance.folder_path)
             .env_remove("PYTHONHOME")
@@ -199,7 +200,7 @@ pub fn run_plugin_sync(
             Ok(c) => c,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound && py_cmd == "python" && !cfg!(windows) => {
                 println!("[DEBUG/RUST] 'python' command not found. Falling back to 'python3'...");
-                let mut cmd3 = Command::new("python3");
+                let mut cmd3 = command("python3");
                 cmd3.arg(&plugin_instance.manifest.executable)
                     .current_dir(&plugin_instance.folder_path)
                     .env_remove("PYTHONHOME")
@@ -375,6 +376,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p1 = PluginInstance {
             id: "lib_a".to_string(),
@@ -401,6 +403,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p2 = PluginInstance {
             id: "exec_plugin".to_string(),
@@ -427,6 +430,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p3 = PluginInstance {
             id: "mod_b".to_string(),
@@ -474,6 +478,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p = PluginInstance {
             id: "empty_mod".to_string(),
@@ -505,6 +510,7 @@ mod tests {
             plugin_dependencies: vec![],
             python_dependencies: vec![],
             pipeline: None,
+            default_enabled: None,
         };
         let p = PluginInstance {
             id: "no_exec".to_string(),

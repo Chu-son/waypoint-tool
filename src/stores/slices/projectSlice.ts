@@ -1,4 +1,5 @@
 import { StateCreator } from 'zustand';
+import { EMPTY_MAP_EDIT_PALETTE } from '../../utils/mapEditTools';
 import type { AppState } from '../appStore';
 import {
   OptionsSchema,
@@ -28,7 +29,10 @@ import {
 import { applyGlobalDefaultLinks } from '../../utils/optionSchema';
 import { DEFAULT_GEO_MAP } from '../migrations/geoMapNormalization';
 import { notify, notifyError } from '../../services/notify';
+import { t } from '../../utils/i18n/translate';
 import { buildProjectData } from '../serialization/projectSerializer';
+import { setWithoutHistoryOf } from '../history/historyGuard';
+import { isGlobalTemplate, mergeOpenedProjectTemplates } from '../../utils/exportTemplateScope';
 
 export {
   DEFAULT_ROBOT_FOOTPRINT,
@@ -46,6 +50,11 @@ export type ProjectSlice = {
   recentProjects: RecentProjectItem[];
   optionsSchema: OptionsSchema | null;
   exportTemplates: ExportTemplate[];
+  /**
+   * The ids of the templates the open project saved snapshots of but that this PC has a global template
+   * with different output for (the global one is used). Not saved.
+   */
+  exportTemplateSnapshotMismatchIds: string[];
   defaultExportFormats: DefaultExportFormat[];
   globalPythonPath: string;
   robotFootprint: RobotFootprint;
@@ -79,6 +88,11 @@ export type ProjectSlice = {
   addExportTemplate: (template: ExportTemplate) => void;
   updateExportTemplate: (id: string, updates: Partial<ExportTemplate>) => void;
   removeExportTemplate: (id: string) => void;
+  /**
+   * Keeps a template in this PC's settings (`global`) or in the project (`local`). Used to adopt a snapshot
+   * a project was opened with; the id stays, so the export items that name it keep working.
+   */
+  setExportTemplateScope: (id: string, scope: 'global' | 'local') => void;
   updateDefaultExportFormat: (id: string, updates: Partial<DefaultExportFormat>) => void;
   exportProfiles: ExportProfile[];
   activeExportProfileId: string | null;
@@ -98,6 +112,7 @@ export type ProjectSlice = {
 };
 
 export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = (set, get) => {
+  const setWithoutHistory = setWithoutHistoryOf(set);
   const executeSaveProject = async (finalPath: string) => {
     const getDirName = (path: string) => {
       const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
@@ -112,7 +127,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
     setIsDirty(false);
     addRecentProject(finalPath);
     set({ currentProjectPath: finalPath });
-    void notify('プロジェクトを保存しました。');
+    void notify(t('project.saved'));
   };
 
   return {
@@ -120,6 +135,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
     recentProjects: [],
     optionsSchema: null,
     exportTemplates: [],
+    exportTemplateSnapshotMismatchIds: [],
     defaultExportFormats: DEFAULT_EXPORT_FORMATS,
     globalPythonPath: 'python',
     robotFootprint: DEFAULT_ROBOT_FOOTPRINT,
@@ -208,6 +224,12 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         isDirty: true,
       })),
 
+    setExportTemplateScope: (id, scope) =>
+      set((state) => ({
+        exportTemplates: state.exportTemplates.map((t) => (t.id === id ? { ...t, scope } : t)),
+        isDirty: true,
+      })),
+
     updateDefaultExportFormat: (id: string, updates: Partial<DefaultExportFormat>) =>
       set((state) => ({
         defaultExportFormats: state.defaultExportFormats.map((f: DefaultExportFormat) =>
@@ -264,7 +286,8 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
 
     setProjectData: (rawData: any) => {
       get().abortCanvasGestures?.();
-      set((state) => {
+      // 読み込みは Undo の対象外。履歴はプロジェクトの境界で消す。
+      setWithoutHistory((state) => {
         // プロジェクト境界を跨いだUndo/Redoを防ぐため履歴をクリア
         state.clearHistory();
         state.resetWorkflow();
@@ -285,12 +308,11 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           });
         }
 
-        const globalTemplates = state.exportTemplates.filter((t) => t.scope !== 'local');
-        const localTemplates = data.export_templates.map((t: any) => ({ ...t, scope: 'local' }));
-
-        const customUiLayout = state.isCustomUiMode && state.customUiConfig ? state.customUiConfig.layout : null;
-        const effectiveLeftViewMode = customUiLayout?.leftPanel?.viewMode ?? data.left_panel_view_mode;
-        const effectiveRightViewMode = customUiLayout?.rightPanel?.viewMode ?? data.right_panel_view_mode;
+        const { templates: exportTemplates, mismatchedSnapshotIds } = mergeOpenedProjectTemplates(
+          state.exportTemplates,
+          data.export_templates,
+          data.export_template_snapshots,
+        );
 
         return {
           rootNodeIds: data.root_node_ids,
@@ -299,7 +321,8 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           insertionTarget: null,
           mapSources: data.map_sources,
           mapLayers: data.map_layers,
-          layerOrder: data.layer_order,
+          rootLayerIds: data.layer_root_ids,
+          layerGroups: data.layer_groups,
           customLayers: data.custom_layers,
           activeCustomLayerId: null,
           annotationObjects: annotationMap,
@@ -314,18 +337,27 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           isMapEditMode: false,
           selectedEditObjectId: null,
           isAnnotationEditMode: false,
-          exportTemplates: [...globalTemplates, ...localTemplates],
+          exportTemplates,
+          exportTemplateSnapshotMismatchIds: mismatchedSnapshotIds,
           exportRegions: data.export_regions,
           layerVisibilitySets: data.layer_visibility_sets,
           activeLayerVisibilitySetId: data.active_layer_visibility_set_id,
+          waypointSuppressionSets: data.waypoint_suppression_sets,
+          mapEditPalette: data.map_edit_palette,
+          activeWaypointSuppressionSetId: data.active_waypoint_suppression_set_id,
+          attributeCardOffsets: data.attribute_card_offsets,
+          visibleAttributes: data.visible_attributes,
+          expandedAttributeCardIds: [],
+          attributeClipboard: null,
+          attributePasteDialog: null,
+          hoveredWaypointId: null,
           optionsSchema: data.options_schema,
           robotFootprint: data.robot_footprint,
           occupancySettings: data.occupancy_settings,
           defaultMapOpacity: data.default_map_opacity,
-          leftPanelViewMode: effectiveLeftViewMode,
-          rightPanelViewMode: effectiveRightViewMode,
           activePathCalculatorPluginId: data.active_path_calculator_plugin_id,
           pathCalculatorParams: data.path_calculator_params,
+          pluginParamPresets: data.plugin_param_presets,
           autoRecalculatePath: data.auto_recalculate_path,
           pathColor: data.path_color,
           pathWidth: data.path_width,
@@ -333,6 +365,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           syncPathWidthWithFootprint: data.sync_path_width_with_footprint,
           defaultExportFormats: data.default_export_formats,
           indexStartIndex: data.index_start_index,
+          exportIntegersAsFloat: data.export_integers_as_float,
           decimalPrecision: data.decimal_precision,
           conditionalStyles: data.conditional_styles,
           conditionalStylesEnabled: data.conditional_styles_enabled,
@@ -347,7 +380,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
     resetProject: () => {
       get().abortCanvasGestures?.();
       get().resetWorkflow();
-      set((state) => {
+      setWithoutHistory((state) => {
         // プロジェクト境界を跨いだUndo/Redoを防ぐため履歴をクリア
         state.clearHistory();
 
@@ -358,7 +391,8 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           insertionTarget: null,
           mapSources: [],
           mapLayers: [],
-          layerOrder: [],
+          rootLayerIds: [],
+          layerGroups: {},
           customLayers: [],
           activeCustomLayerId: null,
           annotationObjects: {},
@@ -375,6 +409,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           isAnnotationEditMode: false,
           activePathCalculatorPluginId: null,
           pathCalculatorParams: {},
+          pluginParamPresets: {},
           calculatedPathSegments: null,
           autoRecalculatePath: true,
           pathColor: DEFAULT_PATH_COLOR,
@@ -389,16 +424,25 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           exportRegions: [],
           layerVisibilitySets: [],
           activeLayerVisibilitySetId: null,
+          waypointSuppressionSets: [],
+          activeWaypointSuppressionSetId: null,
+          attributeCardOffsets: {},
+          visibleAttributes: [],
+          expandedAttributeCardIds: [],
+          attributeClipboard: null,
+          attributePasteDialog: null,
+          hoveredWaypointId: null,
+          mapEditPalette: [...EMPTY_MAP_EDIT_PALETTE],
           optionsSchema: null,
           robotFootprint: DEFAULT_ROBOT_FOOTPRINT,
           occupancySettings: DEFAULT_OCCUPANCY_SETTINGS,
           defaultMapOpacity: DEFAULT_MAP_OPACITY,
           defaultExportFormats: DEFAULT_EXPORT_FORMATS,
           indexStartIndex: 0,
+          exportIntegersAsFloat: true,
           decimalPrecision: 6,
-          leftPanelViewMode: 'tabs',
-          rightPanelViewMode: 'tabs',
-          exportTemplates: state.exportTemplates.filter((t) => t.scope !== 'local'),
+          exportTemplates: state.exportTemplates.filter(isGlobalTemplate),
+          exportTemplateSnapshotMismatchIds: [],
           currentProjectPath: null,
           isDirty: false,
         };
@@ -418,7 +462,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
 
         return await runWithLoading(
           {
-            message: 'プロジェクトを読み込み中...',
+            message: t('project.loading'),
             detail: fileName,
             blocking: true,
           },
@@ -438,7 +482,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         );
       } catch (err) {
         console.error('Failed to load project:', err);
-        void notifyError(`プロジェクトの読み込みに失敗しました。\nエラー詳細: ${String(err)}`);
+        void notifyError(t('common.errorDetail', { message: t('project.loadFailed'), error: String(err) }));
         return false;
       }
     },
@@ -449,7 +493,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         const selectedPath = await DialogAPI.open({
           multiple: false,
           defaultPath: lastDirectory || undefined,
-          filters: [{ name: 'Waypoint Project', extensions: ['wptroj'] }],
+          filters: [{ name: t('fileFilter.project'), extensions: ['wptroj'] }],
         });
 
         if (selectedPath) {
@@ -460,7 +504,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         return false;
       } catch (err) {
         console.error('Failed to open project dialog:', err);
-        void notifyError(`プロジェクト選択ダイアログの起動に失敗しました。\nエラー詳細: ${String(err)}`);
+        void notifyError(t('common.errorDetail', { message: t('project.openDialogFailed'), error: String(err) }));
         return false;
       }
     },
@@ -470,7 +514,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
       try {
         const savePath = await DialogAPI.save({
           defaultPath: lastDirectory || undefined,
-          filters: [{ name: 'Waypoint Project', extensions: ['wptroj'] }],
+          filters: [{ name: t('fileFilter.project'), extensions: ['wptroj'] }],
         });
 
         if (savePath) {
@@ -482,7 +526,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         }
       } catch (err) {
         console.error('Failed to save project as:', err);
-        void notifyError(`プロジェクトの保存に失敗しました。\nエラー詳細: ${String(err)}`);
+        void notifyError(t('common.errorDetail', { message: t('project.saveFailed'), error: String(err) }));
       }
     },
 
@@ -494,13 +538,10 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
           return;
         }
 
-        const confirmed = await DialogAPI.ask(
-          `現在のプロジェクトを上書き保存しますか？\n保存先: ${currentProjectPath}`,
-          {
-            title: '上書き保存の確認',
-            kind: 'info',
-          },
-        );
+        const confirmed = await DialogAPI.ask(t('project.overwriteConfirm', { path: currentProjectPath }), {
+          title: t('project.overwriteTitle'),
+          kind: 'info',
+        });
 
         if (!confirmed) {
           return;
@@ -509,7 +550,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         await executeSaveProject(currentProjectPath);
       } catch (err) {
         console.error('Failed to overwrite save project:', err);
-        void notifyError(`プロジェクトの上書き保存に失敗しました。\nエラー詳細: ${String(err)}`);
+        void notifyError(t('common.errorDetail', { message: t('project.overwriteFailed'), error: String(err) }));
       }
     },
   };
