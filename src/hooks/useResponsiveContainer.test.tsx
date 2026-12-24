@@ -6,6 +6,9 @@ describe('useResponsiveContainer', () => {
   let mockResizeObserverCallback: (entries: { contentRect: { width: number } }[]) => void;
 
   beforeEach(() => {
+    mockResizeObserverCallback = () => {
+      throw new Error('nothing is observed');
+    };
     class MockResizeObserver {
       constructor(callback: (entries: { contentRect: { width: number } }[]) => void) {
         mockResizeObserverCallback = callback;
@@ -28,6 +31,27 @@ describe('useResponsiveContainer', () => {
       </div>
     );
   }
+
+  function LateContainer({ shown }: { shown: boolean }) {
+    const { containerRef, tier } = useResponsiveContainer({ compact: 500, normal: 800 });
+    if (!shown) return null;
+    return (
+      <div ref={containerRef}>
+        <span data-testid="tier">{tier}</span>
+      </div>
+    );
+  }
+
+  it('measures a container that is drawn only after the first render', () => {
+    const { rerender } = render(<LateContainer shown={false} />);
+    rerender(<LateContainer shown />);
+
+    act(() => {
+      mockResizeObserverCallback([{ contentRect: { width: 400 } }]);
+    });
+
+    expect(screen.getByTestId('tier').textContent).toBe('compact');
+  });
 
   it('updates to compact tier when container width is small', () => {
     render(<TestComponent compact={500} normal={800} />);

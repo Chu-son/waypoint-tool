@@ -271,6 +271,7 @@ export const en = {
   'mode.elementPaste': 'Copying Element ({field})',
   'mode.geoAlign': 'Align Background Map',
   'mode.mapClip': 'Edit Map Clip Area',
+  'mode.measure': 'Measure Distance',
   'mode.select': 'Select Tool',
   'mode.esc.close': 'Close',
   'mode.esc.clearNumber': 'Clear the number',
@@ -296,6 +297,7 @@ export const en = {
   'mode.hint.elementPaste': 'Click a node to apply',
   'mode.hint.geoAlign': 'Drag to move the map / Shift+drag to rotate around the origin',
   'mode.hint.mapClip': 'Drag to draw the area / Shift+drag to add to it / drag a handle to resize',
+  'mode.hint.measure': 'Click two points / Alt+click to snap to an object',
   'mode.hint.select': 'Click to select / Shift+drag to box-select',
 
   // Common parts
@@ -2094,6 +2096,8 @@ export const en = {
   'canvas.menu.noGroup': '(Not in a group)',
   'canvas.preview.export': 'Generating export preview...',
   'canvas.preview.occupancy': 'Generating occupancy preview...',
+  'canvas.preview.exportName': 'Export Preview',
+  'canvas.preview.occupancyName': 'Occupancy Preview',
   'canvas.card.default': 'default',
   'canvas.card.count': '{count} items',
   'canvas.card.moreItems': '{count} more',

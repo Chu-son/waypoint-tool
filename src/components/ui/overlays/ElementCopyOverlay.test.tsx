@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { ElementCopyOverlay } from './ElementCopyOverlay';
 import { renderWithStore } from '../../../test/render';
 import { getAppState } from '../../../test/store';
-import { makeTransform, makeWaypoint, waypointTree } from '../../../test/fixtures';
+import { makeGroup, makeTransform, makeWaypoint, waypointTree } from '../../../test/fixtures';
 import { quaternionToYaw } from '../../../utils/transformUtils';
 
 const renderOverlay = () =>
@@ -32,6 +32,16 @@ describe('ElementCopyOverlay', () => {
     expect(screen.getByText(/Applying to waypoint \[1\]/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Paste/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Done/ })).toBeInTheDocument();
+  });
+
+  it('numbers a waypoint inside a group as the tree does', () => {
+    renderWithStore(<ElementCopyOverlay />, {
+      ...waypointTree([makeWaypoint('w1'), makeGroup('g', ['w2', 'w3']), makeWaypoint('w2'), makeWaypoint('w3')]),
+      selectedNodeIds: ['w3'],
+      elementCopyState: { field: 'x', value: 1, coordSystem: 'world', previewNodeId: 'w3' },
+    });
+
+    expect(screen.getByText(/Applying to waypoint \[2\]/)).toBeInTheDocument();
   });
 
   it('applies the copied value to the previewed waypoint on confirm', () => {

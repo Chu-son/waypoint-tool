@@ -14,6 +14,7 @@ import {
 import { GripVertical } from 'lucide-react';
 import { useAppStore } from '../../../../stores/appStore';
 import { useTreeItemSelection } from '../../../../hooks/useTreeItemSelection';
+import type { SelectOptions } from '../../../../types/selection';
 import {
   computeDropTarget,
   treeAncestorIds,
@@ -36,8 +37,8 @@ export interface TreeViewProps {
   ariaLabel: string;
   model: TreeModel;
   selectedIds: readonly string[];
-  /** Replaces the selection. */
-  onSelectionChange: (ids: string[]) => void;
+  /** Replaces the selection. `options.focusInspector` is false when a right-click selects the row. */
+  onSelectionChange: (ids: string[], options?: SelectOptions) => void;
   renderRow: (row: TreeRowInfo) => TreeRowContent | null;
   onToggleVisible?: (id: string) => void;
   /** Enables renaming (double-click, F2). */
@@ -105,8 +106,8 @@ export function TreeView({
   }, [selectedIds, parentIndex]);
 
   const selectFn = useCallback(
-    (ids: string[], multi?: boolean) => {
-      if (!multi) return onSelectionChange(ids);
+    (ids: string[], multi?: boolean, options?: SelectOptions) => {
+      if (!multi) return onSelectionChange(ids, options);
       const [id] = ids;
       onSelectionChange(selectedSet.has(id) ? selectedIds.filter((s) => s !== id) : [...selectedIds, id]);
     },

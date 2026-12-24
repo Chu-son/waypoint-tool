@@ -4,7 +4,7 @@ import { LayerPanel } from './LayerPanel';
 import { useInspectorPanelComponent } from '../shell/PanelRegistry';
 import { BackendAPI, DialogAPI } from '../../../api';
 import { renderWithStore } from '../../../test/render';
-import { getAppState, getLayerOrder } from '../../../test/store';
+import { getAppState, getLayerOrder, getVisibleTabs } from '../../../test/store';
 import { layerStackState, makeLayerGroup, makeManualCustomLayer, makeMap } from '../../../test/fixtures';
 
 /** The layer panel next to the inspector, as in the app. */
@@ -462,6 +462,25 @@ describe('LayerPanel', () => {
     act(() => getAppState().setSelection({ type: 'layers', ids: ['b'], selectedObjectId: null }));
 
     expect(row('Map B')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('right-clicking a row that is not selected selects it and keeps its menu over the layer panel', () => {
+    renderWithStore(<LayerPanel />, { ...twoMaps(), autoFocusInspector: true });
+    expect(getVisibleTabs()).toContain('layers');
+
+    openMenu('Map 2');
+
+    expect(getAppState().selection).toMatchObject({ type: 'layers', ids: ['l2'] });
+    expect(getVisibleTabs()).toContain('layers');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('a left click on a row still brings the Inspector forward', () => {
+    renderWithStore(<LayerPanel />, { ...twoMaps(), autoFocusInspector: true });
+
+    fireEvent.click(within(row('Map 2')).getByText('Map 2'));
+
+    expect(getVisibleTabs()).toContain('inspector');
   });
 
   it('shows the panel and the layer menu in Japanese', () => {

@@ -310,7 +310,7 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
                 {pipelinePlugin.manifest.name || pipelinePlugin.id}
               </h2>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-caption font-mono bg-accent-primary/10 text-accent-primary px-1.5 py-0.2 rounded-control font-medium border border-accent-primary/20">
+                <span className="text-caption font-mono bg-accent-primary/10 text-accent-primary px-1.5 py-0.2 rounded-control font-medium border border-accent-primary/20 whitespace-nowrap shrink-0">
                   {t('inspector.pipeline.instance')}
                 </span>
                 <span className="text-caption text-text-muted truncate">{`v${pipelinePlugin.manifest.version}`}</span>
@@ -334,22 +334,22 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
         )}
 
         {/* Linked artifacts summary */}
-        <div className="mt-3 flex items-center gap-2 text-caption text-text-muted bg-surface-raised px-2 py-1.5 rounded-control border border-border-base">
-          <span className="font-semibold text-text-base">{t('inspector.pipeline.outputs')}</span>
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted bg-surface-raised px-2 py-1.5 rounded-control border border-border-base">
+          <span className="font-semibold text-text-base whitespace-nowrap">{t('inspector.pipeline.outputs')}</span>
           {linkedLayers.length > 0 && (
-            <span className="flex items-center gap-1">
+            <span className="flex items-center gap-1 whitespace-nowrap">
               <Layers className="size-icon-sm text-accent-primary" />{' '}
               {t('inspector.pipeline.layers', { count: linkedLayers.length })}
             </span>
           )}
           {linkedNodes.length > 0 && (
-            <span className="flex items-center gap-1">
+            <span className="flex items-center gap-1 whitespace-nowrap">
               <MapPin className="size-icon-sm text-accent-primary" />{' '}
               {t('inspector.pipeline.waypointGroups', { count: linkedNodes.length })}
             </span>
           )}
           {linkedGroups.length > 0 && (
-            <span className="flex items-center gap-1">
+            <span className="flex items-center gap-1 whitespace-nowrap">
               <Tag className="size-icon-sm text-accent-primary" />{' '}
               {t('inspector.pipeline.annotations', { count: linkedGroups.length })}
             </span>

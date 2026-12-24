@@ -1159,6 +1159,46 @@ describe('MapCanvas tools', () => {
       });
     });
 
+    describe('a waypoint input', () => {
+      const activateWithWaypoints = () => {
+        const plugin = makePlugin('gen', { inputs: [{ id: 'from', name: 'from', label: 'From', type: 'waypoint' }] });
+        const view = renderCanvas({
+          plugins: { gen: plugin },
+          ...waypointTree([
+            makeWaypoint('a', { transform: makeTransform(0, 0, 0) }),
+            makeGroup('g', ['in-group']),
+            makeWaypoint('in-group', { transform: makeTransform(-100, 0, 0) }),
+            makeWaypoint('b', { transform: makeTransform(100, 0, 0) }),
+          ]),
+        });
+        act(() => {
+          getAppState().setActivePlugin('gen');
+          getAppState().setActiveTool('add_generator');
+        });
+        return view;
+      };
+
+      it('takes the root-level waypoint clicked on, by its place among the root items', () => {
+        const { pointer } = activateWithWaypoints();
+
+        pointer.down(103, 2);
+        pointer.up(103, 2);
+
+        expect(getAppState().pluginInteractionData.from).toBe(2);
+      });
+
+      it('takes no coordinates when the click is away from a waypoint or on one inside a group', () => {
+        const { pointer } = activateWithWaypoints();
+
+        pointer.down(50, 50);
+        pointer.up(50, 50);
+        pointer.down(-100, 0);
+        pointer.up(-100, 0);
+
+        expect(getAppState().pluginInteractionData.from).toBeUndefined();
+      });
+    });
+
     describe('a list of points', () => {
       const pointsInput: PluginInputDef[] = [{ id: 'stops', name: 'stops', label: 'Stops', type: 'points' }];
 

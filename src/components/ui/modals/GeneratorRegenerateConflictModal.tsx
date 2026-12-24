@@ -28,7 +28,7 @@ export function GeneratorRegenerateConflictModal({
   const signed = (value: number, digits: number) => `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} size="xl">
       <ModalHeader
         title={t('regenerate.title')}
         icon={<AlertTriangle className="size-icon-lg text-status-warning" />}
@@ -115,7 +115,7 @@ export function GeneratorRegenerateConflictModal({
           variant="ghost"
           size="sm"
           onClick={onClose}
-          className="order-3 sm:order-1 text-text-muted hover:text-text-base"
+          className="order-3 sm:order-1 text-text-muted hover:text-text-base whitespace-nowrap"
         >
           <Undo2 className="size-icon-sm mr-1.5" />
           {t('regenerate.cancel')}
@@ -126,13 +126,13 @@ export function GeneratorRegenerateConflictModal({
             variant="secondary"
             size="sm"
             onClick={onDiscardAndRegenerate}
-            className="text-danger-base hover:bg-danger-base/10 hover:text-danger-base border-danger-base/30"
+            className="text-danger-base hover:bg-danger-base/10 hover:text-danger-base border-danger-base/30 whitespace-nowrap"
           >
             <Trash2 className="size-icon-sm mr-1.5" />
             {t('regenerate.discard')}
           </Button>
 
-          <Button variant="primary" size="sm" onClick={onStashAndRegenerate} className="gap-1.5">
+          <Button variant="primary" size="sm" onClick={onStashAndRegenerate} className="gap-1.5 whitespace-nowrap">
             <ShieldCheck className="size-icon-sm" />
             {t('regenerate.stash')}
             <ArrowRight className="size-icon-sm" />

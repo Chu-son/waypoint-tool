@@ -182,6 +182,38 @@ export function pluginInputCursor(hit: PluginInputHit | null, data: Record<strin
 /** Screen-space snap radius (px) for measure-tool object snapping. */
 const SNAP_RADIUS_PX = 30;
 
+/** Screen-space radius (px) within which a click picks a waypoint for a plugin's `waypoint` input. */
+const WAYPOINT_PICK_RADIUS_PX = 16;
+
+/**
+ * The waypoint a click at (worldX, worldY) picks for a plugin's `waypoint` input, as the input stores it: its
+ * index among the root items (`rootNodeIds`), which is what the plugin is given (docs/PLUGIN_GUIDE.md). Only a
+ * hand-placed waypoint at the root can be picked, the closest one within WAYPOINT_PICK_RADIUS_PX on screen at
+ * the zoom `scale`; null when there is none.
+ */
+export function pickRootWaypointIndex(
+  worldX: number,
+  worldY: number,
+  rootNodeIds: readonly string[],
+  nodes: Record<string, WaypointNode>,
+  scale: number,
+  /** Whether a waypoint is drawn; waypoints that are not are never picked. Default: all are. */
+  isNodeDrawn: (id: string) => boolean = () => true,
+): number | null {
+  let closestDist = WAYPOINT_PICK_RADIUS_PX / Math.max(scale, 0.001);
+  let result: number | null = null;
+  rootNodeIds.forEach((id, index) => {
+    const node = nodes[id];
+    if (node?.type !== 'manual' || !node.transform || !isNodeDrawn(id)) return;
+    const dist = Math.hypot(node.transform.x - worldX, node.transform.y - worldY);
+    if (dist < closestDist) {
+      closestDist = dist;
+      result = index;
+    }
+  });
+  return result;
+}
+
 /**
  * The waypoint or visible annotation whose center is closest to (worldX, worldY), within
  * SNAP_RADIUS_PX on screen at the given zoom `scale`. Used by the measure tool's Alt-snap.
