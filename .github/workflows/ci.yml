@@ -72,6 +72,37 @@ jobs:
       - name: Test
         run: cargo test
 
+  # The manual's generated parts and screenshots. Screenshots only warn: rendering can differ slightly
+  # between machines, so a changed image is something to look at, not a failure.
+  docs:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Generated parts are up to date
+        run: npm run docs:gen -- --check
+      - name: Install Chromium and Japanese fonts
+        run: |
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Screenshots are up to date
+        id: shots
+        continue-on-error: true
+        run: npm run docs:shots -- --check --out docs-shots-check
+      - name: Warn about changed screenshots
+        if: steps.shots.outcome == 'failure'
+        run: echo "::warning title=Manual screenshots::Some screenshots would change. Run \`npm run docs:shots\` and review the images (the new ones are in the docs-shots-check artifact)."
+      - uses: actions/upload-artifact@v4
+        if: steps.shots.outcome == 'failure'
+        with:
+          name: docs-shots-check
+          path: docs-shots-check
+          if-no-files-found: ignore
+
   python-sdk:
     runs-on: ubuntu-22.04
     defaults:

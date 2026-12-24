@@ -78,6 +78,26 @@ cd python_sdk
 python3 -m unittest discover tests
 ```
 
+### 利用マニュアル (docs/manual)
+利用者向けのマニュアルは [docs/manual/](./manual/README.md) にあります（日本語のみ）。章ごとのディレクトリ `NN-slug/README.md` に本文を、`NN-slug/images/` にその章の画像を置きます。画面・操作・文言を変えたら、該当する章とその撮影シナリオも同じ PR で直してください（[RULES.md](./RULES.md#9-利用マニュアルの更新)）。
+
+#### マニュアルの画面を撮り直す
+画像はすべて自動で撮ります。手で撮った画像は置きません。
+```bash
+npx playwright install chromium     # 初回のみ
+npm run docs:shots                   # すべて撮り直す
+npm run docs:shots -- --only 05-     # id に「05-」を含むものだけ
+npm run docs:shots -- --check        # 保存せず、変わる画像を一覧（変わるものがあれば終了コード 1）
+```
+- 撮影は Vite を `--mode docs`（撮影モード）で起動し、Playwright の Chromium（1440×900、日本語、Carbon、Dark、UI 100%）で開いて行います。撮影モードでは Tauri の代わりに `src/api/docs/` のバックエンドが動き、ファイルは `scripts/docs/fixtures/`（プロジェクト）と `docs/sample/`（地図など）から読み、ファイルダイアログは撮影シナリオが決めたパスを返します。毎回同じ画像になるよう、時刻は 2026-04-01 10:00（JST）に固定し、新しく作る ID（`crypto.randomUUID`）と `Math.random` も決まった並びにします。
+- 同梱の Python プラグインは実際に動かします（`python3` が必要）。撮影用の Vite サーバーが `/__docs/run-plugin` で `python_sdk/` のプラグインを起動します。
+- 撮影シナリオは `scripts/docs/scenarios/NN-slug.mjs` に章ごとに書き、`scenarios/index.mjs` に登録します。1 つのショットは `{ id: 'NN-slug/name', steps: async (app) => …, clip? }` で、`id` がそのまま `docs/manual/NN-slug/images/name.png` になります。操作は `scripts/docs/lib/app.mjs` の手順（`openProject`、`openSettings`、`enablePlugins` など）を組み合わせます。撮影用のプロジェクトは `scripts/docs/fixtures/projects.mjs` に書きます。
+- 要素はロール・ラベル・表示文字（日本語）で探します。CSS のクラスや DOM の構造に頼らないでください。
+- CI の `docs` ジョブは `--check` を実行し、変わる画像があれば警告を出します（失敗にはしません）。描画の細かな差で変わることもあるので、警告が出たら手元で撮り直して見比べてください。
+
+#### 生成する部分
+18 章のショートカットの表は `src/components/ui/modals/shortcutList.ts`（アプリのショートカット一覧と共通）から作ります。一覧を変えたら `npm run docs:gen` で書き直してください。`src/docsManual.test.ts` が、表が最新か、メニューなどの名前がマニュアルに出てくるか、全モードの節が 19 章にあるか、リンク・見出しへのリンク・画像が切れていないかを確かめます。
+
 ## 5. コントリビュートの流れ
 1. Issue を確認、または作成する。
 2. `feature/` または `fix/` ブロックでブランチを作成。

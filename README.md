@@ -3,7 +3,7 @@
 自律移動ロボット（ROS / ROS2 Navigation / Nav2）向けの Waypoint（通過点・姿勢・属性）を作成・編集・管理するための次世代統合デスクトップオーサリングツール。
 
 <p align="center">
-  <img src="./docs/images/main-app.png" alt="ROS Waypoint Tool Main Interface" width="800"/>
+  <img src="./docs/manual/02-workspace/images/overview.png" alt="ROS Waypoint Tool Main Interface" width="800"/>
 </p>
 
 ## 概要
@@ -149,7 +149,7 @@ npm run tauri build
 | ドキュメント | 内容 |
 |---|---|
 | 📖 **[REQUIREMENTS.md](./docs/REQUIREMENTS.md)** | **【システム要件定義書】** 全機能要件、システム不変条件、アーキテクチャ原則、非機能要件の公式仕様書。 |
-| 📖 **[USER_GUIDE.md](./docs/USER_GUIDE.md)** | **【ユーザーガイド】** アプリの全機能の使い方、チュートリアル、ショートカット一覧、FAQ。 |
+| 📖 **[利用マニュアル](./docs/manual/README.md)** | **【利用マニュアル】** 機能ごとの使い方（画面の画像つき）、設定とショートカットの一覧、モードと Esc、FAQ。 |
 | 📖 **[ARCHITECTURE.md](./docs/ARCHITECTURE.md)** | **【システムアーキテクチャ】** ディレクトリ構造、Zustand スライス構成、データフロー、不変条件。 |
 | 📖 **[STATE_MACHINE.md](./docs/STATE_MACHINE.md)** | **【状態機械・対話仕様書】** 5つの直交軸、8つのプライマリモード、階層型エスケープ、選択権限仕様。 |
 | 📖 **[COMPONENT_CATALOG.md](./docs/COMPONENT_CATALOG.md)** | **【コンポーネントカタログ】** UI 部品、PixiJS レイヤー、主要フック・ユーティリティの一覧と使用法。 |

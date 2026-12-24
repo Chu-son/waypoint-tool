@@ -16,7 +16,8 @@ waypoint-tool/
 │   ├── RULES.md               # 開発ルール・ショートカット管理
 │   ├── STATE_MACHINE.md       # 状態機械・モード遷移・選択権限仕様書
 │   ├── REQUIREMENTS.md        # システム要件定義
-│   ├── USER_GUIDE.md          # ユーザーガイド
+│   ├── USER_GUIDE.md          # 利用マニュアルへの案内（本文は manual/）
+│   ├── manual/                # 利用マニュアル（章ごとに NN-slug/README.md と images/）
 │   └── PLUGIN_GUIDE.md        # プラグイン開発仕様書
 ├── src/                       # フロントエンド (React + TypeScript)
 │   ├── api/                   # バックエンド IPC 通信モジュール

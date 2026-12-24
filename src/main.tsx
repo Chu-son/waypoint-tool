@@ -15,6 +15,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { useAppStore } from './stores/appStore';
+import { isDocsMode } from './api/docs';
 
 document.addEventListener('contextmenu', (e) => {
   e.preventDefault();
@@ -27,6 +28,11 @@ async function bootstrap() {
     await useAppStore.persist.rehydrate();
   } catch (err) {
     console.error('Failed to load saved settings; starting with defaults:', err);
+  }
+
+  if (isDocsMode()) {
+    const { installDocsBridge } = await import('./services/docsCapture');
+    installDocsBridge();
   }
 
   ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
