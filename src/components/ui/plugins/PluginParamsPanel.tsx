@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAppStore } from '../../../stores/appStore';
 import { useT } from '../../../hooks/useT';
-import { Play, Settings2, X, RefreshCcw } from 'lucide-react';
+import { Play, Settings2, X, RefreshCcw, RotateCcw } from 'lucide-react';
 import { PluginPropertyEditor } from './PluginPropertyEditor';
 import { PluginInputEditor } from './PluginInputEditor';
 import { Button } from '../common/Button';
@@ -10,6 +10,8 @@ import { Label } from '../common/Label';
 import { AlertBox } from '../common/AlertBox';
 import { PipelineSetupView } from '../pipeline/PipelineSetupView';
 import { notify } from '../../../services/notify';
+import { Checkbox } from '../common/Checkbox';
+import { defaultPluginParams, presetFromParams, resolvePluginParams } from '../../../utils/pluginParamPresets';
 
 export function PluginParamsPanel() {
   const t = useT();
@@ -24,6 +26,7 @@ export function PluginParamsPanel() {
   const decimalPrecision = useAppStore((state) => state.decimalPrecision);
   const updatePluginInteractionData = useAppStore((state) => state.updatePluginInteractionData);
   const runWithLoading = useAppStore((state) => state.runWithLoading);
+  const isRemembered = useAppStore((state) => !!activePluginId && activePluginId in state.pluginParamPresets);
 
   const [params, setParams] = useState<Record<string, any>>({});
   const [isExecuting, setIsExecuting] = useState(false);
@@ -32,24 +35,10 @@ export function PluginParamsPanel() {
   const plugin = activePluginId ? plugins[activePluginId] : null;
 
   useEffect(() => {
-    // Reset params when different plugin selected
+    // Start a newly selected plugin with the values remembered in the project, or the manifest's defaults.
+    // Read once here: the panel itself keeps the remembered values up to date while it is open.
     if (plugin && plugin.manifest.type !== 'pipeline') {
-      const initialParams: Record<string, any> = {};
-      const inputs = plugin.manifest.inputs || [];
-      inputs.forEach((inp) => {
-        const key = inp.name || inp.id;
-        if (key) {
-          initialParams[key] = inp.default ?? '';
-        }
-      });
-      const properties = plugin.manifest.properties || [];
-      properties.forEach((prop) => {
-        const key = prop.name;
-        if (key) {
-          initialParams[key] = prop.default ?? '';
-        }
-      });
-      setParams(initialParams);
+      setParams(resolvePluginParams(plugin.manifest, useAppStore.getState().pluginParamPresets[plugin.id]));
       setErrorInfo(null);
     }
   }, [activePluginId, plugin]);
@@ -98,6 +87,28 @@ export function PluginParamsPanel() {
   const inputs = plugin.manifest.inputs || [];
   const properties = plugin.manifest.properties || [];
   const needsSelection = plugin.manifest.needs?.includes('selected_points') || false;
+
+  /** Shows `next` in the form and, while the plugin's values are remembered, remembers it too. */
+  const applyParams = (next: Record<string, any>) => {
+    setParams(next);
+    if (isRemembered) useAppStore.getState().savePluginParamPreset(plugin.id, presetFromParams(plugin.manifest, next));
+  };
+
+  const setRemembered = (remember: boolean) => {
+    const store = useAppStore.getState();
+    if (remember) store.savePluginParamPreset(plugin.id, presetFromParams(plugin.manifest, params));
+    else store.clearPluginParamPreset(plugin.id);
+  };
+
+  const resetToDefaults = () => {
+    const defaults = defaultPluginParams(plugin.manifest);
+    // Only the properties go back: the canvas inputs are kept as they are.
+    const next = { ...params };
+    properties.forEach((prop) => {
+      if (prop.name) next[prop.name] = defaults[prop.name];
+    });
+    applyParams(next);
+  };
 
   const handleExecute = async () => {
     if (needsSelection && selectedNodeIds.length === 0) {
@@ -323,11 +334,27 @@ export function PluginParamsPanel() {
                 <PluginPropertyEditor
                   property={prop}
                   value={params[key]}
-                  onChange={(val) => setParams((prev) => ({ ...prev, [key]: val }))}
+                  onChange={(val) => applyParams({ ...params, [key]: val })}
                 />
               </div>
             );
           })}
+
+        {properties.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-border-base space-y-2">
+            <Label className="flex items-start gap-2 cursor-pointer">
+              <Checkbox checked={isRemembered} onChange={(e) => setRemembered(e.target.checked)} className="mt-0.5" />
+              <span className="flex flex-col">
+                <span className="text-label text-text-base font-medium">{t('plugin.params.remember')}</span>
+                <span className="text-caption text-text-muted leading-tight">{t('plugin.params.rememberHint')}</span>
+              </span>
+            </Label>
+            <Button variant="ghost" size="sm" onClick={resetToDefaults} className="w-full">
+              <RotateCcw className="size-icon-sm mr-2" />
+              {t('plugin.params.resetToDefaults')}
+            </Button>
+          </div>
+        )}
 
         {needsSelection && (
           <AlertBox title={t('plugin.params.needsSelection')} className="mt-4">

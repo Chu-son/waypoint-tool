@@ -1,6 +1,6 @@
+use crate::process::command;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::process::Command;
 
 /// Check whether specified Python packages/modules are importable in the given Python environment.
 ///
@@ -83,7 +83,7 @@ for pkg in sys.argv[1:]:
 print("__WPT_PKGS__:" + json.dumps(results))
 "#;
 
-    let output = Command::new(py)
+    let output = command(py)
         .arg("-c")
         .arg(script)
         .args(packages)
@@ -162,7 +162,7 @@ pub fn create_virtualenv_sync(target_dir: &str, base_python: Option<&str>) -> Re
         }
     }
 
-    let mut output = Command::new(py_bin)
+    let mut output = command(py_bin)
         .arg("-m")
         .arg("venv")
         .arg(&abs_target_path)
@@ -179,7 +179,7 @@ pub fn create_virtualenv_sync(target_dir: &str, base_python: Option<&str>) -> Re
         // Fall back to --without-pip to allow creating the environment.
         if combined_msg.contains("ensurepip") || combined_msg.contains("python3-venv") {
             let _ = std::fs::remove_dir_all(&abs_target_path);
-            if let Ok(fallback_out) = Command::new(py_bin)
+            if let Ok(fallback_out) = command(py_bin)
                 .arg("-m")
                 .arg("venv")
                 .arg("--without-pip")
@@ -256,7 +256,7 @@ pub fn install_pip_packages_sync(python_path: &str, packages: &[String]) -> Resu
         return Ok("No packages to install.".to_string());
     }
 
-    let output = Command::new(py)
+    let output = command(py)
         .arg("-m")
         .arg("pip")
         .arg("install")
@@ -392,7 +392,7 @@ mod tests {
     fn test_check_python_packages_with_system_python() {
         let py = if cfg!(windows) { "python" } else { "python3" };
         // Check if py exists on the test runner
-        if Command::new(py).arg("--version").output().is_ok() {
+        if command(py).arg("--version").output().is_ok() {
             let packages = vec![
                 "sys".to_string(),
                 "json".to_string(),
@@ -416,7 +416,7 @@ mod tests {
     fn test_create_virtualenv_and_check_packages() {
         let py = if cfg!(windows) { "python" } else { "python3" };
         // Only run if base python supports -m venv
-        let venv_check = Command::new(py).arg("-m").arg("venv").arg("-h").output();
+        let venv_check = command(py).arg("-m").arg("venv").arg("-h").output();
         if let Ok(out) = venv_check {
             if out.status.success() {
                 let tmp = TempDir::new().unwrap();

@@ -256,7 +256,7 @@
   - **概要**: 利用可能なプラグイン（経路自動生成アルゴリズム）を一覧表示し、クリックで起動するサイドパネル。
   - **主要Props**: `onSelectPlugin`
 - **`PluginParamsPanel`** ([`src/components/ui/plugins/PluginParamsPanel.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/plugins/PluginParamsPanel.tsx))
-  - **概要**: 選択中プラグインの実行パラメータ設定・インタラクション入力トリガーフォーム。
+  - **概要**: 選択中プラグインの実行パラメータ設定・インタラクション入力トリガーフォーム。初期値は `utils/pluginParamPresets.ts` の `resolvePluginParams`（manifest の `default` の上に、プロジェクトに記憶した値を重ねる。合わなくなった値は捨てる）。「このパラメータを記憶する」チェックボックスは `pluginParamPresets` にそのプラグインの値があるかを表し、オンの間は値を変えるたびに記憶値も更新する（`properties` のみ。キャンバスの入力は記憶しない）。「既定値に戻す」はプロパティだけを manifest の `default` に戻す。パイプラインは対象外。
   - **主要Props**: `pluginId`
 - **`PluginInputEditor`** ([`src/components/ui/plugins/PluginInputEditor.tsx`](file:///home/chuson/develop/waypoint-tool/src/components/ui/plugins/PluginInputEditor.tsx))
   - **概要**: プラグインが必要とする入力（座標 `point`、点群 `points`、領域 `rectangle`、参照 `waypoint`、アノテーション `annotation`、カスタムレイヤー `custom_layer`）の定義・編集エディタ。

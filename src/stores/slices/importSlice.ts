@@ -28,6 +28,7 @@ function settingsPatchToState(patch: Partial<StrictProjectData>): Partial<AppSta
     out.activePathCalculatorPluginId = patch.active_path_calculator_plugin_id;
   }
   if (patch.path_calculator_params !== undefined) out.pathCalculatorParams = patch.path_calculator_params;
+  if (patch.plugin_param_presets !== undefined) out.pluginParamPresets = patch.plugin_param_presets;
   if (patch.auto_recalculate_path !== undefined) out.autoRecalculatePath = patch.auto_recalculate_path;
   if (patch.path_color !== undefined) out.pathColor = patch.path_color;
   if (patch.path_width !== undefined) out.pathWidth = patch.path_width;

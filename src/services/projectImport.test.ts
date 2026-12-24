@@ -100,6 +100,28 @@ describe('importing from another project', () => {
     expect(getAppState().exportRegions).toEqual([]);
   });
 
+  it('replaces the remembered plugin parameters when selected', async () => {
+    getAppState().savePluginParamPreset('mine', { properties: { a: 1 } });
+    const incoming = incomingProject({ plugin_param_presets: { theirs: { properties: { b: 2 } } } });
+
+    await importInto(incoming, selection(['pluginParams']));
+
+    expect(getAppState().pluginParamPresets).toEqual({ theirs: { properties: { b: 2 } } });
+  });
+
+  it('keeps the remembered plugin parameters when not selected', async () => {
+    getAppState().savePluginParamPreset('mine', { properties: { a: 1 } });
+    const incoming = incomingProject({
+      plugin_param_presets: { theirs: { properties: { b: 2 } } },
+      nodes: { theirs: makeWaypoint('theirs') },
+      root_node_ids: ['theirs'],
+    });
+
+    await importInto(incoming, selection(['waypoints']));
+
+    expect(getAppState().pluginParamPresets).toEqual({ mine: { properties: { a: 1 } } });
+  });
+
   it('does not let Undo revert the imported settings', async () => {
     const incoming = incomingProject({
       path_color: '#abcdef',

@@ -4,50 +4,143 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'ドラフト Release に添付する（false ならビルドして Actions の成果物として保存するだけ）'
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   verify-version:
     runs-on: ubuntu-22.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
       # タグ push 時はタグ名と各ファイルのバージョンの一致を検証する。手動実行時はファイル間の一致のみ。
       - name: Check version consistency
         run: node scripts/version.mjs check ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      - name: Resolve version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 壊れたコミットからインストーラを作らないよう、PR と同じ検証を通してからビルドする。
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # Release はここで 1 つだけ作り、各ビルドには ID を渡す。
+  # 並列のビルドがそれぞれ作ろうとすると、ドラフトが重複することがある。
+  create-release:
+    needs: [verify-version, ci]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - name: Find or create draft release
+        id: release
+        if: github.event_name == 'push' || inputs.release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.verify-version.outputs.tag }}
+          PRERELEASE: ${{ needs.verify-version.outputs.prerelease }}
+        run: |
+          # 再実行時は既存のドラフトを使う（同じ名前のファイルは上書きされる）。公開済みなら触らない。
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"$TAG\") | \"\(.id) \(.draft)\"" | head -n1)
+          if [ -n "$existing" ]; then
+            read -r id draft <<< "$existing"
+            if [ "$draft" != "true" ]; then
+              echo "::error::Release $TAG is already published."
+              exit 1
+            fi
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" \
+              -f target_commitish="$GITHUB_SHA" -F prerelease="$PRERELEASE" > /dev/null
+          else
+            id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="waypoint-tool $TAG" \
+              -F draft=true -F prerelease="$PRERELEASE" --jq .id)
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: verify-version
+    needs: [verify-version, create-release]
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest]
+        include:
+          # Intel / AMD は同じ x86_64 なので 1 つのバイナリで両方動く。分けるのは x86_64 と ARM64。
+          # Ubuntu は 22.04 に固定する（古い glibc でビルドすると、新しいディストリビューションでも動く）。
+          - platform: linux-x64
+            os: ubuntu-22.04
+          - platform: linux-arm64
+            os: ubuntu-22.04-arm
+          - platform: windows-x64
+            os: windows-2022
+            bundles: msi,nsis
+          # x64 ランナー上でクロスビルドする。WiX（MSI）は ARM64 に対応していないため NSIS のみ。
+          - platform: windows-arm64
+            os: windows-2022
+            target: aarch64-pc-windows-msvc
+            bundles: nsis
+    name: build (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      # xdg-utils: AppImage に xdg-open を同梱するため。x64 のイメージには入っているが ARM64 のイメージには無い。
       - name: Install Tauri system dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev pkg-config patchelf
-      - uses: actions/setup-node@v4
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev pkg-config patchelf xdg-utils
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - uses: tauri-apps/tauri-action@v0
+          key: ${{ matrix.platform }}
+      - name: Resolve tauri build args
+        id: args
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          BUNDLES: ${{ matrix.bundles }}
+          PRERELEASE: ${{ needs.verify-version.outputs.prerelease }}
+        run: |
+          args=()
+          if [ -n "$TARGET" ]; then args+=(--target "$TARGET"); fi
+          # MSI はバージョンに英字のプレリリース（0.2.0-rc.1 等）を受け付けないため、プレリリースは NSIS のみにする。
+          if [ "$PRERELEASE" = "true" ] && [ "$RUNNER_OS" = "Windows" ]; then BUNDLES=nsis; fi
+          if [ -n "$BUNDLES" ]; then args+=(--bundles "$BUNDLES"); fi
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
-          releaseName: 'waypoint-tool v__VERSION__'
-          releaseDraft: true
-          prerelease: ${{ github.ref_type == 'tag' && contains(github.ref_name, '-') }}
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          args: ${{ steps.args.outputs.args }}
+          # Release に添付しない手動実行では、Actions の成果物として保存する。
+          uploadWorkflowArtifacts: ${{ needs.create-release.outputs.release_id == '' }}

@@ -15,6 +15,7 @@ import type { DefaultExportFormat, ExportProfile, ExportTemplate } from './expor
 import type { RobotFootprint } from './footprint';
 import type { ConditionalStyleRule } from './style';
 import type { GeoMapSettings } from './geo';
+import type { PluginParamPreset } from './plugin';
 
 export interface RecentProjectItem {
   path: string;
@@ -67,6 +68,8 @@ export interface ProjectData {
   default_map_opacity?: number;
   active_path_calculator_plugin_id?: string | null;
   path_calculator_params?: Record<string, any>;
+  /** Inspector values remembered per plugin id (see `PluginParamPreset`). */
+  plugin_param_presets?: Record<string, PluginParamPreset>;
   auto_recalculate_path?: boolean;
   path_color?: string;
   path_width?: number;
@@ -130,6 +133,7 @@ export interface StrictProjectData {
   default_map_opacity: number;
   active_path_calculator_plugin_id: string | null;
   path_calculator_params: Record<string, any>;
+  plugin_param_presets: Record<string, PluginParamPreset>;
   auto_recalculate_path: boolean;
   path_color: string;
   path_width: number;

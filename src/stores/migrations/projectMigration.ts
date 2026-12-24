@@ -26,6 +26,7 @@ import { suppressionSetTargetIds } from '../../utils/waypointSuppressionSets';
 import { normalizeMapEditPalette } from '../../utils/mapEditTools';
 import { normalizeOptionsSchema } from '../../utils/optionSchema';
 import { v4 as uuidv4 } from 'uuid';
+import { normalizePluginParamPresets } from '../../utils/pluginParamPresets';
 
 export const DEFAULT_ROBOT_FOOTPRINT: CircularFootprint = {
   type: 'circular',
@@ -616,6 +617,7 @@ export function normalizeV1(raw: any): StrictProjectData {
     default_map_opacity: defaultMapOpacity,
     active_path_calculator_plugin_id: activePathCalculatorPluginId,
     path_calculator_params: pathCalculatorParams,
+    plugin_param_presets: normalizePluginParamPresets(data.plugin_param_presets),
     auto_recalculate_path: autoRecalculatePath,
     path_color: pathColor,
     path_width: pathWidth,
