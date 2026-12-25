@@ -40,6 +40,8 @@ import { DEFAULT_EXPORT_PROFILES, DEFAULT_ACTIVE_EXPORT_PROFILE_ID } from '../..
 import { confirmAction, notify } from '../../../services/notify';
 import { useT } from '../../../hooks/useT';
 import { captureCanvasPng } from '../../canvas/canvasCapture';
+import { dirNameOf, fileNameOf, isForeignAbsolutePath } from '../../../utils/pathString';
+import { isWindowsHost } from '../../../utils/platform';
 
 const NO_TEMPLATES: ExportTemplate[] = [];
 const NO_FORMATS: DefaultExportFormat[] = [];
@@ -135,19 +137,24 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
   // Derive project name from project path
   const projectName = useMemo(() => {
     if (!currentProjectPath) return 'untitled';
-    const filename = currentProjectPath.split(/[/\\]/).pop() || 'untitled';
-    return filename.replace(/\.wptroj$/i, '');
+    return (fileNameOf(currentProjectPath) || 'untitled').replace(/\.wptroj$/i, '');
   }, [currentProjectPath]);
 
   // The folder holding the project file; null while the project has never been saved.
   const projectDir = useMemo(() => {
     if (!currentProjectPath) return null;
-    const lastSlash = Math.max(currentProjectPath.lastIndexOf('/'), currentProjectPath.lastIndexOf('\\'));
-    return lastSlash > -1 ? currentProjectPath.substring(0, lastSlash) : null;
+    const dir = dirNameOf(currentProjectPath);
+    return dir === currentProjectPath ? null : dir;
   }, [currentProjectPath]);
 
+  // The profile's output folder when it was saved on the other OS (a project made on Linux opened on Windows, or the
+  // other way round). It cannot be used here, so it is set aside, and the dialog says so.
+  const foreignRootDir = isForeignAbsolutePath(activeProfile.outputRootDir, isWindowsHost())
+    ? (activeProfile.outputRootDir ?? null)
+    : null;
+
   // Root directory: profile-specific or fallback to the project's folder or lastDirectory
-  const rootDir = activeProfile.outputRootDir || projectDir || lastDirectory || '';
+  const rootDir = (foreignRootDir ? '' : activeProfile.outputRootDir) || projectDir || lastDirectory || '';
 
   const handleRootDirChange = (newDir: string) => {
     updateExportProfile(activeProfile.id, { outputRootDir: newDir });
@@ -563,6 +570,7 @@ export function useExportPlan({ onClose, session }: UseExportPlanOptions) {
     handleSaveAndExport,
     handleSaveOnly,
     rootDir,
+    foreignRootDir,
     selectedItem,
     selectedItemId,
     sessionDate,

@@ -22,6 +22,36 @@ const renderShortcuts = (state: Partial<AppState> = {}) =>
   renderWithStore(<ShortcutManager />, { ...PAST_WELCOME, ...state });
 
 describe('ShortcutManager', () => {
+  it('keeps the WebView from reloading, printing or finding, even while typing', () => {
+    renderShortcuts();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+
+    // fireEvent returns false when the event's default action was prevented.
+    expect(fireEvent.keyDown(window, { key: 'F5' })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: 'r', ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(input, { key: 'p', ctrlKey: true })).toBe(false);
+    // Typing and the clipboard keys are left to the field.
+    expect(fireEvent.keyDown(input, { key: 'r' })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: 'c', ctrlKey: true })).toBe(true);
+    input.remove();
+  });
+
+  it('keeps a lone Alt release from opening the window menu', () => {
+    renderShortcuts();
+
+    expect(fireEvent.keyUp(window, { key: 'Alt' })).toBe(false);
+    expect(fireEvent.keyUp(window, { key: 'a' })).toBe(true);
+  });
+
+  it('keeps Ctrl + wheel from zooming the WebView', () => {
+    renderShortcuts();
+
+    expect(fireEvent.wheel(window, { deltaY: -100, ctrlKey: true })).toBe(false);
+    expect(fireEvent.wheel(window, { deltaY: -100 })).toBe(true);
+  });
+
   it('Delete removes the selected waypoints', () => {
     renderShortcuts({ ...twoWaypoints(), selectedNodeIds: ['node-1'] });
 

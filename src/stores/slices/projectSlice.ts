@@ -33,6 +33,7 @@ import { t } from '../../utils/i18n/translate';
 import { buildProjectData } from '../serialization/projectSerializer';
 import { setWithoutHistoryOf } from '../history/historyGuard';
 import { isGlobalTemplate, mergeOpenedProjectTemplates } from '../../utils/exportTemplateScope';
+import { dirNameOf, fileNameOf, isSamePath } from '../../utils/pathString';
 
 export {
   DEFAULT_ROBOT_FOOTPRINT,
@@ -114,13 +115,8 @@ export type ProjectSlice = {
 export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = (set, get) => {
   const setWithoutHistory = setWithoutHistoryOf(set);
   const executeSaveProject = async (finalPath: string) => {
-    const getDirName = (path: string) => {
-      const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-      return lastSlash > -1 ? path.substring(0, lastSlash) : path;
-    };
-
     const { setLastDirectory, setIsDirty, addRecentProject } = get();
-    setLastDirectory(getDirName(finalPath));
+    setLastDirectory(dirNameOf(finalPath));
 
     const projectData = buildProjectData(get());
     await BackendAPI.saveProject(finalPath, projectData);
@@ -137,7 +133,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
     exportTemplates: [],
     exportTemplateSnapshotMismatchIds: [],
     defaultExportFormats: DEFAULT_EXPORT_FORMATS,
-    globalPythonPath: 'python',
+    globalPythonPath: '',
     robotFootprint: DEFAULT_ROBOT_FOOTPRINT,
     occupancySettings: DEFAULT_OCCUPANCY_SETTINGS,
     pathColor: DEFAULT_PATH_COLOR,
@@ -156,9 +152,9 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
       set((state) => {
         const normalizedPath = pathStr.trim();
         if (!normalizedPath) return state;
-        const fileName = normalizedPath.split(/[/\\]/).pop() || normalizedPath;
-        const name = fileName.replace(/\.wptroj$/i, '');
-        const filtered = state.recentProjects.filter((p) => p.path !== normalizedPath);
+        const name = fileNameOf(normalizedPath).replace(/\.wptroj$/i, '');
+        // Windows paths name the same file whatever their case (`C:\A.wptroj` and `c:\a.wptroj`).
+        const filtered = state.recentProjects.filter((p) => !isSamePath(p.path, normalizedPath));
         const updated: RecentProjectItem = {
           path: normalizedPath,
           name,
@@ -452,13 +448,8 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
     loadProjectFromPath: async (pathStr: string): Promise<boolean> => {
       const { setLastDirectory, setProjectData, setIsDirty, recalculatePath, addRecentProject, runWithLoading } = get();
       try {
-        const getDirName = (path: string) => {
-          const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-          return lastSlash > -1 ? path.substring(0, lastSlash) : path;
-        };
-
-        setLastDirectory(getDirName(pathStr));
-        const fileName = pathStr.split(/[/\\]/).pop() || pathStr;
+        setLastDirectory(dirNameOf(pathStr));
+        const fileName = fileNameOf(pathStr);
 
         return await runWithLoading(
           {

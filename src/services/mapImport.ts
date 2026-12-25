@@ -3,6 +3,7 @@ import { useAppStore } from '../stores/appStore';
 import { pickImportFile, type FileFilter } from './importFiles';
 import { notifyError } from './notify';
 import { t } from '../utils/i18n/translate';
+import { fileNameOf } from '../utils/pathString';
 
 export function getMapFileFilters(): FileFilter[] {
   return [
@@ -25,7 +26,7 @@ export async function importMapFromDialog(
     if (!path) return false;
 
     const store = useAppStore.getState();
-    const fileName = path.split(/[/\\]/).pop() || 'Map';
+    const fileName = fileNameOf(path) || 'Map';
     await store.runWithLoading({ message: t('map.loading'), detail: fileName, blocking: true }, async () => {
       const mapData = await BackendAPI.loadROSMap(path);
       store.addMapLayer(fileName, mapData.info, mapData.image_data_b64, mapData.width, mapData.height, {

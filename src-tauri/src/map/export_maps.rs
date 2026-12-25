@@ -84,6 +84,13 @@ pub fn decode_drawn_layers<'a>(
 
 pub fn export_maps(options: ExportMapsOptions) -> Result<(), String> {
     let save_dir = Path::new(&options.save_dir);
+    // 他の OS で保存されたパス（Windows で `/home/...`）を、今のドライブの直下として使わない。
+    if !save_dir.is_absolute() {
+        return Err(format!(
+            "The export folder is not an absolute path on this computer (it may have been set on another OS): {}",
+            options.save_dir
+        ));
+    }
     if !save_dir.exists() {
         fs::create_dir_all(save_dir).map_err(|e| format!("Failed to create save directory: {}", e))?;
     }

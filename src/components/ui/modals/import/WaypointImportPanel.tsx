@@ -20,6 +20,7 @@ import { useT } from '../../../../hooks/useT';
 import type { Translate } from '../../../../utils/i18n/translate';
 import type { ImportPanelProps } from './types';
 import { templateScopeLabel } from '../../../../utils/exportTemplateScope';
+import { fileNameOf } from '../../../../utils/pathString';
 
 type PreviewState = {
   count: number;
@@ -127,7 +128,7 @@ export function WaypointImportPanel({ onClose }: ImportPanelProps) {
       return await runWithLoading(
         {
           message: t('import.wp.parsing'),
-          detail: filePath ? filePath.split('/').pop() : undefined,
+          detail: filePath ? fileNameOf(filePath) : undefined,
           blocking: true,
         },
         async () => {

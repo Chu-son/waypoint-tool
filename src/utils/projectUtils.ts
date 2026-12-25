@@ -1,3 +1,5 @@
+import { fileNameOf } from './pathString';
+
 /**
  * ファイルパスからプロジェクト名（拡張子 .wptroj を除いたファイル名）を抽出します。
  * パスが存在しない場合はフォールバック名（デフォルト: 'Untitled'）を返します。
@@ -9,7 +11,7 @@ export function extractProjectName(path: string | null | undefined, fallback = '
   if (!path) return fallback;
   const trimmed = path.trim();
   if (!trimmed) return fallback;
-  const fileName = trimmed.split(/[/\\]/).pop() || trimmed;
+  const fileName = fileNameOf(trimmed);
   const name = fileName.replace(/\.wptroj$/i, '');
   return name || fallback;
 }

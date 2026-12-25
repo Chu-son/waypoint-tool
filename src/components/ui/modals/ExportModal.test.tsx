@@ -58,6 +58,24 @@ describe('ExportModal UI', () => {
     });
   });
 
+  it('sets aside an output folder saved on another OS and writes next to the project instead', async () => {
+    // The tests run as Linux (jsdom's user agent); the profile's folder is a Windows one.
+    useAppStore.setState({
+      currentProjectPath: '/home/me/work/site.wptroj',
+      exportProfiles: useAppStore.getState().exportProfiles.map((p) => ({ ...p, outputRootDir: 'C:\\Users\\me\\out' })),
+    });
+    const onClose = vi.fn();
+    render(<ExportModal isOpen={true} onClose={onClose} />);
+
+    expect(screen.getByText('The output folder was set on another OS')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('/home/me/work')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Save and Export/ }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const request = vi.mocked(BackendAPI.executeExportPackage).mock.calls[0][0];
+    expect(request.waypoint_items.every((i) => i.path.startsWith('/home/me/work/'))).toBe(true);
+  });
+
   it('renders integrated export modal with profile name, virtual directory tree, and variable chips', () => {
     render(<ExportModal isOpen={true} onClose={vi.fn()} />);
 

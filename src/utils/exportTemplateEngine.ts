@@ -58,19 +58,38 @@ export function normalizeRelativePath(rawPath: string): string {
   let normalized = rawPath.replace(/\\/g, '/');
   // 先頭のスラッシュを除去
   normalized = normalized.replace(/^\/+/, '');
-  // 各セグメントから '..' を除去し、Windowsファイル名禁止文字 (:*?"<>|) を安全な '_' にサニタイズ
+  // 各セグメントから '..' を除去し、Windows で使えない名前を安全な形にする（sanitizePathSegment）
   const segments = normalized
     .split('/')
     .filter((seg) => seg && seg !== '.' && seg !== '..')
-    .map((seg) => seg.replace(/[:*?"<>|]/g, '_'));
+    .map(sanitizePathSegment);
   return segments.join('/');
+}
+
+/** Windows が予約しているデバイス名（拡張子が付いていても使えない）。 */
+const WINDOWS_RESERVED_NAMES = /^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$/i;
+
+/**
+ * フォルダ名・ファイル名の 1 つを、Windows でも Linux でも使える形にする。どちらの OS で作ったプロジェクトも、
+ * もう一方で同じファイル名に書き出せるよう、OS に関係なく同じ規則にする。
+ * - 禁止文字 (:*?"<>|) と制御文字は '_'
+ * - 末尾のドット・空白は取る（Windows が黙って落とし、別の名前と衝突する）
+ * - 予約名（CON, NUL, COM1 など。`nul.txt` のように拡張子付きも）は先頭に '_'
+ */
+export function sanitizePathSegment(segment: string): string {
+  // eslint-disable-next-line no-control-regex
+  let seg = segment.replace(/[:*?"<>|\x00-\x1f]/g, '_').replace(/[. ]+$/, '');
+  if (!seg) return '_';
+  if (WINDOWS_RESERVED_NAMES.test(seg.split('.')[0])) seg = `_${seg}`;
+  return seg;
 }
 
 /**
  * ファイル名として使用できない危険な文字を置換
  */
 export function sanitizeFilenamePart(part: string): string {
-  return part.replace(/[\\/:*?"<>|]/g, '_');
+  // eslint-disable-next-line no-control-regex
+  return part.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_');
 }
 
 /**
