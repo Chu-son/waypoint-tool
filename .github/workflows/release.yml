@@ -92,14 +92,24 @@ jobs:
             os: ubuntu-22.04
           - platform: linux-arm64
             os: ubuntu-22.04-arm
+          # Windows はプラグイン用の Python（embeddable 版）を同梱する（python_arch）。
           - platform: windows-x64
             os: windows-2022
             bundles: msi,nsis
+            python_arch: amd64
+          # オフライン環境向け: WebView2 のインストーラを同梱した NSIS。名前の末尾に -offline を付けて区別する。
+          - platform: windows-x64-offline
+            os: windows-2022
+            bundles: nsis
+            python_arch: amd64
+            webview_offline: true
+            asset_name: '[name]_[version]_[arch]-offline[setup][ext]'
           # x64 ランナー上でクロスビルドする。WiX（MSI）は ARM64 に対応していないため NSIS のみ。
           - platform: windows-arm64
             os: windows-2022
             target: aarch64-pc-windows-msvc
             bundles: nsis
+            python_arch: arm64
     name: build (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
     steps:
@@ -122,16 +132,24 @@ jobs:
         with:
           workspaces: src-tauri
           key: ${{ matrix.platform }}
+      - name: Fetch the bundled Python
+        if: matrix.python_arch
+        run: node scripts/fetch-python-embed.mjs --arch ${{ matrix.python_arch }}
       - name: Resolve tauri build args
         id: args
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
           BUNDLES: ${{ matrix.bundles }}
+          PYTHON_ARCH: ${{ matrix.python_arch }}
+          WEBVIEW_OFFLINE: ${{ matrix.webview_offline }}
           PRERELEASE: ${{ needs.verify-version.outputs.prerelease }}
         run: |
           args=()
           if [ -n "$TARGET" ]; then args+=(--target "$TARGET"); fi
+          # 相対パスは projectPath（リポジトリのルート）から解決される。
+          if [ -n "$PYTHON_ARCH" ]; then args+=(--config src-tauri/tauri.bundled-python.conf.json); fi
+          if [ "$WEBVIEW_OFFLINE" = "true" ]; then args+=(--config src-tauri/tauri.webview-offline.conf.json); fi
           # MSI はバージョンに英字のプレリリース（0.2.0-rc.1 等）を受け付けないため、プレリリースは NSIS のみにする。
           if [ "$PRERELEASE" = "true" ] && [ "$RUNNER_OS" = "Windows" ]; then BUNDLES=nsis; fi
           if [ -n "$BUNDLES" ]; then args+=(--bundles "$BUNDLES"); fi
@@ -142,5 +160,8 @@ jobs:
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ steps.args.outputs.args }}
+          # 空なら Tauri の CLI が付けた名前のまま。
+          releaseAssetNamePattern: ${{ matrix.asset_name }}
+          workflowArtifactNamePattern: ${{ matrix.webview_offline && '[platform]-[arch]-[bundle]-offline' || '[platform]-[arch]-[bundle]' }}
           # Release に添付しない手動実行では、Actions の成果物として保存する。
           uploadWorkflowArtifacts: ${{ needs.create-release.outputs.release_id == '' }}
