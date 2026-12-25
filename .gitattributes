@@ -1,0 +1,18 @@
+# 改行は LF に統一する（prettier の endOfLine: lf と合わせる）。
+# Windows の Git（core.autocrlf=true が既定）でチェックアウトしても CRLF に変わらず、
+# `npm run format:check` や cargo fmt が全ファイルで差分を出すのを防ぐ。
+* text=auto eol=lf
+
+# バイナリ（改行の変換をしない）
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.pgm binary
+*.wasm binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary
