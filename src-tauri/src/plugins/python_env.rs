@@ -209,14 +209,15 @@ pub fn script_command(python: &ResolvedPython, script: &str) -> std::process::Co
 }
 
 /// 設定画面の「検出された Python」の候補。存在するものだけを、重複なく返す。
-pub fn python_environments(resource_dir: Option<&Path>) -> Vec<String> {
+///
+/// 同梱の Python は入れない（未指定＝自動で使われる。venv の作成元にはできない）。
+pub fn python_environments() -> Vec<String> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from);
 
     if cfg!(windows) {
-        candidates.extend(bundled_python(resource_dir));
         for name in ["python", "python3"] {
             candidates.extend(
                 find_in_path(name)
@@ -430,7 +431,7 @@ mod tests {
 
     #[test]
     fn listed_environments_exist_and_are_unique() {
-        let envs = python_environments(None);
+        let envs = python_environments();
 
         for env in &envs {
             assert!(Path::new(env).is_file(), "{} does not exist", env);

@@ -66,8 +66,12 @@ export const ja = {
   'settings.general.pythonDescription': 'ジェネレーターのプラグインを実行するコマンド、または仮想環境のパス。',
   'settings.general.pythonPath': 'Python インタープリターのパス（全体）',
   'settings.general.pythonPathDescription':
-    'Python のプラグインを実行するときに使う、既定のコマンドまたは絶対パス（例: `python`、`python3`、`/path/to/venv/bin/python`）。',
-  'settings.general.pythonPathPlaceholder': '例: python, python3, /usr/bin/python3.10',
+    'Python のプラグインを実行するときに使うコマンドまたは絶対パス（例: `python3`、`C:\\Python312\\python.exe`、`/path/to/venv/bin/python`）。空にすると自動で選びます（Windows は同梱の Python、ほかは `python3`）。',
+  'settings.general.pythonPathPlaceholder': '自動',
+  'settings.python.auto': '自動',
+  'settings.python.storeAliasTitle': 'Microsoft Store のエイリアスです',
+  'settings.python.storeAliasWarning':
+    'プラグインが動かないことがあります。python.org の Python を指定するか、空（自動）にしてください。',
 
   // Shared words (shell)
   'common.color': '色',
@@ -313,6 +317,9 @@ export const ja = {
   'common.selectAll': 'すべて選択',
   'common.value': '値: {value}',
   'loading.elapsed': '{seconds} 秒経過',
+  'loading.cancelPlugin': '実行を中止',
+  'loading.cancellingPlugin': '中止しています...',
+  'pluginRun.cancelled': 'プラグインの実行を中止しました。',
   'diff.label': '差分',
   'diff.collapsed': '… 変更のない {count} 行',
   'itemDiff.status.added': '新規',
@@ -527,12 +534,17 @@ export const ja = {
   'settings.plugins.sourceNotFoundBody': 'プラグインのフォルダーが見つかりません。削除または移動しましたか？',
   'settings.venv.title': '仮想環境のセットアップ - {name}',
   'settings.venv.basePython': '元にする Python インタープリター',
-  'settings.venv.basePythonPlaceholder': '例: /usr/bin/python3 または python3',
-  'settings.venv.basePythonHelp': '仮想環境の作成元にする Python 実行ファイルのパス。',
+  'settings.venv.basePythonPlaceholder': '自動（PATH の Python）',
+  'settings.venv.basePythonHelp':
+    '仮想環境の作成元にする Python 実行ファイルのパス。同梱の Python からは作れないため、別に入れた Python を使います。',
   'settings.venv.detectedSelect': '見つかった Python 環境から選ぶ',
   'settings.venv.detected': '見つかった環境 ({count})',
   'settings.venv.targetDir': '作成先のフォルダー',
-  'settings.venv.targetDirHelp': 'プラグインのフォルダー直下の .venv に作るのがおすすめです。',
+  'settings.venv.targetDirHelp': '既定では、アプリのデータのフォルダー（このコンピューター専用）に作ります。',
+  'settings.venv.wheelDir': 'wheel のフォルダー（オフライン）',
+  'settings.venv.wheelDirHelp':
+    'インターネットにつながらない環境では、あらかじめ用意した wheel ファイルのフォルダーを指定すると、そこからだけインストールします。空ならインターネットから入れます。',
+  'settings.venv.log.wheelDir': 'wheel のフォルダーから入れます: {dir}',
   'settings.venv.packages': 'インストールするパッケージ ({count})',
   'settings.venv.noDeps': 'このプラグインには追加の Python 依存パッケージがありません。',
   'settings.venv.optional': '任意',
@@ -840,6 +852,9 @@ export const ja = {
   'export.root': '出力ルート:',
   'export.rootPlaceholder': 'エクスポート先のルートフォルダを選択...',
   'export.useProjectDir': 'プロジェクトの場所',
+  'export.foreignRootTitle': '出力先のフォルダーはほかの OS で設定されたものです',
+  'export.foreignRoot':
+    'このプロファイルの出力先「{path}」は、ほかの OS（Windows / Linux）のパスなので使えません。代わりに上のフォルダーに書き出します。出力先を選び直すと、このプロファイルに保存されます。',
   'export.useProjectDirHelp': 'プロジェクトファイルのあるフォルダを出力ルートにする ({path})',
   'export.useProjectDirDisabled': 'プロジェクトを保存すると使えます',
   'export.selectItem': '左のツリーから項目を選んで、設定を編集します。',

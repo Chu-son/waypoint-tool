@@ -18,6 +18,8 @@ import {
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react';
+import { isPluginRunCancelled } from '../../../services/pluginRunCancelled';
+import { notify } from '../../../services/notify';
 
 interface PipelineSetupViewProps {
   plugin: PluginInstance;
@@ -254,7 +256,11 @@ export const PipelineSetupView: React.FC<PipelineSetupViewProps> = ({ plugin }) 
         },
       );
     } catch (err: any) {
-      setErrorMessage(err?.message || String(err));
+      if (isPluginRunCancelled(err)) {
+        void notify(t('pluginRun.cancelled'));
+      } else {
+        setErrorMessage(err?.message || String(err));
+      }
     } finally {
       setIsExecuting(false);
     }

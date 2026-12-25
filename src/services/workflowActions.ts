@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { importMapFromDialog } from './mapImport';
 import { notify } from './notify';
 import { t } from '../utils/i18n/translate';
+import { isPluginRunCancelled } from './pluginRunCancelled';
 
 export type WorkflowActionHandler = (store: AppState, args?: any) => Promise<void> | void;
 
@@ -334,8 +335,12 @@ export const workflowActionRegistry: Record<string, WorkflowActionHandler> = {
         },
       );
     } catch (err) {
-      console.error('Failed to run plugin in workflow action:', err);
-      void notify(t('pluginRun.failed', { error: String(err) }));
+      if (isPluginRunCancelled(err)) {
+        void notify(t('pluginRun.cancelled'));
+      } else {
+        console.error('Failed to run plugin in workflow action:', err);
+        void notify(t('pluginRun.failed', { error: String(err) }));
+      }
     }
   },
 

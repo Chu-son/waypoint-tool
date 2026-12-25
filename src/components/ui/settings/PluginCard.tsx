@@ -33,6 +33,7 @@ import { notify } from '../../../services/notify';
 import { useT } from '../../../hooks/useT';
 
 import type { PluginSetting } from '../../../types/store';
+import { PythonPathWarning } from './PythonPathWarning';
 
 interface PluginCardProps {
   setting: PluginSetting;
@@ -298,11 +299,14 @@ export function PluginCard({
                     updatePluginSetting(setting.id, { pythonOverridePath: val });
                   }
                 }}
-                placeholder={t('settings.plugins.pythonGlobal', { path: globalPythonPath })}
+                placeholder={t('settings.plugins.pythonGlobal', {
+                  path: globalPythonPath || t('settings.python.auto'),
+                })}
                 list="python-envs"
                 size="sm"
                 inputClassName="font-mono"
               />
+              <PythonPathWarning path={setting.pythonOverridePath} />
             </div>
           )}
         </div>

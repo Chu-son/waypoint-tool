@@ -55,6 +55,9 @@ export type BlendPreviewResult = {
   cells: Uint8Array;
 };
 
+/** プラグインの実行が中止されたときのエラー（バックエンドの `runner::CANCELLED_ERROR` と同じ文字）。 */
+export const PLUGIN_RUN_CANCELLED = 'Plugin run was cancelled.';
+
 export interface IBackendAPI {
   loadROSMap(yamlPath: string): Promise<MapLoadResult>;
   saveProject(path: string, data: any): Promise<void>;
@@ -67,12 +70,20 @@ export interface IBackendAPI {
   fetchInstalledPlugins(): Promise<PluginInstance[]>;
   scanCustomPlugin(path: string): Promise<PluginInstance>;
   scanCustomPlugins(path: string): Promise<PluginInstance[]>;
+  /**
+   * `pythonPath` が空・未指定ならバックエンドが OS ごとの既定の Python を使う。
+   * `runId` を渡すと `cancelPluginRun(runId)` で中止でき、中止されると `PLUGIN_RUN_CANCELLED` で失敗する。
+   */
   runPlugin(
     pluginInstance: PluginInstance,
     contextData: any,
     pythonPath?: string,
     mapLayers?: BlendPreviewLayerInput[],
+    runId?: string,
   ): Promise<any>;
+  /** `runPlugin` に渡した `runId` の実行を中止する。もう終わっていれば何もしない。 */
+  cancelPluginRun(runId: string): Promise<void>;
+  /** 検出された Python（同梱の Python は含まない。それは未指定のときに自動で使われる）。 */
   getPythonEnvironments(): Promise<string[]>;
   scaffoldPlugin(pluginName: string, targetDir: string): Promise<PluginInstance>;
   checkSdkVersion(): Promise<string>;
@@ -95,7 +106,10 @@ export interface IBackendAPI {
   loadCustomUiPreset(): Promise<{ type: 'dev' | 'sample'; path: string; config: any } | null>;
   checkPythonPackages(pythonPath: string, packages: string[]): Promise<Record<string, boolean>>;
   createVirtualenv(targetDir: string, basePython?: string): Promise<string>;
-  installPipPackages(pythonPath: string, packages: string[]): Promise<string>;
+  /** `findLinks`（wheel ファイルのフォルダ）を渡すと、ネットワークを使わずそのフォルダだけから入れる。 */
+  installPipPackages(pythonPath: string, packages: string[], findLinks?: string): Promise<string>;
+  /** プラグインの venv の既定の作成先（アプリのローカルデータのフォルダの下）。 */
+  defaultVenvDir(pluginId: string): Promise<string>;
   checkExportConflicts(files: string[]): Promise<string[]>;
   executeExportPackage(options: ExecuteExportPackageOptions): Promise<ExportResultSummary>;
   /** 背景地図タイルを取得（ディスクキャッシュ優先）し、`data:` URL で返す。 */

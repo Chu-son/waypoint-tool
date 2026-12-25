@@ -5,6 +5,8 @@ import { Input } from '../common/Input';
 import { Checkbox } from '../common/Checkbox';
 import { AlertBox } from '../common/AlertBox';
 import { FieldLabel } from '../common/FieldLabel';
+import { BrowseInput } from '../common/BrowseInput';
+import { PythonPathWarning } from './PythonPathWarning';
 import { BackendAPI } from '../../../api';
 import { useAppStore } from '../../../stores/appStore';
 import { useT } from '../../../hooks/useT';
@@ -60,10 +62,10 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
     });
   }, [plugin.manifest?.python_dependencies]);
 
-  const defaultVenvDir = plugin.folder_path ? `${plugin.folder_path}/.venv` : '.venv';
-
-  const [basePython, setBasePython] = useState(globalPythonPath || 'python3');
-  const [targetDir, setTargetDir] = useState(defaultVenvDir);
+  const [basePython, setBasePython] = useState(globalPythonPath);
+  // Filled in from the backend when the modal opens (the app's local data folder, see `defaultVenvDir`).
+  const [targetDir, setTargetDir] = useState('');
+  const [wheelDir, setWheelDir] = useState('');
   const [detectedEnvs, setDetectedEnvs] = useState<string[]>([]);
 
   // Selected packages to install (package name -> boolean)
@@ -84,8 +86,9 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
     if (!isOpen) return;
 
     // Reset form states
-    setTargetDir(defaultVenvDir);
-    setBasePython(globalPythonPath || 'python3');
+    setTargetDir('');
+    setWheelDir('');
+    setBasePython(globalPythonPath);
     setStatus('idle');
     setLogs([]);
     setErrorMessage(null);
@@ -97,6 +100,11 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
     setSelectedPackages(initialSelection);
 
     let isMounted = true;
+    BackendAPI.defaultVenvDir(plugin.id)
+      .then((dir) => {
+        if (isMounted) setTargetDir((current) => current || dir);
+      })
+      .catch((err) => console.warn('Failed to get the default venv folder:', err));
     BackendAPI.getPythonEnvironments()
       .then((envs) => {
         if (isMounted && Array.isArray(envs)) {
@@ -113,7 +121,7 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, plugin.folder_path, globalPythonPath, dependencies, defaultVenvDir]);
+  }, [isOpen, plugin.id, globalPythonPath, dependencies]);
 
   const addLog = (msg: string) => {
     setLogs((prev) => [...prev, `[${new Date().toLocaleTimeString()}] ${msg}`]);
@@ -146,7 +154,9 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
         setStatus('installing');
         addLog(t('settings.venv.log.installStart', { packages: packagesToInstall.join(', ') }));
 
-        const installLog = await BackendAPI.installPipPackages(venvPythonPath, packagesToInstall);
+        const findLinks = wheelDir.trim() || undefined;
+        if (findLinks) addLog(t('settings.venv.log.wheelDir', { dir: findLinks }));
+        const installLog = await BackendAPI.installPipPackages(venvPythonPath, packagesToInstall, findLinks);
         if (installLog) {
           addLog(installLog);
         }
@@ -214,6 +224,7 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
             )}
           </div>
           <p className="text-caption text-text-muted">{t('settings.venv.basePythonHelp')}</p>
+          <PythonPathWarning path={basePython} />
         </div>
 
         {/* Target Directory */}
@@ -229,6 +240,22 @@ export const VenvSetupModal: React.FC<VenvSetupModalProps> = ({
           </div>
           <p className="text-caption text-text-muted">{t('settings.venv.targetDirHelp')}</p>
         </div>
+
+        {/* Wheel folder for offline installs */}
+        {hasDependencies && (
+          <div className="space-y-1.5">
+            <FieldLabel>{t('settings.venv.wheelDir')}</FieldLabel>
+            <BrowseInput
+              value={wheelDir}
+              onChange={setWheelDir}
+              dialogOptions={{ directory: true }}
+              ariaLabel={t('settings.venv.wheelDir')}
+              size="sm"
+              inputClassName="font-mono"
+            />
+            <p className="text-caption text-text-muted">{t('settings.venv.wheelDirHelp')}</p>
+          </div>
+        )}
 
         {/* Packages to Install */}
         <div className="space-y-2">

@@ -234,11 +234,12 @@ export class DocsBackendAPI extends MockBackendAPI {
     contextData: unknown,
     pythonPath?: string,
     mapLayers?: BlendPreviewLayerInput[],
+    runId?: string,
   ): Promise<unknown> {
     const prefix = `${DOCS_PLUGIN_DIR}/`;
     const run = this.deps.runBundledPlugin;
     if (!run || !pluginInstance.folder_path.startsWith(prefix)) {
-      return super.runPlugin(pluginInstance, contextData, pythonPath, mapLayers);
+      return super.runPlugin(pluginInstance, contextData, pythonPath, mapLayers, runId);
     }
     let context = contextData;
     if ((pluginInstance.manifest.needs ?? []).some((need) => GRID_NEEDS.includes(need))) {

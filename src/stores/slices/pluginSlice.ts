@@ -87,6 +87,13 @@ export type PluginSlice = {
   generatorInputRedo: GeneratorInputEdit[];
   /** The inputs as they were when the input editor opened: what its Cancel puts back. */
   generatorInputEditOrigin: Record<string, unknown> | null;
+  /**
+   * Run ids of the generator / pipeline runs in progress, which the loading overlay's Cancel stops
+   * (`cancelRunningPlugins`). The path calculator's background runs are not listed.
+   */
+  runningPluginRunIds: string[];
+  /** Stops the runs in `runningPluginRunIds`; each fails with `PLUGIN_RUN_CANCELLED`. */
+  cancelRunningPlugins: () => void;
 
   setPlugins: (plugins: Record<string, PluginInstance>) => void;
   setPluginSettings: (settings: PluginSetting[]) => void;
@@ -149,6 +156,20 @@ function stepGeneratorInputEdit(
   };
 }
 
+/** Runs a plugin that the loading overlay's Cancel can stop (listed in `runningPluginRunIds` while it runs). */
+async function runCancellablePlugin(
+  set: (partial: Partial<AppState> | ((state: AppState) => Partial<AppState>)) => void,
+  ...[plugin, context, pythonPath, mapLayers]: Parameters<typeof BackendAPI.runPlugin>
+): Promise<any> {
+  const runId = uuidv4();
+  set((state) => ({ runningPluginRunIds: [...state.runningPluginRunIds, runId] }));
+  try {
+    return await BackendAPI.runPlugin(plugin, context, pythonPath, mapLayers, runId);
+  } finally {
+    set((state) => ({ runningPluginRunIds: state.runningPluginRunIds.filter((id) => id !== runId) }));
+  }
+}
+
 export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (set, get) => ({
   plugins: {},
   pluginSettings: [],
@@ -161,6 +182,13 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
   generatorInputUndo: [],
   generatorInputRedo: [],
   generatorInputEditOrigin: null,
+  runningPluginRunIds: [],
+
+  cancelRunningPlugins: () => {
+    for (const runId of get().runningPluginRunIds) {
+      void BackendAPI.cancelPluginRun(runId).catch((err) => console.warn('Failed to cancel plugin run:', err));
+    }
+  },
 
   setPlugins: (plugins) => {
     const merged: Record<string, PluginInstance> = { ...plugins };
@@ -381,7 +409,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
       interaction_data: enrichedInteractionData,
     };
 
-    const rawResult: any = await BackendAPI.runPlugin(plugin, finalContextData, pythonPathToUse, layersToPass);
+    const rawResult: any = await runCancellablePlugin(set, plugin, finalContextData, pythonPathToUse, layersToPass);
 
     let resultingParentWaypointId: string | undefined = undefined;
     const resultingCustomLayerIds: string[] = [];
@@ -990,7 +1018,7 @@ export const createPluginSlice: StateCreator<AppState, [], [], PluginSlice> = (s
           dirtySteps.add(stepId);
 
           // 7. Run plugin backend API
-          rawResult = await BackendAPI.runPlugin(targetPlugin, finalContextData, pythonPathToUse, layersToPass);
+          rawResult = await runCancellablePlugin(set, targetPlugin, finalContextData, pythonPathToUse, layersToPass);
 
           // 8. Process outputs
           // Custom Layers output

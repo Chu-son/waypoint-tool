@@ -31,6 +31,8 @@ import { BLEND_MODE_OPTIONS } from '../../../utils/blendModes';
 import type { MapBlendMode } from '../../../types/store';
 import { confirmAction } from '../../../services/notify';
 import { useT } from '../../../hooks/useT';
+import { isPluginRunCancelled } from '../../../services/pluginRunCancelled';
+import { notify } from '../../../services/notify';
 
 export interface PipelineInspectorProps {
   pipelineMetadata: PipelineMetadata;
@@ -266,8 +268,12 @@ export const PipelineInspector: React.FC<PipelineInspectorProps> = ({
         },
       );
     } catch (err: any) {
-      console.error('[PipelineInspector] Re-generation error:', err);
-      setErrorMessage(err?.message || String(err));
+      if (isPluginRunCancelled(err)) {
+        void notify(t('pluginRun.cancelled'));
+      } else {
+        console.error('[PipelineInspector] Re-generation error:', err);
+        setErrorMessage(err?.message || String(err));
+      }
     } finally {
       setIsExecuting(false);
     }

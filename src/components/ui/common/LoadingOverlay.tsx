@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppStore } from '../../../stores/appStore';
 import { Loader2 } from 'lucide-react';
+import { Button } from './Button';
 import { cn } from '../../../utils/cn';
 import { useT } from '../../../hooks/useT';
 
@@ -30,6 +31,33 @@ const ElapsedTime: React.FC<{ since: number }> = ({ since }) => {
  * Full-screen overlay for the most recent blocking loading task. It is rendered into `document.body`
  * above the modals (which are portaled there too), so work started from inside a modal is visible.
  */
+/** Stops the generator / pipeline runs in progress. Shown while there are any. */
+const CancelPluginRunsButton: React.FC = () => {
+  const t = useT();
+  const hasRuns = useAppStore((state) => state.runningPluginRunIds.length > 0);
+  const cancelRunningPlugins = useAppStore((state) => state.cancelRunningPlugins);
+  const [requested, setRequested] = useState(false);
+
+  useEffect(() => {
+    if (!hasRuns) setRequested(false);
+  }, [hasRuns]);
+
+  if (!hasRuns) return null;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      disabled={requested}
+      onClick={() => {
+        setRequested(true);
+        cancelRunningPlugins();
+      }}
+    >
+      {requested ? t('loading.cancellingPlugin') : t('loading.cancelPlugin')}
+    </Button>
+  );
+};
+
 export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ className }) => {
   const activeLoadingTasks = useAppStore((state) => state.activeLoadingTasks);
 
@@ -61,6 +89,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({ className }) => 
           )}
           <ElapsedTime key={currentTask.id} since={currentTask.createdAt} />
         </div>
+        <CancelPluginRunsButton />
       </div>
     </div>,
     document.body,

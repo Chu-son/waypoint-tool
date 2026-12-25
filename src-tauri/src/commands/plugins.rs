@@ -265,9 +265,8 @@ pub fn cancel_plugin_run(run_id: String) {
 
 /// 設定画面の「検出された Python」の候補。
 #[tauri::command]
-pub fn get_python_environments(app: AppHandle) -> Vec<String> {
-    let resource_dir = app.path().resource_dir().ok();
-    crate::plugins::python_env::python_environments(resource_dir.as_deref())
+pub fn get_python_environments() -> Vec<String> {
+    crate::plugins::python_env::python_environments()
 }
 
 #[cfg(test)]
