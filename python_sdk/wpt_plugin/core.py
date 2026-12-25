@@ -3,7 +3,6 @@ import json
 import math
 import traceback
 import os
-import tempfile
 from typing import Dict, Any, List, Optional, TypedDict, Sequence, Union
 
 from .geometry import Point, Rectangle, Line
@@ -15,9 +14,32 @@ PAYLOAD_FILE_REF_KEY = "__wpt_payload_ref__"
 PAYLOAD_OFFLOAD_THRESHOLD_BYTES = 256 * 1024  # 256 KB
 
 
+def _read_stdin_text() -> str:
+    """標準入力を UTF-8 として読む。
+
+    本体は JSON を UTF-8 で送る。Windows ではパイプの文字コードの既定がシステムの文字コード（日本語環境は cp932）
+    のため、テキストとして読むと日本語が化ける。本体は PYTHONUTF8=1 を付けて起動するが、付かない起動方法でも
+    壊れないよう、バイト列として読んで UTF-8 で復号する。
+    """
+    buffer = getattr(sys.stdin, "buffer", None)
+    if buffer is None:  # テスト等で io.StringIO に差し替えられているとき
+        return sys.stdin.read()
+    return buffer.read().decode("utf-8")
+
+
+def _use_utf8_stderr() -> None:
+    """標準エラー（ログ・トレースバック）を UTF-8 にする。本体は UTF-8 として読む。"""
+    reconfigure = getattr(sys.stderr, "reconfigure", None)
+    if reconfigure is not None:
+        try:
+            reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (ValueError, OSError):
+            pass
+
+
 def load_context_from_stdin() -> Optional[Dict[str, Any]]:
     """Read and deserialize context JSON from stdin, resolving temp file reference if present."""
-    input_data = sys.stdin.read()
+    input_data = _read_stdin_text()
     if not input_data.strip():
         return None
     context = json.loads(input_data)
@@ -28,18 +50,18 @@ def load_context_from_stdin() -> Optional[Dict[str, Any]]:
     return context
 
 
-def emit_output_to_stdout(payload: Any, threshold_bytes: int = PAYLOAD_OFFLOAD_THRESHOLD_BYTES):
-    """Serialize and output payload to stdout, offloading to a temp file if payload exceeds threshold."""
-    output_json = json.dumps(payload)
-    # Check UTF-8 byte size
-    if len(output_json.encode("utf-8")) >= threshold_bytes:
-        with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json", prefix="wpt_out_", encoding="utf-8") as f:
-            f.write(output_json)
-            temp_path = f.name
-        ref_obj = {PAYLOAD_FILE_REF_KEY: temp_path}
-        print(json.dumps(ref_obj))
-    else:
-        print(output_json)
+def emit_output_to_stdout(payload: Any, threshold_bytes: Optional[int] = None):
+    """Serialize the payload as JSON and write it to stdout.
+
+    大きな出力も標準出力に直接書く（本体は大きさに制限なく読む）。0.2.0 までは 256 KB 以上を一時ファイルに書いて
+    その場所だけを返していたが、Microsoft Store 版の Python では一時フォルダへの書き込みが別の場所に振り替えられ、
+    本体から読めないためやめた。`threshold_bytes` は互換のために受け取るだけで使わない。
+    JSON は ASCII だけで書く（`ensure_ascii`）ため、標準出力の文字コードに左右されない。
+    """
+    del threshold_bytes
+    sys.stdout.write(json.dumps(payload))
+    sys.stdout.write("\n")
+    sys.stdout.flush()
 
 
 class Transform(TypedDict, total=False):
@@ -355,6 +377,7 @@ class PluginGenerator(PluginBase):
 
     def run_from_stdin(self):
         """Standard communication loop via stdin/stdout."""
+        _use_utf8_stderr()
         try:
             context = load_context_from_stdin()
             if context is None:

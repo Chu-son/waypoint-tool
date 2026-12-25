@@ -12,6 +12,7 @@ NumPy / SciPy がインストールされている環境では高速な C 実装
 
 from abc import ABC, abstractmethod
 import math
+import sys
 from typing import List, Optional, Tuple
 
 
@@ -390,7 +391,12 @@ def get_grid_backend() -> GridArrayBackend:
             import numpy  # noqa: F401
 
             _active_backend = NumpyGridBackend()
-        except Exception:
+        except ModuleNotFoundError:
+            _active_backend = PurePythonGridBackend()
+        except Exception as e:
+            # 入っているのに読み込めない（Windows の conda 環境を有効化せずに使ったときの DLL 不足など）。
+            # 遅い純 Python の処理で動き続けるので、遅さの原因が分かるように一行残す。
+            print(f"[wpt_plugin] NumPy could not be loaded, using the slower pure-Python backend: {e}", file=sys.stderr)
             _active_backend = PurePythonGridBackend()
     return _active_backend
 
