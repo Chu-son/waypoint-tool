@@ -68,12 +68,35 @@ Tauri (Rust) と React / PixiJS (WebGL) をベースとした軽量・高速な�
 
 ---
 
+## 動作環境とインストール
+
+| OS | インストーラー（GitHub Releases） |
+|---|---|
+| Windows 10 / 11（x64 / ARM64） | NSIS の `*-setup.exe` / `.msi`（x64 のみ）/ オフライン用の `*_x64-offline-setup.exe`（WebView2 を同梱） |
+| Ubuntu 22.04 以降など（x64 / ARM64） | `.deb` / `.AppImage` / `.rpm` |
+
+- Windows はネイティブで動かすのがおすすめです（WSL2 は開発用の扱い）。Windows のインストーラーには Python（embeddable 版）が入っており、同梱のプラグインは追加の準備なしで動きます。
+- コード署名をしていないため、Windows では SmartScreen の警告が出ます。スマート アプリ コントロールがオンの環境では起動できません。
+- 詳しくは利用マニュアルの [Windows とオフラインの環境](docs/manual/21-windows-offline/README.md) と [プラグインの実行環境を用意する](docs/manual/14-plugin-management/README.md#プラグインの実行環境を用意する) を参照してください。
+
+グローバル設定（`settings.json`）の保存先:
+
+| OS | 場所 |
+|---|---|
+| Windows | `%APPDATA%\com.chuson.waypoint-tool\settings.json` |
+| Linux | `~/.config/com.chuson.waypoint-tool/settings.json` |
+| macOS | `~/Library/Application Support/com.chuson.waypoint-tool/settings.json` |
+
+プラグイン用に作る仮想環境の既定の場所は、アプリのローカルデータのフォルダー（Windows は `%LOCALAPPDATA%\com.chuson.waypoint-tool\venvs\<プラグイン ID>`、Linux は `~/.local/share/com.chuson.waypoint-tool/venvs/<プラグイン ID>`）です。
+
 ## 開発環境のセットアップと起動
 
 ### 動作要件
 - Node.js v18+
 - Rust（latest stable）
 - Linux の場合: `libwebkit2gtk-4.1-dev`, `build-essential` 等の Tauri 依存パッケージ
+- Windows の場合: Visual Studio Build Tools（「C++ によるデスクトップ開発」）と WebView2。詳しくは [開発ガイド](docs/DEVELOPMENT_GUIDE.md#windows-での開発) を参照
+- Python 3.10 以降（プラグインと Python SDK のテスト）
 
 ### ローカル開発起動
 ```bash

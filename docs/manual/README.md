@@ -31,7 +31,7 @@ ROS Waypoint Tool の使い方を、機能ごとの章にまとめています�
 
 12. [ジェネレーター](12-generators/README.md) — ウェイポイントの生成、作り直し、展開、経路の細分化
 13. [パイプライン](13-pipelines/README.md) — 複数のプラグインをつないで動かす
-14. [プラグインの管理](14-plugin-management/README.md) — 有効化と並べ替え、追加、プラグインごとの設定
+14. [プラグインの管理](14-plugin-management/README.md) — 有効化と並べ替え、追加、プラグインごとの設定、実行環境の用意（Python / wasmtime）
 
 ## 書き出しと連携
 
@@ -44,5 +44,6 @@ ROS Waypoint Tool の使い方を、機能ごとの章にまとめています�
 18. [キーボードショートカット](18-shortcuts/README.md)
 19. [モードと Esc の順番](19-modes-escape/README.md)
 20. [トラブルシューティング & FAQ](20-faq/README.md)
+21. [Windows とオフラインの環境](21-windows-offline/README.md) — インストーラーの選び方、署名していないことによる警告、オフライン、WSL2
 
 プラグインを作る人向けの説明は [プラグイン開発ガイド](../PLUGIN_GUIDE.md) にあります。
