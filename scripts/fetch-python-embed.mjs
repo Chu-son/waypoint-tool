@@ -37,13 +37,12 @@ async function download(url) {
 }
 
 function extract(zipPath, outDir) {
-  // Windows: PowerShell. Elsewhere (for trying it out): unzip.
+  // Windows: the bsdtar that ships with Windows 10+ (it reads zip). Not `tar` from PATH, which may be Git's GNU tar
+  // (no zip), and not PowerShell's Expand-Archive, which fails without an exit code when Windows PowerShell picks up
+  // PowerShell 7's Archive module (as on the GitHub runners). Elsewhere (for trying it out): unzip.
   const [cmd, cmdArgs] =
     process.platform === 'win32'
-      ? [
-          'powershell',
-          ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${outDir}' -Force`],
-        ]
+      ? [path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', zipPath, '-C', outDir]]
       : ['unzip', ['-q', '-o', zipPath, '-d', outDir]];
   const result = spawnSync(cmd, cmdArgs, { stdio: 'inherit' });
   if (result.status !== 0) throw new Error(`Extracting ${zipPath} failed`);
