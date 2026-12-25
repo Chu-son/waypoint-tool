@@ -272,11 +272,30 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "hello");
     }
 
+    /// 標準入力をバイト列のまま標準出力に返すコマンド。Windows の `more` は 65535 行を超えると
+    /// キー入力を待ち、改行も CRLF に変えるため、大きな入力には Python を使う。
+    fn echo_bytes_command() -> Option<Command> {
+        if !cfg!(windows) {
+            return Some(command("cat"));
+        }
+        let python = crate::plugins::python_env::find_test_python()?;
+        let mut cmd = python_command(&python);
+        cmd.args([
+            "-c",
+            "import shutil, sys; shutil.copyfileobj(sys.stdin.buffer, sys.stdout.buffer)",
+        ]);
+        Some(cmd)
+    }
+
     #[test]
     fn input_and_output_larger_than_a_pipe_buffer_do_not_block() {
+        let Some(cmd) = echo_bytes_command() else {
+            eprintln!("skipped: no Python to echo stdin");
+            return;
+        };
         // パイプのバッファ（数 KB〜64 KB）を大きく超える量を、書きながら読む。
         let input = "0123456789abcdef\n".repeat(200_000).into_bytes();
-        let output = run_piped(echo_stdin_command(), input.clone(), None).expect("run");
+        let output = run_piped(cmd, input.clone(), None).expect("run");
 
         assert!(output.status.success());
         assert_eq!(output.stdout.len(), input.len());

@@ -447,7 +447,11 @@ mod tests {
 
     #[test]
     fn paths_that_are_not_absolute_here_are_refused_before_writing_anything() {
-        let foreign = if cfg!(windows) { "/home/me/out/wp.yaml" } else { "C:\\out\\wp.yaml" };
+        let foreign = if cfg!(windows) {
+            "/home/me/out/wp.yaml"
+        } else {
+            "C:\\out\\wp.yaml"
+        };
         let options: ExportPackageOptions = serde_json::from_value(serde_json::json!({
             "root_dir": "",
             "waypoints": [],
