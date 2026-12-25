@@ -1,7 +1,11 @@
 //! Running a plugin process (Python / WASM) and exchanging JSON over stdio.
 use crate::plugins::manager::PluginManager;
 use crate::plugins::models::PluginInstance;
+use crate::plugins::python_env::{resolve_python, script_command};
 use crate::plugins::sdk::find_bundled_sdk_path;
+use crate::process::{run_piped, RunError};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 
 /// Filter plugins of type `python_library` or having `module_name` set, and return deduplicated folder paths.
@@ -47,7 +51,7 @@ pub fn collect_python_library_paths(app: Option<&AppHandle>) -> Vec<std::path::P
         // Fallback for tests / environment without AppHandle
         if let Ok(current_dir) = std::env::current_dir() {
             for dev_dir in &[current_dir.join("../python_sdk"), current_dir.join("python_sdk")] {
-                let resolved = dev_dir.canonicalize().unwrap_or_else(|_| dev_dir.clone());
+                let resolved = dunce::canonicalize(dev_dir).unwrap_or_else(|_| dev_dir.clone());
                 if resolved.exists() && resolved.is_dir() {
                     plugins.extend(PluginManager::scan_plugins_in_dir(&resolved, true));
                 }
@@ -70,7 +74,7 @@ pub fn collect_python_library_paths(app: Option<&AppHandle>) -> Vec<std::path::P
         }
     } else if let Ok(current_dir) = std::env::current_dir() {
         for dev_path in &[current_dir.join("../python_sdk"), current_dir.join("python_sdk")] {
-            let resolved = dev_path.canonicalize().unwrap_or_else(|_| dev_path.clone());
+            let resolved = dunce::canonicalize(dev_path).unwrap_or_else(|_| dev_path.clone());
             if resolved.join("wpt_plugin").exists() && !paths.contains(&resolved) {
                 paths.push(resolved);
             }
@@ -114,11 +118,9 @@ pub fn validate_payload_temp_path(file_ref: &str) -> Result<std::path::PathBuf, 
     }
 
     // 2. Validate directory boundary: must be located inside OS temp directory
-    let canonical_path = path
-        .canonicalize()
-        .map_err(|e| format!("Failed to canonicalize payload path: {}", e))?;
-    let canonical_temp = std::env::temp_dir()
-        .canonicalize()
+    let canonical_path =
+        dunce::canonicalize(path).map_err(|e| format!("Failed to canonicalize payload path: {}", e))?;
+    let canonical_temp = dunce::canonicalize(std::env::temp_dir())
         .map_err(|e| format!("Failed to canonicalize temp directory: {}", e))?;
 
     if !canonical_path.starts_with(&canonical_temp) {
@@ -131,18 +133,73 @@ pub fn validate_payload_temp_path(file_ref: &str) -> Result<std::path::PathBuf, 
     Ok(canonical_path)
 }
 
+/// 実行中のプラグインの中止フラグ（実行 ID ごと）。`cancel_plugin_run` が立てる。
+static RUNNING: std::sync::Mutex<Option<std::collections::HashMap<String, Arc<AtomicBool>>>> =
+    std::sync::Mutex::new(None);
+
+/// 中止されたときのエラー。画面はこの文字で中止を見分ける（`src/services/pluginRun.ts`）。
+pub const CANCELLED_ERROR: &str = "Plugin run was cancelled.";
+
+/// 実行 ID の中止フラグを登録する。返した値を drop すると登録が消える。
+struct RunRegistration(Option<String>);
+
+impl RunRegistration {
+    fn new(run_id: Option<String>) -> (Self, Option<Arc<AtomicBool>>) {
+        let Some(id) = run_id else {
+            return (Self(None), None);
+        };
+        let flag = Arc::new(AtomicBool::new(false));
+        if let Ok(mut running) = RUNNING.lock() {
+            running
+                .get_or_insert_with(Default::default)
+                .insert(id.clone(), flag.clone());
+        }
+        (Self(Some(id)), Some(flag))
+    }
+}
+
+impl Drop for RunRegistration {
+    fn drop(&mut self) {
+        if let (Some(id), Ok(mut running)) = (&self.0, RUNNING.lock()) {
+            if let Some(map) = running.as_mut() {
+                map.remove(id);
+            }
+        }
+    }
+}
+
+/// 実行 ID のプラグインを中止する。もう終わっていれば何もしない。
+pub fn cancel_plugin_run(run_id: &str) {
+    if let Ok(running) = RUNNING.lock() {
+        if let Some(flag) = running.as_ref().and_then(|m| m.get(run_id)) {
+            flag.store(true, Ordering::SeqCst);
+        }
+    }
+}
+
+fn run_error_message(e: RunError, program: &str) -> String {
+    match e {
+        RunError::Cancelled => CANCELLED_ERROR.to_string(),
+        RunError::Spawn(e) if e.kind() == std::io::ErrorKind::NotFound => format!("{} was not found: {}", program, e),
+        RunError::Spawn(e) => format!("Failed to start {}: {}", program, e),
+        RunError::Io(e) => format!("Failed to communicate with {}: {}", program, e),
+    }
+}
+
 pub fn run_plugin_sync(
     plugin_instance: PluginInstance,
     context_json: String,
     python_path: Option<String>,
     map_layers: Option<Vec<crate::plugins::models::PluginMapLayer>>,
     app: Option<&AppHandle>,
+    run_id: Option<String>,
 ) -> Result<serde_json::Value, String> {
     // 【プラグイン・アーキテクチャの背景】
     // このツールでは、外部の経路生成アルゴリズム（PythonやWebAssembly）と連携するために、
     // セキュリティと拡張性、言語非依存性を重視し、「標準入出力ストリームを介したJSON通信」を採用しています。
     // プロセス間通信（IPC）にstdin/stdoutを用いることで、複雑なRPCライブラリを介さずとも
     // 開発者が使い慣れた言語で柔軟に拡張機能を作成できるよう設計されています。
+    let (_registration, cancel) = RunRegistration::new(run_id);
 
     if plugin_instance.manifest.plugin_type == "python" {
         if plugin_instance.manifest.executable.trim().is_empty() {
@@ -152,26 +209,18 @@ pub fn run_plugin_sync(
             ));
         }
 
-        use crate::process::command;
-        use std::process::Stdio;
-
-        let default_cmd = if cfg!(windows) {
-            "python".to_string()
-        } else {
-            "python3".to_string()
-        };
-        let py_cmd = match python_path {
-            Some(p) if !p.trim().is_empty() => p.trim().to_string(),
-            _ => default_cmd,
-        };
+        let resource_dir = app.and_then(|a| a.path().resource_dir().ok());
+        let python = resolve_python(python_path.as_deref(), resource_dir.as_deref(), true)?;
 
         // Construct clean safe PYTHONPATH containing all scanned python_library plugins
         let library_paths = collect_python_library_paths(app);
         let safe_python_path = build_safe_python_path(&library_paths);
 
         println!(
-            "[DEBUG/RUST] Executing plugin: {} with cmd: {}",
-            plugin_instance.manifest.executable, py_cmd
+            "[DEBUG/RUST] Executing plugin: {} with python: {}{}",
+            plugin_instance.manifest.executable,
+            python.exe.display(),
+            if python.bundled { " (bundled)" } else { "" }
         );
         println!(
             "[DEBUG/RUST] Using Context JSON: {}",
@@ -181,43 +230,13 @@ pub fn run_plugin_sync(
             println!("[DEBUG/RUST] Using safe PYTHONPATH: {}", safe_python_path);
         }
 
-        let mut cmd = command(&py_cmd);
-        cmd.arg(&plugin_instance.manifest.executable)
-            .current_dir(&plugin_instance.folder_path)
+        let mut cmd = script_command(&python, &plugin_instance.manifest.executable);
+        cmd.current_dir(&plugin_instance.folder_path)
             .env_remove("PYTHONHOME")
-            .env_remove("PYTHONPATH") // Remove inherited/untrusted system PYTHONPATH
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-
+            .env_remove("PYTHONPATH"); // Remove inherited/untrusted system PYTHONPATH
         if !safe_python_path.is_empty() {
             cmd.env("PYTHONPATH", &safe_python_path);
         }
-
-        let child_res = cmd.spawn();
-
-        let mut child = match child_res {
-            Ok(c) => c,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound && py_cmd == "python" && !cfg!(windows) => {
-                println!("[DEBUG/RUST] 'python' command not found. Falling back to 'python3'...");
-                let mut cmd3 = command("python3");
-                cmd3.arg(&plugin_instance.manifest.executable)
-                    .current_dir(&plugin_instance.folder_path)
-                    .env_remove("PYTHONHOME")
-                    .env_remove("PYTHONPATH")
-                    .stdin(Stdio::piped())
-                    .stdout(Stdio::piped())
-                    .stderr(Stdio::piped());
-
-                if !safe_python_path.is_empty() {
-                    cmd3.env("PYTHONPATH", &safe_python_path);
-                }
-
-                cmd3.spawn()
-                    .map_err(|e2| format!("Failed to spawn python (also tried python3): {}", e2))?
-            }
-            Err(e) => return Err(format!("Failed to spawn python ({}): {}", py_cmd, e)),
-        };
 
         let mut context: serde_json::Value =
             serde_json::from_str(&context_json).map_err(|e| format!("Failed to parse context_json: {}", e))?;
@@ -275,20 +294,7 @@ pub fn run_plugin_sync(
             enriched_json.into_bytes()
         };
 
-        let stdin_handle = child.stdin.take().map(|mut stdin| {
-            std::thread::spawn(move || {
-                use std::io::Write;
-                let _ = stdin.write_all(&final_stdin_bytes);
-            })
-        });
-
-        let output = child
-            .wait_with_output()
-            .map_err(|e| format!("Failed to wait for python plugin: {}", e))?;
-
-        if let Some(handle) = stdin_handle {
-            let _ = handle.join();
-        }
+        let output = run_piped(cmd, final_stdin_bytes, cancel).map_err(|e| run_error_message(e, "Python"))?;
 
         // Ensure input temp file is dropped and removed
         drop(_in_temp_file);
@@ -325,7 +331,7 @@ pub fn run_plugin_sync(
             )
         })?;
 
-        // Check if stdout returned a temp file reference payload
+        // 古い SDK（1.x）は大きな出力を一時ファイルに書き、その場所だけを返す。今の SDK は標準出力に直接書く。
         let result = if let Some(file_ref) = parsed_initial.get(PAYLOAD_FILE_REF_KEY).and_then(|v| v.as_str()) {
             let valid_path = validate_payload_temp_path(file_ref)?;
             println!("[DEBUG/RUST] Loading offloaded result from temp file: {:?}", valid_path);
@@ -345,7 +351,7 @@ pub fn run_plugin_sync(
     } else if plugin_instance.manifest.plugin_type == "wasm" {
         let wasm_file = std::path::Path::new(&plugin_instance.folder_path).join(&plugin_instance.manifest.executable);
 
-        crate::plugins::wasm_runner::run_wasm_plugin(wasm_file.to_str().unwrap(), &context_json)
+        crate::plugins::wasm_runner::run_wasm_plugin(&wasm_file, &context_json, cancel)
     } else {
         Err("Unsupported plugin type. Only 'python' and 'wasm' are currently supported.".to_string())
     }
@@ -520,7 +526,7 @@ mod tests {
             sdk_version: None,
         };
 
-        let res = run_plugin_sync(p, "{}".to_string(), None, None, None);
+        let res = run_plugin_sync(p, "{}".to_string(), None, None, None, None);
         assert!(res.is_err());
         assert!(res.unwrap_err().contains("does not specify an executable"));
     }
@@ -566,12 +572,98 @@ print(json.dumps({"__wpt_payload_ref__": temp_path}))
         fs::write(plugin_dir.join("main.py"), py_script).unwrap();
 
         let p = crate::plugins::manager::load_plugin_dir(&plugin_dir, false).unwrap();
-        let res = run_plugin_sync(p, "{}".to_string(), None, None, None);
+        let res = run_plugin_sync(p, "{}".to_string(), None, None, None, None);
         assert!(res.is_ok(), "Expected run_plugin_sync to succeed, got: {:?}", res.err());
 
         let val = res.unwrap();
         assert_eq!(val["result_key"], "large_value_success");
         assert_eq!(val["waypoints"][0]["x"], 1.0);
+    }
+
+    /// SDK を使い、受け取った名前と大きなデータをそのまま返すプラグインを `dir` に作る。
+    fn write_echo_plugin(dir: &std::path::Path) -> PluginInstance {
+        fs::create_dir_all(dir).unwrap();
+        fs::write(
+            dir.join("manifest.json"),
+            r#"{ "name": "エコー", "type": "python", "executable": "main.py", "inputs": [], "properties": [] }"#,
+        )
+        .unwrap();
+        fs::write(
+            dir.join("main.py"),
+            r#"from wpt_plugin.core import PluginGenerator, PluginResult
+
+class Echo(PluginGenerator):
+    def generate(self, ctx):
+        props = ctx["properties"]
+        res = PluginResult()
+        res.set_plugin_data({"name": props["name"], "blob": props.get("blob", "")})
+        return res
+
+if __name__ == "__main__":
+    Echo().run_from_stdin()
+"#,
+        )
+        .unwrap();
+        crate::plugins::manager::load_plugin_dir(dir, false).unwrap()
+    }
+
+    #[test]
+    fn non_ascii_text_round_trips_through_a_python_plugin() {
+        if crate::plugins::python_env::find_test_python().is_none() {
+            return;
+        }
+        let tmp = TempDir::new().unwrap();
+        let plugin = write_echo_plugin(&tmp.path().join("日本語 プラグイン"));
+        let context = serde_json::json!({ "properties": { "name": "経路①・テスト" } }).to_string();
+
+        let result = run_plugin_sync(plugin, context, None, None, None, None).unwrap();
+
+        assert_eq!(result["plugin_data"]["name"], "経路①・テスト");
+    }
+
+    #[test]
+    fn large_non_ascii_payloads_round_trip_through_a_python_plugin() {
+        // 入力は一時ファイル経由（256 KB 超）、出力は標準出力に直接返る大きさ。
+        if crate::plugins::python_env::find_test_python().is_none() {
+            return;
+        }
+        let tmp = TempDir::new().unwrap();
+        let plugin = write_echo_plugin(&tmp.path().join("large"));
+        let blob = "地図".repeat(PAYLOAD_OFFLOAD_THRESHOLD_BYTES / 3);
+        let context = serde_json::json!({ "properties": { "name": "大", "blob": blob } }).to_string();
+        assert!(context.len() > PAYLOAD_OFFLOAD_THRESHOLD_BYTES);
+
+        let result = run_plugin_sync(plugin, context, None, None, None, None).unwrap();
+
+        assert_eq!(result["plugin_data"]["blob"], blob.as_str());
+    }
+
+    #[test]
+    fn a_running_plugin_can_be_cancelled_by_its_run_id() {
+        if crate::plugins::python_env::find_test_python().is_none() {
+            return;
+        }
+        let tmp = TempDir::new().unwrap();
+        let dir = tmp.path().join("slow");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("manifest.json"),
+            r#"{ "name": "Slow", "type": "python", "executable": "main.py", "inputs": [], "properties": [] }"#,
+        )
+        .unwrap();
+        fs::write(dir.join("main.py"), "import time\ntime.sleep(30)\n").unwrap();
+        let plugin = crate::plugins::manager::load_plugin_dir(&dir, false).unwrap();
+
+        let canceller = std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            cancel_plugin_run("run-1");
+        });
+        let started = std::time::Instant::now();
+        let result = run_plugin_sync(plugin, "{}".to_string(), None, None, None, Some("run-1".to_string()));
+        canceller.join().unwrap();
+
+        assert_eq!(result.unwrap_err(), CANCELLED_ERROR);
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
     }
 
     #[test]

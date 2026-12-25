@@ -43,6 +43,8 @@ pub fn run() {
             commands::write_text_file,
             commands::fetch_installed_plugins,
             commands::run_plugin,
+            commands::cancel_plugin_run,
+            commands::default_venv_dir,
             commands::scan_custom_plugin,
             commands::scan_custom_plugins,
             commands::get_python_environments,

@@ -21,6 +21,8 @@ import type { MapBlendMode } from '../../../types/store';
 import { InternalPropertiesSection } from './InternalPropertiesSection';
 import { InspectorGroup } from './InspectorGroup';
 import { useT } from '../../../hooks/useT';
+import { isPluginRunCancelled } from '../../../services/pluginRunCancelled';
+import { notify } from '../../../services/notify';
 
 export function CustomLayerInspector() {
   const t = useT();
@@ -222,9 +224,13 @@ export function CustomLayerInspector() {
         },
       );
     } catch (err: any) {
-      console.error('Custom layer generation failed:', err);
-      if (isMountedRef.current) {
-        setErrorInfo(err.toString());
+      if (isPluginRunCancelled(err)) {
+        void notify(t('pluginRun.cancelled'));
+      } else {
+        console.error('Custom layer generation failed:', err);
+        if (isMountedRef.current) {
+          setErrorInfo(err.toString());
+        }
       }
     } finally {
       if (isMountedRef.current) {

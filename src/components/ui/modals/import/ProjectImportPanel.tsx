@@ -18,6 +18,7 @@ import { useT } from '../../../../hooks/useT';
 import { ProjectImportCategoryRow } from './ProjectImportCategoryRow';
 import { useProjectImport } from './useProjectImport';
 import type { ImportPanelProps } from './types';
+import { fileNameOf } from '../../../../utils/pathString';
 
 const GROUPS = ['settings', 'data'] as const;
 
@@ -42,7 +43,7 @@ export function ProjectImportPanel({ onClose }: ImportPanelProps) {
     setFilePath(path);
     try {
       const data = await runWithLoading(
-        { message: t('import.project.loading'), detail: path.split(/[/\\]/).pop(), blocking: true },
+        { message: t('import.project.loading'), detail: fileNameOf(path), blocking: true },
         () => readProjectFile(path),
       );
       state.load(data);

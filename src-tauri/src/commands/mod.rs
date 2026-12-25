@@ -239,6 +239,8 @@ pub fn get_handlers() -> impl Fn(tauri::ipc::Invoke) -> bool {
         fetch_map_tile,
         plugins::fetch_installed_plugins,
         plugins::run_plugin,
+        plugins::cancel_plugin_run,
+        venv::default_venv_dir,
         plugins::scan_custom_plugin,
         plugins::scan_custom_plugins,
         plugins::get_python_environments,

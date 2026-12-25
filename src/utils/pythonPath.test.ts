@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolvePythonPath } from './pythonPath';
+import { isStorePythonAlias, resolvePythonPath } from './pythonPath';
 import { makePlugin } from '../test/fixtures';
 import type { PluginSetting } from '../types/store';
 
@@ -24,9 +24,10 @@ describe('resolvePythonPath', () => {
     expect(resolvePythonPath(plugin, [setting('p', '  ')], ' /usr/local/bin/python3 ')).toBe('/usr/local/bin/python3');
   });
 
-  it('falls back to python3 when nothing is configured', () => {
-    expect(resolvePythonPath(plugin, [], '')).toBe('python3');
-    expect(resolvePythonPath(plugin, [], undefined)).toBe('python3');
+  it('leaves the choice to the backend (empty) when nothing is configured', () => {
+    expect(resolvePythonPath(plugin, [], '')).toBe('');
+    expect(resolvePythonPath(plugin, [], undefined)).toBe('');
+    expect(resolvePythonPath(plugin, [setting('p', '  ')], '  ')).toBe('');
   });
 
   it('applies overrides to shared Python libraries too', () => {
@@ -37,5 +38,18 @@ describe('resolvePythonPath', () => {
   it('ignores overrides for non-Python plugins', () => {
     const wasm = makePlugin('w', { type: 'wasm' });
     expect(resolvePythonPath(wasm, [setting('w', '/venv/bin/python')], '/usr/bin/python3')).toBe('/usr/bin/python3');
+  });
+});
+
+describe('isStorePythonAlias', () => {
+  it.each([
+    ['C:\\Users\\me\\AppData\\Local\\Microsoft\\WindowsApps\\python3.exe', true],
+    ['c:/users/me/appdata/local/microsoft/windowsapps/python.exe', true],
+    ['C:\\Python312\\python.exe', false],
+    ['/usr/bin/python3', false],
+    ['', false],
+    [undefined, false],
+  ])('%s -> %s', (path, expected) => {
+    expect(isStorePythonAlias(path)).toBe(expected);
   });
 });

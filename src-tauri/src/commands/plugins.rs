@@ -112,9 +112,46 @@ pub fn scan_custom_plugins(path: String) -> Result<Vec<PluginInstance>, String> 
     Ok(plugins)
 }
 
+/// Windows でも Linux でもフォルダ名に使える名前か（使えない文字・予約名・末尾のドットや空白を拒む）。
+fn is_portable_folder_name(name: &str) -> bool {
+    const RESERVED: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
+    let trimmed = name.trim();
+    if trimmed.is_empty() || name.ends_with('.') || name.ends_with(' ') || name == "." || name == ".." {
+        return false;
+    }
+    if name.chars().any(|c| c.is_control() || "\\/:*?\"<>|".contains(c)) {
+        return false;
+    }
+    let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
+    let numbered =
+        (stem.starts_with("COM") || stem.starts_with("LPT")) && stem.len() == 4 && stem.as_bytes()[3].is_ascii_digit();
+    !(RESERVED.contains(&stem.as_str()) || numbered)
+}
+
+/// Python のクラス名の先頭に使える形（英数字だけ。空・数字始まりなら `My` を付ける）。
+fn python_class_prefix(name: &str) -> String {
+    let cleaned: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    if cleaned.is_empty() || cleaned.starts_with(|c: char| c.is_ascii_digit()) {
+        format!("My{}", cleaned)
+    } else {
+        cleaned
+    }
+}
+
+/// docstring（三重引用符の中）に置ける形。
+fn python_docstring_text(name: &str) -> String {
+    name.replace('\\', "\\\\").replace("\"\"\"", "\\\"\\\"\\\"")
+}
+
 /// Generate a new plugin scaffold with manifest.json, main.py, and a copy of wpt_plugin.py SDK.
 #[tauri::command]
 pub fn scaffold_plugin(app: AppHandle, plugin_name: String, target_dir: String) -> Result<PluginInstance, String> {
+    if !is_portable_folder_name(&plugin_name) {
+        return Err(format!(
+            "'{}' cannot be used as a folder name. Avoid \\ / : * ? \" < > |, names such as CON or NUL, and a trailing dot or space.",
+            plugin_name
+        ));
+    }
     let target = std::path::Path::new(&target_dir);
     let plugin_dir = target.join(&plugin_name);
 
@@ -124,25 +161,24 @@ pub fn scaffold_plugin(app: AppHandle, plugin_name: String, target_dir: String) 
 
     std::fs::create_dir_all(&plugin_dir).map_err(|e| format!("Failed to create plugin directory: {}", e))?;
 
-    // Generate manifest.json
-    let manifest_json = format!(
-        r#"{{
-    "name": "{}",
-    "version": "1.0.0",
-    "description": "",
-    "type": "python",
-    "executable": "main.py",
-    "inputs": [
-        {{"id": "start_point", "label": "Start Point", "type": "point"}}
-    ],
-    "needs": [],
-    "properties": [
-        {{"name": "count", "label": "Number of Points", "type": "integer", "default": 5}},
-        {{"name": "spacing", "label": "Spacing (m)", "type": "float", "default": 1.0}}
-    ]
-}}"#,
-        plugin_name
-    );
+    // Generate manifest.json（名前は JSON の文字列としてエスケープする）
+    let manifest = serde_json::json!({
+        "name": plugin_name,
+        "version": "1.0.0",
+        "description": "",
+        "type": "python",
+        "executable": "main.py",
+        "inputs": [
+            {"id": "start_point", "label": "Start Point", "type": "point"}
+        ],
+        "needs": [],
+        "properties": [
+            {"name": "count", "label": "Number of Points", "type": "integer", "default": 5},
+            {"name": "spacing", "label": "Spacing (m)", "type": "float", "default": 1.0}
+        ]
+    });
+    let manifest_json =
+        serde_json::to_string_pretty(&manifest).map_err(|e| format!("Failed to serialize manifest.json: {}", e))?;
 
     std::fs::write(plugin_dir.join("manifest.json"), &manifest_json)
         .map_err(|e| format!("Failed to write manifest.json: {}", e))?;
@@ -150,9 +186,9 @@ pub fn scaffold_plugin(app: AppHandle, plugin_name: String, target_dir: String) 
     // Generate main.py
     let main_py = format!(
         r#""""\n{} Plugin\n"""\nimport sys\nimport os\nimport math\n\nsys.path.append(os.path.dirname(__file__))\nfrom wpt_plugin.core import WaypointGenerator\nfrom wpt_plugin.geometry import Point\n\n\nclass {}Generator(WaypointGenerator):\n    def generate(self, context):\n        # Get start point as an object\n        start = self.get_interaction_point(context, "start_point")\n        if not start:\n            return []\n\n        count = int(self.get_property(context, "count", default=5))\n        spacing = float(self.get_property(context, "spacing", default=1.0))\n\n        waypoints = []\n        for i in range(count):\n            # Use geometry helper or to_world if needed\n            wp_pt = Point(i * spacing, 0).to_world(start.x, start.y, start.yaw)\n            waypoints.append(self.make_waypoint(wp_pt.x, wp_pt.y, wp_pt.yaw))\n\n        self.log(f"Generated {{len(waypoints)}} waypoints.")\n        return waypoints\n\n\nif __name__ == "__main__":\n    {}Generator().run_from_stdin()\n"#,
-        plugin_name,
-        plugin_name.replace(" ", "").replace("-", "").replace("_", ""),
-        plugin_name.replace(" ", "").replace("-", "").replace("_", ""),
+        python_docstring_text(&plugin_name),
+        python_class_prefix(&plugin_name),
+        python_class_prefix(&plugin_name),
     );
 
     std::fs::write(plugin_dir.join("main.py"), &main_py).map_err(|e| format!("Failed to write main.py: {}", e))?;
@@ -205,76 +241,32 @@ pub async fn run_plugin(
     context_json: String,
     python_path: Option<String>,
     map_layers: Option<Vec<crate::plugins::models::PluginMapLayer>>,
+    run_id: Option<String>,
 ) -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        run_plugin_sync(plugin_instance, context_json, python_path, map_layers, Some(&app))
+        run_plugin_sync(
+            plugin_instance,
+            context_json,
+            python_path,
+            map_layers,
+            Some(&app),
+            run_id,
+        )
     })
     .await
     .map_err(|e| format!("Plugin task execution failed to join: {}", e))?
 }
 
+/// 実行中のプラグイン（`run_plugin` に渡した `run_id`）を中止する。
+#[tauri::command]
+pub fn cancel_plugin_run(run_id: String) {
+    crate::plugins::runner::cancel_plugin_run(&run_id);
+}
+
+/// 設定画面の「検出された Python」の候補。
 #[tauri::command]
 pub fn get_python_environments() -> Vec<String> {
-    let mut envs = Vec::new();
-
-    let std_cmds = if cfg!(windows) {
-        vec!["python", "python3"]
-    } else {
-        vec!["python3", "python"]
-    };
-
-    for cmd in std_cmds {
-        let which_cmd = if cfg!(windows) { "where" } else { "which" };
-        let args = if cfg!(windows) { vec![cmd] } else { vec!["-a", cmd] };
-
-        if let Ok(output) = crate::process::command(which_cmd).args(&args).output() {
-            if output.status.success() {
-                let stdout = String::from_utf8_lossy(&output.stdout);
-                for line in stdout.lines() {
-                    let path = line.trim().to_string();
-                    if !path.is_empty() && !envs.contains(&path) {
-                        envs.push(path);
-                    }
-                }
-            }
-        }
-    }
-
-    // Check pyenv locations
-    let home_dir = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_default();
-    if !home_dir.is_empty() {
-        let pyenv_versions = std::path::Path::new(&home_dir).join(".pyenv").join("versions");
-        if pyenv_versions.exists() {
-            if let Ok(entries) = std::fs::read_dir(pyenv_versions) {
-                for entry in entries.flatten() {
-                    let bin_path = entry
-                        .path()
-                        .join("bin")
-                        .join(if cfg!(windows) { "python.exe" } else { "python" });
-                    if bin_path.exists() {
-                        let path_str = bin_path.to_string_lossy().to_string();
-                        if !envs.contains(&path_str) {
-                            envs.push(path_str);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Fallbacks if nothing found from system commands
-    if envs.is_empty() {
-        if cfg!(windows) {
-            envs.push("python".to_string());
-        } else {
-            envs.push("python3".to_string());
-            envs.push("python".to_string());
-        }
-    }
-
-    envs
+    crate::plugins::python_env::python_environments()
 }
 
 #[cfg(test)]
@@ -429,9 +421,14 @@ mod tests {
     }
 
     #[test]
-    fn test_get_python_environments_not_empty() {
-        let envs = get_python_environments();
-        // Should at least return the fallback "python" or "python3"
-        assert!(!envs.is_empty());
+    fn scaffolded_names_are_safe_in_python_and_json() {
+        assert_eq!(python_class_prefix("My Plugin-1"), "MyPlugin1");
+        assert_eq!(python_class_prefix("3d path"), "My3dpath");
+        assert_eq!(python_class_prefix("経路"), "My");
+        assert!(is_portable_folder_name("経路 プラグイン"));
+        for bad in ["a/b", "a:b", "CON", "nul.txt", "COM1", "name.", "name ", "", "a\"b"] {
+            assert!(!is_portable_folder_name(bad), "{:?} should be rejected", bad);
+        }
+        assert_eq!(python_docstring_text(r#"a """ b \ c"#), r#"a \"\"\" b \\ c"#);
     }
 }

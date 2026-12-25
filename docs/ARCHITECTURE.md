@@ -39,8 +39,8 @@ waypoint-tool/
 │       ├── io/                # ファイル読み書き (YAML/JSON エクスポート等)
 │       ├── map/               # Map / PGM データ処理（layer_decode: デコード・分類・キャッシュ、blending: 合成、blend_preview: プレビュー）
 │       ├── models/            # データ構造定義
-│       ├── plugins/           # 外部プラグイン (Python/WASM) プロセス実行・通信
-│       ├── process.rs         # 外部プログラムの起動（Windows でコンソール画面を開かない）
+│       ├── plugins/           # 外部プラグイン (Python/WASM) プロセス実行・通信（python_env: Python の選択・同梱 Python・環境の列挙）
+│       ├── process.rs         # 外部プログラムの起動と標準入出力の同時読み書き・中止（Windows はコンソールを開かず、Job Object で子プロセスごと終了）
 │       └── tiles.rs           # 背景地図タイルの取得とディスクキャッシュ
 └── python_sdk/                # プラグイン用 Python SDK & 標準ジェネレータープラグイン
     └── wpt_plugin/            # 幾何計算・通信用 SDK パッケージ

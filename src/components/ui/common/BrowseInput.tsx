@@ -19,6 +19,8 @@ interface BrowseInputProps {
   className?: string;
   inputClassName?: string;
   buttonClassName?: string;
+  /** The text field's accessible name (when no `<label>` points at it). */
+  ariaLabel?: string;
 }
 
 export function BrowseInput({
@@ -33,6 +35,7 @@ export function BrowseInput({
   className,
   inputClassName,
   buttonClassName,
+  ariaLabel,
 }: BrowseInputProps) {
   const t = useT();
   const handleBrowse = async () => {
@@ -71,6 +74,7 @@ export function BrowseInput({
         onChange={(e) => onChange?.(e.target.value)}
         className={cn(isSm ? 'h-control-sm text-label' : 'h-control text-body', inputClassName)}
         placeholder={placeholder}
+        aria-label={ariaLabel}
       />
       <Button
         variant="secondary"

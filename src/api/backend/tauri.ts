@@ -54,13 +54,19 @@ export class TauriBackendAPI implements IBackendAPI {
     contextData: any,
     pythonPath?: string,
     mapLayers?: BlendPreviewLayerInput[],
+    runId?: string,
   ): Promise<any> {
     return invoke('run_plugin', {
       pluginInstance,
       contextJson: JSON.stringify(contextData),
       pythonPath,
       mapLayers,
+      runId,
     });
+  }
+
+  async cancelPluginRun(runId: string): Promise<void> {
+    return invoke('cancel_plugin_run', { runId });
   }
 
   async getPythonEnvironments(): Promise<string[]> {
@@ -128,8 +134,12 @@ export class TauriBackendAPI implements IBackendAPI {
     return invoke('create_virtualenv', { targetDir, basePython });
   }
 
-  async installPipPackages(pythonPath: string, packages: string[]): Promise<string> {
-    return invoke('install_pip_packages', { pythonPath, packages });
+  async installPipPackages(pythonPath: string, packages: string[], findLinks?: string): Promise<string> {
+    return invoke('install_pip_packages', { pythonPath, packages, findLinks });
+  }
+
+  async defaultVenvDir(pluginId: string): Promise<string> {
+    return invoke('default_venv_dir', { pluginId });
   }
 
   async checkExportConflicts(files: string[]): Promise<string[]> {

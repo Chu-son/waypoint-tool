@@ -6,6 +6,7 @@ import type { OptionsSchema } from '../types/options';
 import type { StrictProjectData } from '../types/project';
 import { normalizeOptionsSchema } from '../utils/optionSchema';
 import { t } from '../utils/i18n/translate';
+import { dirNameOf } from '../utils/pathString';
 
 /**
  * インポート対象ファイルの選択と読み込み。
@@ -33,11 +34,6 @@ export const IMPORT_FILE_FILTERS = {
   },
 };
 
-const directoryOf = (path: string): string => {
-  const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-  return lastSlash > -1 ? path.substring(0, lastSlash) : path;
-};
-
 /** ファイル選択ダイアログを開き、選ばれたパスを返す（キャンセルなら null）。開いたフォルダは次回の初期位置に覚える。 */
 export async function pickImportFile(filters: FileFilter[]): Promise<string | null> {
   const store = useAppStore.getState();
@@ -49,7 +45,7 @@ export async function pickImportFile(filters: FileFilter[]): Promise<string | nu
   if (!selected) return null;
   const path = typeof selected === 'string' ? selected : (selected as { path?: string }).path;
   if (!path) return null;
-  store.setLastDirectory(directoryOf(path));
+  store.setLastDirectory(dirNameOf(path));
   return path;
 }
 

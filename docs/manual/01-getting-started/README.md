@@ -10,12 +10,12 @@ GitHub の Releases から、使う OS のインストーラーを入手しま�
 
 | OS | ファイル |
 |---|---|
-| Windows | `.msi` または `.exe`（NSIS） |
+| Windows 10 / 11 | `*-setup.exe`（NSIS）または `.msi`。インターネットにつながらないパソコンには `*-offline-setup.exe` |
 | Ubuntu など | `.deb` / `.AppImage` / `.rpm` |
 
-コード署名をしていないため、Windows では初回の起動時に SmartScreen の警告が出ます。「詳細情報」から「実行」を選んでください。
+コード署名をしていないため、Windows ではインストーラーを開くと SmartScreen の警告が出ます。**詳細情報** を押してから **実行** を押してください。インストーラーの選び方と、署名していないことで起きることは [Windows とオフラインの環境](../21-windows-offline/README.md) にまとめています。
 
-ジェネレーター（自動生成プラグイン）の多くは Python で動きます。使うときは Python 3 を入れておき、必要なパッケージは [プラグインの管理](../14-plugin-management/README.md) の手順で入れます。
+ジェネレーター（自動生成プラグイン）の多くは Python で動きます。Windows のインストーラーには Python が入っているので、同梱のプラグインはそのまま動きます。Ubuntu などでは OS の Python 3（3.10 以降）を使います。追加のパッケージが要るプラグインの準備は [プラグインの実行環境を用意する](../14-plugin-management/README.md#プラグインの実行環境を用意する) を見てください。
 
 ## 起動するとき
 

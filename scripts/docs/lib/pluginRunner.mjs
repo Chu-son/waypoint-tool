@@ -29,9 +29,12 @@ export function runPlugin(sdkDir, pluginId, context) {
   if (manifest.type !== 'python') throw new Error(`Screenshot mode runs Python plugins only: ${pluginId}`);
 
   return new Promise((resolve, reject) => {
-    const env = { ...process.env, PYTHONPATH: sdkDir };
+    // 本体（src-tauri/src/process.rs の python_command）と同じく、標準入出力を UTF-8 にする。
+    const env = { ...process.env, PYTHONPATH: sdkDir, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' };
     delete env.PYTHONHOME;
-    const child = spawn('python3', [manifest.executable], { cwd: dir, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    // Windows の python.org 版には python3.exe が無い。
+    const python = process.platform === 'win32' ? 'python' : 'python3';
+    const child = spawn(python, [manifest.executable], { cwd: dir, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));

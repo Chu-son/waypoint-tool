@@ -63,8 +63,12 @@ export const en = {
   'settings.general.pythonDescription': 'Execution command or virtual environment path for Generator plugins.',
   'settings.general.pythonPath': 'Global Python Interpreter Path',
   'settings.general.pythonPathDescription':
-    'The default command or absolute path used to execute Python plugins (e.g. `python`, `python3` or `/path/to/venv/bin/python`).',
-  'settings.general.pythonPathPlaceholder': 'e.g. python, python3, /usr/bin/python3.10',
+    'The command or absolute path used to execute Python plugins (e.g. `python3`, `C:\\Python312\\python.exe` or `/path/to/venv/bin/python`). Leave it empty to choose automatically (the bundled Python on Windows, `python3` elsewhere).',
+  'settings.general.pythonPathPlaceholder': 'Automatic',
+  'settings.python.auto': 'Automatic',
+  'settings.python.storeAliasTitle': 'Microsoft Store alias',
+  'settings.python.storeAliasWarning':
+    'Plugins may not work with it. Choose a Python from python.org, or leave it empty (automatic).',
 
   // Shared words (shell)
   'common.color': 'Color',
@@ -310,6 +314,9 @@ export const en = {
   'common.selectAll': 'Select all',
   'common.value': 'Value: {value}',
   'loading.elapsed': '{seconds}s elapsed',
+  'loading.cancelPlugin': 'Cancel run',
+  'loading.cancellingPlugin': 'Cancelling...',
+  'pluginRun.cancelled': 'The plugin run was cancelled.',
   'diff.label': 'Diff',
   'diff.collapsed': '… {count} lines unchanged',
   'itemDiff.status.added': 'New',
@@ -531,12 +538,17 @@ export const en = {
   'settings.plugins.sourceNotFoundBody': 'Plugin source not found. Was it deleted or moved?',
   'settings.venv.title': 'Virtual Environment Setup - {name}',
   'settings.venv.basePython': 'Base Python Interpreter',
-  'settings.venv.basePythonPlaceholder': 'e.g. /usr/bin/python3 or python3',
-  'settings.venv.basePythonHelp': 'Path of the Python executable the virtual environment is created from.',
+  'settings.venv.basePythonPlaceholder': 'Automatic (the Python in PATH)',
+  'settings.venv.basePythonHelp':
+    'Path of the Python executable the virtual environment is created from. The bundled Python cannot create one, so a separately installed Python is used.',
   'settings.venv.detectedSelect': 'Select Detected Python Environment',
   'settings.venv.detected': 'Detected Envs ({count})',
   'settings.venv.targetDir': 'Target Directory',
-  'settings.venv.targetDirHelp': 'Creating it in .venv directly under the plugin folder is recommended.',
+  'settings.venv.targetDirHelp': 'By default it is created in the app data folder for this computer.',
+  'settings.venv.wheelDir': 'Wheel folder (offline)',
+  'settings.venv.wheelDirHelp':
+    'Without an internet connection, choose a folder of wheel files prepared in advance to install only from it. Leave it empty to install from the internet.',
+  'settings.venv.log.wheelDir': 'Installing from the wheel folder: {dir}',
   'settings.venv.packages': 'Packages to Install ({count})',
   'settings.venv.noDeps': 'This plugin defines no additional Python dependencies.',
   'settings.venv.optional': 'optional',
@@ -844,6 +856,9 @@ export const en = {
   'export.root': 'Output root:',
   'export.rootPlaceholder': 'Select the export root folder...',
   'export.useProjectDir': 'Project Folder',
+  'export.foreignRootTitle': 'The output folder was set on another OS',
+  'export.foreignRoot':
+    'The output folder of this profile, "{path}", is a path of another OS (Windows / Linux) and cannot be used. The folder above is used instead. Choose the output folder again to save it in the profile.',
   'export.useProjectDirHelp': 'Use the folder of the project file as the output root ({path})',
   'export.useProjectDirDisabled': 'Available once the project is saved',
   'export.selectItem': 'Select an item in the tree on the left to edit its settings.',

@@ -9,6 +9,7 @@ import { BrowseInput } from '../common/BrowseInput';
 import { ExportTreePane } from './ExportTreePane';
 import { ExportItemInspector } from './ExportItemInspector';
 import { useT } from '../../../hooks/useT';
+import { AlertBox } from '../common/AlertBox';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -55,6 +56,7 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
     handleUpdateItem,
     refreshSessionDate,
     rootDir,
+    foreignRootDir,
     selectedItem,
     selectedItemId,
     sessionDate,
@@ -163,6 +165,11 @@ function ExportModalContent({ onClose, session }: { onClose: () => void; session
               {t('export.useProjectDir')}
             </Button>
           </div>
+          {foreignRootDir && (
+            <AlertBox variant="warning" title={t('export.foreignRootTitle')}>
+              {t('export.foreignRoot', { path: foreignRootDir })}
+            </AlertBox>
+          )}
         </div>
 
         {/* 2-Pane Main Workspace */}

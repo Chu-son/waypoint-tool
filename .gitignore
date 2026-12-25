@@ -61,3 +61,6 @@ custom-ui*.dev.json
 
 # --- Manual screenshots: fixture projects are written by scripts/docs/capture.mjs ---
 scripts/docs/fixtures/projects/
+
+# Windows の同梱 Python（scripts/fetch-python-embed.mjs がリリースのビルド時に取得する）
+src-tauri/python-embed/

@@ -21,7 +21,7 @@ pub(crate) fn find_bundled_sdk_path(app: &AppHandle) -> Result<std::path::PathBu
             current_dir.join("../python_sdk/wpt_plugin"),
             current_dir.join("python_sdk/wpt_plugin"),
         ] {
-            let resolved = path.canonicalize().unwrap_or(path.clone());
+            let resolved = dunce::canonicalize(path).unwrap_or(path.clone());
             if resolved.exists() {
                 return Ok(resolved);
             }

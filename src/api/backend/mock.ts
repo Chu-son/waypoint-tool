@@ -125,9 +125,14 @@ export class MockBackendAPI implements IBackendAPI {
     _contextData: any,
     _pythonPath?: string,
     _mapLayers?: BlendPreviewLayerInput[],
+    _runId?: string,
   ): Promise<any> {
     console.log('[Mock Backend] runPlugin called for:', pluginInstance.manifest.name);
     return [];
+  }
+
+  async cancelPluginRun(runId: string): Promise<void> {
+    console.log('[Mock Backend] cancelPluginRun called for:', runId);
   }
 
   async getPythonEnvironments(): Promise<string[]> {
@@ -238,9 +243,13 @@ export class MockBackendAPI implements IBackendAPI {
     return `${targetDir}/bin/python`;
   }
 
-  async installPipPackages(pythonPath: string, packages: string[]): Promise<string> {
-    console.log('[Mock Backend] installPipPackages called for:', pythonPath, packages);
+  async installPipPackages(pythonPath: string, packages: string[], findLinks?: string): Promise<string> {
+    console.log('[Mock Backend] installPipPackages called for:', pythonPath, packages, findLinks);
     return `Successfully installed ${packages.join(', ')}`;
+  }
+
+  async defaultVenvDir(pluginId: string): Promise<string> {
+    return `/mock/local-data/venvs/${pluginId}`;
   }
 
   async checkExportConflicts(files: string[]): Promise<string[]> {

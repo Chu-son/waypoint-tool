@@ -183,7 +183,31 @@ fn backup_file_if_exists(path_str: &str, timestamp: &str, backed_up: &mut Vec<St
     Ok(())
 }
 
+/// 書き出し先が絶対パスであることを確かめる。
+///
+/// 他の OS で保存されたパス（Windows で `/home/...`、Linux で `C:\...`）は絶対パスにならない。Windows で
+/// `/home/me/out` をそのまま使うと、何も言わずに `C:\home\me\out` に書いてしまうため拒否する。
+fn ensure_absolute(path: &str) -> Result<(), String> {
+    if Path::new(path).is_absolute() {
+        Ok(())
+    } else {
+        Err(format!(
+            "The export path is not an absolute path on this computer (it may have been set on another OS): {}",
+            path
+        ))
+    }
+}
+
 pub fn execute_export_package(options: ExportPackageOptions) -> Result<ExportResultSummary, String> {
+    for path in options
+        .waypoint_items
+        .iter()
+        .map(|i| i.path.as_str())
+        .chain(options.map_items.iter().map(|i| i.save_path.as_str()))
+        .chain(options.map_lists.iter().map(|l| l.path.as_str()))
+    {
+        ensure_absolute(path)?;
+    }
     let mut backed_up_files = Vec::new();
     let mut exported_count = 0;
     let is_backup = options.conflict_resolution == "backup_file";
@@ -420,6 +444,28 @@ pub fn execute_export_package(options: ExportPackageOptions) -> Result<ExportRes
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn paths_that_are_not_absolute_here_are_refused_before_writing_anything() {
+        let foreign = if cfg!(windows) {
+            "/home/me/out/wp.yaml"
+        } else {
+            "C:\\out\\wp.yaml"
+        };
+        let options: ExportPackageOptions = serde_json::from_value(serde_json::json!({
+            "root_dir": "",
+            "waypoints": [],
+            "conflict_resolution": "overwrite",
+            "session_timestamp": "20260101_000000",
+            "waypoint_items": [{ "path": foreign }],
+            "map_items": [],
+        }))
+        .unwrap();
+
+        let err = execute_export_package(options).unwrap_err();
+
+        assert!(err.contains("not an absolute path"), "{}", err);
+    }
 
     #[test]
     fn test_check_export_conflicts() {

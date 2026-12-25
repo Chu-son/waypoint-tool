@@ -12,6 +12,7 @@ import { PipelineSetupView } from '../pipeline/PipelineSetupView';
 import { notify } from '../../../services/notify';
 import { Checkbox } from '../common/Checkbox';
 import { defaultPluginParams, presetFromParams, resolvePluginParams } from '../../../utils/pluginParamPresets';
+import { isPluginRunCancelled } from '../../../services/pluginRunCancelled';
 
 export function PluginParamsPanel() {
   const t = useT();
@@ -184,8 +185,12 @@ export function PluginParamsPanel() {
         },
       );
     } catch (err: any) {
-      console.error('Plugin execution failed:', err);
-      setErrorInfo(err.toString());
+      if (isPluginRunCancelled(err)) {
+        void notify(t('pluginRun.cancelled'));
+      } else {
+        console.error('Plugin execution failed:', err);
+        setErrorInfo(err.toString());
+      }
     } finally {
       setIsExecuting(false);
     }

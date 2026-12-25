@@ -30,6 +30,18 @@ describe('exportTemplateEngine', () => {
       expect(normalizeRelativePath('folder:name/file*1?.yaml')).toBe('folder_name/file_1_.yaml');
       expect(normalizeRelativePath('bad<path>|name/test.txt')).toBe('bad_path__name/test.txt');
     });
+
+    it.each([
+      ['CON/map.pgm', '_CON/map.pgm'],
+      ['maps/nul.txt', 'maps/_nul.txt'],
+      ['maps/com1', 'maps/_com1'],
+      ['maps/console.yaml', 'maps/console.yaml'],
+      ['area. /wp.yaml', 'area/wp.yaml'],
+      ['.../wp.yaml', '_/wp.yaml'],
+      ['tab\tname/wp.yaml', 'tab_name/wp.yaml'],
+    ])('makes %s usable as a Windows path: %s', (raw, expected) => {
+      expect(normalizeRelativePath(raw)).toBe(expected);
+    });
   });
 
   describe('resolveExportPattern', () => {

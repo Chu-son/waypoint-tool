@@ -8,6 +8,8 @@
 - Node.js v18+
 - Rust (latest stable)
 - Linux の場合: `libwebkit2gtk-4.1-dev`, `build-essential`, `libxdo-dev` 等の Tauri 依存パッケージ。
+- Windows の場合: 下の「Windows での開発」を参照。
+- Python 3.10 以降（Python SDK と同梱プラグインのテスト、`npm run docs:shots`）。
 
 ### セットアップ手順
 ```bash
@@ -21,6 +23,27 @@ npm install
 # Vite + Tauri 開発サーバーの起動
 npm run tauri dev
 ```
+
+### Windows での開発
+
+Windows ではネイティブで開発するのがおすすめです（WSL2 は下を参照）。
+
+1. Visual Studio Build Tools 2022 の「C++ によるデスクトップ開発」（MSVC と Windows SDK）を入れる。
+2. Rust を `rustup` で入れる（`x86_64-pc-windows-msvc`）。Node.js と Python 3.10 以降（python.org 版。Microsoft Store 版は不可）を入れる。
+3. `git config --global core.autocrlf false` にしてから clone する。改行は `.gitattributes` で LF に揃えている。
+4. `npm install` → `npm run tauri dev`。
+
+- 開発時（`tauri dev`）は同梱の Python が無いため、PATH の `python` → `python3` → `py -3` の順に使う。リリースと同じ状態で試すには、`node scripts/fetch-python-embed.mjs --arch amd64` で `src-tauri/python-embed/` を作り、`npm run tauri build -- --config src-tauri/tauri.bundled-python.conf.json` でビルドする。
+- `cargo test` の Python を使うテストも、同じ順で Python を探す。
+
+### WSL2 での開発
+
+WSL2 の Ubuntu でも Linux と同じ手順で開発できる（WSLg で画面が出る）。ただし利用者には勧めない（理由は利用マニュアルの [Windows とオフラインの環境](./manual/21-windows-offline/README.md#wsl2-で動かす)）。
+
+- 日本語のフォントと入力: `sudo apt install fonts-noto-cjk fcitx5-mozc`。
+- 表示が乱れるときは `WEBKIT_DISABLE_COMPOSITING_MODE=1 npm run tauri dev`。
+- リポジトリは `/mnt/c` ではなく WSL2 の中（`~/` 以下）に置く（ファイル監視と I/O が遅いため）。
+- Windows 向けのコード（`cfg(windows)`）は WSL2 ではビルドされない。Windows 固有の変更は Windows か CI（`windows-2022`）で確かめる。
 
 ## 2. アーキテクチャ
 
@@ -145,15 +168,36 @@ npm run version:check v0.1.0    # タグ名との一致も検証
 |---|---|---|
 | Linux x86_64 | `ubuntu-22.04` | `.deb` / `.AppImage` / `.rpm`（`amd64` / `x86_64`） |
 | Linux ARM64 | `ubuntu-22.04-arm` | `.deb` / `.AppImage` / `.rpm`（`arm64` / `aarch64`） |
-| Windows x64 | `windows-2022` | `.msi` / NSIS `.exe`（`x64`） |
-| Windows ARM64 | `windows-2022` からクロスビルド | NSIS `.exe`（`arm64`） |
+| Windows x64 | `windows-2022` | `.msi` / NSIS `.exe`（`x64`）。Python 同梱 |
+| Windows x64（オフライン） | `windows-2022` | NSIS `*_x64-offline-setup.exe`。Python と WebView2 のインストーラを同梱 |
+| Windows ARM64 | `windows-2022` からクロスビルド | NSIS `.exe`（`arm64`）。Python 同梱 |
 
 - Intel と AMD はどちらも x86_64 なので、同じインストーラで動く。
 - Windows ARM64 は WiX が対応していないため MSI を作らない。また MSI はバージョンに英字のプレリリース（`0.2.0-rc.1` 等）を受け付けないため、プレリリースでは Windows x64 も NSIS のみになる。
 - Linux は古い glibc でビルドして新しいディストリビューションでも動くよう、`ubuntu-22.04` に固定している。
 - Release はビルド前に 1 つだけ作り、各ビルドにその ID を渡す（並列ビルドでドラフトが重複しないように）。同じタグのドラフトがあれば再利用し、公開済みならエラーにする。
 
-Actions タブから `workflow_dispatch` で手動実行することもできる（ファイル間の一致のみ検証）。入力 `release` を有効にするとドラフト Release `vX.Y.Z` に添付し、無効にすると Release を作らずに Actions の成果物（Artifacts）として保存するだけになる（ビルドの確認用）。コード署名は行っていないため、Windows では SmartScreen の警告が表示される。
+- Windows のビルドは、`scripts/fetch-python-embed.mjs` で python.org の embeddable 版 Python を `src-tauri/python-embed/` に取得し、`--config src-tauri/tauri.bundled-python.conf.json` でリソースに加える。オフライン版はさらに `--config src-tauri/tauri.webview-offline.conf.json` を足す。
+- 同梱の Python を更新するときは、`fetch-python-embed.mjs` の `PYTHON_VERSION` と、アーキテクチャごとの `SHA256` を書き換える（python.org のその版のページにある「Windows embeddable package」の SHA-256）。ハッシュが合わないダウンロードは拒否される。
+
+Actions タブから `workflow_dispatch` で手動実行することもできる（ファイル間の一致のみ検証）。入力 `release` を有効にするとドラフト Release `vX.Y.Z` に添付し、無効にすると Release を作らずに Actions の成果物（Artifacts）として保存するだけになる（ビルドの確認用）。コード署名は行っていないため、Windows では SmartScreen の警告が表示される（署名は将来の対応。利用者への影響は利用マニュアルの [署名していないことによる警告](./manual/21-windows-offline/README.md#署名していないことによる警告)）。
+
+#### Windows の実機での確認
+
+Windows 固有のコードは CI ではビルドと単体テストしか通らないため、リリースの前に（少なくとも Windows に関わる変更を入れたときは）実機で次を確かめる。
+
+| 確認すること | 見るところ |
+|---|---|
+| インストール（NSIS / MSI / オフライン版）と起動、アンインストール | WebView2 が無い環境でオフライン版が入るか |
+| 同梱プラグインの実行（Python を入れていない状態） | 同梱の Python が使われるか。日本語を含む名前・パスで文字化けしないか |
+| **実行を中止** | プラグインと、その子プロセスが残らないか（タスク マネージャー） |
+| Python の自動の選び方 | python.org 版・`py` ランチャー・Store のエイリアスだけの環境で、それぞれ期待どおりか |
+| 仮想環境の作成とパッケージのインストール | 既定の作成先（`%LOCALAPPDATA%`）、wheel のフォルダーからのインストール |
+| キー操作 | `F5`・`Ctrl` + `R`・`Ctrl` + `P` などでブラウザの動作が起きないか。`Alt` 単独でメニューにフォーカスが移らないか。`Ctrl` + `Alt` と AltGr のショートカット |
+| ファイルのダイアログとパス | `C:\...` のパスの表示、最近開いたプロジェクトの重複、Linux で保存したプロジェクトを開いたとき |
+| エクスポート | Windows で使えない文字・予約名を含む名前、ほかの OS で設定した出力ルートの警告 |
+| 高 DPI・複数モニター | 拡大率 150% などで表示が崩れないか |
+
 
 ## 6. キャンバスイベントの取り扱い (PixiJS & React)
 

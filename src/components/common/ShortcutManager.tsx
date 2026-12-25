@@ -15,6 +15,7 @@ import {
 
 import { copyAttributes, pasteAttributes } from '../../services/attributeCommands';
 import { DEFAULT_UI_SCALE } from '../../utils/design/uiScale';
+import { isBrowserCommandKey } from '../../utils/browserKeys';
 
 /** `e.key` of the UI size shortcuts. `+` covers the numeric keypad and layouts where it needs Shift; `0` resets. */
 const UI_SCALE_KEYS: Record<string, 1 | -1 | 0> = { '=': 1, '+': 1, '-': -1, '0': 0 };
@@ -26,6 +27,10 @@ const UI_SCALE_KEYS: Record<string, 1 | -1 | 0> = { '=': 1, '+': 1, '-': -1, '0'
 export function ShortcutManager() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Keys the WebView would act on itself (reload, print, find, back, ...): never let it, wherever the focus is.
+      // Not returned from: none of them is an app shortcut, but checking them first keeps that true if one becomes one.
+      if (isBrowserCommandKey(e)) e.preventDefault();
+
       // UI size (Ctrl + = / - / 0). Checked first: resizing is harmless in a text field or a modal, and it also
       // keeps the WebView from zooming itself, which would scale the canvas too.
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
@@ -250,8 +255,26 @@ export function ShortcutManager() {
       }
     };
 
+    // Ctrl + wheel (and the touchpad pinch, which arrives as one) would zoom the whole WebView, canvas included.
+    // The canvas zooms on the wheel itself; the UI size has its own keys.
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) e.preventDefault();
+    };
+
+    // Alt pressed and released alone opens the window menu on Windows, which then takes the next key. The app uses
+    // Alt as a modifier (Alt+click snaps the measure tool), so keep the release to the page.
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'Alt') e.preventDefault();
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('wheel', handleWheel);
+    };
   }, []);
 
   return null;

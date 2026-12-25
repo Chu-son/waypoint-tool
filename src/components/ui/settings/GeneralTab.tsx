@@ -17,6 +17,7 @@ import {
   resolveLanguage,
   systemLocale,
 } from '../../../utils/i18n/language';
+import { PythonPathWarning } from './PythonPathWarning';
 
 export function GeneralTab() {
   const lastDirectory = useAppStore((state) => state.lastDirectory);
@@ -169,6 +170,7 @@ export function GeneralTab() {
             placeholder={t('settings.general.pythonPathPlaceholder')}
             list="python-envs"
           />
+          <PythonPathWarning path={globalPythonPath} />
         </FormField>
       </PageSection>
     </SettingsPage>

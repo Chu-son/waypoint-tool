@@ -419,12 +419,12 @@ class TestPluginGeneratorUnified(unittest.TestCase):
             if os.path.exists(temp_path):
                 os.remove(temp_path)
 
-    def test_payload_file_ref_large_output_offload(self):
+    def test_large_output_is_written_to_stdout_directly(self):
         from wpt_plugin.core import PAYLOAD_FILE_REF_KEY
 
         class LargeOutputPlugin(PluginGenerator):
             def generate(self, ctx):
-                # Generate 10,000 points to exceed 256 KB threshold
+                # 以前は一時ファイルに退避していた大きさ（256 KB 超）の出力
                 res = PluginResult()
                 waypoints = [
                     self.make_waypoint(float(i), float(i), 0.0, options={"index": i, "padding": "x" * 50})
@@ -443,21 +443,32 @@ class TestPluginGeneratorUnified(unittest.TestCase):
             sys.stdin, sys.stdout = old_stdin, old_stdout
 
         output_str = captured.getvalue().strip()
+        self.assertGreater(len(output_str), 256 * 1024)
         parsed = json.loads(output_str)
 
-        # Output must be offloaded to temp file
-        self.assertIn(PAYLOAD_FILE_REF_KEY, parsed)
-        temp_file = parsed[PAYLOAD_FILE_REF_KEY]
-        self.assertTrue(os.path.exists(temp_file))
+        self.assertNotIn(PAYLOAD_FILE_REF_KEY, parsed)
+        self.assertEqual(len(parsed["waypoints"]["items"]), 5000)
 
+    def test_non_ascii_input_is_read_as_utf8_from_a_byte_stream(self):
+        # Windows のパイプのように、テキストの既定の文字コードが UTF-8 でない標準入力
+        raw = json.dumps({"properties": {"name": "経路①"}}, ensure_ascii=False).encode("utf-8")
+        fake_stdin = io.TextIOWrapper(io.BytesIO(raw), encoding="cp1252", errors="strict")
+
+        class EchoName(PluginGenerator):
+            def generate(self, ctx):
+                res = PluginResult()
+                res.set_plugin_data({"name": ctx["properties"]["name"]})
+                return res
+
+        old_stdin, old_stdout = sys.stdin, sys.stdout
+        sys.stdin = fake_stdin
+        sys.stdout = captured = io.StringIO()
         try:
-            with open(temp_file, "r", encoding="utf-8") as f:
-                large_data = json.load(f)
-            self.assertIn("waypoints", large_data)
-            self.assertEqual(len(large_data["waypoints"]["items"]), 5000)
+            EchoName().run_from_stdin()
         finally:
-            if os.path.exists(temp_file):
-                os.remove(temp_file)
+            sys.stdin, sys.stdout = old_stdin, old_stdout
+
+        self.assertEqual(json.loads(captured.getvalue())["plugin_data"]["name"], "経路①")
 
 
 if __name__ == '__main__':

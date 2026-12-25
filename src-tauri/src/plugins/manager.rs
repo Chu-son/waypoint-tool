@@ -55,7 +55,7 @@ pub fn get_bundled_sdk_version(resource_dir: Option<&Path>) -> Option<String> {
     // Fallback for development environment
     if let Ok(current_dir) = std::env::current_dir() {
         for path in &[current_dir.join("../python_sdk"), current_dir.join("python_sdk")] {
-            let resolved = path.canonicalize().unwrap_or(path.clone());
+            let resolved = dunce::canonicalize(path).unwrap_or(path.clone());
             if let Some(v) = detect_sdk_version(&resolved) {
                 return Some(v);
             }
@@ -168,7 +168,7 @@ impl PluginManager {
             if let Ok(current_dir) = std::env::current_dir() {
                 let dev_paths = vec![current_dir.join("../python_sdk"), current_dir.join("python_sdk")];
                 for dev_dir in dev_paths {
-                    let dev_dir = dev_dir.canonicalize().unwrap_or(dev_dir);
+                    let dev_dir = dunce::canonicalize(&dev_dir).unwrap_or(dev_dir);
                     if dev_dir.exists() && dev_dir.is_dir() {
                         println!(
                             "[DEBUG/RUST] (DEBUG-MODE) Prioritizing development python_sdk at: {:?}",
@@ -240,7 +240,7 @@ impl PluginManager {
                     current_dir.join("python_sdk"),    // If cwd is the project root
                 ];
                 for dev_dir in paths_to_try {
-                    let dev_dir = dev_dir.canonicalize().unwrap_or(dev_dir);
+                    let dev_dir = dunce::canonicalize(&dev_dir).unwrap_or(dev_dir);
                     if dev_dir.exists() && dev_dir.is_dir() {
                         println!("[DEBUG/RUST] Found development python_sdk at: {:?}", dev_dir);
                         plugins.extend(Self::scan_plugins_in_dir(&dev_dir, true));
@@ -253,7 +253,7 @@ impl PluginManager {
                     current_dir.join("rust_plugins"),    // If cwd is the project root
                 ];
                 for dev_dir in rust_paths_to_try {
-                    let dev_dir = dev_dir.canonicalize().unwrap_or(dev_dir);
+                    let dev_dir = dunce::canonicalize(&dev_dir).unwrap_or(dev_dir);
                     if dev_dir.exists() && dev_dir.is_dir() {
                         scan_dir(&dev_dir, &mut plugins, true);
                         break;
